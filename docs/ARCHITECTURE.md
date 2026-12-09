@@ -303,3 +303,17 @@ Response Parser
 The extension background loads `extension/protocol-parser.js` before its message/storage service. For each upserted assistant response, the parser scans only captured text segments for exact CLEA begin/end markers. It parses JSON and validates the common CLEA 1.0 envelope (required fields, allowed top-level fields, basic types, enumerations, and size limits).
 
 Candidates are stored separately under `clea.protocolTasks`, keyed by task ID plus source response. The sidebar distinguishes `validated` from `rejected` and shows the validation reason. This is structural validation only: it does not validate executor-specific parameters against local policy, grant permissions, request approval, invoke Native Messaging, or execute tasks. Ordinary JSON and unmarked code blocks are ignored.
+
+
+## 13. M2.2.1 extension-side task lifecycle and deduplication
+
+`extension/task-manager.js` owns the extension-side lifecycle transition table and idempotent upsert rules. The background service calls it after parsing each assistant response.
+
+- A valid task is keyed globally by `task_id`, not by `response_id`.
+- Identical task payloads with the same ID merge source response IDs into one record.
+- A different payload reusing an existing ID is recorded in `clea.protocolTaskConflicts`; the original task is not overwritten.
+- Repeated response updates preserve an existing task's lifecycle state.
+- Rejected blocks without a valid task identity remain response/block-scoped.
+- Accepted state transitions append a timestamped history entry; invalid transitions return an error without changing the task.
+
+M2.2.1 does not add execution, Native Messaging, approval controls, or local policy evaluation. Only `validated` and `rejected` records are currently created from parser output. Later lifecycle states are reserved for subsequent milestones.
