@@ -1,6 +1,7 @@
 import io
 import json
 import struct
+import tempfile
 import unittest
 
 from host.clea_native_host import (
@@ -11,6 +12,8 @@ from host.clea_native_host import (
     read_frame,
     serve,
     write_frame,
+    TaskStore,
+    validate_task,
 )
 
 
@@ -133,6 +136,124 @@ class NativeHostProtocolTests(unittest.TestCase):
         response = handle_message(self.hello(), session)
         self.assertNotIn("task_submit", response["payload"]["capabilities"])
         self.assertFalse(response["payload"]["execution_enabled"])
+
+
+    def valid_task(self, task_id="clea-task-0001"):
+        return {
+            "protocol": "CLEA",
+            "version": "1.0",
+            "task_id": task_id,
+            "task_type": "git",
+            "title": "Inspect repository",
+            "executor": "git",
+            "action": "status",
+            "parameters": {"working_directory": "D:\\\\workspace\\\\repo"},
+            "confirmation": "required",
+            "result_mode": "draft",
+        }
+
+    def task_hello(self, request_id="hello-task"):
+        return envelope("hello", request_id, {
+            "supported_versions": [1],
+            "extension_build": "test",
+            "requested_capabilities": ["health_check", "task_submit"],
+        })
+
+    def test_task_submit_requires_negotiated_capability(self):
+        session = Session()
+        handle_message(self.hello(), session)
+        response = handle_message(
+            envelope("task_submit", "submit-no-cap", {"task": self.valid_task()}), session
+        )
+        self.assertEqual(response["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+
+    def test_valid_task_is_registered_without_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            session = Session(task_store=store)
+            hello = handle_message(self.task_hello(), session)
+            self.assertEqual(hello["payload"]["capabilities"], ["health_check", "task_submit"])
+            response = handle_message(
+                envelope("task_submit", "submit-1", {"task": self.valid_task()}), session
+            )
+            self.assertEqual(response["message_type"], "task_ack")
+            self.assertTrue(response["payload"]["accepted"])
+            self.assertEqual(response["payload"]["status"], "received")
+            self.assertFalse(response["payload"]["execution_enabled"])
+
+    def test_identical_task_submission_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task())
+            result = store.submit(self.valid_task())
+            self.assertTrue(result["accepted"])
+            self.assertTrue(result["duplicate"])
+            self.assertEqual(result["status"], "received")
+
+    def test_task_id_with_different_payload_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task())
+            changed = self.valid_task()
+            changed["title"] = "Different payload"
+            result = store.submit(changed)
+            self.assertFalse(result["accepted"])
+            self.assertEqual(result["code"], "TASK_ID_CONFLICT")
+
+    def test_unknown_task_field_is_rejected(self):
+        task = self.valid_task()
+        task["run_now"] = True
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_FIELDS_INVALID")
+
+    def test_task_payload_limit_is_enforced(self):
+        task = self.valid_task()
+        task["description"] = "x" * 65000
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_TOO_LARGE")
+
+    def test_git_task_executor_mismatch_is_rejected(self):
+        task = self.valid_task()
+        task["executor"] = "python"
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_EXECUTOR_MISMATCH")
+
+    def test_boolean_timeout_is_not_accepted_as_integer(self):
+        task = self.valid_task()
+        task["timeout_seconds"] = True
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_TIMEOUT_INVALID")
+
+    def test_task_store_persists_across_instances(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = f"{directory}/state.sqlite3"
+            TaskStore(path).submit(self.valid_task())
+            result = TaskStore(path).submit(self.valid_task())
+            self.assertTrue(result["duplicate"])
+            self.assertEqual(result["status"], "received")
+
+    def test_task_submit_over_native_messaging_frames(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            incoming = (
+                frame(self.task_hello())
+                + frame(envelope("task_submit", "submit-frame-1", {"task": self.valid_task()}))
+            )
+            stdout = io.BytesIO()
+            stderr = io.StringIO()
+            result = serve(io.BytesIO(incoming), stdout, stderr, task_store=store)
+            self.assertEqual(result, 0)
+            output = io.BytesIO(stdout.getvalue())
+            self.assertEqual(read_frame(output)["message_type"], "hello_ack")
+            ack = read_frame(output)
+            self.assertEqual(ack["message_type"], "task_ack")
+            self.assertEqual(ack["payload"]["status"], "received")
+            self.assertFalse(ack["payload"]["execution_enabled"])
+            self.assertEqual(stderr.getvalue(), "")
 
 
 if __name__ == "__main__":
