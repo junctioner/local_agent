@@ -71,7 +71,7 @@ class NativeHostProtocolTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "UNSUPPORTED_VERSION")
 
     def test_unknown_message_type_is_rejected(self):
-        response = handle_message(envelope("task_submit", "task-1", {}), Session())
+        response = handle_message(envelope("run_task", "task-1", {}), Session())
         self.assertEqual(response["payload"]["code"], "MESSAGE_TYPE_NOT_ALLOWED")
 
     def test_unknown_envelope_field_is_rejected(self):
@@ -209,7 +209,7 @@ class NativeHostProtocolTests(unittest.TestCase):
 
     def test_task_payload_limit_is_enforced(self):
         task = self.valid_task()
-        task["description"] = "x" * 65000
+        task["parameters"] = {"payload": "x" * 65000}
         valid, code, _ = validate_task(task)
         self.assertFalse(valid)
         self.assertEqual(code, "TASK_TOO_LARGE")
@@ -254,6 +254,51 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertEqual(ack["payload"]["status"], "received")
             self.assertFalse(ack["payload"]["execution_enabled"])
             self.assertEqual(stderr.getvalue(), "")
+
+
+    def test_unhashable_task_type_is_rejected_without_crashing(self):
+        task = self.valid_task()
+        task["task_type"] = []
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_TYPE_INVALID")
+
+    def test_unhashable_executor_is_rejected_without_crashing(self):
+        task = self.valid_task()
+        task["executor"] = {}
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_EXECUTOR_INVALID")
+
+    def test_unhashable_confirmation_is_rejected_without_crashing(self):
+        task = self.valid_task()
+        task["confirmation"] = []
+        valid, code, _ = validate_task(task)
+        self.assertFalse(valid)
+        self.assertEqual(code, "TASK_CONFIRMATION_INVALID")
+
+    def test_task_submission_without_store_fails_closed(self):
+        session = Session()
+        handle_message(self.task_hello(), session)
+        response = handle_message(
+            envelope("task_submit", "submit-no-store", {"task": self.valid_task()}), session
+        )
+        self.assertEqual(response["payload"]["code"], "TASK_STORE_UNAVAILABLE")
+
+    def test_task_registry_rejects_when_full(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            import host.clea_native_host as native_host
+            previous_limit = native_host.MAX_STORED_TASKS
+            native_host.MAX_STORED_TASKS = 1
+            try:
+                first = store.submit(self.valid_task("clea-task-0001"))
+                second = store.submit(self.valid_task("clea-task-0002"))
+            finally:
+                native_host.MAX_STORED_TASKS = previous_limit
+            self.assertTrue(first["accepted"])
+            self.assertFalse(second["accepted"])
+            self.assertEqual(second["code"], "TASK_QUEUE_FULL")
 
 
 if __name__ == "__main__":
