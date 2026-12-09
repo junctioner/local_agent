@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""CLEA Native Messaging Host: protocol handshake and health check only.
+"""CLEA Native Messaging Host: health checks and safe task registration only.
 
-This process deliberately has no executor, filesystem task API, shell access,
-network listener, or task-dispatch implementation.
+Tasks are validated and recorded in CLEA's own SQLite state database. No
+executor, shell, arbitrary filesystem access, network client, or task runner
+exists in this milestone.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import re
 import secrets
+import sqlite3
 import struct
 import sys
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 PROTOCOL = "CLEA-NM"
 VERSION = 1
 MAX_FRAME_BYTES = 256 * 1024
-HOST_VERSION = "0.1.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check"})
-ALLOWED_TOP_LEVEL = frozenset(
-    {"protocol", "version", "message_type", "request_id", "payload"}
-)
+MAX_TASK_BYTES = 64 * 1024
+MAX_STORED_TASKS = 500
+HOST_VERSION = "0.2.0"
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit"})
+ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
+TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
+TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
+TASK_TYPES = {"command", "file", "code", "git", "data", "workflow", "python"}
+EXECUTORS = {"powershell", "git", "python", "file", "data", "workflow"}
 
 
 class ProtocolError(Exception):
@@ -34,12 +44,173 @@ class ProtocolError(Exception):
         self.close = close
 
 
+def default_database_path() -> Path:
+    """Return a dedicated CLEA-owned state path, never a task-supplied path."""
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        if not base:
+            raise RuntimeError("LOCALAPPDATA is unavailable")
+        return Path(base) / "CLEA" / "state.sqlite3"
+    base = os.environ.get("XDG_DATA_HOME")
+    return (Path(base) if base else Path.home() / ".local" / "share") / "CLEA" / "state.sqlite3"
+
+
+def validate_task(task: Any) -> tuple[bool, str | None, str | None]:
+    if not isinstance(task, dict):
+        return False, "TASK_INVALID", "Task must be a JSON object"
+    keys = set(task)
+    if not TASK_REQUIRED.issubset(keys) or keys - TASK_REQUIRED - TASK_OPTIONAL:
+        return False, "TASK_FIELDS_INVALID", "Task fields are missing or unknown"
+    if task.get("protocol") != "CLEA" or task.get("version") != "1.0":
+        return False, "TASK_VERSION_UNSUPPORTED", "Only CLEA task protocol 1.0 is accepted"
+    task_id = task.get("task_id")
+    if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+        return False, "TASK_ID_INVALID", "Task ID format is invalid"
+    if task.get("task_type") not in TASK_TYPES:
+        return False, "TASK_TYPE_INVALID", "Task type is not supported"
+    title = task.get("title")
+    if not isinstance(title, str) or not title.strip() or len(title) > 160:
+        return False, "TASK_TITLE_INVALID", "Task title must contain 1-160 characters"
+    executor = task.get("executor")
+    if executor not in EXECUTORS:
+        return False, "TASK_EXECUTOR_INVALID", "Executor is not supported"
+    action = task.get("action")
+    if not isinstance(action, str) or not action.strip() or len(action) > 80:
+        return False, "TASK_ACTION_INVALID", "Action must contain 1-80 characters"
+    if task.get("task_type") == "git" and executor != "git":
+        return False, "TASK_EXECUTOR_MISMATCH", "Git tasks must use the git executor"
+    if task.get("task_type") == "python" and executor != "python":
+        return False, "TASK_EXECUTOR_MISMATCH", "Python tasks must use the python executor"
+    if not isinstance(task.get("parameters"), dict):
+        return False, "TASK_PARAMETERS_INVALID", "Parameters must be an object"
+    if "description" in task and (not isinstance(task["description"], str) or len(task["description"]) > 2000):
+        return False, "TASK_DESCRIPTION_INVALID", "Description is invalid"
+    if "confirmation" in task and task["confirmation"] not in {"required", "recommended", "none"}:
+        return False, "TASK_CONFIRMATION_INVALID", "Confirmation value is invalid"
+    if "result_mode" in task and task["result_mode"] != "draft":
+        return False, "TASK_RESULT_MODE_INVALID", "Only draft result mode is accepted"
+    if "timeout_seconds" in task:
+        value = task["timeout_seconds"]
+        if type(value) is not int or not 1 <= value <= 600:
+            return False, "TASK_TIMEOUT_INVALID", "Timeout must be an integer from 1 to 600"
+    if "depends_on" in task:
+        values = task["depends_on"]
+        if (not isinstance(values, list) or len(values) > 100 or
+                any(not isinstance(item, str) or len(item) > 128 for item in values) or
+                len(set(values)) != len(values)):
+            return False, "TASK_DEPENDENCIES_INVALID", "Dependencies must be unique task ID strings"
+    if "metadata" in task and not isinstance(task["metadata"], dict):
+        return False, "TASK_METADATA_INVALID", "Metadata must be an object"
+
+    nodes = 0
+    def inspect(value: Any, depth: int = 0) -> bool:
+        nonlocal nodes
+        nodes += 1
+        if nodes > 10000 or depth > 16:
+            return False
+        if isinstance(value, dict):
+            return all(isinstance(key, str) and inspect(child, depth + 1) for key, child in value.items())
+        if isinstance(value, list):
+            return all(inspect(child, depth + 1) for child in value)
+        return value is None or isinstance(value, (str, bool, int, float))
+    try:
+        if not inspect(task):
+            return False, "TASK_COMPLEXITY_LIMIT", "Task nesting or item count exceeds limits"
+        canonical = json.dumps(task, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return False, "TASK_JSON_INVALID", "Task contains values that cannot be represented as JSON"
+    if len(canonical.encode("utf-8")) > MAX_TASK_BYTES:
+        return False, "TASK_TOO_LARGE", "Task exceeds the 64 KiB task limit"
+    return True, None, canonical
+
+
+class TaskStore:
+    """Persistent, bounded registry for received tasks; it never executes them."""
+
+    def __init__(self, database_path: str | Path):
+        self.database_path = Path(database_path)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS tasks (
+                    task_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status = 'received'),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+            """)
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS task_conflicts (
+                    conflict_key TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    attempted_sha256 TEXT NOT NULL,
+                    detected_at TEXT NOT NULL
+                )
+            """)
+
+    def _connect(self):
+        connection = sqlite3.connect(self.database_path, timeout=5)
+        connection.execute("PRAGMA busy_timeout = 5000")
+        return connection
+
+    def submit(self, task: dict[str, Any]) -> dict[str, Any]:
+        valid, code, canonical = validate_task(task)
+        if not valid:
+            return {"accepted": False, "status": "rejected", "code": code, "message": canonical}
+        assert canonical is not None
+        task_id = task["task_id"]
+        digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with self._connect() as connection:
+            existing = connection.execute(
+                "SELECT payload_sha256, status, created_at FROM tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+            if existing:
+                if secrets.compare_digest(existing[0], digest):
+                    return {
+                        "accepted": True, "duplicate": True, "task_id": task_id,
+                        "status": existing[1], "created_at": existing[2],
+                        "execution_enabled": False,
+                    }
+                conflict_key = task_id + ":" + digest
+                connection.execute(
+                    "INSERT OR IGNORE INTO task_conflicts(conflict_key, task_id, attempted_sha256, detected_at) VALUES (?, ?, ?, ?)",
+                    (conflict_key, task_id, digest, now),
+                )
+                return {
+                    "accepted": False, "duplicate": False, "task_id": task_id,
+                    "status": "rejected", "code": "TASK_ID_CONFLICT",
+                    "message": "The task ID already exists with a different payload",
+                    "execution_enabled": False,
+                }
+            count = connection.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
+            if count >= MAX_STORED_TASKS:
+                return {
+                    "accepted": False, "status": "rejected", "code": "TASK_QUEUE_FULL",
+                    "message": "The local received-task registry is full",
+                    "execution_enabled": False,
+                }
+            connection.execute(
+                "INSERT INTO tasks(task_id, payload_json, payload_sha256, status, created_at, updated_at) VALUES (?, ?, ?, 'received', ?, ?)",
+                (task_id, canonical, digest, now, now),
+            )
+        return {
+            "accepted": True, "duplicate": False, "task_id": task_id,
+            "status": "received", "created_at": now, "execution_enabled": False,
+        }
+
+
 @dataclass
 class Session:
     started_at: float = field(default_factory=time.monotonic)
     instance_id: str = field(default_factory=lambda: secrets.token_hex(16))
     ready: bool = False
+    capabilities: set[str] = field(default_factory=set)
     seen_request_ids: set[str] = field(default_factory=set)
+    task_store: TaskStore | None = None
 
 
 def _reject_constant(value: str) -> None:
@@ -66,39 +237,32 @@ def read_exact(stream: Any, count: int) -> bytes:
 
 
 def read_frame(stream: Any) -> dict[str, Any] | None:
-    """Read one Native Messaging frame; None means clean EOF between frames."""
     first = stream.read(4)
     if first == b"":
         return None
     if len(first) != 4:
         raise ProtocolError("INVALID_FRAME", "Incomplete frame header", close=True)
-
     length = struct.unpack("<I", first)[0]
     if length == 0:
         raise ProtocolError("INVALID_FRAME", "Empty frame", close=True)
     if length > MAX_FRAME_BYTES:
         raise ProtocolError("MESSAGE_TOO_LARGE", "Frame exceeds CLEA size limit", close=True)
-
     raw = read_exact(stream, length)
     try:
-        decoded = raw.decode("utf-8", errors="strict")
         message = json.loads(
-            decoded,
+            raw.decode("utf-8", errors="strict"),
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
         )
     except (UnicodeDecodeError, json.JSONDecodeError, ValueError):
         raise ProtocolError("INVALID_JSON", "Frame is not valid UTF-8 JSON", close=True)
-
     if not isinstance(message, dict):
         raise ProtocolError("INVALID_ENVELOPE", "Message must be a JSON object", close=True)
     return message
 
 
 def write_frame(stream: Any, message: dict[str, Any]) -> None:
-    raw = json.dumps(
-        message, ensure_ascii=False, separators=(",", ":"), allow_nan=False
-    ).encode("utf-8")
+    raw = json.dumps(message, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
     if not raw or len(raw) > MAX_FRAME_BYTES:
         raise ProtocolError("MESSAGE_TOO_LARGE", "Response exceeds CLEA size limit", close=True)
     stream.write(struct.pack("<I", len(raw)))
@@ -108,15 +272,16 @@ def write_frame(stream: Any, message: dict[str, Any]) -> None:
 
 def _error(request_id: str, code: str, message: str, *, retryable: bool = False) -> dict[str, Any]:
     return {
-        "protocol": PROTOCOL,
-        "version": VERSION,
-        "message_type": "host_error",
+        "protocol": PROTOCOL, "version": VERSION, "message_type": "host_error",
         "request_id": request_id,
-        "payload": {
-            "code": code,
-            "message": message,
-            "retryable": retryable,
-        },
+        "payload": {"code": code, "message": message, "retryable": retryable},
+    }
+
+
+def _response(message_type: str, request_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "protocol": PROTOCOL, "version": VERSION, "message_type": message_type,
+        "request_id": request_id, "payload": payload,
     }
 
 
@@ -125,21 +290,13 @@ def _validate_envelope(message: dict[str, Any]) -> tuple[str, str, dict[str, Any
         raise ProtocolError("INVALID_ENVELOPE", "Envelope fields are missing or unknown", close=True)
     if message.get("protocol") != PROTOCOL:
         raise ProtocolError("INVALID_ENVELOPE", "Protocol identifier is invalid", close=True)
-
     version = message.get("version")
     if type(version) is not int or version != VERSION:
         raise ProtocolError("UNSUPPORTED_VERSION", "Protocol version is not supported", close=True)
-
-    message_type = message.get("message_type")
-    request_id = message.get("request_id")
-    payload = message.get("payload")
+    message_type, request_id, payload = message.get("message_type"), message.get("request_id"), message.get("payload")
     if not isinstance(message_type, str):
         raise ProtocolError("INVALID_ENVELOPE", "Message type must be a string", close=True)
-    if (
-        not isinstance(request_id, str)
-        or not 1 <= len(request_id) <= 128
-        or any(ord(ch) < 0x21 or ord(ch) > 0x7E for ch in request_id)
-    ):
+    if not isinstance(request_id, str) or not 1 <= len(request_id) <= 128 or any(ord(ch) < 0x21 or ord(ch) > 0x7E for ch in request_id):
         raise ProtocolError("REQUEST_ID_INVALID", "Request ID is invalid", close=True)
     if not isinstance(payload, dict):
         raise ProtocolError("INVALID_ENVELOPE", "Payload must be an object", close=True)
@@ -147,9 +304,7 @@ def _validate_envelope(message: dict[str, Any]) -> tuple[str, str, dict[str, Any
 
 
 def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
-    """Process exactly one message. This function never dispatches a task."""
     message_type, request_id, payload = _validate_envelope(message)
-
     if request_id in session.seen_request_ids:
         return _error(request_id, "REQUEST_ID_INVALID", "Request ID was already used")
     session.seen_request_ids.add(request_id)
@@ -157,85 +312,65 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
     if message_type == "hello":
         if session.ready:
             return _error(request_id, "HANDSHAKE_REQUIRED", "Handshake has already completed")
-
-        if set(payload) != {
-            "supported_versions", "extension_build", "requested_capabilities"
-        }:
+        if set(payload) != {"supported_versions", "extension_build", "requested_capabilities"}:
             return _error(request_id, "INVALID_ENVELOPE", "Hello payload fields are invalid")
-
-        versions = payload["supported_versions"]
-        build = payload["extension_build"]
-        capabilities = payload["requested_capabilities"]
-        if (
-            not isinstance(versions, list)
-            or not versions
-            or any(type(item) is not int for item in versions)
-            or not isinstance(build, str)
-            or not 1 <= len(build) <= 64
-            or not isinstance(capabilities, list)
-            or any(not isinstance(item, str) for item in capabilities)
-            or len(set(capabilities)) != len(capabilities)
-            or not set(capabilities).issubset(ALLOWED_CAPABILITIES)
-        ):
+        versions, build, requested = payload["supported_versions"], payload["extension_build"], payload["requested_capabilities"]
+        if (not isinstance(versions, list) or not versions or any(type(item) is not int for item in versions)
+                or not isinstance(build, str) or not 1 <= len(build) <= 64
+                or not isinstance(requested, list) or any(not isinstance(item, str) for item in requested)
+                or len(set(requested)) != len(requested) or not set(requested).issubset(ALLOWED_CAPABILITIES)):
             return _error(request_id, "INVALID_ENVELOPE", "Hello payload values are invalid")
-
         if VERSION not in versions:
             return _error(request_id, "UNSUPPORTED_VERSION", "No mutually supported protocol version")
-
         session.ready = True
-        return {
-            "protocol": PROTOCOL,
-            "version": VERSION,
-            "message_type": "hello_ack",
-            "request_id": request_id,
-            "payload": {
-                "selected_version": VERSION,
-                "host_version": HOST_VERSION,
-                "host_instance_id": session.instance_id,
-                "capabilities": ["health_check"] if "health_check" in capabilities else [],
-                "execution_enabled": False,
-            },
-        }
+        session.capabilities = set(requested)
+        return _response("hello_ack", request_id, {
+            "selected_version": VERSION, "host_version": HOST_VERSION,
+            "host_instance_id": session.instance_id,
+            "capabilities": [name for name in ("health_check", "task_submit") if name in session.capabilities],
+            "execution_enabled": False,
+        })
 
     if message_type == "ping":
-        if not session.ready:
-            return _error(request_id, "HANDSHAKE_REQUIRED", "Handshake is required")
+        if not session.ready or "health_check" not in session.capabilities:
+            return _error(request_id, "HANDSHAKE_REQUIRED", "Health-check capability was not negotiated")
         if set(payload) - {"client_timestamp"}:
             return _error(request_id, "INVALID_ENVELOPE", "Ping payload fields are invalid")
         if "client_timestamp" in payload and type(payload["client_timestamp"]) not in (int, float):
             return _error(request_id, "INVALID_ENVELOPE", "Client timestamp must be numeric")
+        return _response("pong", request_id, {
+            "host_uptime_seconds": round(max(0.0, time.monotonic() - session.started_at), 3),
+            "execution_enabled": False,
+        })
 
-        return {
-            "protocol": PROTOCOL,
-            "version": VERSION,
-            "message_type": "pong",
-            "request_id": request_id,
-            "payload": {
-                "host_uptime_seconds": round(max(0.0, time.monotonic() - session.started_at), 3),
-                "execution_enabled": False,
-            },
-        }
+    if message_type == "task_submit":
+        if not session.ready or "task_submit" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task submission capability was not negotiated")
+        if set(payload) != {"task"}:
+            return _error(request_id, "INVALID_ENVELOPE", "Task submission payload must contain only task")
+        if session.task_store is None:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry is unavailable")
+        result = session.task_store.submit(payload["task"])
+        if not result.get("accepted"):
+            return _error(request_id, result.get("code", "TASK_REJECTED"), result.get("message", "Task rejected"))
+        return _response("task_ack", request_id, result)
 
     return _error(request_id, "MESSAGE_TYPE_NOT_ALLOWED", "Message type is not allowed")
 
 
-def serve(input_stream: Any = None, output_stream: Any = None, error_stream: Any = None) -> int:
+def serve(input_stream: Any = None, output_stream: Any = None, error_stream: Any = None, task_store: TaskStore | None = None) -> int:
     input_stream = input_stream or sys.stdin.buffer
     output_stream = output_stream or sys.stdout.buffer
     error_stream = error_stream or sys.stderr
-    session = Session()
-
+    store = task_store or TaskStore(default_database_path())
+    session = Session(task_store=store)
     while True:
         try:
             message = read_frame(input_stream)
             if message is None:
                 return 0
-            response = handle_message(message, session)
-            write_frame(output_stream, response)
-        except EOFError:
-            return 0
+            write_frame(output_stream, handle_message(message, session))
         except ProtocolError as exc:
-            # Never write diagnostics to stdout: it is the framed protocol channel.
             print(f"CLEA Native Host: {exc.code}: {exc.message}", file=error_stream)
             return 1
         except Exception:
