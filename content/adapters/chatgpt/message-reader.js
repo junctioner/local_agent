@@ -54,18 +54,8 @@
       content.push({ type: "image", alt: img.alt || "", source: img.currentSrc || img.src || null });
     }
 
-    for (const node of root.querySelectorAll('[data-testid*="file"], a[download], [data-file-name]')) {
-      const name = node.getAttribute("data-file-name") || node.getAttribute("download") || textOf(node);
-      if (name) {
-        content.push({
-          type: "file",
-          name: name.slice(0, 260),
-          url: node.href || null,
-          mime_type: null,
-          acquisition_status: "metadata_only"
-        });
-      }
-    }
+    const attachments = globalThis.CLEA_READ_ATTACHMENTS?.(root) || [];
+    content.push(...attachments);
 
     for (const table of root.querySelectorAll("table")) {
       const rows = [...table.querySelectorAll("tr")].map(row =>
