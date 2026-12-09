@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "CLEA - ChatGPT Local Execution Agent",
+  "version": "0.1.0",
+  "description": "Capture visible ChatGPT responses locally. M1 is capture-only; it does not execute tasks.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "extension/background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "content/adapters/chatgpt/selectors.js",
+        "content/adapters/chatgpt/message-reader.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "sidebar_action": {
+    "default_title": "CLEA",
+    "default_panel": "sidebar/sidebar.html"
+  }
+}
