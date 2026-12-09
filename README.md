@@ -12,7 +12,7 @@ The Firefox extension currently:
 - Parses and structurally validates CLEA 1.0 task envelopes.
 - Stores protocol candidates separately in `clea.protocolTasks` and displays validated/rejected status in the sidebar.
 - Does **not** execute validated tasks, connect to a Native Messaging host, or send messages.
-- Does not initiate attachment downloads; attachment data remains metadata-only.
+- Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
 A validated protocol candidate is not an authorization to execute. Local policy, action-specific validation, and explicit user approval will be separate later milestones.
 
@@ -29,7 +29,6 @@ Temporary add-ons are removed when Firefox restarts; load the manifest again for
 
 - `clea.responses`: up to 500 captured response records.
 - `clea.protocolTasks`: up to 200 protocol candidates, including validation status and rejection reason.
-- `clea.downloadEvents`: optional Firefox download observations from the paused M1.2.1 branch; no downloads are initiated.
 
 ## Security boundary
 
