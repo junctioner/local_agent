@@ -369,3 +369,17 @@ M2.3.2 将在此目录基础上实现策略评估器；策略允许仍不等于�
 - `CONTENT_RECEIVER_UNAVAILABLE` 表示当前活动标签页没有接收器；常见原因是当前不是 ChatGPT 页面，或扩展重载后页面尚未刷新。
 
 Firefox 验收步骤见 `docs/M2.3.4-INTERNAL-MESSAGING.md`。本阶段不改变任务策略和执行权限。
+
+
+## 18. M2.4.1 Native Messaging 通信协议与安全边界
+
+M2.4.1 的完整应用层契约见 `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`。本阶段只定义设计，不实现 Host 或任务派发。
+
+- 仅 Firefox Extension Background 可连接 Native Host；Content Script 和 Sidebar 不直接连接。
+- 使用 Firefox Native Messaging 长度前缀帧，payload 为 UTF-8 JSON；CLEA 单帧上限 256 KiB。
+- 应用层信封包含 `protocol`、`version`、`message_type`、`request_id` 和 `payload`。
+- M2.4.1 允许的消息仅为 `hello`、`hello_ack`、`ping`、`pong` 和 `host_error`。握手成功只开放 health_check。
+- Native Host manifest 必须配置精确的 `allowed_extensions`；扩展 ID 以最终开发/发布配置为准，不使用通配符。
+- stdout 仅用于 Native Messaging 帧，日志写入 stderr 或日志文件。
+- 未知消息、版本不兼容、畸形帧、超限和异常均 fail closed；重连只重新握手，不重放任务。
+- 本阶段不实现 `task_submit`、审批、Executor、文件操作或任何本地命令。全局执行开关保持关闭。
