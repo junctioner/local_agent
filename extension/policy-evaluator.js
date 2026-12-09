@@ -17,7 +17,7 @@
     if (typeof value !== "string" || !value.trim()) {
       return { ok: false, code: "PATH_REQUIRED", message: "路径必须是非空字符串" };
     }
-    if (value.includes("\\0")) {
+    if (value.includes("\0")) {
       return { ok: false, code: "PATH_INVALID", message: "路径包含 NUL 字符" };
     }
     const input = value.trim().replace(/\\/g, "/");
