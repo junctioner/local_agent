@@ -7,8 +7,14 @@
   <link rel="stylesheet" href="sidebar.css">
 </head>
 <body>
-  <header><h1>CLEA</h1><span id="status">仅采集模式</span></header>
+  <header><h1>CLEA</h1><span id="status">协议识别 · 不执行</span></header>
   <section class="summary"><strong id="count">0</strong><span>条已采集响应</span></section>
+  <section class="protocol-section">
+    <h2>协议识别结果 <span id="protocol-count">0</span></h2>
+    <p class="protocol-note">仅解析明确的 CLEA 标记块；验证通过不代表获得执行权限。</p>
+    <div id="protocol-tasks" aria-live="polite"><p class="empty">尚未发现 CLEA 协议任务</p></div>
+  </section>
+  <h2>响应记录</h2>
   <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
   <script src="sidebar.js"></script>
 </body>
