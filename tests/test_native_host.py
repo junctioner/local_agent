@@ -161,6 +161,73 @@ class NativeHostProtocolTests(unittest.TestCase):
             "requested_capabilities": ["health_check", "task_submit"],
         })
 
+    def query_hello(self, request_id="hello-query"):
+        return envelope("hello", request_id, {
+            "supported_versions": [1],
+            "extension_build": "test",
+            "requested_capabilities": ["task_query"],
+        })
+
+    def test_task_get_requires_negotiated_capability(self):
+        session = Session()
+        handle_message(self.hello(), session)
+        response = handle_message(
+            envelope("task_get", "get-no-cap", {"task_id": "clea-task-0001"}), session
+        )
+        self.assertEqual(response["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+
+    def test_task_get_returns_metadata_without_task_payload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task())
+            session = Session(task_store=store)
+            hello = handle_message(self.query_hello(), session)
+            self.assertEqual(hello["payload"]["capabilities"], ["task_query"])
+            response = handle_message(
+                envelope("task_get", "get-existing", {"task_id": "clea-task-0001"}), session
+            )
+            self.assertEqual(response["message_type"], "task_query_ack")
+            self.assertTrue(response["payload"]["found"])
+            self.assertEqual(response["payload"]["status"], "received")
+            self.assertIsNone(response["payload"]["result"])
+            self.assertNotIn("payload_json", response["payload"])
+            self.assertFalse(response["payload"]["execution_enabled"])
+
+    def test_task_get_returns_not_found_for_unknown_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            response = handle_message(
+                envelope("task_get", "get-missing", {"task_id": "clea-task-9999"}),
+                Session(ready=True, capabilities={"task_query"}, task_store=store),
+            )
+            self.assertEqual(response["message_type"], "task_query_ack")
+            self.assertFalse(response["payload"]["found"])
+            self.assertFalse(response["payload"]["execution_enabled"])
+
+    def test_task_get_rejects_invalid_payload_and_task_id(self):
+        session = Session(ready=True, capabilities={"task_query"})
+        extra = handle_message(
+            envelope("task_get", "get-extra", {"task_id": "clea-task-0001", "path": "C:\\\\secret"}),
+            session,
+        )
+        self.assertEqual(extra["payload"]["code"], "INVALID_ENVELOPE")
+        invalid = handle_message(
+            envelope("task_get", "get-invalid", {"task_id": "bad id"}), session
+        )
+        self.assertEqual(invalid["payload"]["code"], "TASK_ID_INVALID")
+
+    def test_task_get_does_not_create_missing_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "missing.sqlite3"
+            with patch("host.clea_native_host.default_database_path", return_value=database):
+                response = handle_message(
+                    envelope("task_get", "get-no-db", {"task_id": "clea-task-0001"}),
+                    Session(ready=True, capabilities={"task_query"}, create_task_store=True),
+                )
+            self.assertEqual(response["message_type"], "task_query_ack")
+            self.assertFalse(response["payload"]["found"])
+            self.assertFalse(database.exists())
+
     def test_task_submit_requires_negotiated_capability(self):
         session = Session()
         handle_message(self.hello(), session)
