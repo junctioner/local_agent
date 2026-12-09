@@ -149,6 +149,46 @@ browser.runtime.onMessage.addListener((message, sender) => {
         : contract.failure(message, "NATIVE_HOST_UNAVAILABLE", result.error || "Native Host 连接失败", { stage: result.stage || null }));
   }
 
+  if (message.type === contract.TYPES.NATIVE_TASK_SUBMIT) {
+    const taskId = message.payload?.task_id;
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
+      return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
+    }
+    if (typeof globalThis.CLEA_NATIVE_MESSAGING?.submitTask !== "function") {
+      return Promise.resolve(contract.failure(message, "NATIVE_CLIENT_UNAVAILABLE", "Native Messaging 任务客户端未加载"));
+    }
+    return browser.storage.local.get(TASK_STORAGE_KEY).then(async stored => {
+      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+      const task = tasks.find(item => item.task_id === taskId && item.task);
+      if (!task || task.status !== "pending_policy" ||
+          task.policy_evaluation?.decision !== "allow_candidate" ||
+          task.policy_evaluation?.execution_allowed !== false ||
+          task.policy_evaluation?.requires_confirmation !== true) {
+        return contract.failure(message, "TASK_NOT_ELIGIBLE", "任务未通过本地候选策略检查，拒绝发送");
+      }
+      const result = await globalThis.CLEA_NATIVE_MESSAGING.submitTask(
+        browser.runtime, browser.runtime.getManifest().version, task.task
+      );
+      const updateOperation = writeQueue.then(async () => {
+        const latest = await browser.storage.local.get(TASK_STORAGE_KEY);
+        const current = Array.isArray(latest[TASK_STORAGE_KEY]) ? latest[TASK_STORAGE_KEY] : [];
+        const index = current.findIndex(item => item.task_id === taskId);
+        if (index < 0) return;
+        current[index] = result.accepted
+          ? { ...current[index], host_receipt: result.receipt, host_received_at: new Date().toISOString(), host_submission_error: null }
+          : { ...current[index], host_submission_error: { message: result.error || "Native Host submission failed", stage: result.stage || null, at: new Date().toISOString() } };
+        await browser.storage.local.set({ [TASK_STORAGE_KEY]: current });
+      });
+      writeQueue = updateOperation.catch(error => console.error("CLEA task receipt storage failed", error));
+      try { await updateOperation; } catch (error) {
+        return contract.failure(message, "TASK_RECEIPT_STORE_FAILED", error?.message || "无法保存 Host 回执");
+      }
+      return result.accepted
+        ? contract.success(message, result.receipt)
+        : contract.failure(message, "NATIVE_TASK_SUBMIT_FAILED", result.error || "Native Host 拒绝接收", { stage: result.stage || null });
+    }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
+  }
+
   if (message.type === contract.TYPES.BACKGROUND_PING) {
     return Promise.resolve(contract.success(message, {
       connected: true,
