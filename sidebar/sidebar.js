@@ -10,7 +10,48 @@ const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
 const nativeCheckButton = document.getElementById("native-check");
 const nativeStatusNode = document.getElementById("native-status");
 const extensionIdNode = document.getElementById("extension-id");
+const diagnosticsNode = document.getElementById("diagnostics-content");
+const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
+const diagnosticState = {
+  loadStatus: "尚未读取",
+  error: "",
+  responseCount: 0,
+  taskCount: 0,
+  targetFound: false,
+  targetStatus: "未检查",
+  targetHostStatus: "未检查",
+  renderedCards: 0
+};
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
+
+function renderDiagnostics() {
+  if (!diagnosticsNode) return;
+  const rows = [
+    ["页面地址", location.href],
+    ["扩展 ID", browser.runtime.id],
+    ["存储读取", diagnosticState.loadStatus],
+    ["响应记录", String(diagnosticState.responseCount)],
+    ["协议任务", String(diagnosticState.taskCount)],
+    ["目标任务", diagnosticState.targetFound ? "存在" : "不存在"],
+    ["目标任务状态", diagnosticState.targetStatus],
+    ["Windows 回执", diagnosticState.targetHostStatus],
+    ["已渲染任务卡片", String(diagnosticState.renderedCards)],
+    ["最近错误", diagnosticState.error || "无"]
+  ];
+  diagnosticsNode.replaceChildren();
+  for (const [label, value] of rows) {
+    const row = document.createElement("div");
+    row.className = "diagnostic-row";
+    const name = document.createElement("span");
+    name.className = "diagnostic-label";
+    name.textContent = label;
+    const result = document.createElement("span");
+    result.className = "diagnostic-value";
+    result.textContent = value;
+    row.append(name, result);
+    diagnosticsNode.append(row);
+  }
+}
 
 async function checkInternalConnections() {
   if (!messageContract) {
@@ -97,6 +138,7 @@ async function copyText(value) {
 
 function renderTasks(tasks) {
   taskCountNode.textContent = String(tasks.length);
+  diagnosticState.taskCount = tasks.length;
   tasksNode.replaceChildren();
   if (!tasks.length) {
     const empty = document.createElement("p");
@@ -225,9 +267,20 @@ function renderTasks(tasks) {
     }
     tasksNode.append(card);
   });
+  const target = tasks.find(task => task.task_id === TARGET_DIAGNOSTIC_TASK_ID);
+  diagnosticState.targetFound = Boolean(target);
+  diagnosticState.targetStatus = target?.status || "无记录";
+  diagnosticState.targetHostStatus = target?.host_status?.found
+    ? target.host_status.status
+    : target?.host_receipt?.status
+      ? "回执：" + target.host_receipt.status
+      : "无回执";
+  diagnosticState.renderedCards = tasksNode.querySelectorAll(".protocol-task").length;
+  renderDiagnostics();
 }
 
 function renderRecords(records) {
+  diagnosticState.responseCount = records.length;
   countNode.textContent = String(records.length);
   recordsNode.replaceChildren();
   if (!records.length) {
@@ -282,11 +335,29 @@ function renderRecords(records) {
 }
 
 async function load() {
-  const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
-  renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
-  const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
-  const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
-  renderTasks([...tasks, ...conflicts]);
+  diagnosticState.loadStatus = "正在读取…";
+  diagnosticState.error = "";
+  renderDiagnostics();
+  try {
+    const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+    renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+    const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+    const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
+    diagnosticState.loadStatus = "成功";
+    renderTasks([...tasks, ...conflicts]);
+    renderDiagnostics();
+  } catch (error) {
+    diagnosticState.loadStatus = "失败";
+    diagnosticState.error = error?.message || String(error);
+    renderDiagnostics();
+    console.error("CLEA sidebar storage load failed", error);
+    if (tasksNode) {
+      const failure = document.createElement("p");
+      failure.className = "empty";
+      failure.textContent = "读取任务失败：" + diagnosticState.error;
+      tasksNode.replaceChildren(failure);
+    }
+  }
 }
 
 browser.storage.onChanged.addListener((changes, area) => {
