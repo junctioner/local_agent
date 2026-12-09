@@ -339,3 +339,14 @@ M2.3.2 将在此目录基础上实现策略评估器；策略允许仍不等于�
 评估结果只有 `deny` 或 `allow_candidate`。后者仅表示候选规则匹配，始终返回 `execution_allowed: false`、`requires_confirmation: true`。当前授权根目录为空，因此所有涉及文件系统路径的任务均以 `NO_AUTHORIZED_ROOTS` 拒绝。路径检查仅为词法检查；Native Host 将来必须独立进行真实路径与符号链接校验。
 
 评估器不写存储、不改变任务状态、不调用 Native Host，也不执行命令。
+## 16. M2.3.3 策略评估与任务状态机接入
+
+`extension/policy-task-bridge.js` 在协议候选 upsert 后运行。它只处理 `validated` 且具有规范 task payload 的任务：
+
+- `deny`：通过状态机转换为 `rejected`，并持久化 `policy_evaluation`、拒绝原因和状态历史。
+- `allow_candidate`：转换为 `pending_policy`；这不是用户批准，更不是执行授权。
+- 评估器缺失、异常或返回无效结果时 fail closed，拒绝任务。
+- 非 validated 状态不重复评估；重复响应仅合并来源 ID，不回退状态。
+- 策略拒绝的规范任务仍保留 task payload，以保证相同 task_id 去重、不同 payload 冲突检测。
+
+所有策略评估记录强制 `execution_allowed: false`、`requires_confirmation: true`。当前授权目录为空，涉及路径的 Git/Data 任务会被拒绝。此流程不连接 Native Host、不调用执行器、不执行命令。
