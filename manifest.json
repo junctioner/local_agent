@@ -12,6 +12,7 @@
   ],
   "background": {
     "scripts": [
+      "extension/message-contract.js",
       "extension/protocol-parser.js",
       "extension/task-manager.js",
       "extension/policy-rules.js",
@@ -27,6 +28,7 @@
         "https://chat.openai.com/*"
       ],
       "js": [
+        "extension/message-contract.js",
         "content/adapters/chatgpt/selectors.js",
         "content/adapters/chatgpt/attachment-reader.js",
         "content/adapters/chatgpt/message-reader.js",
