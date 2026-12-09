@@ -214,7 +214,7 @@ function renderTasks(tasks) {
         const result = task.host_result.result;
         const resultNode = document.createElement("div");
         resultNode.className = "meta";
-        resultNode.textContent = "Windows 结果报告 · " + result.outcome +
+        resultNode.textContent = (result.result_kind === "mock" ? "Windows MOCK 模拟结果 · " : "Windows 结果报告 · ") + result.outcome +
           " · " + result.summary + " · 未验证执行真实性";
         card.append(resultNode);
         if (result.output) {
