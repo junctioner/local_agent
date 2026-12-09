@@ -60,8 +60,6 @@ def read_exact(stream: Any, count: int) -> bytes:
     while len(chunks) < count:
         part = stream.read(count - len(chunks))
         if not part:
-            if not chunks:
-                raise EOFError
             raise ProtocolError("INVALID_FRAME", "Unexpected end of frame", close=True)
         chunks.extend(part)
     return bytes(chunks)
@@ -194,7 +192,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
                 "selected_version": VERSION,
                 "host_version": HOST_VERSION,
                 "host_instance_id": session.instance_id,
-                "capabilities": ["health_check"],
+                "capabilities": ["health_check"] if "health_check" in capabilities else [],
                 "execution_enabled": False,
             },
         }
