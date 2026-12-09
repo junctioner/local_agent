@@ -7,6 +7,10 @@ const tasksNode = document.getElementById("protocol-tasks");
 const taskCountNode = document.getElementById("protocol-count");
 const statusNode = document.getElementById("status");
 const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
+const nativeCheckButton = document.getElementById("native-check");
+const nativeStatusNode = document.getElementById("native-status");
+const extensionIdNode = document.getElementById("extension-id");
+if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 
 async function checkInternalConnections() {
   if (!messageContract) {
@@ -33,7 +37,32 @@ async function checkInternalConnections() {
   }
 }
 
-globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections });
+async function checkNativeHost() {
+  nativeCheckButton.disabled = true;
+  nativeStatusNode.textContent = "正在连接 Windows Native Host…";
+  try {
+    const response = await browser.runtime.sendMessage(
+      messageContract.request(messageContract.TYPES.NATIVE_HOST_CHECK)
+    );
+    if (!response?.ok) {
+      nativeStatusNode.textContent = "连接失败 · " + (response?.error?.code || "UNKNOWN") +
+        (response?.error?.stage ? " · " + response.error.stage : "");
+      return;
+    }
+    const data = response.data;
+    nativeStatusNode.textContent = "连接成功 · Host " + data.host_version +
+      " · 能力：" + data.capabilities.join(", ") +
+      " · 执行：" + (data.execution_enabled ? "开启（拒绝）" : "关闭");
+  } catch (error) {
+    nativeStatusNode.textContent = "连接失败 · " + (error?.message || "未知错误");
+    console.error("CLEA Native Host check failed", error);
+  } finally {
+    nativeCheckButton.disabled = false;
+  }
+}
+nativeCheckButton?.addEventListener("click", checkNativeHost);
+
+globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections, checkNativeHost });
 
 function textContentOf(record) {
   return record.content.find(item => item.type === "text")?.text || "";
