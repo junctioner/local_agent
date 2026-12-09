@@ -147,7 +147,7 @@ async function exportLocalBackup() {
     backupStatusNode.textContent = "导出失败 · " + (error?.message || String(error));
     console.error("CLEA local backup export failed", error);
   } finally {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
     exportBackupButton.disabled = false;
   }
 }
