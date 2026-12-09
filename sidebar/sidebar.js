@@ -1,5 +1,6 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
+const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
@@ -52,8 +53,10 @@ function renderTasks(tasks) {
     const title = document.createElement("strong");
     title.textContent = task.title || "未命名任务";
     const status = document.createElement("span");
-    status.className = "protocol-status " + (task.status === "validated" ? "validated" : "rejected");
-    status.textContent = task.status === "validated" ? "协议验证通过（未执行）" : "协议拒绝";
+    status.className = "protocol-status " + (task.status === "validated" ? "validated" : task.status === "conflict" ? "conflict" : "rejected");
+    status.textContent = task.status === "validated"
+      ? "协议验证通过（未执行）"
+      : task.status === "conflict" ? "task_id 冲突（禁止执行）" : "协议拒绝";
     const detail = document.createElement("div");
     detail.className = "meta";
     detail.textContent = [task.task_id || "无 task_id", task.error || "等待后续本地策略检查"].join(" · ");
@@ -117,14 +120,26 @@ function renderRecords(records) {
 }
 
 async function load() {
-  const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY]);
+  const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
   renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
-  renderTasks(Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : []);
+  const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+  const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
+  renderTasks([...tasks, ...conflicts]);
 }
 
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
-  if (changes[TASK_STORAGE_KEY]) renderTasks(changes[TASK_STORAGE_KEY].newValue || []);
+  if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
+    Promise.all([
+      browser.storage.local.get(TASK_STORAGE_KEY),
+      browser.storage.local.get(TASK_CONFLICT_KEY)
+    ]).then(([taskData, conflictData]) => {
+      renderTasks([
+        ...(taskData[TASK_STORAGE_KEY] || []),
+        ...(conflictData[TASK_CONFLICT_KEY] || [])
+      ]);
+    });
+  }
 });
 load();
