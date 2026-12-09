@@ -5,6 +5,35 @@ const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
 const taskCountNode = document.getElementById("protocol-count");
+const statusNode = document.getElementById("status");
+const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
+
+async function checkInternalConnections() {
+  if (!messageContract) {
+    statusNode.textContent = "通信协议未加载";
+    return;
+  }
+  try {
+    const background = await browser.runtime.sendMessage(
+      messageContract.request(messageContract.TYPES.BACKGROUND_PING)
+    );
+    if (!background?.ok) {
+      statusNode.textContent = "后台通信失败 · " + (background?.error?.code || "UNKNOWN");
+      return;
+    }
+    const page = await browser.runtime.sendMessage(
+      messageContract.request(messageContract.TYPES.ACTIVE_TAB_PING)
+    );
+    statusNode.textContent = page?.ok
+      ? "后台已连接 · ChatGPT 页面已连接"
+      : "后台已连接 · 页面未连接：" + (page?.error?.code || "UNKNOWN");
+  } catch (error) {
+    statusNode.textContent = "扩展通信失败 · " + (error?.message || "未知错误");
+    console.error("CLEA internal messaging check failed", error);
+  }
+}
+
+globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections });
 
 function textContentOf(record) {
   return record.content.find(item => item.type === "text")?.text || "";
@@ -153,3 +182,4 @@ browser.storage.onChanged.addListener((changes, area) => {
   }
 });
 load();
+checkInternalConnections();
