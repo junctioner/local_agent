@@ -89,3 +89,16 @@ The Firefox Background now uses `runtime.connectNative` to perform a versioned `
 ## M2.4.2 Windows Native Host skeleton
 
 Added `host/clea_native_host.py`, a Python Native Messaging host that validates framed UTF-8 JSON, negotiates the CLEA-NM v1 handshake, and supports health-check ping/pong only. It enforces the 256 KiB frame limit, strict envelope validation, per-session request ID uniqueness, and stdout/stderr separation. It does not implement task submission, executors, shell commands, filesystem actions, network listeners, or elevation. Tests are in `tests/test_native_host.py`; GitHub Actions runs them with Python 3.12. Host registration and Firefox `runtime.connectNative` integration are deferred to M2.4.3.
+
+
+### Sidebar build identity
+
+The sidebar displays the extension version, source branch, exact short commit SHA, and build timestamp. These values are generated from the local Git checkout rather than guessed from the current GitHub default branch.
+
+For a reproducible development build on Windows (Node.js 22+):
+
+```powershell
+node .\scripts\build-extension.mjs
+```
+
+Then load `dist\manifest.json` in Firefox via `about:debugging#/runtime/this-firefox`. Loading the repository root directly remains supported, but its fallback metadata explicitly says `未构建（源码目录）` because a browser extension cannot reliably inspect the enclosing Git checkout. The build output is written to `dist\` and does not modify the source tree.
