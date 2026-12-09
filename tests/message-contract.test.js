@@ -19,6 +19,7 @@ test("message contract exposes only the documented message types", () => {
       "CLEA_ACTIVE_TAB_PING",
       "CLEA_BACKGROUND_PING",
       "CLEA_CONTENT_PING",
+      "CLEA_NATIVE_HOST_CHECK",
       "CLEA_RESPONSE_UPSERT"
     ].sort()
   );
