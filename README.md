@@ -51,12 +51,13 @@ A validated task is not an authorization to execute. M2.3.1 adds the read-only p
 
 ## Install for development
 
-1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
-2. Choose **Load Temporary Add-on…** or reload the existing temporary add-on.
-3. Select this repository's `manifest.json`.
-4. Open a ChatGPT conversation and open the CLEA sidebar.
+1. Build the extension with `node .\\scripts\\build-extension.mjs`.
+2. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
+3. Choose **Load Temporary Add-on…** or reload the existing CLEA add-on.
+4. Select `dist\\manifest.json`.
+5. Open a ChatGPT conversation and open the CLEA sidebar.
 
-Temporary add-ons are removed when Firefox restarts; load the manifest again for subsequent sessions.
+The manifest declares the fixed Firefox add-on ID `clea@junctioner.local`. Keep this ID unchanged after installation: it is also the Native Messaging allowlist identity. Temporary add-ons are still unloaded when Firefox restarts, and Firefox may clear their storage on unload; a fixed ID prevents random identity changes but does not make temporary-add-on storage durable. For persistent use, install a signed/stable package and retain the same Firefox profile.
 
 ## Local storage
 
@@ -89,6 +90,14 @@ The Host now negotiates a separate `task_query` capability and supports `task_ge
 ### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
 
 The Firefox Background now uses `runtime.connectNative` to perform a versioned `hello/hello_ack` handshake followed by `ping/pong`. The sidebar exposes the actual runtime extension ID and a manual Native Host connectivity check. `host/install_native_host.ps1` registers the host for the current Windows user and requires the exact extension ID supplied by the user; it does not guess or hardcode a temporary add-on ID. The only advertised capability is `health_check`; execution remains disabled. See `docs/M2.4.3-NATIVE-MESSAGING-INTEGRATION.md`. **Real Windows + Firefox acceptance passed (2026-12-09):** the user confirmed extension ID `97e16c55ef1d4ace3d657856cb5561922ee3720b@temporary-addon`; the sidebar reported `连接成功 · Host 0.1.0 · 能力：health_check · 执行：关闭`. This confirms the actual Native Messaging launch, handshake, and ping/pong path. The ID is from a temporary add-on and must not be treated as a permanent identifier; if Firefox assigns a different ID, rerun the registration script.
+
+### M2.5.4 stable Firefox add-on identity
+
+The extension declares `browser_specific_settings.gecko.id = "clea@junctioner.local"`. The ID must remain stable because Native Messaging allowlisting and extension-scoped storage depend on the add-on identity. The Native Host installer reads this ID from the root `manifest.json`; it no longer requires users to copy a generated temporary ID. An optional supplied ID is accepted only when it exactly matches the manifest.
+
+After loading the fixed-ID build, run `.\host\install_native_host.ps1` once to align the current-user Native Messaging manifest. This updates the registry entry and generated `host\clea_native_host.json`; it does not touch `%LOCALAPPDATA%\CLEA\state.sqlite3`.
+
+**Storage recovery limitation:** data from a different temporary add-on ID is not automatically visible to this fixed-ID extension. Firefox can clear `storage.local` when a temporary add-on is unloaded. Do not remove an old extension if it is still loaded and may contain the earlier records; export or verify those records first. A fixed ID prevents future random IDs but cannot restore storage already cleared by Firefox.
 
 ## M2.4.2 Windows Native Host skeleton
 
