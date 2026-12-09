@@ -192,7 +192,7 @@ test("Native Messaging queries task status with the read-only task_query capabil
   assert.equal(result.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_get"]);
   assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["task_query"]);
-  assert.deepEqual(sent[1].payload, { task_id: "clea-task-0001" });
+  assert.equal(JSON.stringify(sent[1].payload), JSON.stringify({ task_id: "clea-task-0001" }));
 });
 
 test("Native Messaging task query rejects unsafe execution flags and malformed receipts", async () => {
