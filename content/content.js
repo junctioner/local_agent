@@ -19,7 +19,7 @@
       : (typeof element.innerText === "string" ? element.innerText : (element.textContent || ""));
   }
   function normalizedText(value) {
-    return String(value).replace(/\\r\\n/g, "\\n").replace(/\\s+/g, " ").trim();
+    return String(value).replace(/\r\n/g, "\n").replace(/\s+/g, " ").trim();
   }
   function insertDraft(draft) {
     if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) return { inserted: false, code: "DRAFT_INVALID" };
