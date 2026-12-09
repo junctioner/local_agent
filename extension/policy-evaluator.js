@@ -63,10 +63,12 @@
     const executor = task.executor;
     const action = task.action;
     const executorRules = RULES.executors[executor];
-    if (!executorRules) {
-      return result("deny", "EXECUTOR_NOT_ALLOWED", "执行器不在本地策略目录中");
+    if (!executorRules ||
+        !executorRules.candidate_actions ||
+        Object.keys(executorRules.candidate_actions).length === 0) {
+      return result("deny", "EXECUTOR_NOT_ALLOWED", "执行器没有开放任何候选动作");
     }
-    const actionRule = executorRules.candidate_actions?.[action];
+    const actionRule = executorRules.candidate_actions[action];
     if (!actionRule) {
       return result("deny", "ACTION_NOT_ALLOWED", "动作不在该执行器的候选白名单中");
     }
