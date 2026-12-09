@@ -383,3 +383,20 @@ M2.4.1 的完整应用层契约见 `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`。
 - stdout 仅用于 Native Messaging 帧，日志写入 stderr 或日志文件。
 - 未知消息、版本不兼容、畸形帧、超限和异常均 fail closed；重连只重新握手，不重放任务。
 - 本阶段不实现 `task_submit`、审批、Executor、文件操作或任何本地命令。全局执行开关保持关闭。
+
+
+## 19. M2.4.2 Windows Native Host 最小程序
+
+M2.4.2 新增 `host/clea_native_host.py`，提供仅支持握手与健康检查的 Python Native Messaging Host 骨架。
+
+- 使用标准输入/输出二进制流处理 4 字节 little-endian 长度前缀和 UTF-8 JSON。
+- CLEA 单帧上限 256 KiB；校验部分帧、EOF、UTF-8、JSON、重复 JSON key 和信封字段。
+- 仅支持 `hello` / `hello_ack` 与握手后的 `ping` / `pong`。
+- 每个会话的 request_id 不可重复；未知消息返回结构化错误。
+- stdout 只写 Native Messaging 帧；诊断只写 stderr。
+- Host 回复始终声明 `execution_enabled: false`，能力最多为 `health_check`。
+- 不含 task_submit、Executor、Shell、文件操作、网络监听或提权逻辑。
+
+自动化测试位于 `tests/test_native_host.py`，通过 Python 标准库运行：`python -m unittest discover -s tests -p "test_native_host.py" -v`。GitHub Actions 已加入 Python 3.12 测试步骤。
+
+此阶段尚未注册 Native Messaging Host manifest，扩展也尚未调用 `runtime.connectNative`；真实 Firefox 连接属于 M2.4.3。
