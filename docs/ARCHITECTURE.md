@@ -317,3 +317,17 @@ Candidates are stored separately under `clea.protocolTasks`, keyed by task ID pl
 - Accepted state transitions append a timestamped history entry; invalid transitions return an error without changing the task.
 
 M2.2.1 does not add execution, Native Messaging, approval controls, or local policy evaluation. Only `validated` and `rejected` records are currently created from parser output. Later lifecycle states are reserved for subsequent milestones.
+
+
+## 14. M2.3.1 本地策略规则目录
+
+扩展加载 `extension/policy-rules.js`，导出不可变的 `CLEA_POLICY_RULES`。该模块只提供声明式规则，不做策略决策，不改变任务状态，也不调用执行器。
+
+- 默认决策为 deny，全局执行开关关闭。
+- 候选只读动作仅包括 Git `status`、`diff`、`log`、`branch_list` 和 Data `json_validate`、`csv_inspect`。
+- 所有 executor 当前均 disabled；候选动作不代表已获准执行。
+- 授权目录默认为空；路径逃逸、覆盖、删除、Shell 解释、网络访问和提权默认禁止。
+- 所有任务必须经过本地确认，协议中的 confirmation 字段不能覆盖策略。
+- 超时上限 60 秒、输出上限 1 MiB、并发上限 1。
+
+M2.3.2 将在此目录基础上实现策略评估器；策略允许仍不等于用户批准或实际执行。
