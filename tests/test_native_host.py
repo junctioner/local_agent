@@ -401,5 +401,99 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertEqual(stderr.getvalue(), "")
 
 
+
+    def result_query_hello(self, request_id="hello-result-query"):
+        return envelope("hello", request_id, {
+            "supported_versions": [1],
+            "extension_build": "test",
+            "requested_capabilities": ["task_result_query"],
+        })
+
+    def valid_result(self, task_id="clea-task-0001"):
+        return {
+            "task_id": task_id,
+            "result_id": "clea-result-0001",
+            "outcome": "completed",
+            "summary": "Synthetic result record for storage tests",
+            "output": "No command was executed.",
+            "error": "",
+        }
+
+    def test_result_record_is_immutable_idempotent_and_unverified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task())
+            first = store.record_result(self.valid_result())
+            duplicate = store.record_result(self.valid_result())
+            changed = self.valid_result()
+            changed["summary"] = "Changed"
+            conflict = store.record_result(changed)
+            self.assertTrue(first["accepted"])
+            self.assertFalse(first["duplicate"])
+            self.assertTrue(duplicate["duplicate"])
+            self.assertEqual(conflict["code"], "RESULT_CONFLICT")
+            self.assertFalse(first["execution_verified"])
+            found = store.get_result("clea-task-0001")
+            self.assertTrue(found["found"])
+            self.assertEqual(found["result"]["source"], "host_internal")
+            self.assertFalse(found["result"]["execution_verified"])
+            self.assertFalse(found["execution_enabled"])
+
+    def test_result_id_cannot_be_reused_for_another_task(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task("clea-task-0001"))
+            store.submit(self.valid_task("clea-task-0002"))
+            first = store.record_result(self.valid_result("clea-task-0001"))
+            reused = self.valid_result("clea-task-0002")
+            result = store.record_result(reused)
+            self.assertTrue(first["accepted"])
+            self.assertEqual(result["code"], "RESULT_ID_CONFLICT")
+
+    def test_result_record_requires_existing_task_and_bounded_fields(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            missing = store.record_result(self.valid_result())
+            self.assertEqual(missing["code"], "TASK_NOT_FOUND")
+            store.submit(self.valid_task())
+            oversized = self.valid_result()
+            oversized["output"] = "x" * 32769
+            self.assertEqual(store.record_result(oversized)["code"], "RESULT_OUTPUT_INVALID")
+            unknown = self.valid_result()
+            unknown["shell"] = "run"
+            self.assertEqual(store.record_result(unknown)["code"], "RESULT_FIELDS_INVALID")
+
+    def test_task_result_query_requires_capability_and_returns_bounded_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            store.submit(self.valid_task())
+            store.record_result(self.valid_result())
+            denied = handle_message(
+                envelope("task_result_get", "result-no-cap", {"task_id": "clea-task-0001"}),
+                Session(ready=True, capabilities={"task_query"}, task_store=store),
+            )
+            self.assertEqual(denied["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+            session = Session(task_store=store)
+            hello = handle_message(self.result_query_hello(), session)
+            self.assertEqual(hello["payload"]["capabilities"], ["task_result_query"])
+            response = handle_message(
+                envelope("task_result_get", "result-get-1", {"task_id": "clea-task-0001"}), session
+            )
+            self.assertEqual(response["message_type"], "task_result_query_ack")
+            self.assertTrue(response["payload"]["found"])
+            self.assertEqual(response["payload"]["result"]["result_id"], "clea-result-0001")
+            self.assertFalse(response["payload"]["execution_verified"])
+            self.assertFalse(response["payload"]["execution_enabled"])
+
+    def test_task_result_query_missing_result_does_not_create_result_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "legacy.sqlite3"
+            store = TaskStore(database)
+            with store._connect() as connection:
+                connection.execute("DROP TABLE task_results")
+            result = store.get_result("clea-task-0001")
+            self.assertFalse(result["found"])
+            self.assertFalse(result["execution_enabled"])
+
 if __name__ == "__main__":
     unittest.main()

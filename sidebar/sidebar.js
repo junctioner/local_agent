@@ -210,6 +210,60 @@ function renderTasks(tasks) {
           : "Windows 状态 · 未找到该任务";
         card.append(hostStatus);
       }
+      if (task.host_result?.found && task.host_result.result) {
+        const result = task.host_result.result;
+        const resultNode = document.createElement("div");
+        resultNode.className = "meta";
+        resultNode.textContent = "Windows 结果报告 · " + result.outcome +
+          " · " + result.summary + " · 未验证执行真实性";
+        card.append(resultNode);
+        if (result.output) {
+          const outputNode = document.createElement("pre");
+          outputNode.className = "result-output";
+          outputNode.textContent = result.output;
+          card.append(outputNode);
+        }
+        if (result.error) {
+          const errorNode = document.createElement("pre");
+          errorNode.className = "result-output";
+          errorNode.textContent = result.error;
+          card.append(errorNode);
+        }
+      } else if (task.host_result?.found === false) {
+        const noResult = document.createElement("div");
+        noResult.className = "meta";
+        noResult.textContent = "Windows 结果 · 暂无结果记录";
+        card.append(noResult);
+      }
+      const resultQuery = document.createElement("button");
+      resultQuery.type = "button";
+      resultQuery.className = "action-button";
+      resultQuery.textContent = "查询 Windows 任务结果";
+      resultQuery.addEventListener("click", async () => {
+        resultQuery.disabled = true;
+        resultQuery.textContent = "正在查询结果…";
+        try {
+          const response = await browser.runtime.sendMessage(
+            messageContract.request(messageContract.TYPES.NATIVE_TASK_RESULT_QUERY, {
+              task_id: task.task_id
+            })
+          );
+          if (!response?.ok) {
+            resultQuery.textContent = "结果查询失败 · " + (response?.error?.code || "UNKNOWN");
+            resultQuery.disabled = false;
+            return;
+          }
+          resultQuery.textContent = response.data.found
+            ? "结果已同步"
+            : "暂无 Windows 结果";
+          await load();
+        } catch (error) {
+          resultQuery.textContent = "结果查询失败";
+          resultQuery.disabled = false;
+          console.error("CLEA task result query failed", error);
+        }
+      });
+      card.append(resultQuery);
       const query = document.createElement("button");
       query.type = "button";
       query.className = "action-button";

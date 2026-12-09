@@ -25,8 +25,10 @@ VERSION = 1
 MAX_FRAME_BYTES = 256 * 1024
 MAX_TASK_BYTES = 64 * 1024
 MAX_STORED_TASKS = 500
-HOST_VERSION = "0.3.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query"})
+MAX_RESULT_BYTES = 48 * 1024
+MAX_RESULT_OUTPUT_CHARS = 32 * 1024
+HOST_VERSION = "0.4.0"
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -150,6 +152,17 @@ class TaskStore:
                 )
             """)
 
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS task_results (
+                    task_id TEXT PRIMARY KEY,
+                    result_id TEXT NOT NULL UNIQUE,
+                    result_json TEXT NOT NULL,
+                    result_sha256 TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL,
+                    FOREIGN KEY(task_id) REFERENCES tasks(task_id)
+                )
+            """)
+
     def _connect(self):
         connection = sqlite3.connect(self.database_path, timeout=5)
         connection.execute("PRAGMA busy_timeout = 5000")
@@ -172,6 +185,103 @@ class TaskStore:
             "found": True, "task_id": row[0], "payload_sha256": row[1],
             "status": row[2], "created_at": row[3], "updated_at": row[4],
             "result": None, "execution_enabled": False,
+        }
+
+    def record_result(self, report: dict[str, Any]) -> dict[str, Any]:
+        """Persist one immutable, explicitly unverified result report for a known task.
+
+        This is an internal Host API for a future trusted producer. No Native
+        Messaging request exposes result creation in this milestone.
+        """
+        if not isinstance(report, dict) or set(report) - {"task_id", "result_id", "outcome", "summary", "output", "error"}:
+            return {"accepted": False, "code": "RESULT_FIELDS_INVALID"}
+        task_id = report.get("task_id")
+        result_id = report.get("result_id")
+        outcome = report.get("outcome")
+        summary = report.get("summary")
+        output = report.get("output", "")
+        error = report.get("error", "")
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+            return {"accepted": False, "code": "TASK_ID_INVALID"}
+        if not isinstance(result_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", result_id):
+            return {"accepted": False, "code": "RESULT_ID_INVALID"}
+        if not isinstance(outcome, str) or outcome not in {"completed", "failed", "partial"}:
+            return {"accepted": False, "code": "RESULT_OUTCOME_INVALID"}
+        if not isinstance(summary, str) or not summary.strip() or len(summary) > 1000:
+            return {"accepted": False, "code": "RESULT_SUMMARY_INVALID"}
+        if not isinstance(output, str) or len(output) > MAX_RESULT_OUTPUT_CHARS:
+            return {"accepted": False, "code": "RESULT_OUTPUT_INVALID"}
+        if not isinstance(error, str) or len(error) > 2000:
+            return {"accepted": False, "code": "RESULT_ERROR_INVALID"}
+        canonical = json.dumps({
+            "task_id": task_id, "result_id": result_id, "outcome": outcome,
+            "summary": summary, "output": output, "error": error,
+            "source": "host_internal", "execution_verified": False,
+        }, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        if len(canonical.encode("utf-8")) > MAX_RESULT_BYTES:
+            return {"accepted": False, "code": "RESULT_TOO_LARGE"}
+        digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        with self._connect() as connection:
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS task_results (
+                    task_id TEXT PRIMARY KEY,
+                    result_id TEXT NOT NULL UNIQUE,
+                    result_json TEXT NOT NULL,
+                    result_sha256 TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL,
+                    FOREIGN KEY(task_id) REFERENCES tasks(task_id)
+                )
+            """)
+            connection.execute("BEGIN IMMEDIATE")
+            exists = connection.execute("SELECT 1 FROM tasks WHERE task_id = ?", (task_id,)).fetchone()
+            if not exists:
+                return {"accepted": False, "code": "TASK_NOT_FOUND"}
+            existing = connection.execute(
+                "SELECT result_sha256, result_id, recorded_at FROM task_results WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+            if existing:
+                if secrets.compare_digest(existing[0], digest):
+                    return {"accepted": True, "duplicate": True, "task_id": task_id,
+                            "result_id": existing[1], "recorded_at": existing[2],
+                            "execution_verified": False}
+                return {"accepted": False, "code": "RESULT_CONFLICT"}
+            result_id_owner = connection.execute(
+                "SELECT task_id FROM task_results WHERE result_id = ?", (result_id,)
+            ).fetchone()
+            if result_id_owner:
+                return {"accepted": False, "code": "RESULT_ID_CONFLICT"}
+            connection.execute(
+                "INSERT INTO task_results(task_id, result_id, result_json, result_sha256, recorded_at) VALUES (?, ?, ?, ?, ?)",
+                (task_id, result_id, canonical, digest, now),
+            )
+        return {"accepted": True, "duplicate": False, "task_id": task_id,
+                "result_id": result_id, "recorded_at": now, "execution_verified": False}
+
+    def get_result(self, task_id: str) -> dict[str, Any]:
+        """Read a bounded result snapshot; never changes task lifecycle state."""
+        uri = self.database_path.resolve().as_uri() + "?mode=ro"
+        connection = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            table = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_results'"
+            ).fetchone()
+            if not table:
+                return {"found": False, "task_id": task_id, "execution_enabled": False}
+            row = connection.execute(
+                "SELECT result_json, result_sha256, recorded_at FROM task_results WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            return {"found": False, "task_id": task_id, "execution_enabled": False}
+        result = json.loads(row[0])
+        return {
+            "found": True, "task_id": task_id, "result": result,
+            "result_sha256": row[1], "recorded_at": row[2],
+            "execution_verified": False, "execution_enabled": False,
         }
 
     def submit(self, task: dict[str, Any]) -> dict[str, Any]:
@@ -347,7 +457,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit", "task_query") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query") if name in session.capabilities],
             "execution_enabled": False,
         })
 
@@ -405,6 +515,28 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         except sqlite3.Error:
             return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be queried")
         return _response("task_query_ack", request_id, result)
+
+    if message_type == "task_result_get":
+        if not session.ready or "task_result_query" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task-result query capability was not negotiated")
+        if set(payload) != {"task_id"}:
+            return _error(request_id, "INVALID_ENVELOPE", "Task-result query payload must contain only task_id")
+        task_id = payload.get("task_id")
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+            return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
+        if session.task_store is None:
+            database = default_database_path()
+            if not database.is_file():
+                return _response("task_result_query_ack", request_id, {
+                    "found": False, "task_id": task_id, "execution_enabled": False,
+                })
+            session.task_store = TaskStore.__new__(TaskStore)
+            session.task_store.database_path = database
+        try:
+            result = session.task_store.get_result(task_id)
+        except (sqlite3.Error, ValueError):
+            return _error(request_id, "TASK_RESULT_STORE_UNAVAILABLE", "Local task result registry could not be queried")
+        return _response("task_result_query_ack", request_id, result)
 
     return _error(request_id, "MESSAGE_TYPE_NOT_ALLOWED", "Message type is not allowed")
 

@@ -213,5 +213,64 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, queryTask });
+  async function queryTaskResult(runtime, extensionBuild, taskId, timeoutMs = 5000) {
+    let port;
+    try {
+      port = runtime.connectNative(HOST_NAME);
+    } catch (error) {
+      return { found: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
+    }
+    try {
+      const helloId = nextRequestId();
+      const helloAck = await exchange(port, makeMessage("hello", helloId, {
+        supported_versions: [VERSION],
+        extension_build: extensionBuild,
+        requested_capabilities: ["task_result_query"]
+      }), "hello_ack", timeoutMs);
+      const capabilities = helloAck.payload.capabilities;
+      if (helloAck.payload.selected_version !== VERSION ||
+          helloAck.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 1 ||
+          capabilities[0] !== "task_result_query") {
+        throw new Error("NATIVE_RESULT_QUERY_HANDSHAKE_UNSAFE");
+      }
+      const response = await exchange(
+        port,
+        makeMessage("task_result_get", nextRequestId(), { task_id: taskId }),
+        "task_result_query_ack",
+        timeoutMs
+      );
+      const data = response.payload;
+      if (data.task_id !== taskId || typeof data.found !== "boolean" ||
+          data.execution_enabled !== false) {
+        throw new Error("NATIVE_TASK_RESULT_QUERY_INVALID");
+      }
+      if (data.found) {
+        const result = data.result;
+        if (!result || result.task_id !== taskId ||
+            typeof result.result_id !== "string" ||
+            !/^[A-Za-z0-9._-]{8,128}$/.test(result.result_id) ||
+            !["completed", "failed", "partial"].includes(result.outcome) ||
+            typeof result.summary !== "string" || !result.summary.trim() || result.summary.length > 1000 ||
+            typeof result.output !== "string" || result.output.length > 32768 ||
+            typeof result.error !== "string" || result.error.length > 2000 ||
+            result.source !== "host_internal" ||
+            result.execution_verified !== false ||
+            data.execution_verified !== false ||
+            typeof data.result_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(data.result_sha256) ||
+            typeof data.recorded_at !== "string" || data.recorded_at.length > 64) {
+          throw new Error("NATIVE_TASK_RESULT_QUERY_INVALID");
+        }
+      }
+      return { found: data.found, task_id: taskId, result: data.result || null,
+        result_sha256: data.result_sha256 || null, recorded_at: data.recorded_at || null,
+        execution_verified: false, execution_enabled: false };
+    } catch (error) {
+      return { found: false, stage: "handshake_or_query", error: error?.message || "NATIVE_TASK_RESULT_QUERY_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, queryTask, queryTaskResult });
 })();

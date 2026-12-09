@@ -211,3 +211,77 @@ test("Native Messaging task query rejects unsafe execution flags and malformed r
   assert.equal(result.found, false);
   assert.match(result.error, /NATIVE_QUERY_HANDSHAKE_UNSAFE/);
 });
+
+
+test("Native Messaging queries a bounded task result using a separate read-only capability", async () => {
+  const sent = [];
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    if (message.message_type === "hello") {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["task_result_query"], execution_enabled: false
+        }
+      });
+    } else {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "task_result_query_ack", request_id: message.request_id,
+        payload: {
+          found: true, task_id: "clea-task-0001",
+          result: {
+            task_id: "clea-task-0001", result_id: "clea-result-0001",
+            outcome: "completed", summary: "Synthetic result",
+            output: "No command executed.", error: "",
+            source: "host_internal", execution_verified: false
+          },
+          result_sha256: "b".repeat(64), recorded_at: "2026-12-09T00:00:00Z",
+          execution_verified: false, execution_enabled: false
+        }
+      });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.queryTaskResult(runtime, "test-build", "clea-task-0001");
+  assert.equal(result.found, true);
+  assert.equal(result.result.outcome, "completed");
+  assert.equal(result.execution_verified, false);
+  assert.equal(result.execution_enabled, false);
+  assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_result_get"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["task_result_query"]);
+});
+
+test("Native Messaging task result query rejects a result that claims verified execution", async () => {
+  const port = createPort((message, respond) => {
+    if (message.message_type === "hello") {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["task_result_query"], execution_enabled: false
+        }
+      });
+    } else {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "task_result_query_ack", request_id: message.request_id,
+        payload: {
+          found: true, task_id: "clea-task-0001",
+          result: {
+            task_id: "clea-task-0001", result_id: "clea-result-0001",
+            outcome: "completed", summary: "Synthetic", output: "", error: "",
+            source: "host_internal", execution_verified: true
+          },
+          result_sha256: "c".repeat(64), recorded_at: "2026-12-09T00:00:00Z",
+          execution_verified: true, execution_enabled: false
+        }
+      });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.queryTaskResult(runtime, "test-build", "clea-task-0001");
+  assert.equal(result.found, false);
+  assert.match(result.error, /NATIVE_TASK_RESULT_QUERY_INVALID/);
+});
