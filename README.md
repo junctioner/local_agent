@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.3.1 local policy rule catalog (deny-by-default, no execution)
+## Current milestone: M2.3.2 local policy evaluator (deny-by-default, no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -12,6 +12,13 @@ The Firefox extension currently:
 - Parses and structurally validates CLEA 1.0 task envelopes.
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
+- Evaluates candidate tasks against the local policy catalog; evaluation never authorizes execution.
+
+### M2.3.2 policy evaluation
+
+`extension/policy-evaluator.js` exports `CLEA_POLICY_EVALUATE(task)`. It checks executor/action allowlists, exact parameter names, required values, integer bounds, absolute paths, path traversal, UNC/network paths, authorized roots, timeout limits, and mandatory local confirmation. Current authorized roots are empty, so filesystem and Git path tasks are denied with `NO_AUTHORIZED_ROOTS`. Even a future `allow_candidate` result always has `execution_allowed: false` and `requires_confirmation: true`. See `docs/M2.3.2-POLICY-EVALUATOR.md`.
+
+Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
 - Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
 - Stores protocol candidates in `clea.protocolTasks` and ID conflicts in `clea.protocolTaskConflicts`.
 - Does **not** evaluate local execution policy, request approval, execute validated tasks, connect to a Native Messaging host, or send messages.
