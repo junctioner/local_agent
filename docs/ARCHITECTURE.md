@@ -1,0 +1,298 @@
+# CLEA V1 技术架构
+
+- 文档版本：1.0
+- 目标平台：Firefox + Windows 10/11
+- 本地代理：Python 3
+- 扩展与本地代理通信：Firefox Native Messaging
+
+## 1. 架构目标与边界
+
+构建可维护、可扩展、可审计的 AI 网页响应采集与本地任务执行系统。
+
+- Firefox 扩展：网页采集、协议识别、用户交互、草稿回填。
+- Native Host：本地通信入口、权限验证、任务持久化和执行调度。
+- Executor：受控执行具体动作。
+- 协议解析不等于授权；最终执行许可由本地策略和用户确认决定。
+- 响应采集链路与附件获取链路分离。
+
+## 2. 总体组件图
+
+```text
+Firefox / ChatGPT 页面
+  DOM 消息、代码块、图片、附件元数据、链接
+                 |
+                 v
+Content Script
+  Observer -> ChatGPT Adapter -> Response Parser
+                 |
+       browser.runtime messaging
+                 |
+                 v
+Extension Background
+  Response Store / Protocol Parser / Task UI Bridge
+  Native Bridge / Draft Inserter
+                 |
+          Native Messaging
+                 |
+                 v
+Windows Native Host
+  Message Handler -> Validator -> Permission Manager
+  Task Store -> Task Dispatcher -> Result Manager
+                 |
+                 v
+Executor Plugins
+  File / Git / Python / PowerShell / Data / Workflow
+```
+
+## 3. Firefox 扩展模块
+
+### 3.1 Content Script
+职责：
+- 识别 ChatGPT 页面消息容器及消息角色。
+- 监听 DOM 新增、变化和生成完成。
+- 提取文本、代码块、链接、图片和附件元数据。
+- 为消息生成页面侧标识并将增量变化发送给 Background。
+
+不负责执行本地命令、任意路径写入或长期任务状态管理。
+
+### 3.2 ChatGPT Adapter
+将网站特定 DOM 结构隔离在独立适配器中，例如：
+
+```text
+content/adapters/chatgpt/
+  selectors.js
+  message-reader.js
+  attachment-reader.js
+  generation-state.js
+```
+
+页面选择器集中管理。业务逻辑不得散落大量 CSS 选择器。页面变化时优先修改适配器并运行回归测试。
+
+### 3.3 Response Parser
+将一条消息转换为统一 ResponseRecord：
+
+```json
+{
+  "response_id": "resp-local-id",
+  "conversation_id": null,
+  "message_id": null,
+  "role": "assistant",
+  "status": "completed",
+  "captured_at": "ISO-8601",
+  "content": [
+    { "type": "text", "text": "..." },
+    { "type": "code", "language": "powershell", "text": "..." },
+    { "type": "link", "url": "https://example.com", "label": "..." },
+    { "type": "image", "source": "page-visible-reference" },
+    { "type": "file", "name": "artifact.zip", "mime_type": "application/zip" }
+  ],
+  "protocol_candidates": []
+}
+```
+
+字段不可获取时使用 null 或省略，不伪造 conversation_id 或 message_id。对不可访问附件只记录可见元数据和获取状态。
+
+### 3.4 Background
+职责：
+- 响应记录索引、去重和持久化。
+- 协议块解析及初步 Schema 验证。
+- Native Host 连接和重连。
+- 任务状态同步。
+- 侧边栏数据服务。
+- 将执行结果发送给 Content Script 回填草稿。
+- 维护扩展重启后的可恢复状态。
+
+浏览器消息使用版本化信封，不直接传递任意可执行代码。
+
+### 3.5 Draft Inserter
+回填规则：
+1. 确认当前标签页仍是目标 ChatGPT 对话。
+2. 检查输入框是否存在。
+3. 输入框为空时插入结果草稿。
+4. 输入框已有用户内容时默认不覆盖；结果留在侧边栏。
+5. 插入后验证可见文本。
+6. 不触发发送按钮、不模拟 Enter、不自动提交。
+7. 适配失败时保留结果，不影响任务完成状态。
+
+## 4. Native Messaging Host
+
+### 4.1 进程模型
+Firefox 启动 Native Host 子进程。Host 从标准输入读取 Native Messaging 帧，从标准输出写回帧。标准输出只能用于协议帧；诊断日志写入标准错误或日志文件。
+
+### 4.2 Host 模块
+
+| 模块 | 职责 |
+|---|---|
+| host.py | Native Messaging 入口和生命周期 |
+| message_handler.py | 消息解析、路由和版本协商 |
+| task_validator.py | 协议及参数验证 |
+| permission_manager.py | 执行器、目录和动作授权 |
+| task_store.py | SQLite 持久化和幂等 |
+| task_dispatcher.py | 队列、调度、取消和超时 |
+| result_manager.py | 结果标准化和回传 |
+| audit_logger.py | 审计事件 |
+
+### 4.3 通信规则
+- 使用 Native Messaging 标准输入输出及长度前缀帧。
+- 限制单条消息大小；大文件不通过消息帧传输。
+- 大文件先写入受控暂存目录，再传递本地路径、大小和哈希等元数据。
+- 消息包含 message_type、request_id 和版本。
+- 未知消息类型返回结构化错误，不导致 Host 崩溃。
+
+### 4.4 Host 安装与注册
+Windows 安装程序负责安装 Host、依赖或打包运行时，写入 Native Messaging Host manifest，配置允许连接的扩展 ID，提供诊断和卸载清理。开发阶段可使用脚本；发布阶段建议打包为稳定可执行程序，减少用户配置 Python 环境的负担。
+
+## 5. 任务执行架构
+
+### 5.1 执行器接口
+
+```python
+class BaseExecutor:
+    executor_id: str
+
+    def validate(self, task, policy):
+        """验证动作、参数和本地权限。"""
+
+    def execute(self, task, context):
+        """执行受控动作并返回标准化结果。"""
+
+    def cancel(self, task_id):
+        """尽可能终止尚在运行的任务。"""
+```
+
+每个执行器必须自行校验参数，不能只依赖扩展端验证。
+
+### 5.2 V1 执行器规划
+
+| 执行器 | 初始动作 |
+|---|---|
+| File | 保存到授权目录、受控复制 |
+| Git | status、diff、log、branch list |
+| Python | 在授权目录运行经确认的脚本 |
+| PowerShell | 受控模板；通用任意脚本默认关闭 |
+| Data | JSON 校验、CSV 概览 |
+| Workflow | 串联已批准的白名单动作，初期限制能力 |
+
+### 5.3 进程控制
+- 使用参数数组启动进程，避免 Shell 字符串拼接。
+- 默认以当前普通用户权限运行。
+- 不自动提权。
+- 设置超时、最大输出、最大并发数。
+- 记录退出码、stdout、stderr 和持续时间。
+- 任务取消时尽可能终止进程树。
+- 未提供强隔离的执行器必须明确标注风险。
+
+## 6. 数据持久化
+
+建议使用 SQLite 保存任务与响应索引，配置单独存放。
+
+### responses
+response_id（主键）、conversation_id、message_id、role、status、captured_at、content_json、content_hash。
+
+### tasks
+task_id（主键）、response_id、task_type、executor、action、parameters_json、status、created_at、updated_at、approved_at、started_at、finished_at。
+
+### artifacts
+artifact_id、task_id、name、path、mime_type、size、sha256、status。
+
+### audit_events
+event_id、task_id、event_type、timestamp、details_json。
+
+默认只保留实现功能所需的数据。用户可配置保留期限、清理响应正文和导出审计记录。
+
+## 7. 附件处理
+
+附件链路独立于响应采集：
+
+```text
+Response Parser
+ -> Attachment Metadata
+ -> Attachment Resolver
+ -> User/Policy Approval
+ -> Download / Browser Download Observation
+ -> Local Staging
+ -> Hash + Type Check
+ -> Destination Manager
+```
+
+注意：
+- 不假设所有附件都能从 DOM 直接下载。
+- 不绕过 ChatGPT 访问控制。
+- 临时 URL 可能过期。
+- MIME 和扩展名不能单独作为安全判断。
+- 下载文件先进入暂存目录。
+- 解压时防止 Zip Slip 路径穿越。
+- 自动下载默认关闭，按任务协议和本地策略处理。
+
+## 8. 安全架构
+
+采用多层防线：
+1. 来源层：只从受支持的 ChatGPT 页面适配器采集。
+2. 协议层：标记、JSON、Schema 和版本全部校验。
+3. 动作层：executor/action 白名单。
+4. 参数层：路径、URL、文件类型和参数范围验证。
+5. 授权层：用户确认与本地策略共同决定。
+6. 执行层：普通用户权限、超时和输出限制。
+7. 结果层：敏感信息检查，用户审阅后回填。
+8. 审计层：记录批准、执行、失败和取消事件。
+
+禁止：
+- 从网页内容直接执行任意代码。
+- 让协议字段关闭本地确认。
+- 自动以管理员身份执行。
+- 未经确认删除、覆盖、上传或推送。
+- 将本地文件路径转换为网页可访问链接。
+- 将 Native Host 暴露为无认证的通用 HTTP 命令服务。
+
+## 9. 错误处理与恢复
+- Native Host 断开：扩展提示并尝试重连。
+- Host 重启：从 SQLite 恢复任务状态。
+- 浏览器刷新：任务由 Host 持久化，不依赖页面存活。
+- 重复提交：task_id 唯一约束去重。
+- Host 在任务运行中崩溃：标记 interrupted，不自动重跑非幂等动作。
+- 草稿回填失败：结果仍保存在任务记录中。
+- 附件获取失败：记录原因和是否可重试。
+
+## 10. 测试策略
+
+### 单元测试
+- DOM Parser 静态 HTML fixtures。
+- 响应去重和状态判断。
+- CLEA 协议解析与 Schema 验证。
+- Executor 参数验证。
+- 路径穿越、命令注入和权限策略。
+- 状态机与幂等。
+
+### 集成测试
+- Firefox 扩展与 Native Host 通信。
+- Host 重启与任务恢复。
+- 文件保存和哈希校验。
+- Git 只读动作。
+- 结果回填且不发送。
+
+### 回归测试
+维护脱敏的 ChatGPT 页面结构样本，覆盖普通回答、流式回答、代码块、附件、图片、表格和多消息响应。页面结构变化时更新适配器。
+
+## 11. 推荐实现顺序
+1. 建立协议和测试 fixtures。
+2. 实现只读 DOM 采集与侧边栏。
+3. 实现协议解析，但暂不执行。
+4. 建立 Native Host hello/ping 通信。
+5. 建立 SQLite 任务存储与确认状态机。
+6. 先实现 File、Git 只读执行器。
+7. 实现结果回填草稿。
+8. 再逐步开放 Python 和受控 PowerShell。
+9. 最后处理附件下载和发布安装程序。
+
+## 12. V1 架构验收
+- Firefox 可稳定连接 Native Host。
+- 可观察响应进入本地响应记录。
+- 普通文本和普通代码不触发执行。
+- 合法协议进入待确认任务。
+- 未确认任务不能执行。
+- 重复任务不重复执行。
+- 至少 File 与 Git 只读执行器可用。
+- 执行结果可持久化并回填为草稿。
+- 草稿不会自动发送。
+- Host 重启后可恢复任务记录。
+- 安全测试覆盖路径穿越、命令注入、越权和文件覆盖。
