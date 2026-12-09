@@ -1,0 +1,104 @@
+# CLEA — ChatGPT Local Execution Agent
+
+CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
+
+## Current milestone: M2.5.1 Windows task status query (no execution)
+
+The Firefox extension currently:
+- Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
+- Extracts visible text, code blocks, links, images, tables, and file metadata.
+- Stores up to 500 response records locally.
+- Detects only explicitly marked `<!-- CLEA:BEGIN --> ... <!-- CLEA:END -->` blocks in assistant text.
+- Parses and structurally validates CLEA 1.0 task envelopes.
+- Maintains task lifecycle transition rules and state history.
+- Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
+- Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
+
+### M2.3.4 versioned internal extension messaging
+
+`extension/message-contract.js` defines a versioned allowlist and structured request/result envelope. The content script acknowledges `CLEA_CONTENT_PING`; the background accepts only known internal message types, validates response-upsert sources, serializes storage writes, and returns explicit acknowledgements. The sidebar checks background connectivity and probes the active tab through the background. Missing content receivers are reported as `CONTENT_RECEIVER_UNAVAILABLE` instead of surfacing as an unhandled messaging rejection. No arbitrary message forwarding, Native Host connection, or command execution is added.
+
+See `docs/M2.3.4-INTERNAL-MESSAGING.md`.
+
+### M2.3.5 end-to-end capture reliability
+
+The content script now treats a response fingerprint as captured only after the background acknowledges the storage upsert. Failed upserts receive bounded retries with backoff, and a newer version observed while an earlier upsert is in flight is rescanned after completion. This is best-effort retry, not a durable offline queue. The Firefox end-to-end acceptance checklist is `tests/M2.3.5-E2E-TEST-PLAN.md`; the live Firefox checks were completed for user/assistant capture, deduplication, refresh recovery, and final long-response persistence. Streaming intermediate snapshots were not separately instrumented.
+
+### M2.3.3 policy-to-task lifecycle integration
+
+`extension/policy-task-bridge.js` runs after protocol candidate upsert. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
+
+### M2.3.2 policy evaluation
+
+`extension/policy-evaluator.js` exports `CLEA_POLICY_EVALUATE(task)`. It checks executor/action allowlists, exact parameter names, required values, integer bounds, absolute paths, path traversal, UNC/network paths, authorized roots, timeout limits, and mandatory local confirmation. Current authorized roots are empty, so filesystem and Git path tasks are denied with `NO_AUTHORIZED_ROOTS`. Even a future `allow_candidate` result always has `execution_allowed: false` and `requires_confirmation: true`. See `docs/M2.3.2-POLICY-EVALUATOR.md`.
+
+Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
+- Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
+- Stores protocol candidates in `clea.protocolTasks` and ID conflicts in `clea.protocolTaskConflicts`.
+- Does **not** request user approval, execute validated tasks, or connect to a Native Messaging host; policy evaluation is bookkeeping only.
+- Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
+
+A validated task is not an authorization to execute. M2.3.1 adds the read-only policy catalog, M2.3.2 evaluates it, M2.3.3 records the result in the task lifecycle, and M2.3.4 adds a restricted internal messaging contract. Global execution remains disabled; path authorization and explicit user approval remain separate later milestones.
+
+## M2.3.1 policy catalog
+
+- Candidate read-only actions: Git `status`, `diff`, `log`, `branch_list`; Data `json_validate`, `csv_inspect`.
+- All executors remain disabled and the global execution switch is false.
+- File, Python, PowerShell, and Workflow actions are not opened.
+- Authorized filesystem roots are empty; path traversal, overwrite, delete, shell interpretation, network access, and elevation are denied.
+- Every task requires local confirmation; protocol fields cannot override this rule.
+- See `docs/M2.3.1-POLICY-RULES.md`. The policy catalog is loaded by the extension but is not yet an evaluator.
+
+## Install for development
+
+1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
+2. Choose **Load Temporary Add-on…** or reload the existing temporary add-on.
+3. Select this repository's `manifest.json`.
+4. Open a ChatGPT conversation and open the CLEA sidebar.
+
+Temporary add-ons are removed when Firefox restarts; load the manifest again for subsequent sessions.
+
+## Local storage
+
+- `clea.responses`: up to 500 captured response records.
+- `clea.protocolTasks`: canonical task records, policy decisions, and rejected protocol blocks.
+- `clea.protocolTaskConflicts`: conflicting payloads that reused an existing task ID.
+
+## Security boundary
+
+Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed through M2.3.3. Protocol fields never grant local permissions or disable user confirmation.
+
+
+### M2.4.1 Native Messaging contract (design only)
+
+The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
+
+
+### M2.4.4 Native Host task intake and registration (no execution)
+
+The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual receive-only registration action for structurally valid tasks with a recorded policy result; policy-denied tasks remain denied after registration. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. GitHub Actions run [#85](https://github.com/junctioner/local_agent/actions/runs/48298207974) passed: extension/sidebar syntax checks, JavaScript 42/42, and Python Host 32/32. **Real Windows + Firefox task-registration acceptance passed (2026-12-09):** the user confirmed the task was registered with a first-registration Host receipt, local policy remained denied for the unapproved path, execution stayed disabled, and the SQLite row was persisted with status `received`. The user inspected the database and confirmed exactly one row for the test task ID. A second submission returning `duplicate` has not yet been manually verified. See `docs/M2.4.4-TASK-INTAKE.md`.
+
+### M2.5.1 Windows task status query (read-only)
+
+The Host now negotiates a separate `task_query` capability and supports `task_get` by task ID. The query returns only registry metadata (status, timestamps, payload fingerprint) and never returns task parameters. The Background requires a prior successful registration receipt before querying and stores the returned Host snapshot. The sidebar exposes a manual **查询 Windows 任务状态** action. Missing tasks do not create a database; SQLite lookup uses read-only mode. The registry status remains `received`, the reserved result field is null, and execution remains disabled. No automatic polling is used. See `docs/M2.5.1-TASK-STATUS-QUERY.md`.
+
+### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
+
+The Firefox Background now uses `runtime.connectNative` to perform a versioned `hello/hello_ack` handshake followed by `ping/pong`. The sidebar exposes the actual runtime extension ID and a manual Native Host connectivity check. `host/install_native_host.ps1` registers the host for the current Windows user and requires the exact extension ID supplied by the user; it does not guess or hardcode a temporary add-on ID. The only advertised capability is `health_check`; execution remains disabled. See `docs/M2.4.3-NATIVE-MESSAGING-INTEGRATION.md`. **Real Windows + Firefox acceptance passed (2026-12-09):** the user confirmed extension ID `97e16c55ef1d4ace3d657856cb5561922ee3720b@temporary-addon`; the sidebar reported `连接成功 · Host 0.1.0 · 能力：health_check · 执行：关闭`. This confirms the actual Native Messaging launch, handshake, and ping/pong path. The ID is from a temporary add-on and must not be treated as a permanent identifier; if Firefox assigns a different ID, rerun the registration script.
+
+## M2.4.2 Windows Native Host skeleton
+
+Added `host/clea_native_host.py`, a Python Native Messaging host that validates framed UTF-8 JSON, negotiates the CLEA-NM v1 handshake, and supports health-check ping/pong only. It enforces the 256 KiB frame limit, strict envelope validation, per-session request ID uniqueness, and stdout/stderr separation. It does not implement task submission, executors, shell commands, filesystem actions, network listeners, or elevation. Tests are in `tests/test_native_host.py`; GitHub Actions runs them with Python 3.12. Host registration and Firefox `runtime.connectNative` integration are deferred to M2.4.3.
+
+
+### Sidebar build identity
+
+The sidebar displays the extension version, source branch, exact short commit SHA, and build timestamp. These values are generated from the local Git checkout rather than guessed from the current GitHub default branch.
+
+For a reproducible development build on Windows (Node.js 22+):
+
+```powershell
+node .\scripts\build-extension.mjs
+```
+
+Then load `dist\manifest.json` in Firefox via `about:debugging#/runtime/this-firefox`. Loading the repository root directly remains supported, but its fallback metadata explicitly says `未构建（源码目录）` because a browser extension cannot reliably inspect the enclosing Git checkout. The build output is written to `dist\` and does not modify the source tree.
