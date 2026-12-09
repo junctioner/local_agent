@@ -51,3 +51,5 @@ h2{font-size:14px;margin:0 0 6px}
 .diagnostic-value{overflow-wrap:anywhere;white-space:pre-wrap}
 
 .result-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;padding:8px;background:color-mix(in srgb,CanvasText 6%,transparent);border-radius:6px;font:11px/1.45 ui-monospace,monospace}
+
+.result-draft-warning{font-size:11px;color:GrayText;margin-top:4px}

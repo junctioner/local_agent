@@ -13,14 +13,60 @@
   const retryDelays = [500, 1500, 3000];
   let scanQueued = false;
 
+  function composerText(element) {
+    return "value" in element && typeof element.value === "string"
+      ? element.value
+      : (typeof element.innerText === "string" ? element.innerText : (element.textContent || ""));
+  }
+  function normalizedText(value) {
+    return String(value).replace(/\r\n/g, "\n").replace(/\s+/g, " ").trim();
+  }
+  function insertDraft(draft) {
+    if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) return { inserted: false, code: "DRAFT_INVALID" };
+    const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
+      .filter(element => {
+        const rects = element.getClientRects?.();
+        return rects?.length > 0 && !element.disabled &&
+          element.getAttribute?.("aria-disabled") !== "true" &&
+          (element.isContentEditable || "value" in element);
+      });
+    if (!candidates.length) return { inserted: false, code: "COMPOSER_NOT_FOUND" };
+    candidates.sort((a,b) => (a.id === "prompt-textarea" ? 2 : a.isContentEditable ? 1 : 0) -
+      (b.id === "prompt-textarea" ? 2 : b.isContentEditable ? 1 : 0));
+    const composer = candidates[candidates.length - 1];
+    if (composerText(composer).length > 0) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    composer.focus();
+    if (composerText(composer).length > 0) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    if (composer.isContentEditable) {
+      const ok = document.execCommand?.("insertText", false, draft);
+      if (ok !== true && normalizedText(composerText(composer)) !== normalizedText(draft)) {
+        return { inserted: false, code: "INSERT_FAILED" };
+      }
+    } else {
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(composer), "value")?.set;
+      if (setter) setter.call(composer, draft); else composer.value = draft;
+    }
+    composer.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!composer.isContentEditable) composer.dispatchEvent(new Event("change", { bubbles: true }));
+    if (normalizedText(composerText(composer)) !== normalizedText(draft)) {
+      return { inserted: false, code: "INSERT_VERIFICATION_FAILED" };
+    }
+    return { inserted: true, character_count: draft.length, sent: false };
+  }
+
   browser.runtime.onMessage.addListener(message => {
-    if (!contract?.isRequest(message, contract.TYPES.CONTENT_PING)) return undefined;
-    return Promise.resolve(contract.success(message, {
-      ready: true,
-      page_origin: location.origin,
-      adapter: "chatgpt",
-      capture_started: true
-    }));
+    if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
+      return Promise.resolve(contract.success(message, {
+        ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true
+      }));
+    }
+    if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {
+      const result = insertDraft(message.payload?.draft);
+      return Promise.resolve(result.inserted
+        ? contract.success(message, result)
+        : contract.failure(message, result.code, "草稿未写入输入框；未覆盖现有内容，也未发送消息"));
+    }
+    return undefined;
   });
 
   function publish(element) {

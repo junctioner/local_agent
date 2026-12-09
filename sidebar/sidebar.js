@@ -264,6 +264,39 @@ function renderTasks(tasks) {
         }
       });
       card.append(resultQuery);
+      if (task.host_result?.found === true && task.host_result?.result) {
+        const draftButton = document.createElement("button");
+        draftButton.type = "button";
+        draftButton.className = "action-button";
+        draftButton.textContent = "准备回填到 ChatGPT 草稿";
+        draftButton.addEventListener("click", async () => {
+          draftButton.disabled = true;
+          draftButton.textContent = "正在检查输入框…";
+          try {
+            const response = await browser.runtime.sendMessage(
+              messageContract.request(messageContract.TYPES.DRAFT_PREPARE, { task_id: task.task_id })
+            );
+            if (!response?.ok) {
+              const code = response?.error?.code || "UNKNOWN";
+              draftButton.textContent = code === "COMPOSER_NOT_EMPTY"
+                ? "输入框已有内容，未覆盖" : "回填失败 · " + code;
+              draftButton.disabled = false;
+              return;
+            }
+            draftButton.textContent = "草稿已回填（未发送）";
+            const notice = document.createElement("div");
+            notice.className = "meta";
+            notice.textContent = "已写入当前 ChatGPT 输入框；执行真实性未验证；请检查后自行发送。";
+            card.insertBefore(notice, draftButton);
+            draftButton.disabled = false;
+          } catch (error) {
+            draftButton.textContent = "回填失败";
+            draftButton.disabled = false;
+            console.error("CLEA result draft insertion failed", error);
+          }
+        });
+        card.append(draftButton);
+      }
       const query = document.createElement("button");
       query.type = "button";
       query.className = "action-button";
