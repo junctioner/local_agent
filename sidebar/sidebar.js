@@ -10,6 +10,17 @@ const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
 const nativeCheckButton = document.getElementById("native-check");
 const nativeStatusNode = document.getElementById("native-status");
 const extensionIdNode = document.getElementById("extension-id");
+const buildInfo = globalThis.CLEA_BUILD_INFO || {};
+const buildFields = {
+  version: document.getElementById("build-version"),
+  branch: document.getElementById("build-branch"),
+  commit: document.getElementById("build-commit"),
+  builtAt: document.getElementById("build-time")
+};
+if (buildFields.version) buildFields.version.textContent = buildInfo.version || "未知";
+if (buildFields.branch) buildFields.branch.textContent = buildInfo.branch || "未注入构建信息";
+if (buildFields.commit) buildFields.commit.textContent = buildInfo.commit || "未知";
+if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || "未知";
 const diagnosticsNode = document.getElementById("diagnostics-content");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
