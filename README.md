@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.4.1 Native Messaging contract (design only)
+## Current milestone: M2.4.2 Windows Native Host skeleton (handshake only)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -72,3 +72,8 @@ Captured page content is untrusted data. Only exact CLEA markers in assistant te
 ### M2.4.1 Native Messaging contract (design only)
 
 The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
+
+
+### M2.4.2 Windows Native Host skeleton
+
+Added `host/clea_native_host.py`, a Python Native Messaging host that validates framed UTF-8 JSON, negotiates the CLEA-NM v1 handshake, and supports health-check ping/pong only. It enforces the 256 KiB frame limit, strict envelope validation, per-session request ID uniqueness, and stdout/stderr separation. It does not implement task submission, executors, shell commands, filesystem actions, network listeners, or elevation. Tests are in `tests/test_native_host.py`; GitHub Actions runs them with Python 3.12. Host registration and Firefox `runtime.connectNative` integration are deferred to M2.4.3.
