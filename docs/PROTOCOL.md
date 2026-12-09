@@ -285,3 +285,41 @@ AND 用户确认
 5. AI 声明无需确认不能绕过本地策略。
 6. 执行结果具有统一结构和真实状态。
 7. 结果回填模式为 draft，绝不自动发送。
+
+
+## 14. M2.2.1 task lifecycle and deduplication baseline
+
+The extension-side task manager maintains a lifecycle state separately from protocol parsing. In M2.2.1, ingestion may create only `validated` or `rejected` records. Later states are defined for controlled future milestones; defining a state does not enable the corresponding operation.
+
+Allowed transitions:
+
+| From | Allowed next states |
+|---|---|
+| detected | validating, rejected |
+| validating | validated, rejected |
+| validated | pending_policy, rejected, cancelled |
+| pending_policy | pending_confirmation, rejected, cancelled |
+| pending_confirmation | approved, rejected, cancelled |
+| approved | running, cancelled |
+| running | succeeded, failed, timed_out, partially_completed, interrupted |
+| succeeded / failed / timed_out / partially_completed / interrupted | result_ready |
+| result_ready | draft_inserted, user_review |
+| draft_inserted | user_review |
+
+Rejected, cancelled, and user_review are terminal in this baseline. Invalid transitions must be rejected and must not mutate the task. Every accepted transition appends a timestamped state-history entry.
+
+### Idempotency rules
+
+1. `task_id` is the global logical task identity, not a response-scoped identity.
+2. Same `task_id` plus identical canonical task payload: retain one task record and add the new `response_id` to `source_response_ids`.
+3. Same `task_id` plus different payload: retain the original task unchanged and append a conflict record to `clea.protocolTaskConflicts`. The conflicting payload is never substituted for the original.
+4. Repeated observation must preserve the current lifecycle state; it must not reset a task to `validated`.
+5. A rejected block without a usable task identity is stored with a response-and-block-scoped key.
+6. Task identity conflicts are visible in the sidebar and explicitly marked as prohibited from execution.
+
+Storage keys:
+- `clea.protocolTasks`: canonical task records and response-scoped rejected records.
+- `clea.protocolTaskConflicts`: task ID collision records.
+- `source_response_ids`: all captured response IDs that supplied the same identical task.
+
+These are extension-local bookkeeping rules only. M2.2.1 does not authorize, approve, execute, or dispatch tasks.
