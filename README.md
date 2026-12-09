@@ -25,10 +25,10 @@ The Firefox extension currently:
 Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
 - Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
 - Stores protocol candidates in `clea.protocolTasks` and ID conflicts in `clea.protocolTaskConflicts`.
-- Does **not** evaluate local execution policy, request approval, execute validated tasks, connect to a Native Messaging host, or send messages.
+- Does **not** request user approval, execute validated tasks, connect to a Native Messaging host, or send messages; policy evaluation is bookkeeping only.
 - Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
-A validated task is not an authorization to execute. M2.3.1 adds only a read-only policy catalog; global execution remains disabled. Policy evaluation, path authorization, and explicit user approval remain separate later milestones.
+A validated task is not an authorization to execute. M2.3.1 adds the read-only policy catalog, M2.3.2 evaluates it, and M2.3.3 records the result in the task lifecycle. Global execution remains disabled; path authorization and explicit user approval remain separate later milestones.
 
 ## M2.3.1 policy catalog
 
