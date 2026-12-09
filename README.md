@@ -74,6 +74,10 @@ Captured page content is untrusted data. Only exact CLEA markers in assistant te
 The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
 
 
-### M2.4.2 Windows Native Host skeleton
+### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
+
+The Firefox Background now uses `runtime.connectNative` to perform a versioned `hello/hello_ack` handshake followed by `ping/pong`. The sidebar exposes the actual runtime extension ID and a manual Native Host connectivity check. `host/install_native_host.ps1` registers the host for the current Windows user and requires the exact extension ID supplied by the user; it does not guess or hardcode a temporary add-on ID. The only advertised capability is `health_check`; execution remains disabled. See `docs/M2.4.3-NATIVE-MESSAGING-INTEGRATION.md`. Real Windows + Firefox acceptance is still pending.
+
+## M2.4.2 Windows Native Host skeleton
 
 Added `host/clea_native_host.py`, a Python Native Messaging host that validates framed UTF-8 JSON, negotiates the CLEA-NM v1 handshake, and supports health-check ping/pong only. It enforces the 256 KiB frame limit, strict envelope validation, per-session request ID uniqueness, and stdout/stderr separation. It does not implement task submission, executors, shell commands, filesystem actions, network listeners, or elevation. Tests are in `tests/test_native_host.py`; GitHub Actions runs them with Python 3.12. Host registration and Firefox `runtime.connectNative` integration are deferred to M2.4.3.
