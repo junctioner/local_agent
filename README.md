@@ -14,20 +14,6 @@ The Firefox extension currently:
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
 - Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
 
-### M2.5.4 stable Firefox add-on identity
-
-The extension declares the fixed Firefox add-on ID `clea@junctioner.local` in `browser_specific_settings.gecko.id`. Do not remove or change this ID after the extension is in use: Firefox uses the add-on identity for Native Messaging allowlisting and extension-scoped storage. The Native Host installer reads this ID directly from the root `manifest.json`; it rejects a conflicting manually supplied ID.
-
-Build with `node .\\scripts\\build-extension.mjs`, then load `dist\\manifest.json` in Firefox. The ID shown in the CLEA sidebar should be `clea@junctioner.local`, not a generated `@temporary-addon` ID. After loading the fixed-ID build, run the Native Host installer once to align `allowed_extensions`:
-
-```powershell
-.\\host\\install_native_host.ps1
-```
-
-The script updates the current-user Native Messaging registry entry and the local generated `host\\clea_native_host.json`. It does not touch the SQLite task database. Execution remains disabled.
-
-**Important storage limitation:** Firefox temporary add-ons are removed when unloaded, and Firefox may clear their extension storage. A fixed ID prevents future randomly generated IDs, but it cannot automatically import data from a different temporary add-on ID or restore data already cleared by Firefox. Do not remove an old extension if it is still loaded and contains data; first export/verify that data. For persistent development data, use a stable-ID installed build/profile rather than repeatedly loading unrelated temporary add-ons.
-
 ### M2.3.4 versioned internal extension messaging
 
 `extension/message-contract.js` defines a versioned allowlist and structured request/result envelope. The content script acknowledges `CLEA_CONTENT_PING`; the background accepts only known internal message types, validates response-upsert sources, serializes storage writes, and returns explicit acknowledgements. The sidebar checks background connectivity and probes the active tab through the background. Missing content receivers are reported as `CONTENT_RECEIVER_UNAVAILABLE` instead of surfacing as an unhandled messaging rejection. No arbitrary message forwarding, Native Host connection, or command execution is added.
@@ -63,6 +49,16 @@ A validated task is not an authorization to execute. M2.3.1 adds the read-only p
 - Every task requires local confirmation; protocol fields cannot override this rule.
 - See `docs/M2.3.1-POLICY-RULES.md`. The policy catalog is loaded by the extension but is not yet an evaluator.
 
+## Install for development
+
+1. Build the extension with `node .\\scripts\\build-extension.mjs`.
+2. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
+3. Choose **Load Temporary Add-on…** or reload the existing CLEA add-on.
+4. Select `dist\\manifest.json`.
+5. Open a ChatGPT conversation and open the CLEA sidebar.
+
+The manifest declares the fixed Firefox add-on ID `clea@junctioner.local`. Keep this ID unchanged after installation: it is also the Native Messaging allowlist identity. Temporary add-ons are still unloaded when Firefox restarts, and Firefox may clear their storage on unload; a fixed ID prevents random identity changes but does not make temporary-add-on storage durable. For persistent use, install a signed/stable package and retain the same Firefox profile.
+
 ## Local storage
 
 - `clea.responses`: up to 500 captured response records.
@@ -73,9 +69,40 @@ A validated task is not an authorization to execute. M2.3.1 adds the read-only p
 
 Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed through M2.3.3. Protocol fields never grant local permissions or disable user confirmation.
 
-### Native Host and task registration
 
-The Native Host uses the current-user registry key `HKCU:\\Software\\Mozilla\\NativeMessagingHosts\\com.junctioner.clea`. Run `host\\install_native_host.ps1` after loading the stable-ID extension; the script reads the fixed extension ID from `manifest.json` and writes it to `allowed_extensions`. The Host stores received tasks and result reports in `%LOCALAPPDATA%\\CLEA\\state.sqlite3`. Re-registering the Native Host does not delete or recreate this database.
+### M2.4.1 Native Messaging contract (design only)
+
+The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
+
+
+### M2.4.4 Native Host task intake and registration (no execution)
+
+The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual receive-only registration action for structurally valid tasks with a recorded policy result; policy-denied tasks remain denied after registration. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. GitHub Actions run [#85](https://github.com/junctioner/local_agent/actions/runs/48298207974) passed: extension/sidebar syntax checks, JavaScript 42/42, and Python Host 32/32. **Real Windows + Firefox task-registration acceptance passed (2026-12-09):** the user confirmed the task was registered with a first-registration Host receipt, local policy remained denied for the unapproved path, execution stayed disabled, and the SQLite row was persisted with status `received`. The user inspected the database and confirmed exactly one row for the test task ID. A second submission returning `duplicate` has not yet been manually verified. See `docs/M2.4.4-TASK-INTAKE.md`.
+
+### M2.5.2 task result return infrastructure (read-only)
+
+The Windows Host now has a bounded internal `TaskStore.record_result()` interface and immutable SQLite result records. A separate `task_result_query` capability exposes read-only lookup to Firefox; the Background requires a prior Host receipt and stores the result snapshot, and the Sidebar can display the bounded result text. Result reports are marked `source=host_internal` and `execution_verified=false`; they do not change the task status, which remains `received`. No result-submission message, executor, or task runner is exposed. No result is created by running a task in this milestone, and result text is not inserted into the ChatGPT composer. See `docs/M2.5.2-TASK-RESULT-RETURN.md`.
+
+### M2.5.1 Windows task status query (read-only)
+
+The Host now negotiates a separate `task_query` capability and supports `task_get` by task ID. The query returns only registry metadata (status, timestamps, payload fingerprint) and never returns task parameters. The Background requires a prior successful registration receipt before querying and stores the returned Host snapshot. The sidebar exposes a manual **查询 Windows 任务状态** action. Missing tasks do not create a database; SQLite lookup uses read-only mode. The registry status remains `received`, the reserved result field is null, and execution remains disabled. No automatic polling is used. See `docs/M2.5.1-TASK-STATUS-QUERY.md`.
+
+### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
+
+The Firefox Background now uses `runtime.connectNative` to perform a versioned `hello/hello_ack` handshake followed by `ping/pong`. The sidebar exposes the actual runtime extension ID and a manual Native Host connectivity check. `host/install_native_host.ps1` registers the host for the current Windows user and requires the exact extension ID supplied by the user; it does not guess or hardcode a temporary add-on ID. The only advertised capability is `health_check`; execution remains disabled. See `docs/M2.4.3-NATIVE-MESSAGING-INTEGRATION.md`. **Real Windows + Firefox acceptance passed (2026-12-09):** the user confirmed extension ID `97e16c55ef1d4ace3d657856cb5561922ee3720b@temporary-addon`; the sidebar reported `连接成功 · Host 0.1.0 · 能力：health_check · 执行：关闭`. This confirms the actual Native Messaging launch, handshake, and ping/pong path. The ID is from a temporary add-on and must not be treated as a permanent identifier; if Firefox assigns a different ID, rerun the registration script.
+
+### M2.5.4 stable Firefox add-on identity
+
+The extension declares `browser_specific_settings.gecko.id = "clea@junctioner.local"`. The ID must remain stable because Native Messaging allowlisting and extension-scoped storage depend on the add-on identity. The Native Host installer reads this ID from the root `manifest.json`; it no longer requires users to copy a generated temporary ID. An optional supplied ID is accepted only when it exactly matches the manifest.
+
+After loading the fixed-ID build, run `.\host\install_native_host.ps1` once to align the current-user Native Messaging manifest. This updates the registry entry and generated `host\clea_native_host.json`; it does not touch `%LOCALAPPDATA%\CLEA\state.sqlite3`.
+
+**Storage recovery limitation:** data from a different temporary add-on ID is not automatically visible to this fixed-ID extension. Firefox can clear `storage.local` when a temporary add-on is unloaded. Do not remove an old extension if it is still loaded and may contain the earlier records; export or verify those records first. A fixed ID prevents future random IDs but cannot restore storage already cleared by Firefox.
+
+## M2.4.2 Windows Native Host skeleton
+
+Added `host/clea_native_host.py`, a Python Native Messaging host that validates framed UTF-8 JSON, negotiates the CLEA-NM v1 handshake, and supports health-check ping/pong only. It enforces the 256 KiB frame limit, strict envelope validation, per-session request ID uniqueness, and stdout/stderr separation. It does not implement task submission, executors, shell commands, filesystem actions, network listeners, or elevation. Tests are in `tests/test_native_host.py`; GitHub Actions runs them with Python 3.12. Host registration and Firefox `runtime.connectNative` integration are deferred to M2.4.3.
+
 
 ### Sidebar build identity
 
@@ -84,10 +111,11 @@ The sidebar displays the extension version, source branch, exact short commit SH
 For a reproducible development build on Windows (Node.js 22+):
 
 ```powershell
-node .\\scripts\\build-extension.mjs
+node .\scripts\build-extension.mjs
 ```
 
-Then load `dist\\manifest.json` in Firefox via `about:debugging#/runtime/this-firefox`. Loading the repository root directly remains supported, but its fallback metadata explicitly says `未构建（源码目录）` because a browser extension cannot reliably inspect the enclosing Git checkout. The build output is written to `dist\\` and does not modify the source tree.
+Then load `dist\manifest.json` in Firefox via `about:debugging#/runtime/this-firefox`. Loading the repository root directly remains supported, but its fallback metadata explicitly says `未构建（源码目录）` because a browser extension cannot reliably inspect the enclosing Git checkout. The build output is written to `dist\` and does not modify the source tree.
+
 
 ### M2.5.3 result-to-draft handoff (manual, never sent)
 
