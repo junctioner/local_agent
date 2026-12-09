@@ -159,3 +159,55 @@ test("Native Messaging task submit rejects a host that reports execution enabled
   assert.equal(result.accepted, false);
   assert.match(result.error, /NATIVE_TASK_HANDSHAKE_UNSAFE/);
 });
+
+
+test("Native Messaging queries task status with the read-only task_query capability", async () => {
+  const sent = [];
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    if (message.message_type === "hello") {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: {
+          selected_version: 1, host_version: "0.3.0", host_instance_id: "test",
+          capabilities: ["task_query"], execution_enabled: false
+        }
+      });
+    } else {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "task_query_ack", request_id: message.request_id,
+        payload: {
+          found: true, task_id: "clea-task-0001", status: "received",
+          payload_sha256: "a".repeat(64), created_at: "2026-12-09T00:00:00Z",
+          updated_at: "2026-12-09T00:00:00Z", result: null, execution_enabled: false
+        }
+      });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.queryTask(runtime, "test-build", "clea-task-0001");
+  assert.equal(result.found, true);
+  assert.equal(result.task.status, "received");
+  assert.equal(result.execution_enabled, false);
+  assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_get"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["task_query"]);
+  assert.deepEqual(sent[1].payload, { task_id: "clea-task-0001" });
+});
+
+test("Native Messaging task query rejects unsafe execution flags and malformed receipts", async () => {
+  const port = createPort((message, respond) => {
+    respond({
+      protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+      payload: {
+        selected_version: 1, host_version: "0.3.0", host_instance_id: "test",
+        capabilities: ["task_query"], execution_enabled: true
+      }
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.queryTask(runtime, "test-build", "clea-task-0001");
+  assert.equal(result.found, false);
+  assert.match(result.error, /NATIVE_QUERY_HANDSHAKE_UNSAFE/);
+});
