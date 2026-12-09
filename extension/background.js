@@ -160,10 +160,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
     return browser.storage.local.get(TASK_STORAGE_KEY).then(async stored => {
       const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
       const task = tasks.find(item => item.task_id === taskId && item.task);
-      if (!task || task.status !== "pending_policy" ||
-          task.policy_evaluation?.decision !== "allow_candidate" ||
-          task.policy_evaluation?.execution_allowed !== false ||
-          task.policy_evaluation?.requires_confirmation !== true) {
+      if (!task || !task.task ||
+          !["pending_policy", "rejected"].includes(task.status) ||
+          !task.policy_evaluation ||
+          !["allow_candidate", "deny"].includes(task.policy_evaluation.decision) ||
+          task.policy_evaluation.execution_allowed !== false ||
+          task.policy_evaluation.requires_confirmation !== true) {
         return contract.failure(message, "TASK_NOT_ELIGIBLE", "任务未通过本地候选策略检查，拒绝发送");
       }
       const result = await globalThis.CLEA_NATIVE_MESSAGING.submitTask(
