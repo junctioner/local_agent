@@ -1,7 +1,9 @@
 const STORAGE_KEY = "clea.responses";
 const DOWNLOAD_STORAGE_KEY = "clea.downloadEvents";
+const TASK_STORAGE_KEY = "clea.protocolTasks";
 const MAX_RECORDS = 500;
 const MAX_DOWNLOAD_EVENTS = 200;
+const MAX_PROTOCOL_TASKS = 200;
 let writeQueue = Promise.resolve();
 
 browser.runtime.onMessage.addListener((message) => {
@@ -17,7 +19,36 @@ browser.runtime.onMessage.addListener((message) => {
     else records.push(record);
     records.sort((a, b) => a.captured_at.localeCompare(b.captured_at));
     await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
-  }).catch((error) => console.error("CLEA storage write failed", error));
+
+    // Protocol parsing is deliberately isolated from execution. A validated task is only a candidate.
+    const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
+    if (candidates.length) {
+      const taskStore = await browser.storage.local.get(TASK_STORAGE_KEY);
+      const tasks = Array.isArray(taskStore[TASK_STORAGE_KEY]) ? taskStore[TASK_STORAGE_KEY] : [];
+      for (let index = 0; index < candidates.length; index++) {
+        const candidate = candidates[index];
+        const taskKey = candidate.task_id || (record.response_id + ":block:" + index);
+        const taskRecord = {
+          task_key: taskKey,
+          response_id: record.response_id,
+          conversation_id: record.conversation_id || null,
+          role: record.role,
+          title: candidate.title || "未命名任务",
+          task_id: candidate.task_id || null,
+          status: candidate.status,
+          error: candidate.error || null,
+          task: candidate.task || null,
+          raw: candidate.raw || "",
+          detected_at: record.captured_at
+        };
+        const existing = tasks.findIndex(item => item.task_key === taskKey && item.response_id === record.response_id);
+        if (existing >= 0) tasks[existing] = taskRecord;
+        else tasks.push(taskRecord);
+      }
+      tasks.sort((a, b) => String(a.detected_at).localeCompare(String(b.detected_at)));
+      await browser.storage.local.set({ [TASK_STORAGE_KEY]: tasks.slice(-MAX_PROTOCOL_TASKS) });
+    }
+  }).catch((error) => console.error("CLEA response/protocol storage failed", error));
   return false;
 });
 
@@ -26,7 +57,6 @@ function safeSourceUrl(value) {
   try {
     const url = new URL(value);
     if (!["http:", "https:", "blob:"].includes(url.protocol)) return null;
-    // Do not persist query strings or fragments; these can contain temporary access tokens.
     return url.origin + url.pathname;
   } catch {
     return null;
@@ -35,7 +65,6 @@ function safeSourceUrl(value) {
 
 function safeFileName(value) {
   if (!value) return null;
-  // Firefox may expose an absolute local path. Keep only the leaf filename.
   return String(value).split(/[\\/]/).filter(Boolean).pop()?.slice(0, 260) || null;
 }
 
@@ -62,23 +91,15 @@ function persistDownloadEvent(event) {
     const stored = await browser.storage.local.get(DOWNLOAD_STORAGE_KEY);
     const events = Array.isArray(stored[DOWNLOAD_STORAGE_KEY]) ? stored[DOWNLOAD_STORAGE_KEY] : [];
     const index = events.findIndex((item) => item.download_id === event.download_id);
-    if (index >= 0) {
-      events[index] = { ...events[index], ...event };
-    } else {
-      events.push(event);
-    }
+    if (index >= 0) events[index] = { ...events[index], ...event };
+    else events.push(event);
     events.sort((a, b) => String(a.captured_at).localeCompare(String(b.captured_at)));
-    await browser.storage.local.set({
-      [DOWNLOAD_STORAGE_KEY]: events.slice(-MAX_DOWNLOAD_EVENTS)
-    });
+    await browser.storage.local.set({ [DOWNLOAD_STORAGE_KEY]: events.slice(-MAX_DOWNLOAD_EVENTS) });
   }).catch((error) => console.error("CLEA download event write failed", error));
 }
 
 if (browser.downloads?.onCreated && browser.downloads?.onChanged) {
-  browser.downloads.onCreated.addListener((item) => {
-    persistDownloadEvent(eventFromDownload(item));
-  });
-
+  browser.downloads.onCreated.addListener((item) => persistDownloadEvent(eventFromDownload(item)));
   browser.downloads.onChanged.addListener((delta) => {
     const event = {
       event_id: "firefox-download:" + delta.id,
@@ -87,7 +108,6 @@ if (browser.downloads?.onCreated && browser.downloads?.onChanged) {
       source_response_id: null,
       association_status: "unmatched"
     };
-
     if (delta.state) event.state = delta.state.current;
     if (delta.error) event.error = delta.error.current;
     if (delta.filename) event.name = safeFileName(delta.filename.current);
@@ -96,7 +116,6 @@ if (browser.downloads?.onCreated && browser.downloads?.onChanged) {
       event.size_bytes = Number.isFinite(size) && size >= 0 ? size : null;
     }
     if (delta.endTime) event.end_time = delta.endTime.current || null;
-
     persistDownloadEvent(event);
   });
 }
