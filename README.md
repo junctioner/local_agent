@@ -76,7 +76,7 @@ The Firefox Background ↔ Windows Native Host application contract is documente
 
 ### M2.4.4 Native Host task intake and registration (no execution)
 
-The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual “登记到 Windows（不执行）” action only for tasks that pass the local candidate-policy gate. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. See `docs/M2.4.4-TASK-INTAKE.md`.
+The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual receive-only registration action for structurally valid tasks with a recorded policy result; policy-denied tasks remain denied after registration. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. See `docs/M2.4.4-TASK-INTAKE.md`.
 
 ### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
 
