@@ -37,3 +37,19 @@ The synthetic current-DOM fixture documents the observed ChatGPT structure. Auto
 - [ ] Confirm every discovered attachment remains `metadata_only`; no download is initiated.
 - [ ] Confirm attachment records remain associated with the source response and conversation.
 - [ ] Confirm the sidebar displays attachment name and any available URL.
+
+
+## M1.2.1 Firefox download event observation
+
+- [ ] Confirm \`downloads\` is declared in the extension permissions.
+- [ ] Start a normal download from Firefox and verify a record is added to \`clea.downloadEvents\`.
+- [ ] Verify state changes update the same record by download ID (in progress, complete, interrupted/cancelled where exposed).
+- [ ] Verify the record contains the download ID, basename only, available MIME/size, sanitized source URL, and timestamps.
+- [ ] Verify full local paths, URL query strings, and fragments are not persisted.
+- [ ] Verify records are capped at the latest 200 entries.
+- [ ] Verify existing \`clea.responses\` records continue to be stored unchanged.
+- [ ] Verify CLEA does not invoke \`browser.downloads.download()\` and does not move, delete, or rewrite downloaded files.
+
+## M1.2.1 manual test limitation
+
+Live Firefox download-event behavior has not yet been tested in the user's browser. The checklist above must be completed after reloading the temporary extension in \`about:debugging\`.
