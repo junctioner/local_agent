@@ -1,7 +1,7 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
+const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const MAX_RECORDS = 500;
-const MAX_PROTOCOL_TASKS = 200;
 let writeQueue = Promise.resolve();
 
 browser.runtime.onMessage.addListener((message) => {
@@ -15,39 +15,24 @@ browser.runtime.onMessage.addListener((message) => {
     const index = records.findIndex((item) => item.response_id === record.response_id);
     if (index >= 0) records[index] = { ...records[index], ...record };
     else records.push(record);
-    records.sort((a, b) => a.captured_at.localeCompare(b.captured_at));
+    records.sort((a, b) => String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
     await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
 
-    // Protocol parsing is deliberately isolated from execution. A validated task is only a candidate.
+    // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
     const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
-    {
-      const taskStore = await browser.storage.local.get(TASK_STORAGE_KEY);
-      const previousTasks = Array.isArray(taskStore[TASK_STORAGE_KEY]) ? taskStore[TASK_STORAGE_KEY] : [];
-      const tasks = previousTasks.filter(item => item.response_id !== record.response_id);
-      for (let index = 0; index < candidates.length; index++) {
-        const candidate = candidates[index];
-        const taskKey = candidate.task_id || (record.response_id + ":block:" + index);
-        const taskRecord = {
-          task_key: taskKey,
-          response_id: record.response_id,
-          conversation_id: record.conversation_id || null,
-          role: record.role,
-          title: candidate.title || "未命名任务",
-          task_id: candidate.task_id || null,
-          status: candidate.status,
-          error: candidate.error || null,
-          task: candidate.task || null,
-          raw: candidate.raw || "",
-          detected_at: record.captured_at
-        };
-        const existing = tasks.findIndex(item => item.task_key === taskKey && item.response_id === record.response_id);
-        if (existing >= 0) tasks[existing] = taskRecord;
-        else tasks.push(taskRecord);
-      }
-      tasks.sort((a, b) => String(a.detected_at).localeCompare(String(b.detected_at)));
-      await browser.storage.local.set({ [TASK_STORAGE_KEY]: tasks.slice(-MAX_PROTOCOL_TASKS) });
+    const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+    const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
+      taskStore[TASK_STORAGE_KEY] || [],
+      taskStore[TASK_CONFLICT_KEY] || [],
+      candidates,
+      record
+    );
+    if (result) {
+      await browser.storage.local.set({
+        [TASK_STORAGE_KEY]: result.tasks,
+        [TASK_CONFLICT_KEY]: result.conflicts
+      });
     }
-  }).catch((error) => console.error("CLEA response/protocol storage failed", error));
+  }).catch((error) => console.error("CLEA response/task storage failed", error));
   return false;
 });
-
