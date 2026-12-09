@@ -72,7 +72,7 @@ test("rejects empty and oversized drafts", async () => {
 });
 
 test("treats an empty editor layout newline as empty", async () => {
-  const h = createHarness("", "\\n");
+  const h = createHarness("", "\n");
   const response = await h.listener({ type: "DRAFT", payload: { draft: "safe draft" } });
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, "safe draft");
@@ -88,9 +88,9 @@ test("preserves whitespace-only user text instead of overwriting it", async () =
 });
 
 test("preserves user-entered newline text instead of overwriting it", async () => {
-  const h = createHarness("\\n");
+  const h = createHarness("\n");
   const response = await h.listener({ type: "DRAFT", payload: { draft: "replacement" } });
   assert.equal(response.ok, false);
   assert.equal(response.error.code, "COMPOSER_NOT_EMPTY");
-  assert.equal(h.composer.textContent, "\\n");
+  assert.equal(h.composer.textContent, "\n");
 });
