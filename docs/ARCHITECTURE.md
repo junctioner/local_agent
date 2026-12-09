@@ -350,3 +350,22 @@ M2.3.2 将在此目录基础上实现策略评估器；策略允许仍不等于�
 - 策略拒绝的规范任务仍保留 task payload，以保证相同 task_id 去重、不同 payload 冲突检测。
 
 所有策略评估记录强制 `execution_allowed: false`、`requires_confirmation: true`。当前授权目录为空，涉及路径的 Git/Data 任务会被拒绝。此流程不连接 Native Host、不调用执行器、不执行命令。
+
+## 17. M2.3.4 扩展内部消息通信接口
+
+`extension/message-contract.js` 定义版本化消息信封：`version`、`type`、`request_id` 和 `payload`。响应统一使用 `CLEA_MESSAGE_RESULT`，包含 `ok`、请求关联 ID，以及结构化错误码。
+
+当前仅开放以下消息：
+- `CLEA_RESPONSE_UPSERT`：仅允许来自受支持 ChatGPT 页面 content script 的响应记录；后台校验来源和记录结构，串行保存并返回确认。
+- `CLEA_BACKGROUND_PING`：扩展页面检查后台是否可响应。
+- `CLEA_ACTIVE_TAB_PING`：由后台探测当前活动标签页，不接受调用方指定任意 tab ID。
+- `CLEA_CONTENT_PING`：仅由后台发往活动标签页的 content script，确认 CLEA 页面接收器已加载。
+
+安全边界：
+- 后台不提供通用消息转发、脚本执行、任意标签页注入或 Native Host 调用。
+- content script 只响应白名单 ping，不执行来自消息体的代码。
+- 响应采集消息必须来自 `chatgpt.com` 或 `chat.openai.com` 页面。
+- 后台写入失败通过结构化错误返回，同时恢复写入队列，避免一次失败阻断后续记录。
+- `CONTENT_RECEIVER_UNAVAILABLE` 表示当前活动标签页没有接收器；常见原因是当前不是 ChatGPT 页面，或扩展重载后页面尚未刷新。
+
+Firefox 验收步骤见 `docs/M2.3.4-INTERNAL-MESSAGING.md`。本阶段不改变任务策略和执行权限。
