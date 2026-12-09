@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.3.2 local policy evaluator (deny-by-default, no execution)
+## Current milestone: M2.3.3 policy evaluation integrated with task lifecycle (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -12,7 +12,11 @@ The Firefox extension currently:
 - Parses and structurally validates CLEA 1.0 task envelopes.
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
-- Evaluates candidate tasks against the local policy catalog; evaluation never authorizes execution.
+- Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
+
+### M2.3.3 policy-to-task lifecycle integration
+
+`extension/policy-task-bridge.js` runs after protocol candidate upsert. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
 
 ### M2.3.2 policy evaluation
 
