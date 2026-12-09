@@ -15,6 +15,7 @@
       "extension/protocol-parser.js",
       "extension/task-manager.js",
       "extension/policy-rules.js",
+      "extension/policy-evaluator.js",
       "extension/background.js"
     ]
   },
