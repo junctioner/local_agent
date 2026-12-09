@@ -157,11 +157,15 @@ class TaskStore:
 
     def get(self, task_id: str) -> dict[str, Any]:
         """Return task metadata only; never returns or executes the task payload."""
-        with self._connect() as connection:
+        uri = self.database_path.resolve().as_uri() + "?mode=ro"
+        connection = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
             row = connection.execute(
                 "SELECT task_id, payload_sha256, status, created_at, updated_at FROM tasks WHERE task_id = ?",
                 (task_id,),
             ).fetchone()
+        finally:
+            connection.close()
         if row is None:
             return {"found": False, "task_id": task_id, "execution_enabled": False}
         return {
