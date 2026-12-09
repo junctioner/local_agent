@@ -116,12 +116,19 @@ function renderTasks(tasks) {
       : task.status === "pending_policy" ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
-    status.textContent = task.host_receipt?.status === "received"\n      ? "Windows 已登记（未执行）"\n      : task.status === "validated"
-      ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-      : task.status === "pending_policy"
-        ? "策略候选匹配（未获执行授权）"
-        : task.status === "conflict" ? "task_id 冲突（禁止执行）"
-        : policyDecision ? "本地策略拒绝 · " + (policyDecision.code || "DENIED") : "协议结构拒绝";
+    status.textContent = task.host_receipt?.status === "received"
+      ? (policyDecision?.decision === "deny"
+        ? "Windows 已登记（未执行）；本地策略仍拒绝"
+        : "Windows 已登记（未执行）")
+      : task.status === "validated"
+        ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
+        : task.status === "pending_policy"
+          ? "策略候选匹配（未获执行授权）"
+          : task.status === "conflict"
+            ? "task_id 冲突（禁止执行）"
+            : policyDecision
+              ? "本地策略拒绝 · " + (policyDecision.code || "DENIED")
+              : "协议结构拒绝";
     const detail = document.createElement("div");
     detail.className = "meta";
     detail.textContent = [
@@ -129,6 +136,56 @@ function renderTasks(tasks) {
       policyDecision?.message || task.error || "等待后续本地策略检查"
     ].join(" · ");
     card.append(title, status, detail);
+
+    if (task.host_receipt?.status === "received") {
+      const receipt = document.createElement("div");
+      receipt.className = "meta";
+      receipt.textContent = "Host 回执 · " +
+        (task.host_receipt.duplicate ? "重复任务，沿用原登记" : "首次登记") +
+        " · 执行：关闭";
+      card.append(receipt);
+    } else if (task.task &&
+        ["pending_policy", "rejected"].includes(task.status) &&
+        policyDecision &&
+        ["allow_candidate", "deny"].includes(policyDecision.decision) &&
+        policyDecision.execution_allowed === false &&
+        policyDecision.requires_confirmation === true) {
+      const send = document.createElement("button");
+      send.type = "button";
+      send.className = "action-button";
+      send.textContent = policyDecision.decision === "deny"
+        ? "仅登记结构有效任务（不执行）"
+        : "登记到 Windows（不执行）";
+      send.addEventListener("click", async () => {
+        send.disabled = true;
+        send.textContent = "正在登记…";
+        try {
+          const response = await browser.runtime.sendMessage(
+            messageContract.request(messageContract.TYPES.NATIVE_TASK_SUBMIT, {
+              task_id: task.task_id
+            })
+          );
+          if (!response?.ok) {
+            send.textContent = "登记失败 · " + (response?.error?.code || "UNKNOWN");
+            send.disabled = false;
+            return;
+          }
+          send.textContent = "Windows 已登记（未执行）";
+          await load();
+        } catch (error) {
+          send.textContent = "登记失败";
+          send.disabled = false;
+          console.error("CLEA task registration failed", error);
+        }
+      });
+      card.append(send);
+      if (task.host_submission_error?.message) {
+        const failure = document.createElement("div");
+        failure.className = "meta";
+        failure.textContent = "上次登记失败 · " + task.host_submission_error.message;
+        card.append(failure);
+      }
+    }
     tasksNode.append(card);
   });
 }
