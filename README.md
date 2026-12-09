@@ -2,38 +2,35 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M1 capture-only
+## Current milestone: M2.1 protocol detection (validation only)
 
-This repository currently contains the first Firefox extension scaffold. M1 is deliberately read-only:
+The Firefox extension currently:
+- Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
+- Extracts visible text, code blocks, links, images, tables, and file metadata.
+- Stores up to 500 response records locally.
+- Detects only explicitly marked `<!-- CLEA:BEGIN --> ... <!-- CLEA:END -->` blocks in assistant text.
+- Parses and structurally validates CLEA 1.0 task envelopes.
+- Stores protocol candidates separately in `clea.protocolTasks` and displays validated/rejected status in the sidebar.
+- Does **not** execute validated tasks, connect to a Native Messaging host, or send messages.
+- Does not initiate attachment downloads; attachment data remains metadata-only.
 
-- Observes visible ChatGPT message elements on chatgpt.com and chat.openai.com.
-- Extracts visible text, code blocks and language labels, links, image references, table rows, and visible file metadata.
-- Upserts response records into Firefox local extension storage, with a bounded history of 500 records.
-- Displays captured records in the Firefox sidebar.
-- Does **not** parse or execute CLEA tasks.
-- Does **not** connect to a Native Messaging host.
-- Does **not** download attachments or send messages.
+A validated protocol candidate is not an authorization to execute. Local policy, action-specific validation, and explicit user approval will be separate later milestones.
 
 ## Install for development
 
 1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
-2. Choose **Load Temporary Add-on…**.
+2. Choose **Load Temporary Add-on…** or reload the existing temporary add-on.
 3. Select this repository's `manifest.json`.
-4. Open a ChatGPT conversation on chatgpt.com.
-5. Open the Firefox sidebar and select CLEA.
+4. Open a ChatGPT conversation and open the CLEA sidebar.
 
 Temporary add-ons are removed when Firefox restarts; load the manifest again for subsequent sessions.
 
-## Current data model
+## Local storage
 
-Each captured record contains a locally generated response ID, nullable conversation/message IDs when the page exposes no reliable identifier, role, capture status/time, content segments, content hash, and source URL.
-
-Content segment types currently include `text`, `code`, `link`, `image`, `file`, and `table`. Attachment segments are metadata only; a visible link does not imply that its underlying file was downloaded or verified.
-
-## M1 limitations
-
-ChatGPT's DOM is not a stable public API. The adapter uses observable DOM attributes and conservative fallbacks; selectors may need adjustment as the site changes. Content scripts can only collect information rendered and accessible in the current page. This is not network interception and does not bypass access controls.
+- `clea.responses`: up to 500 captured response records.
+- `clea.protocolTasks`: up to 200 protocol candidates, including validation status and rejection reason.
+- `clea.downloadEvents`: optional Firefox download observations from the paused M1.2.1 branch; no downloads are initiated.
 
 ## Security boundary
 
-Captured page content is untrusted data. No captured text, code, JSON, or protocol block is executed in M1. Future execution support must be implemented separately behind Native Host validation, local allowlists, and explicit user approval.
+Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed in M2.1. Protocol fields never grant local permissions or disable user confirmation.
