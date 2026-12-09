@@ -50,7 +50,7 @@ test("parses a real block when explanatory prose mentions BEGIN first", () => {
 
 test("does not parse ordinary JSON without CLEA markers", () => {
   const result = parseResponse(response(JSON.stringify(validTask())));
-  assert.deepEqual(result, []);
+  assert.equal(result.length, 0);
 });
 
 test("retains malformed marked blocks as rejected candidates", () => {
