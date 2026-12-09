@@ -35,3 +35,6 @@ h2{font-size:14px;margin:0 0 6px}
 #native-check{justify-self:start;font:inherit;padding:6px 10px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
 #native-check:disabled{opacity:.55;cursor:wait}
 #native-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
+
+.protocol-task .action-button{justify-self:start;margin-top:4px}
+.protocol-task .action-button:disabled{opacity:.55;cursor:wait}
