@@ -4,40 +4,129 @@ const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
-browser.runtime.onMessage.addListener((message) => {
-  if (!message || message.type !== "CLEA_RESPONSE_UPSERT" || !message.record) return false;
-  const record = message.record;
-  if (!record.response_id || !["user", "assistant", "system", "unknown"].includes(record.role)) return false;
+const contract = globalThis.CLEA_MESSAGE_CONTRACT;
 
-  writeQueue = writeQueue.then(async () => {
-    const stored = await browser.storage.local.get(STORAGE_KEY);
-    const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
-    const index = records.findIndex((item) => item.response_id === record.response_id);
-    if (index >= 0) records[index] = { ...records[index], ...record };
-    else records.push(record);
-    records.sort((a, b) => String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
-    await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
+function isExtensionPageSender(sender) {
+  return Boolean(sender && sender.id === browser.runtime.id);
+}
 
-    // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
-    const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
-    const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
-    const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
-      taskStore[TASK_STORAGE_KEY] || [],
-      taskStore[TASK_CONFLICT_KEY] || [],
-      candidates,
-      record
-    );
-    if (result) {
-      // Policy evaluation is a local bookkeeping step only; no executor or Native Host is invoked.
-      if (typeof globalThis.CLEA_POLICY_APPLY_TO_TASKS !== "function") {
-        throw new Error("CLEA policy task bridge unavailable; refusing to persist unreviewed validated tasks");
-      }
-      const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks);
-      await browser.storage.local.set({
-        [TASK_STORAGE_KEY]: policyTasks,
-        [TASK_CONFLICT_KEY]: result.conflicts
-      });
+function isChatGPTContentSender(sender) {
+  const pageUrl = sender?.url || sender?.tab?.url || "";
+  if (!sender?.tab || typeof sender.tab.id !== "number") return false;
+  try {
+    const url = new URL(pageUrl);
+    return url.protocol === "https:" &&
+      (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com");
+  } catch {
+    return false;
+  }
+}
+
+async function pingActiveChatGPTTab(request) {
+  let tabs;
+  try {
+    tabs = await browser.tabs.query({ active: true, currentWindow: true });
+  } catch (error) {
+    return contract.failure(request, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页");
+  }
+
+  const tab = tabs.find(item => Number.isInteger(item.id));
+  if (!tab) return contract.failure(request, "NO_ACTIVE_TAB", "当前窗口没有可探测的活动标签页");
+
+  const contentRequest = contract.request(contract.TYPES.CONTENT_PING);
+  try {
+    const response = await browser.tabs.sendMessage(tab.id, contentRequest);
+    if (!response?.ok || response?.data?.ready !== true) {
+      return contract.failure(request, "CONTENT_HANDSHAKE_INVALID", "页面接收端返回了无效握手响应");
     }
-  }).catch((error) => console.error("CLEA response/task storage failed", error));
-  return false;
+    return contract.success(request, {
+      connected: true,
+      tab_id: tab.id,
+      content: response.data
+    });
+  } catch (error) {
+    return contract.failure(
+      request,
+      "CONTENT_RECEIVER_UNAVAILABLE",
+      "当前标签页没有可用的 CLEA 页面接收端。请确认标签页是 ChatGPT 页面，并刷新页面后重试。",
+      { cause: error?.message || "tabs.sendMessage failed" }
+    );
+  }
+}
+
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!contract?.isRequest(message)) return undefined;
+
+  if (message.type === contract.TYPES.RESPONSE_UPSERT) {
+    if (!isChatGPTContentSender(sender)) {
+      return Promise.resolve(contract.failure(message, "UNTRUSTED_RESPONSE_SOURCE",
+        "响应采集消息必须来自受支持的 ChatGPT 页面 content script"));
+    }
+    const record = message.payload?.record;
+    if (!record || !record.response_id ||
+        !["user", "assistant", "system", "unknown"].includes(record.role)) {
+      return Promise.resolve(contract.failure(message, "RESPONSE_RECORD_INVALID",
+        "响应记录缺少有效 response_id 或 role"));
+    }
+
+    const operation = writeQueue.then(async () => {
+      const stored = await browser.storage.local.get(STORAGE_KEY);
+      const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
+      const index = records.findIndex(item => item.response_id === record.response_id);
+      if (index >= 0) records[index] = { ...records[index], ...record };
+      else records.push(record);
+      records.sort((a, b) =>
+        String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
+      await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
+
+      // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
+      const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
+      const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+      const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
+        taskStore[TASK_STORAGE_KEY] || [],
+        taskStore[TASK_CONFLICT_KEY] || [],
+        candidates,
+        record
+      );
+      if (result) {
+        if (typeof globalThis.CLEA_POLICY_APPLY_TO_TASKS !== "function") {
+          throw new Error("CLEA policy task bridge unavailable; refusing to persist unreviewed validated tasks");
+        }
+        const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks);
+        await browser.storage.local.set({
+          [TASK_STORAGE_KEY]: policyTasks,
+          [TASK_CONFLICT_KEY]: result.conflicts
+        });
+      }
+    });
+
+    // Keep the queue usable after an individual write fails, while returning that failure to its sender.
+    writeQueue = operation.catch(error => {
+      console.error("CLEA response/task storage failed", error);
+    });
+    return operation
+      .then(() => contract.success(message, { stored: true, response_id: record.response_id }))
+      .catch(error => contract.failure(message, "RESPONSE_STORE_FAILED",
+        error?.message || "响应记录保存失败"));
+  }
+
+  if (!isExtensionPageSender(sender)) {
+    return Promise.resolve(contract.failure(message, "UNTRUSTED_EXTENSION_MESSAGE",
+      "该消息只允许由 CLEA 扩展页面发起"));
+  }
+
+  if (message.type === contract.TYPES.BACKGROUND_PING) {
+    return Promise.resolve(contract.success(message, {
+      connected: true,
+      component: "background",
+      message_contract_version: contract.VERSION
+    }));
+  }
+
+  if (message.type === contract.TYPES.ACTIVE_TAB_PING) {
+    return pingActiveChatGPTTab(message);
+  }
+
+  return Promise.resolve(contract.failure(message, "MESSAGE_TYPE_NOT_ALLOWED",
+    "消息类型不在后台通信白名单中"));
 });
