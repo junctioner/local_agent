@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.3.4 internal extension messaging (no execution)
+## Current milestone: M2.3.5 end-to-end capture acceptance (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -19,6 +19,10 @@ The Firefox extension currently:
 `extension/message-contract.js` defines a versioned allowlist and structured request/result envelope. The content script acknowledges `CLEA_CONTENT_PING`; the background accepts only known internal message types, validates response-upsert sources, serializes storage writes, and returns explicit acknowledgements. The sidebar checks background connectivity and probes the active tab through the background. Missing content receivers are reported as `CONTENT_RECEIVER_UNAVAILABLE` instead of surfacing as an unhandled messaging rejection. No arbitrary message forwarding, Native Host connection, or command execution is added.
 
 See `docs/M2.3.4-INTERNAL-MESSAGING.md`.
+
+### M2.3.5 end-to-end capture reliability
+
+The content script now treats a response fingerprint as captured only after the background acknowledges the storage upsert. Failed upserts receive bounded retries with backoff, and a newer version observed while an earlier upsert is in flight is rescanned after completion. This is best-effort retry, not a durable offline queue. The Firefox end-to-end acceptance checklist is `tests/M2.3.5-E2E-TEST-PLAN.md`; the milestone remains in progress until the live browser checks are completed.
 
 ### M2.3.3 policy-to-task lifecycle integration
 
