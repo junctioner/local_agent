@@ -120,5 +120,51 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check });
+
+  async function submitTask(runtime, extensionBuild, task, timeoutMs = 5000) {
+    let port;
+    try {
+      port = runtime.connectNative(HOST_NAME);
+    } catch (error) {
+      return { accepted: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
+    }
+    try {
+      const helloId = nextRequestId();
+      const hello = makeMessage("hello", helloId, {
+        supported_versions: [VERSION],
+        extension_build: extensionBuild,
+        requested_capabilities: ["health_check", "task_submit"]
+      });
+      const helloAck = await exchange(port, hello, "hello_ack", timeoutMs);
+      const capabilities = helloAck.payload.capabilities;
+      if (helloAck.payload.selected_version !== VERSION ||
+          helloAck.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 2 ||
+          !capabilities.includes("health_check") || !capabilities.includes("task_submit")) {
+        throw new Error("NATIVE_TASK_HANDSHAKE_UNSAFE");
+      }
+
+      const requestId = nextRequestId();
+      const response = await exchange(
+        port,
+        makeMessage("task_submit", requestId, { task }),
+        "task_ack",
+        timeoutMs
+      );
+      const receipt = response.payload;
+      if (receipt.accepted !== true || receipt.task_id !== task.task_id ||
+          !["received"].includes(receipt.status) ||
+          receipt.execution_enabled !== false ||
+          typeof receipt.duplicate !== "boolean") {
+        throw new Error("NATIVE_TASK_ACK_INVALID");
+      }
+      return { accepted: true, receipt };
+    } catch (error) {
+      return { accepted: false, stage: "handshake_or_submit", error: error?.message || "NATIVE_TASK_SUBMIT_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask });
 })();
