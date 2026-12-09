@@ -166,7 +166,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
           !["allow_candidate", "deny"].includes(task.policy_evaluation.decision) ||
           task.policy_evaluation.execution_allowed !== false ||
           task.policy_evaluation.requires_confirmation !== true) {
-        return contract.failure(message, "TASK_NOT_ELIGIBLE", "任务未通过本地候选策略检查，拒绝发送");
+        return contract.failure(message, "TASK_NOT_ELIGIBLE", "任务缺少有效协议内容或本地策略记录，拒绝发送");
       }
       const result = await globalThis.CLEA_NATIVE_MESSAGING.submitTask(
         browser.runtime, browser.runtime.getManifest().version, task.task
