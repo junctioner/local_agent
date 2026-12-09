@@ -22,7 +22,7 @@ See `docs/M2.3.4-INTERNAL-MESSAGING.md`.
 
 ### M2.3.5 end-to-end capture reliability
 
-The content script now treats a response fingerprint as captured only after the background acknowledges the storage upsert. Failed upserts receive bounded retries with backoff, and a newer version observed while an earlier upsert is in flight is rescanned after completion. This is best-effort retry, not a durable offline queue. The Firefox end-to-end acceptance checklist is `tests/M2.3.5-E2E-TEST-PLAN.md`; the milestone remains in progress until the live browser checks are completed.
+The content script now treats a response fingerprint as captured only after the background acknowledges the storage upsert. Failed upserts receive bounded retries with backoff, and a newer version observed while an earlier upsert is in flight is rescanned after completion. This is best-effort retry, not a durable offline queue. The Firefox end-to-end acceptance checklist is `tests/M2.3.5-E2E-TEST-PLAN.md`; the live Firefox checks were completed for user/assistant capture, deduplication, refresh recovery, and final long-response persistence. Streaming intermediate snapshots were not separately instrumented.
 
 ### M2.3.3 policy-to-task lifecycle integration
 
