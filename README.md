@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.3.5 end-to-end capture acceptance (no execution)
+## Current milestone: M2.4.1 Native Messaging contract (design only)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -67,3 +67,8 @@ Temporary add-ons are removed when Firefox restarts; load the manifest again for
 ## Security boundary
 
 Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed through M2.3.3. Protocol fields never grant local permissions or disable user confirmation.
+
+
+### M2.4.1 Native Messaging contract (design only)
+
+The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
