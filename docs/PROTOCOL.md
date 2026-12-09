@@ -323,3 +323,18 @@ Storage keys:
 - `source_response_ids`: all captured response IDs that supplied the same identical task.
 
 These are extension-local bookkeeping rules only. M2.2.1 does not authorize, approve, execute, or dispatch tasks.
+
+
+## 15. M2.3.1 本地执行策略基线
+
+`extension/policy-rules.js` 定义只读策略目录，当前不执行策略判定：
+
+- 默认拒绝；全局执行开关关闭。
+- 候选只读动作：Git `status`、`diff`、`log`、`branch_list`；Data `json_validate`、`csv_inspect`。
+- 所有 executor 仍为 disabled。File、Python、PowerShell、Workflow 和通用 command 暂不开放。
+- 授权目录为空；路径逃逸、符号链接（在安全解析实现前）、覆盖、删除均拒绝。
+- 网络访问、Shell 解释和管理员提权禁止。
+- 所有任务要求本地确认，协议字段不能覆盖本地确认策略。
+- 资源上限：超时 60 秒、输出 1 MiB、并发 1。
+
+本节只定义策略基线，不代表任务已获准执行。M2.3.2 负责评估器，后续独立里程碑负责用户确认和执行通道。
