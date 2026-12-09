@@ -10,10 +10,11 @@
     if (!(element instanceof Element) || !element.matches(SELECTORS.message)) return;
 
     const record = globalThis.CLEA_READ_MESSAGE(element);
+    const fingerprint = record ? record.content_hash + ":" + record.status : null;
     if (!record || !record.content.length ||
-        lastHashes.get(record.response_id) === record.content_hash) return;
+        lastHashes.get(record.response_id) === fingerprint) return;
 
-    lastHashes.set(record.response_id, record.content_hash);
+    lastHashes.set(record.response_id, fingerprint);
     browser.runtime.sendMessage({ type: "CLEA_RESPONSE_UPSERT", record }).catch(error => {
       console.error("CLEA response publish failed", error);
     });
