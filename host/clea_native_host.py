@@ -66,13 +66,13 @@ def validate_task(task: Any) -> tuple[bool, str | None, str | None]:
     task_id = task.get("task_id")
     if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
         return False, "TASK_ID_INVALID", "Task ID format is invalid"
-    if task.get("task_type") not in TASK_TYPES:
+    if not isinstance(task.get("task_type"), str) or task.get("task_type") not in TASK_TYPES:
         return False, "TASK_TYPE_INVALID", "Task type is not supported"
     title = task.get("title")
     if not isinstance(title, str) or not title.strip() or len(title) > 160:
         return False, "TASK_TITLE_INVALID", "Task title must contain 1-160 characters"
     executor = task.get("executor")
-    if executor not in EXECUTORS:
+    if not isinstance(executor, str) or executor not in EXECUTORS:
         return False, "TASK_EXECUTOR_INVALID", "Executor is not supported"
     action = task.get("action")
     if not isinstance(action, str) or not action.strip() or len(action) > 80:
@@ -85,7 +85,7 @@ def validate_task(task: Any) -> tuple[bool, str | None, str | None]:
         return False, "TASK_PARAMETERS_INVALID", "Parameters must be an object"
     if "description" in task and (not isinstance(task["description"], str) or len(task["description"]) > 2000):
         return False, "TASK_DESCRIPTION_INVALID", "Description is invalid"
-    if "confirmation" in task and task["confirmation"] not in {"required", "recommended", "none"}:
+    if "confirmation" in task and (not isinstance(task["confirmation"], str) or task["confirmation"] not in {"required", "recommended", "none"}):
         return False, "TASK_CONFIRMATION_INVALID", "Confirmation value is invalid"
     if "result_mode" in task and task["result_mode"] != "draft":
         return False, "TASK_RESULT_MODE_INVALID", "Only draft result mode is accepted"
