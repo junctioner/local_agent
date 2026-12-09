@@ -3,14 +3,8 @@
   "name": "CLEA - ChatGPT Local Execution Agent",
   "version": "0.1.0",
   "description": "Capture visible ChatGPT responses locally. Policy catalog is deny-by-default; no tasks are executed.",
-  "permissions": [
-    "storage",
-    "nativeMessaging"
-  ],
-  "host_permissions": [
-    "https://chatgpt.com/*",
-    "https://chat.openai.com/*"
-  ],
+  "permissions": ["storage", "nativeMessaging"],
+  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
   "background": {
     "scripts": [
       "extension/message-contract.js",
@@ -25,10 +19,7 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://chatgpt.com/*",
-        "https://chat.openai.com/*"
-      ],
+      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
       "js": [
         "extension/message-contract.js",
         "content/adapters/chatgpt/selectors.js",
