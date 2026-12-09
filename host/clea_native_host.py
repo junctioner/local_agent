@@ -193,7 +193,7 @@ class TaskStore:
         This is an internal Host API for a future trusted producer. No Native
         Messaging request exposes result creation in this milestone.
         """
-        if not isinstance(report, dict) or set(report) - {"task_id", "result_id", "outcome", "summary", "output", "error"}:
+        if not isinstance(report, dict) or set(report) - {"task_id", "result_id", "outcome", "summary", "output", "error", "result_kind"}:
             return {"accepted": False, "code": "RESULT_FIELDS_INVALID"}
         task_id = report.get("task_id")
         result_id = report.get("result_id")
@@ -201,6 +201,9 @@ class TaskStore:
         summary = report.get("summary")
         output = report.get("output", "")
         error = report.get("error", "")
+        result_kind = report.get("result_kind", "report")
+        if not isinstance(result_kind, str) or result_kind not in {"report", "mock"}:
+            return {"accepted": False, "code": "RESULT_KIND_INVALID"}
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
             return {"accepted": False, "code": "TASK_ID_INVALID"}
         if not isinstance(result_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", result_id):
@@ -216,7 +219,7 @@ class TaskStore:
         canonical = json.dumps({
             "task_id": task_id, "result_id": result_id, "outcome": outcome,
             "summary": summary, "output": output, "error": error,
-            "source": "host_internal", "execution_verified": False,
+            "result_kind": result_kind, "source": "host_internal", "execution_verified": False,
         }, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
         if len(canonical.encode("utf-8")) > MAX_RESULT_BYTES:
             return {"accepted": False, "code": "RESULT_TOO_LARGE"}

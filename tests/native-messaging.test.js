@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { createHash, webcrypto } = require("node:crypto");
 
 const source = fs.readFileSync(
   path.join(__dirname, "../extension/native-messaging.js"),
@@ -12,6 +13,9 @@ const source = fs.readFileSync(
 function loadClient(mockBrowser) {
   const sandbox = {
     browser: mockBrowser,
+    crypto: webcrypto,
+    TextEncoder,
+    Uint8Array,
     setTimeout,
     clearTimeout,
     Date,
@@ -215,6 +219,16 @@ test("Native Messaging task query rejects unsafe execution flags and malformed r
 
 test("Native Messaging queries a bounded task result using a separate read-only capability", async () => {
   const sent = [];
+  const resultPayload = {
+    task_id: "clea-task-0001", result_id: "clea-result-0001",
+    outcome: "completed", summary: "Synthetic result",
+    output: "No command executed.", error: "",
+    result_kind: "report", source: "host_internal", execution_verified: false
+  };
+  const canonical = JSON.stringify(Object.fromEntries(
+    Object.keys(resultPayload).sort().map(key => [key, resultPayload[key]])
+  ));
+  const resultHash = createHash("sha256").update(canonical, "utf8").digest("hex");
   const port = createPort((message, respond) => {
     sent.push(message);
     if (message.message_type === "hello") {
@@ -230,13 +244,8 @@ test("Native Messaging queries a bounded task result using a separate read-only 
         protocol: "CLEA-NM", version: 1, message_type: "task_result_query_ack", request_id: message.request_id,
         payload: {
           found: true, task_id: "clea-task-0001",
-          result: {
-            task_id: "clea-task-0001", result_id: "clea-result-0001",
-            outcome: "completed", summary: "Synthetic result",
-            output: "No command executed.", error: "",
-            source: "host_internal", execution_verified: false
-          },
-          result_sha256: "b".repeat(64), recorded_at: "2026-12-09T00:00:00Z",
+          result: resultPayload,
+          result_sha256: resultHash, recorded_at: "2026-12-09T00:00:00Z",
           execution_verified: false, execution_enabled: false
         }
       });
