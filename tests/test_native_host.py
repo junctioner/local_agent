@@ -3,6 +3,8 @@ import json
 import struct
 import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from host.clea_native_host import (
     MAX_FRAME_BYTES,
@@ -299,6 +301,37 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertTrue(first["accepted"])
             self.assertFalse(second["accepted"])
             self.assertEqual(second["code"], "TASK_QUEUE_FULL")
+
+
+    def test_health_check_does_not_create_task_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "CLEA" / "state.sqlite3"
+            incoming = frame(self.hello()) + frame(envelope("ping", "ping-no-db", {}))
+            stdout = io.BytesIO()
+            stderr = io.StringIO()
+            with patch("host.clea_native_host.default_database_path", return_value=database):
+                result = serve(io.BytesIO(incoming), stdout, stderr)
+            self.assertEqual(result, 0)
+            self.assertFalse(database.exists())
+            self.assertEqual(stderr.getvalue(), "")
+
+    def test_production_serve_lazily_creates_database_on_task_submit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "CLEA" / "state.sqlite3"
+            incoming = (
+                frame(self.task_hello())
+                + frame(envelope("task_submit", "submit-lazy-db", {"task": self.valid_task()}))
+            )
+            stdout = io.BytesIO()
+            stderr = io.StringIO()
+            with patch("host.clea_native_host.default_database_path", return_value=database):
+                result = serve(io.BytesIO(incoming), stdout, stderr)
+            self.assertEqual(result, 0)
+            self.assertTrue(database.exists())
+            output = io.BytesIO(stdout.getvalue())
+            self.assertEqual(read_frame(output)["message_type"], "hello_ack")
+            self.assertEqual(read_frame(output)["message_type"], "task_ack")
+            self.assertEqual(stderr.getvalue(), "")
 
 
 if __name__ == "__main__":
