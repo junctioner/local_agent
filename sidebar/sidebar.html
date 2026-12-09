@@ -8,6 +8,12 @@
 </head>
 <body>
   <header><h1>CLEA</h1><span id="status">扩展通信检查中…</span></header>
+  <section class="build-info" aria-label="构建版本信息">
+    <div><strong>版本</strong><span id="build-version">读取中…</span></div>
+    <div><strong>分支</strong><code id="build-branch">读取中…</code></div>
+    <div><strong>Commit</strong><code id="build-commit">读取中…</code></div>
+    <div><strong>构建时间</strong><span id="build-time">读取中…</span></div>
+  </section>
   <section class="native-section">
     <div class="native-id"><strong>扩展 ID</strong><code id="extension-id">读取中…</code></div>
     <button id="native-check" type="button">检查 Windows Native Host</button>
@@ -28,6 +34,7 @@
   <h2>响应记录</h2>
   <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
   <script src="../extension/message-contract.js"></script>
+  <script src="../extension/build-info.js"></script>
   <script src="sidebar.js"></script>
 </body>
 </html>
