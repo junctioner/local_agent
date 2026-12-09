@@ -1,0 +1,116 @@
+(() => {
+  const HOST_NAME = "com.junctioner.clea";
+  const PROTOCOL = "CLEA-NM";
+  const VERSION = 1;
+  let requestCounter = 0;
+
+  function nextRequestId() {
+    requestCounter += 1;
+    return "clea-" + Date.now().toString(36) + "-" + requestCounter.toString(36);
+  }
+
+  function makeMessage(messageType, requestId, payload = {}) {
+    return {
+      protocol: PROTOCOL,
+      version: VERSION,
+      message_type: messageType,
+      request_id: requestId,
+      payload
+    };
+  }
+
+  function exchange(port, request, expectedType, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => {
+        clearTimeout(timer);
+        port.onMessage.removeListener(onMessage);
+        port.onDisconnect.removeListener(onDisconnect);
+      };
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve(value);
+      };
+      const onMessage = response => {
+        if (!response || response.protocol !== PROTOCOL ||
+            response.version !== VERSION ||
+            response.request_id !== request.request_id ||
+            typeof response.message_type !== "string" ||
+            !response.payload || typeof response.payload !== "object" ||
+            Array.isArray(response.payload)) {
+          finish(new Error("NATIVE_RESPONSE_INVALID"));
+          return;
+        }
+        if (response.message_type === "host_error") {
+          finish(new Error("NATIVE_HOST_" + (response.payload.code || "ERROR")));
+          return;
+        }
+        if (response.message_type !== expectedType) {
+          finish(new Error("NATIVE_RESPONSE_TYPE_INVALID"));
+          return;
+        }
+        finish(null, response);
+      };
+      const onDisconnect = () => {
+        const detail = browser.runtime.lastError?.message || "Native Host disconnected";
+        finish(new Error("NATIVE_HOST_DISCONNECTED: " + detail));
+      };
+      const timer = setTimeout(() => finish(new Error("NATIVE_HOST_TIMEOUT")), timeoutMs);
+      port.onMessage.addListener(onMessage);
+      port.onDisconnect.addListener(onDisconnect);
+      try {
+        port.postMessage(request);
+      } catch (error) {
+        finish(new Error("NATIVE_SEND_FAILED: " + (error?.message || "unknown")));
+      }
+    });
+  }
+
+  async function check(runtime, extensionBuild, timeoutMs = 3000) {
+    let port;
+    try {
+      port = runtime.connectNative(HOST_NAME);
+    } catch (error) {
+      return { connected: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
+    }
+    try {
+      const helloId = nextRequestId();
+      const hello = makeMessage("hello", helloId, {
+        supported_versions: [VERSION],
+        extension_build: extensionBuild,
+        requested_capabilities: ["health_check"]
+      });
+      const helloAck = await exchange(port, hello, "hello_ack", timeoutMs);
+      if (helloAck.payload.selected_version !== VERSION ||
+          helloAck.payload.execution_enabled !== false ||
+          !Array.isArray(helloAck.payload.capabilities) ||
+          helloAck.payload.capabilities.some(item => item !== "health_check")) {
+        throw new Error("NATIVE_HANDSHAKE_UNSAFE");
+      }
+
+      const pingId = nextRequestId();
+      const ping = makeMessage("ping", pingId, { client_timestamp: Date.now() });
+      const pong = await exchange(port, ping, "pong", timeoutMs);
+      if (pong.payload.execution_enabled !== false) {
+        throw new Error("NATIVE_HEALTH_CHECK_UNSAFE");
+      }
+      return {
+        connected: true,
+        host_version: helloAck.payload.host_version || "unknown",
+        host_instance_id: helloAck.payload.host_instance_id || null,
+        capabilities: helloAck.payload.capabilities,
+        host_uptime_seconds: pong.payload.host_uptime_seconds,
+        execution_enabled: false
+      };
+    } catch (error) {
+      return { connected: false, stage: "handshake_or_ping", error: error?.message || "NATIVE_CHECK_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check });
+})();
