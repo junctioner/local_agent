@@ -19,7 +19,8 @@ function isExtensionPageSender(sender) {
 
 function isChatGPTContentSender(sender) {
   const pageUrl = sender?.url || sender?.tab?.url || "";
-  if (!sender?.tab || typeof sender.tab.id !== "number") return false;
+  if (sender?.id !== browser.runtime.id ||
+      !sender?.tab || typeof sender.tab.id !== "number") return false;
   try {
     const url = new URL(pageUrl);
     return url.protocol === "https:" &&
