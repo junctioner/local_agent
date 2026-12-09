@@ -211,6 +211,7 @@ class Session:
     capabilities: set[str] = field(default_factory=set)
     seen_request_ids: set[str] = field(default_factory=set)
     task_store: TaskStore | None = None
+    create_task_store: bool = False
 
 
 def _reject_constant(value: str) -> None:
@@ -348,6 +349,11 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task submission capability was not negotiated")
         if set(payload) != {"task"}:
             return _error(request_id, "INVALID_ENVELOPE", "Task submission payload must contain only task")
+        if session.task_store is None and session.create_task_store:
+            try:
+                session.task_store = TaskStore(default_database_path())
+            except Exception:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be initialized")
         if session.task_store is None:
             return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry is unavailable")
         result = session.task_store.submit(payload["task"])
@@ -362,8 +368,8 @@ def serve(input_stream: Any = None, output_stream: Any = None, error_stream: Any
     input_stream = input_stream or sys.stdin.buffer
     output_stream = output_stream or sys.stdout.buffer
     error_stream = error_stream or sys.stderr
-    store = task_store or TaskStore(default_database_path())
-    session = Session(task_store=store)
+    # Health checks must remain side-effect free; initialize SQLite only on task_submit.
+    session = Session(task_store=task_store, create_task_store=task_store is None)
     while True:
         try:
             message = read_frame(input_stream)
