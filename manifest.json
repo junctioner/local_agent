@@ -4,7 +4,8 @@
   "version": "0.1.0",
   "description": "Capture visible ChatGPT responses locally. M1 is capture-only; it does not execute tasks.",
   "permissions": [
-    "storage"
+    "storage",
+    "downloads"
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
