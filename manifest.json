@@ -13,6 +13,7 @@
   "background": {
     "scripts": [
       "extension/protocol-parser.js",
+      "extension/task-manager.js",
       "extension/background.js"
     ]
   },
