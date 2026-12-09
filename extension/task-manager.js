@@ -110,8 +110,7 @@
 
       if (existing) {
         // Migrate M2.1 records that predate task_fingerprint.
-        if (!existing.task_fingerprint) existing.task_fingerprint = canonicalize(existing.task);
-        if (existing.task_fingerprint !== fingerprint) {
+        if (canonicalize(existing.task) !== fingerprint) {
           const conflictKey = taskId + ":" + fingerprint;
           if (!conflicts.some(item => item.conflict_key === conflictKey)) {
             conflicts.push({
@@ -121,8 +120,6 @@
               title: candidate.title || "任务 ID 冲突",
               status: "conflict",
               error: "相同 task_id 对应不同任务内容；原任务未被覆盖，冲突任务禁止执行。",
-              existing_fingerprint: existing.task_fingerprint,
-              incoming_fingerprint: fingerprint,
               response_id: responseId,
               raw: candidate.raw || "",
               detected_at: now
@@ -145,7 +142,6 @@
         role: record.role,
         title: candidate.title || "未命名任务",
         task_id: taskId,
-        task_fingerprint: fingerprint,
         status: "validated",
         error: null,
         task: candidate.task,
