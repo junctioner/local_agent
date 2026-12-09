@@ -4,7 +4,11 @@
 
   const contract = globalThis.CLEA_MESSAGE_CONTRACT;
   const SELECTORS = globalThis.CLEA_CHATGPT_SELECTORS;
-  const lastHashes = new Map();
+  // A response is considered captured only after background acknowledges storage.
+  const acknowledgedHashes = new Map();
+  const inFlightResponses = new Set();
+  const retryAttempts = new Map();
+  const retryDelays = [500, 1500, 3000];
   let scanQueued = false;
 
   browser.runtime.onMessage.addListener(message => {
@@ -23,16 +27,36 @@
     const record = globalThis.CLEA_READ_MESSAGE(element);
     const fingerprint = record ? record.content_hash + ":" + record.status : null;
     if (!record || !record.content.length ||
-        lastHashes.get(record.response_id) === fingerprint) return;
+        acknowledgedHashes.get(record.response_id) === fingerprint ||
+        inFlightResponses.has(record.response_id)) return;
 
-    lastHashes.set(record.response_id, fingerprint);
+    inFlightResponses.add(record.response_id);
+    const retryKey = record.response_id + "\\u0000" + fingerprint;
     const request = contract.request(contract.TYPES.RESPONSE_UPSERT, { record });
     browser.runtime.sendMessage(request).then(response => {
       if (!response?.ok) {
-        console.error("CLEA response publish rejected", response?.error || response);
+        const error = response?.error || { code: "UNKNOWN", message: "后台未确认保存" };
+        throw new Error(error.code + ": " + (error.message || "响应保存失败"));
       }
+      acknowledgedHashes.set(record.response_id, fingerprint);
+      retryAttempts.delete(retryKey);
     }).catch(error => {
-      console.error("CLEA response publish failed", error);
+      const attempts = retryAttempts.get(retryKey) || 0;
+      if (attempts < retryDelays.length) {
+        retryAttempts.set(retryKey, attempts + 1);
+        window.setTimeout(scheduleScan, retryDelays[attempts]);
+      } else {
+        console.error("CLEA response publish stopped after retries", {
+          response_id: record.response_id,
+          fingerprint,
+          error: error?.message || String(error)
+        });
+      }
+    }).finally(() => {
+      inFlightResponses.delete(record.response_id);
+      // If the message changed while the previous upsert was in flight,
+      // scan again so the newest version is sent after this acknowledgement.
+      scheduleScan();
     });
   }
 
