@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.5.2 task result return infrastructure (no execution)
+## Current milestone: M2.5.3 result-to-draft handoff (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -106,3 +106,8 @@ node .\scripts\build-extension.mjs
 ```
 
 Then load `dist\manifest.json` in Firefox via `about:debugging#/runtime/this-firefox`. Loading the repository root directly remains supported, but its fallback metadata explicitly says `未构建（源码目录）` because a browser extension cannot reliably inspect the enclosing Git checkout. The build output is written to `dist\` and does not modify the source tree.
+
+
+### M2.5.3 result-to-draft handoff (manual, never sent)
+
+When a task has a previously queried Windows result snapshot, the Sidebar offers **准备回填到 ChatGPT 草稿**. The Background rechecks the canonical task, Host receipt, and unverified result flags before preparing a bounded plain-text draft. It targets only the active supported ChatGPT tab. The content script refuses insertion if the composer contains any text, inserts text only, verifies the visible composer contents, and never clicks Send or simulates Enter. A missing composer, non-ChatGPT tab, non-empty composer, or failed verification is reported without replacing existing content. The draft explicitly labels the report as `host_internal` and `execution_verified=false`; it is not proof that a task ran. See `docs/M2.5.3-RESULT-DRAFT-HANDOFF.md`.

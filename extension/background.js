@@ -282,6 +282,49 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  if (message.type === contract.TYPES.DRAFT_PREPARE) {
+    const taskId = message.payload?.task_id;
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
+      return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
+    }
+    if (typeof globalThis.CLEA_BUILD_RESULT_DRAFT !== "function") {
+      return Promise.resolve(contract.failure(message, "DRAFT_BUILDER_UNAVAILABLE", "结果草稿构建模块未加载"));
+    }
+    return browser.storage.local.get(TASK_STORAGE_KEY).then(async stored => {
+      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+      const task = tasks.find(item => item.task_id === taskId &&
+        item.host_receipt?.status === "received" &&
+        item.host_result?.found === true &&
+        item.host_result?.execution_verified === false &&
+        item.host_result?.execution_enabled === false);
+      if (!task) return contract.failure(message, "RESULT_NOT_AVAILABLE", "任务没有可用且未验证的 Windows 结果快照");
+      const draft = globalThis.CLEA_BUILD_RESULT_DRAFT(task);
+      if (typeof draft !== "string" || !draft || draft.length > 48000) {
+        return contract.failure(message, "DRAFT_BUILD_FAILED", "结果草稿无效或超出长度限制");
+      }
+      let tabs;
+      try { tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true }); }
+      catch (error) { return contract.failure(message, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页"); }
+      const tab = tabs.find(item => Number.isInteger(item.id) && (() => {
+        try { const url = new URL(item.url || ""); return url.protocol === "https:" && (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com"); }
+        catch { return false; }
+      })());
+      if (!tab) return contract.failure(message, "ACTIVE_TAB_NOT_CHATGPT", "请先切换到目标 ChatGPT 对话页面");
+      try {
+        const response = await browser.tabs.sendMessage(tab.id,
+          contract.request(contract.TYPES.CONTENT_DRAFT_INSERT, { draft }));
+        if (!response?.ok) return contract.failure(message, response?.error?.code || "DRAFT_INSERT_FAILED",
+          response?.error?.message || "页面未能安全插入草稿");
+        return contract.success(message, { inserted: true, sent: false, task_id: taskId,
+          character_count: response.data?.character_count || draft.length, execution_verified: false });
+      } catch (error) {
+        return contract.failure(message, "CONTENT_RECEIVER_UNAVAILABLE",
+          "ChatGPT 页面接收端不可用；请刷新 ChatGPT 页面后重试。",
+          { cause: error?.message || "tabs.sendMessage failed" });
+      }
+    }).catch(error => contract.failure(message, "DRAFT_PREPARE_FAILED", error?.message || "准备结果草稿失败"));
+  }
+
   if (message.type === contract.TYPES.BACKGROUND_PING) {
     return Promise.resolve(contract.success(message, {
       connected: true,

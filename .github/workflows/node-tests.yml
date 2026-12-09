@@ -19,7 +19,7 @@ jobs:
           node-version: 22
       - name: Check extension, sidebar, and build scripts syntax
         run: |
-          for file in extension/*.js sidebar/*.js scripts/*.mjs; do node --check "$file"; done
+          for file in extension/*.js content/content.js sidebar/*.js scripts/*.mjs; do node --check "$file"; done
       - name: Run JavaScript unit tests
         run: node --test tests/*.test.js
       - name: Set up Python
