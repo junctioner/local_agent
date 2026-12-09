@@ -74,7 +74,7 @@ function render(records) {
     title.className = "record-title";
     title.textContent = (record.role || "unknown") + " · " + (record.status || "captured");
 
-    const body = previewOf(record);
+    const body = fullContentOf(record);
     const preview = document.createElement("div");
     preview.className = "preview";
     preview.textContent = body || "（无可提取文本）";
