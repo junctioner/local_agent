@@ -21,6 +21,19 @@
   function normalizedText(value) {
     return String(value).replace(/\r\n/g, "\n").replace(/\s+/g, " ").trim();
   }
+  function composerHasContent(element) {
+    if ("value" in element && typeof element.value === "string") {
+      return element.value.length > 0;
+    }
+    if (element.isContentEditable) {
+      // Empty contenteditables can report a layout-only newline in innerText.
+      // textContent preserves real spaces and text-node newlines, but ignores
+      // browser/editor placeholder structure such as an empty BR line.
+      if (typeof element.textContent === "string" && element.textContent.length > 0) return true;
+      return Boolean(element.querySelector?.("img, video, audio, input, [data-attachment-id], [data-testid*='attachment']"));
+    }
+    return composerText(element).length > 0;
+  }
   function insertDraft(draft) {
     if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) return { inserted: false, code: "DRAFT_INVALID" };
     const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
@@ -34,9 +47,9 @@
     candidates.sort((a,b) => (a.id === "prompt-textarea" ? 2 : a.isContentEditable ? 1 : 0) -
       (b.id === "prompt-textarea" ? 2 : b.isContentEditable ? 1 : 0));
     const composer = candidates[candidates.length - 1];
-    if (composerText(composer).length > 0) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    if (composerHasContent(composer)) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
     composer.focus();
-    if (composerText(composer).length > 0) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    if (composerHasContent(composer)) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
     if (composer.isContentEditable) {
       const ok = document.execCommand?.("insertText", false, draft);
       if (ok !== true && normalizedText(composerText(composer)) !== normalizedText(draft)) {

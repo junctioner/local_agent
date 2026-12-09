@@ -4,12 +4,12 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const source = fs.readFileSync(require("node:path").join(__dirname, "../content/content.js"), "utf8");
 
-function createHarness(initialText = "") {
+function createHarness(initialText = "", renderedText = initialText) {
   const listeners = [];
   const events = [];
   const composer = {
     id: "prompt-textarea", isContentEditable: true, disabled: false,
-    textContent: initialText, innerText: initialText,
+    textContent: initialText, innerText: renderedText,
     getClientRects: () => [{}], getAttribute: () => null, focus() {},
     dispatchEvent(event) { events.push(event.type); }
   };
@@ -69,4 +69,28 @@ test("rejects empty and oversized drafts", async () => {
   const large = await h.listener({ type: "DRAFT", payload: { draft: "x".repeat(48001) } });
   assert.equal(empty.error.code, "DRAFT_INVALID");
   assert.equal(large.error.code, "DRAFT_INVALID");
+});
+
+test("treats an empty editor layout newline as empty", async () => {
+  const h = createHarness("", "\n");
+  const response = await h.listener({ type: "DRAFT", payload: { draft: "safe draft" } });
+  assert.equal(response.ok, true);
+  assert.equal(h.composer.textContent, "safe draft");
+  assert.equal(response.data.sent, false);
+});
+
+test("preserves whitespace-only user text instead of overwriting it", async () => {
+  const h = createHarness(" ");
+  const response = await h.listener({ type: "DRAFT", payload: { draft: "replacement" } });
+  assert.equal(response.ok, false);
+  assert.equal(response.error.code, "COMPOSER_NOT_EMPTY");
+  assert.equal(h.composer.textContent, " ");
+});
+
+test("preserves user-entered newline text instead of overwriting it", async () => {
+  const h = createHarness("\n");
+  const response = await h.listener({ type: "DRAFT", payload: { draft: "replacement" } });
+  assert.equal(response.ok, false);
+  assert.equal(response.error.code, "COMPOSER_NOT_EMPTY");
+  assert.equal(h.composer.textContent, "\n");
 });
