@@ -17,9 +17,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check extension and sidebar JavaScript syntax
+      - name: Check extension, sidebar, and build scripts syntax
         run: |
-          for file in extension/*.js sidebar/*.js; do node --check "$file"; done
+          for file in extension/*.js sidebar/*.js scripts/*.mjs; do node --check "$file"; done
       - name: Run JavaScript unit tests
         run: node --test tests/*.test.js
       - name: Set up Python
