@@ -139,6 +139,16 @@ browser.runtime.onMessage.addListener((message, sender) => {
       "该消息只允许由 CLEA 扩展页面发起"));
   }
 
+  if (message.type === contract.TYPES.NATIVE_HOST_CHECK) {
+    if (typeof globalThis.CLEA_NATIVE_MESSAGING?.check !== "function") {
+      return Promise.resolve(contract.failure(message, "NATIVE_CLIENT_UNAVAILABLE", "Native Messaging 客户端未加载"));
+    }
+    return globalThis.CLEA_NATIVE_MESSAGING.check(browser.runtime, browser.runtime.getManifest().version)
+      .then(result => result.connected
+        ? contract.success(message, result)
+        : contract.failure(message, "NATIVE_HOST_UNAVAILABLE", result.error || "Native Host 连接失败", { stage: result.stage || null }));
+  }
+
   if (message.type === contract.TYPES.BACKGROUND_PING) {
     return Promise.resolve(contract.success(message, {
       connected: true,
