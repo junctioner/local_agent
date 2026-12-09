@@ -9,6 +9,8 @@ const statusNode = document.getElementById("status");
 const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
 const nativeCheckButton = document.getElementById("native-check");
 const nativeStatusNode = document.getElementById("native-status");
+const exportBackupButton = document.getElementById("export-backup");
+const backupStatusNode = document.getElementById("backup-status");
 const extensionIdNode = document.getElementById("extension-id");
 const buildInfo = globalThis.CLEA_BUILD_INFO || {};
 const buildFields = {
@@ -88,6 +90,68 @@ async function checkInternalConnections() {
     console.error("CLEA internal messaging check failed", error);
   }
 }
+
+async function exportLocalBackup() {
+  if (!exportBackupButton || !backupStatusNode) return;
+  const confirmed = window.confirm(
+    "将导出此 CLEA 扩展保存的对话响应、协议任务和任务冲突记录。文件可能包含对话内容，请妥善保管。是否继续？"
+  );
+  if (!confirmed) return;
+
+  exportBackupButton.disabled = true;
+  backupStatusNode.textContent = "正在读取本地数据…";
+  let objectUrl = null;
+  try {
+    // Explicit allowlist: do not export unrelated or future credential-like storage keys.
+    const keys = [STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY];
+    const stored = await browser.storage.local.get(keys);
+    const responses = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
+    const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+    const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
+    const exportedAt = new Date().toISOString();
+    const manifest = browser.runtime.getManifest();
+    const backup = {
+      format: "CLEA_LOCAL_BACKUP",
+      format_version: 1,
+      exported_at: exportedAt,
+      source: {
+        extension_id: browser.runtime.id,
+        extension_version: manifest.version || "unknown"
+      },
+      counts: {
+        responses: responses.length,
+        protocol_tasks: tasks.length,
+        task_conflicts: conflicts.length
+      },
+      data: {
+        [STORAGE_KEY]: responses,
+        [TASK_STORAGE_KEY]: tasks,
+        [TASK_CONFLICT_KEY]: conflicts
+      }
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: "application/json;charset=utf-8"
+    });
+    objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeTimestamp = exportedAt.replace(/[:.]/g, "-");
+    link.href = objectUrl;
+    link.download = `clea-backup-${safeTimestamp}.json`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    backupStatusNode.textContent =
+      `已生成备份文件 · 响应 ${responses.length} 条 · 协议任务 ${tasks.length} 条 · 冲突 ${conflicts.length} 条。请确认浏览器已保存文件。`;
+  } catch (error) {
+    backupStatusNode.textContent = "导出失败 · " + (error?.message || String(error));
+    console.error("CLEA local backup export failed", error);
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    exportBackupButton.disabled = false;
+  }
+}
+exportBackupButton?.addEventListener("click", exportLocalBackup);
 
 async function checkNativeHost() {
   nativeCheckButton.disabled = true;
