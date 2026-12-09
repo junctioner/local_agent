@@ -104,8 +104,7 @@
       const fingerprint = canonicalize(candidate.task);
       // Rejected parser records are not canonical tasks and cannot reserve a task_id.
       const existing = tasks.find(task =>
-        task.task_id === taskId && task.status !== "conflict" &&
-        task.status !== "rejected" && task.task
+        task.task_id === taskId && task.status !== "conflict" && task.task
       );
 
       if (existing) {
