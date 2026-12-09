@@ -18,7 +18,8 @@ function loadClient(mockBrowser) {
     Number,
     Object,
     Set,
-    Error
+    Error,
+    queueMicrotask
   };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(source, sandbox);
