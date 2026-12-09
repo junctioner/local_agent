@@ -27,4 +27,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run Native Host unit tests
-        run: python -m unittest discover -s tests -p "test_native_host.py" -v
+        run: python -m unittest discover -s tests -p "test_*.py" -v
