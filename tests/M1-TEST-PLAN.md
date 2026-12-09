@@ -25,3 +25,15 @@
 ## Known test limitation
 
 The synthetic current-DOM fixture documents the observed ChatGPT structure. Automated browser DOM tests and a live Firefox/ChatGPT end-to-end run have not yet been executed. ChatGPT DOM selectors must be rechecked if the live page structure changes.
+
+
+## M1.2 attachment metadata checks
+
+- [ ] Confirm attachment-like DOM nodes are captured as `type: "file"`.
+- [ ] Confirm filename, HTTP(S)/blob URL, MIME type, byte size, and attachment ID are captured only when exposed by the page.
+- [ ] Confirm duplicate representations of the same attachment are deduplicated within one message.
+- [ ] Confirm ordinary links are not misclassified as files.
+- [ ] Confirm missing metadata remains null and is not guessed.
+- [ ] Confirm every discovered attachment remains `metadata_only`; no download is initiated.
+- [ ] Confirm attachment records remain associated with the source response and conversation.
+- [ ] Confirm the sidebar displays attachment name and any available URL.
