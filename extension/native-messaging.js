@@ -35,7 +35,9 @@
         else resolve(value);
       };
       const onMessage = response => {
-        if (!response || response.protocol !== PROTOCOL ||
+        if (!response || Object.keys(response).sort().join(",") !==
+            ["message_type", "payload", "protocol", "request_id", "version"].sort().join(",") ||
+            response.protocol !== PROTOCOL ||
             response.version !== VERSION ||
             response.request_id !== request.request_id ||
             typeof response.message_type !== "string" ||
@@ -87,14 +89,20 @@
       if (helloAck.payload.selected_version !== VERSION ||
           helloAck.payload.execution_enabled !== false ||
           !Array.isArray(helloAck.payload.capabilities) ||
-          helloAck.payload.capabilities.some(item => item !== "health_check")) {
+          helloAck.payload.capabilities.length !== 1 ||
+          helloAck.payload.capabilities[0] !== "health_check" ||
+          typeof helloAck.payload.host_version !== "string" ||
+          typeof helloAck.payload.host_instance_id !== "string") {
         throw new Error("NATIVE_HANDSHAKE_UNSAFE");
       }
 
       const pingId = nextRequestId();
       const ping = makeMessage("ping", pingId, { client_timestamp: Date.now() });
       const pong = await exchange(port, ping, "pong", timeoutMs);
-      if (pong.payload.execution_enabled !== false) {
+      if (pong.payload.execution_enabled !== false ||
+          typeof pong.payload.host_uptime_seconds !== "number" ||
+          !Number.isFinite(pong.payload.host_uptime_seconds) ||
+          pong.payload.host_uptime_seconds < 0) {
         throw new Error("NATIVE_HEALTH_CHECK_UNSAFE");
       }
       return {
