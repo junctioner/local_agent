@@ -30,7 +30,7 @@ function fullContentOf(record) {
     } else if (item.type === "image") {
       sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
     } else if (item.type === "file") {
-      sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}`);
+      sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}${item.attachment_id ? "\n附件 ID： " + item.attachment_id : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
     } else if (item.type === "table" && Array.isArray(item.rows)) {
       sections.push("\n[表格]\n" + item.rows.map((row) => row.join(" | ")).join("\n"));
     }
