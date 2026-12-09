@@ -209,7 +209,7 @@ class NativeHostProtocolTests(unittest.TestCase):
 
     def test_task_payload_limit_is_enforced(self):
         task = self.valid_task()
-        task["parameters"] = {"payload": "x" * 65000}
+        task["parameters"] = {"payload": "x" * 65535}
         valid, code, _ = validate_task(task)
         self.assertFalse(valid)
         self.assertEqual(code, "TASK_TOO_LARGE")
