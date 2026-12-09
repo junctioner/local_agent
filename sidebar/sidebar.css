@@ -53,3 +53,9 @@ h2{font-size:14px;margin:0 0 6px}
 .result-output{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;padding:8px;background:color-mix(in srgb,CanvasText 6%,transparent);border-radius:6px;font:11px/1.45 ui-monospace,monospace}
 
 .result-draft-warning{font-size:11px;color:GrayText;margin-top:4px}
+
+.backup-section{padding:0 0 12px;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent);margin-bottom:10px;display:grid;gap:5px}
+#export-backup{justify-self:start;font:inherit;font-size:12px;padding:6px 10px;border:1px solid color-mix(in srgb,CanvasText 30%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
+#export-backup:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
+#export-backup:disabled{opacity:.55;cursor:wait}
+#backup-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
