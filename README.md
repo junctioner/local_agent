@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.3.3 policy evaluation integrated with task lifecycle (no execution)
+## Current milestone: M2.3.4 internal extension messaging (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -13,6 +13,12 @@ The Firefox extension currently:
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
 - Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
+
+### M2.3.4 versioned internal extension messaging
+
+`extension/message-contract.js` defines a versioned allowlist and structured request/result envelope. The content script acknowledges `CLEA_CONTENT_PING`; the background accepts only known internal message types, validates response-upsert sources, serializes storage writes, and returns explicit acknowledgements. The sidebar checks background connectivity and probes the active tab through the background. Missing content receivers are reported as `CONTENT_RECEIVER_UNAVAILABLE` instead of surfacing as an unhandled messaging rejection. No arbitrary message forwarding, Native Host connection, or command execution is added.
+
+See `docs/M2.3.4-INTERNAL-MESSAGING.md`.
 
 ### M2.3.3 policy-to-task lifecycle integration
 
@@ -25,10 +31,10 @@ The Firefox extension currently:
 Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
 - Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
 - Stores protocol candidates in `clea.protocolTasks` and ID conflicts in `clea.protocolTaskConflicts`.
-- Does **not** request user approval, execute validated tasks, connect to a Native Messaging host, or send messages; policy evaluation is bookkeeping only.
+- Does **not** request user approval, execute validated tasks, or connect to a Native Messaging host; policy evaluation is bookkeeping only.
 - Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
-A validated task is not an authorization to execute. M2.3.1 adds the read-only policy catalog, M2.3.2 evaluates it, and M2.3.3 records the result in the task lifecycle. Global execution remains disabled; path authorization and explicit user approval remain separate later milestones.
+A validated task is not an authorization to execute. M2.3.1 adds the read-only policy catalog, M2.3.2 evaluates it, M2.3.3 records the result in the task lifecycle, and M2.3.4 adds a restricted internal messaging contract. Global execution remains disabled; path authorization and explicit user approval remain separate later milestones.
 
 ## M2.3.1 policy catalog
 
