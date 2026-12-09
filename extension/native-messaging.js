@@ -213,6 +213,31 @@
     }
   }
 
+  function canonicalJson(value) {
+    if (value === null || typeof value === "boolean" || typeof value === "string") {
+      return JSON.stringify(value);
+    }
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) throw new Error("NATIVE_TASK_RESULT_INVALID_JSON");
+      return JSON.stringify(value);
+    }
+    if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+    if (typeof value === "object") {
+      const keys = Object.keys(value).sort();
+      return "{" + keys.map(key => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+    }
+    throw new Error("NATIVE_TASK_RESULT_INVALID_JSON");
+  }
+
+  async function sha256Hex(value) {
+    if (!globalThis.crypto?.subtle || typeof TextEncoder !== "function") {
+      throw new Error("NATIVE_TASK_RESULT_HASH_UNAVAILABLE");
+    }
+    const bytes = new TextEncoder().encode(canonicalJson(value));
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   async function queryTaskResult(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
@@ -247,19 +272,28 @@
       }
       if (data.found) {
         const result = data.result;
-        if (!result || result.task_id !== taskId ||
+        const resultKeys = result && Object.keys(result).sort().join(",");
+        const legacyKeys = ["error", "execution_verified", "outcome", "output", "result_id", "source", "summary", "task_id"].sort().join(",");
+        const currentKeys = ["error", "execution_verified", "outcome", "output", "result_id", "result_kind", "source", "summary", "task_id"].sort().join(",");
+        if (!result || (resultKeys !== legacyKeys && resultKeys !== currentKeys) ||
+            result.task_id !== taskId ||
             typeof result.result_id !== "string" ||
             !/^[A-Za-z0-9._-]{8,128}$/.test(result.result_id) ||
             !["completed", "failed", "partial"].includes(result.outcome) ||
             typeof result.summary !== "string" || !result.summary.trim() || result.summary.length > 1000 ||
             typeof result.output !== "string" || result.output.length > 32768 ||
             typeof result.error !== "string" || result.error.length > 2000 ||
+            (result.result_kind !== undefined && !["report", "mock"].includes(result.result_kind)) ||
             result.source !== "host_internal" ||
             result.execution_verified !== false ||
             data.execution_verified !== false ||
             typeof data.result_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(data.result_sha256) ||
             typeof data.recorded_at !== "string" || data.recorded_at.length > 64) {
           throw new Error("NATIVE_TASK_RESULT_QUERY_INVALID");
+        }
+        const actualHash = await sha256Hex(result);
+        if (actualHash !== data.result_sha256) {
+          throw new Error("NATIVE_TASK_RESULT_HASH_MISMATCH");
         }
       }
       return { found: data.found, task_id: taskId, result: data.result || null,
