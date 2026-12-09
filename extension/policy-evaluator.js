@@ -99,6 +99,17 @@
       }
     }
 
+    if (task.timeout_seconds !== undefined &&
+        (!Number.isInteger(task.timeout_seconds) ||
+         task.timeout_seconds < 1 ||
+         task.timeout_seconds > RULES.limits.max_timeout_seconds)) {
+      return result("deny", "TIMEOUT_EXCEEDS_POLICY", "任务超时必须为 1-" +
+        RULES.limits.max_timeout_seconds + " 秒");
+    }
+    if (task.confirmation !== "required") {
+      return result("deny", "LOCAL_CONFIRMATION_REQUIRED", "本地策略要求用户确认，协议字段不能取消确认");
+    }
+
     const pathKeys = Object.entries(schema)
       .filter(([, spec]) => spec.type === "path")
       .map(([key]) => key);
@@ -112,17 +123,6 @@
       if (!roots.some(root => isWithinRoot(normalized.path, root))) {
         return result("deny", "PATH_OUTSIDE_AUTHORIZED_ROOT", "路径不在已授权目录范围内");
       }
-    }
-
-    if (task.timeout_seconds !== undefined &&
-        (!Number.isInteger(task.timeout_seconds) ||
-         task.timeout_seconds < 1 ||
-         task.timeout_seconds > RULES.limits.max_timeout_seconds)) {
-      return result("deny", "TIMEOUT_EXCEEDS_POLICY", "任务超时必须为 1-" +
-        RULES.limits.max_timeout_seconds + " 秒");
-    }
-    if (task.confirmation !== "required") {
-      return result("deny", "LOCAL_CONFIRMATION_REQUIRED", "本地策略要求用户确认，协议字段不能取消确认");
     }
 
     const blockers = [];
