@@ -96,7 +96,9 @@
       hash = Math.imul(hash, 16777619);
     }
 
+    const lastAssistant = [...document.querySelectorAll(SELECTORS.assistantMessage)].at(-1);
     const isGenerating = role === "assistant" &&
+      element === lastAssistant &&
       SELECTORS.generatingIndicators.some(selector => document.querySelector(selector));
     const pathParts = location.pathname.split("/");
     const conversationIndex = pathParts.indexOf("c");
