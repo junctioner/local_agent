@@ -1,0 +1,45 @@
+param(
+  [Parameter(Mandatory = $true)]
+  [ValidatePattern('^[^\s]{1,128}$')]
+  [string]$ExtensionId,
+  [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot)
+)
+
+$ErrorActionPreference = "Stop"
+$hostName = "com.junctioner.clea"
+$hostDirectory = Join-Path $RepositoryRoot "host"
+$hostScript = Join-Path $hostDirectory "clea_native_host.py"
+$launcher = Join-Path $hostDirectory "clea_native_host.cmd"
+$nativeManifest = Join-Path $hostDirectory "clea_native_host.json"
+
+if (-not (Test-Path -LiteralPath $hostScript -PathType Leaf)) {
+  throw "Native Host script not found: $hostScript"
+}
+$pythonLauncher = Get-Command "py.exe" -ErrorAction SilentlyContinue
+if (-not $pythonLauncher) {
+  throw "Python Launcher (py.exe) was not found. Install Python with the Python Launcher, then rerun this script."
+}
+
+@'
+@echo off
+py -3 "%~dp0clea_native_host.py"
+'@ | Set-Content -LiteralPath $launcher -Encoding Ascii
+
+$manifest = [ordered]@{
+  name = $hostName
+  description = "CLEA Native Messaging Host (health check only)"
+  path = $launcher
+  type = "stdio"
+  allowed_extensions = @($ExtensionId)
+}
+$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $nativeManifest -Encoding UTF8
+
+$registryPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\$hostName"
+New-Item -Path $registryPath -Force | Out-Null
+Set-Item -Path $registryPath -Value $nativeManifest
+
+Write-Host "CLEA Native Host registered for the current Windows user."
+Write-Host "Extension ID: $ExtensionId"
+Write-Host "Host manifest: $nativeManifest"
+Write-Host "Registry key: $registryPath"
+Write-Host "Capability: health_check only; execution remains disabled."
