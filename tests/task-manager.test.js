@@ -11,41 +11,21 @@ const manager = sandbox.globalThis;
 
 function candidate(overrides = {}) {
   const task = {
-    protocol: "CLEA",
-    version: "1.0",
-    task_id: "clea-test-task-001",
-    task_type: "git",
-    title: "检查仓库状态",
-    executor: "git",
-    action: "status",
+    protocol: "CLEA", version: "1.0", task_id: "clea-test-task-001",
+    task_type: "git", title: "检查仓库状态", executor: "git", action: "status",
     parameters: { working_directory: "D:\\workspace\\demo" },
-    confirmation: "required",
-    result_mode: "draft"
+    confirmation: "required", result_mode: "draft"
   };
-  return {
-    status: "validated",
-    task_id: task.task_id,
-    title: task.title,
-    task,
-    raw: JSON.stringify(task),
-    ...overrides
-  };
+  return { status: "validated", task_id: task.task_id, title: task.title, task, raw: JSON.stringify(task), ...overrides };
 }
 
 function record(responseId, capturedAt = "2026-12-09T10:00:00.000Z") {
-  return {
-    response_id: responseId,
-    conversation_id: "conversation-test",
-    role: "assistant",
-    captured_at: capturedAt
-  };
+  return { response_id: responseId, conversation_id: "conversation-test", role: "assistant", captured_at: capturedAt };
 }
 
 test("same task_id and same payload across responses is merged", () => {
   const first = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [candidate()], record("response-1"));
-  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(
-    first.tasks, first.conflicts, [candidate()], record("response-2", "2026-12-09T10:01:00.000Z")
-  );
+  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(first.tasks, first.conflicts, [candidate()], record("response-2", "2026-12-09T10:01:00.000Z"));
   assert.equal(second.tasks.length, 1);
   assert.equal(second.tasks[0].task_id, "clea-test-task-001");
   assert.equal(second.tasks[0].source_response_ids.length, 2);
@@ -58,9 +38,7 @@ test("same task_id with different payload creates conflict without replacing ori
   const changed = candidate();
   changed.task = { ...changed.task, title: "不同内容的任务" };
   changed.title = changed.task.title;
-  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(
-    first.tasks, first.conflicts, [changed], record("response-2")
-  );
+  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(first.tasks, first.conflicts, [changed], record("response-2"));
   assert.equal(second.tasks.length, 1);
   assert.equal(second.tasks[0].title, "检查仓库状态");
   assert.equal(second.conflicts.length, 1);
@@ -71,9 +49,7 @@ test("duplicate observation does not reset an advanced task state", () => {
   const first = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [candidate()], record("response-1"));
   const moved = manager.CLEA_TASK_TRANSITION(first.tasks[0], "pending_policy");
   assert.equal(moved.ok, true);
-  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(
-    [moved.task], [], [candidate()], record("response-1", "2026-12-09T10:02:00.000Z")
-  );
+  const second = manager.CLEA_TASK_UPSERT_CANDIDATES([moved.task], [], [candidate()], record("response-1", "2026-12-09T10:02:00.000Z"));
   assert.equal(second.tasks[0].status, "pending_policy");
 });
 
@@ -85,16 +61,27 @@ test("illegal state transitions are rejected", () => {
 });
 
 test("rejected protocol blocks are retained as response-scoped records", () => {
-  const rejected = {
-    status: "rejected",
-    task_id: "clea-bad-task-001",
-    title: "无效协议",
-    error: "缺少必需字段：executor",
-    raw: "{ invalid"
-  };
+  const rejected = { status: "rejected", task_id: "clea-bad-task-001", title: "无效协议", error: "缺少必需字段：executor", raw: "{ invalid" };
   const result = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [rejected], record("response-1"));
   assert.equal(result.tasks.length, 1);
   assert.equal(result.tasks[0].status, "rejected");
   assert.equal(result.tasks[0].task, null);
   assert.equal(result.tasks[0].task_key, "rejected:response-1:block:0");
+});
+
+test("M2.1 stored task records migrate without false ID conflicts", () => {
+  const legacy = { task_key: "clea-test-task-001", response_id: "old-response", task_id: "clea-test-task-001", status: "validated", task: candidate().task, title: "检查仓库状态" };
+  const result = manager.CLEA_TASK_UPSERT_CANDIDATES([legacy], [], [candidate()], record("new-response"));
+  assert.equal(result.tasks.length, 1);
+  assert.equal(result.conflicts.length, 0);
+  assert.equal(result.tasks[0].source_response_ids.length, 2);
+  assert.ok(result.tasks[0].task_fingerprint);
+});
+
+test("a completed streaming block replaces its temporary rejected placeholder", () => {
+  const partial = { status: "rejected", title: "未完成协议块", error: "缺少结束标记", raw: "{..." };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [partial], record("stream-response"));
+  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(first.tasks, [], [candidate()], record("stream-response", "2026-12-09T10:00:01.000Z"));
+  assert.equal(second.tasks.length, 1);
+  assert.equal(second.tasks[0].status, "validated");
 });
