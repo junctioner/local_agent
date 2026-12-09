@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.4.2 Windows Native Host skeleton (handshake only)
+## Current milestone: M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
