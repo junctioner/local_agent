@@ -103,6 +103,12 @@ class NativeHostProtocolTests(unittest.TestCase):
             read_frame(io.BytesIO(data))
         self.assertEqual(caught.exception.code, "MESSAGE_TOO_LARGE")
 
+    def test_truncated_payload_is_not_treated_as_clean_eof(self):
+        data = struct.pack("<I", 12) + b'{"x":'
+        with self.assertRaises(ProtocolError) as caught:
+            read_frame(io.BytesIO(data))
+        self.assertEqual(caught.exception.code, "INVALID_FRAME")
+
     def test_invalid_utf8_or_json_is_rejected(self):
         raw = b"\xff"
         data = struct.pack("<I", len(raw)) + raw
