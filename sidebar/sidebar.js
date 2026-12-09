@@ -116,7 +116,7 @@ function renderTasks(tasks) {
       : task.status === "pending_policy" ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
-    status.textContent = task.status === "validated"
+    status.textContent = task.host_receipt?.status === "received"\n      ? "Windows 已登记（未执行）"\n      : task.status === "validated"
       ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
       : task.status === "pending_policy"
         ? "策略候选匹配（未获执行授权）"
