@@ -331,3 +331,11 @@ M2.2.1 does not add execution, Native Messaging, approval controls, or local pol
 - 超时上限 60 秒、输出上限 1 MiB、并发上限 1。
 
 M2.3.2 将在此目录基础上实现策略评估器；策略允许仍不等于用户批准或实际执行。
+
+## 15. M2.3.2 策略评估器
+
+`extension/policy-evaluator.js` 在策略目录之后加载，导出纯函数 `CLEA_POLICY_EVALUATE(task)`。评估器检查 executor/action 白名单、参数白名单、必填值、类型与范围、绝对路径、路径穿越、UNC/网络路径、授权根目录、超时和本地确认要求。
+
+评估结果只有 `deny` 或 `allow_candidate`。后者仅表示候选规则匹配，始终返回 `execution_allowed: false`、`requires_confirmation: true`。当前授权根目录为空，因此所有涉及文件系统路径的任务均以 `NO_AUTHORIZED_ROOTS` 拒绝。路径检查仅为词法检查；Native Host 将来必须独立进行真实路径与符号链接校验。
+
+评估器不写存储、不改变任务状态、不调用 Native Host，也不执行命令。
