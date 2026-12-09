@@ -145,6 +145,11 @@ function renderTasks(tasks) {
     empty.className = "empty";
     empty.textContent = "尚未发现 CLEA 协议任务";
     tasksNode.append(empty);
+    diagnosticState.targetFound = false;
+    diagnosticState.targetStatus = "无记录";
+    diagnosticState.targetHostStatus = "无回执";
+    diagnosticState.renderedCards = 0;
+    renderDiagnostics();
     return;
   }
   [...tasks].reverse().forEach(task => {
