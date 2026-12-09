@@ -22,10 +22,10 @@
 
   function messageIdOf(element, role) {
     if (role === "user") {
-      return element.getAttribute("data-accepted-prompt-id") ||
-        element.getAttribute("data-chatgpt-search-message-ids") ||
-        (element.getAttribute("data-chatgpt-search-unit-key") || "").split(":")[0] ||
-        fallbackId(element, role);
+      const acceptedId = element.getAttribute("data-accepted-prompt-id");
+      const searchIds = element.getAttribute("data-chatgpt-search-message-ids");
+      const unitKeyId = (element.getAttribute("data-chatgpt-search-unit-key") || "").split(":")[0];
+      return acceptedId || searchIds || unitKeyId || fallbackId(element, role);
     }
     if (role === "assistant") {
       return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
@@ -38,7 +38,7 @@
 
     for (const pre of root.querySelectorAll("pre")) {
       const code = pre.querySelector("code");
-      const language = (code?.className || "").match(/language-([\\w+-]+)/)?.[1] || null;
+      const language = (code?.className || "").match(/language-([A-Za-z0-9_+-]+)/)?.[1] || null;
       const text = textOf(code || pre);
       if (text) content.push({ type: "code", language, text });
     }
@@ -75,7 +75,8 @@
     }
 
     const clone = root.cloneNode(true);
-    clone.querySelectorAll("pre, a, img, table, button, svg, [aria-hidden=\"true\"], h4.sr-only").forEach(node => node.remove());
+    clone.querySelectorAll('pre, a, img, table, button, svg, [aria-hidden="true"], h4.sr-only')
+      .forEach(node => node.remove());
     const plainText = textOf(clone);
     if (plainText) content.unshift({ type: "text", text: plainText });
     return content;
@@ -97,7 +98,9 @@
 
     const isGenerating = role === "assistant" &&
       SELECTORS.generatingIndicators.some(selector => document.querySelector(selector));
-    const conversationId = location.pathname.match(/\\/c\\/([^/?]+)/)?.[1] || null;
+    const pathParts = location.pathname.split("/");
+    const conversationIndex = pathParts.indexOf("c");
+    const conversationId = conversationIndex >= 0 ? pathParts[conversationIndex + 1] || null : null;
 
     return {
       response_id: responseId,
