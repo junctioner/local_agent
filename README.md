@@ -51,9 +51,9 @@ Temporary add-ons are removed when Firefox restarts; load the manifest again for
 ## Local storage
 
 - `clea.responses`: up to 500 captured response records.
-- `clea.protocolTasks`: canonical task records and rejected protocol blocks.
+- `clea.protocolTasks`: canonical task records, policy decisions, and rejected protocol blocks.
 - `clea.protocolTaskConflicts`: conflicting payloads that reused an existing task ID.
 
 ## Security boundary
 
-Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed in M2.2.1. Protocol fields never grant local permissions or disable user confirmation.
+Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed through M2.3.3. Protocol fields never grant local permissions or disable user confirmation.
