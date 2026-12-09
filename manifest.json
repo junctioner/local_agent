@@ -3,8 +3,13 @@
   "name": "CLEA - ChatGPT Local Execution Agent",
   "version": "0.1.0",
   "description": "Capture visible ChatGPT responses locally. CLEA protocol parsing is validation-only; no tasks are executed.",
-  "permissions": ["storage", "downloads"],
-  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*"
+  ],
   "background": {
     "scripts": [
       "extension/protocol-parser.js",
@@ -13,7 +18,10 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
       "js": [
         "content/adapters/chatgpt/selectors.js",
         "content/adapters/chatgpt/attachment-reader.js",
