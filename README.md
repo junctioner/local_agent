@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.2.1 task lifecycle and deduplication (capture-only)
+## Current milestone: M2.3.1 local policy rule catalog (deny-by-default, no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -17,7 +17,16 @@ The Firefox extension currently:
 - Does **not** evaluate local execution policy, request approval, execute validated tasks, connect to a Native Messaging host, or send messages.
 - Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
-A validated task is not an authorization to execute. Local policy, action-specific validation, and explicit user approval remain separate later milestones.
+A validated task is not an authorization to execute. M2.3.1 adds only a read-only policy catalog; global execution remains disabled. Policy evaluation, path authorization, and explicit user approval remain separate later milestones.
+
+## M2.3.1 policy catalog
+
+- Candidate read-only actions: Git `status`, `diff`, `log`, `branch_list`; Data `json_validate`, `csv_inspect`.
+- All executors remain disabled and the global execution switch is false.
+- File, Python, PowerShell, and Workflow actions are not opened.
+- Authorized filesystem roots are empty; path traversal, overwrite, delete, shell interpretation, network access, and elevation are denied.
+- Every task requires local confirmation; protocol fields cannot override this rule.
+- See `docs/M2.3.1-POLICY-RULES.md`. The policy catalog is loaded by the extension but is not yet an evaluator.
 
 ## Install for development
 
