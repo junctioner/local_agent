@@ -296,3 +296,10 @@ Response Parser
 - 草稿不会自动发送。
 - Host 重启后可恢复任务记录。
 - 安全测试覆盖路径穿越、命令注入、越权和文件覆盖。
+
+
+## 12. M2.1 protocol detection boundary
+
+The extension background loads `extension/protocol-parser.js` before its message/storage service. For each upserted assistant response, the parser scans only captured text segments for exact CLEA begin/end markers. It parses JSON and validates the common CLEA 1.0 envelope (required fields, allowed top-level fields, basic types, enumerations, and size limits).
+
+Candidates are stored separately under `clea.protocolTasks`, keyed by task ID plus source response. The sidebar distinguishes `validated` from `rejected` and shows the validation reason. This is structural validation only: it does not validate executor-specific parameters against local policy, grant permissions, request approval, invoke Native Messaging, or execute tasks. Ordinary JSON and unmarked code blocks are ignored.
