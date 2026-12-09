@@ -191,6 +191,50 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  if (message.type === contract.TYPES.NATIVE_TASK_QUERY) {
+    const taskId = message.payload?.task_id;
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
+      return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
+    }
+    if (typeof globalThis.CLEA_NATIVE_MESSAGING?.queryTask !== "function") {
+      return Promise.resolve(contract.failure(message, "NATIVE_CLIENT_UNAVAILABLE", "Native Messaging 查询客户端未加载"));
+    }
+    return browser.storage.local.get(TASK_STORAGE_KEY).then(async stored => {
+      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+      const task = tasks.find(item => item.task_id === taskId && item.task && item.host_receipt?.status === "received");
+      if (!task) {
+        return contract.failure(message, "TASK_NOT_REGISTERED", "任务尚无 Windows 首次登记回执，拒绝查询");
+      }
+      const result = await globalThis.CLEA_NATIVE_MESSAGING.queryTask(
+        browser.runtime, browser.runtime.getManifest().version, taskId
+      );
+      if (result.error) {
+        return contract.failure(message, "NATIVE_TASK_QUERY_FAILED", result.error, { stage: result.stage || null });
+      }
+      const updateOperation = writeQueue.then(async () => {
+        const latest = await browser.storage.local.get(TASK_STORAGE_KEY);
+        const current = Array.isArray(latest[TASK_STORAGE_KEY]) ? latest[TASK_STORAGE_KEY] : [];
+        const index = current.findIndex(item => item.task_id === taskId);
+        if (index < 0) return;
+        current[index] = {
+          ...current[index],
+          host_status: result.found ? result.task : { found: false, task_id: taskId, execution_enabled: false },
+          host_status_queried_at: new Date().toISOString()
+        };
+        await browser.storage.local.set({ [TASK_STORAGE_KEY]: current });
+      });
+      writeQueue = updateOperation.catch(error => console.error("CLEA task status storage failed", error));
+      try { await updateOperation; } catch (error) {
+        return contract.failure(message, "TASK_STATUS_STORE_FAILED", error?.message || "无法保存 Host 状态");
+      }
+      return contract.success(message, {
+        found: result.found,
+        task: result.task || null,
+        execution_enabled: false
+      });
+    }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
+  }
+
   if (message.type === contract.TYPES.BACKGROUND_PING) {
     return Promise.resolve(contract.success(message, {
       connected: true,
