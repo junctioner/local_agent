@@ -28,3 +28,10 @@ h2{font-size:14px;margin:0 0 6px}
 .protocol-status.pending-policy{color:#245b9e}
 .protocol-status.rejected{color:#b54736}
 .protocol-status.conflict{color:#b54736}
+
+.native-section{padding:10px 0;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent);margin-bottom:12px;display:grid;gap:7px}
+.native-id{display:grid;gap:3px}
+.native-id code{font-size:11px;overflow-wrap:anywhere;color:GrayText}
+#native-check{justify-self:start;font:inherit;padding:6px 10px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
+#native-check:disabled{opacity:.55;cursor:wait}
+#native-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
