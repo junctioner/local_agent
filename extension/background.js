@@ -7,7 +7,14 @@ let writeQueue = Promise.resolve();
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
 
 function isExtensionPageSender(sender) {
-  return Boolean(sender && sender.id === browser.runtime.id);
+  const extensionBaseUrl = browser.runtime.getURL("");
+  return Boolean(
+    sender &&
+    sender.id === browser.runtime.id &&
+    !sender.tab &&
+    typeof sender.url === "string" &&
+    sender.url.startsWith(extensionBaseUrl)
+  );
 }
 
 function isChatGPTContentSender(sender) {
