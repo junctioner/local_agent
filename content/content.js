@@ -7,7 +7,9 @@
   // A response is considered captured only after background acknowledges storage.
   const acknowledgedHashes = new Map();
   const inFlightResponses = new Set();
+  const retryScheduled = new Set();
   const retryAttempts = new Map();
+  const exhaustedHashes = new Map();
   const retryDelays = [500, 1500, 3000];
   let scanQueued = false;
 
@@ -28,7 +30,9 @@
     const fingerprint = record ? record.content_hash + ":" + record.status : null;
     if (!record || !record.content.length ||
         acknowledgedHashes.get(record.response_id) === fingerprint ||
-        inFlightResponses.has(record.response_id)) return;
+        exhaustedHashes.get(record.response_id) === fingerprint ||
+        inFlightResponses.has(record.response_id) ||
+        retryScheduled.has(record.response_id)) return;
 
     inFlightResponses.add(record.response_id);
     const retryKey = record.response_id + "\\u0000" + fingerprint;
@@ -40,12 +44,18 @@
       }
       acknowledgedHashes.set(record.response_id, fingerprint);
       retryAttempts.delete(retryKey);
+      exhaustedHashes.delete(record.response_id);
     }).catch(error => {
       const attempts = retryAttempts.get(retryKey) || 0;
       if (attempts < retryDelays.length) {
         retryAttempts.set(retryKey, attempts + 1);
-        window.setTimeout(scheduleScan, retryDelays[attempts]);
+        retryScheduled.add(record.response_id);
+        window.setTimeout(() => {
+          retryScheduled.delete(record.response_id);
+          scheduleScan();
+        }, retryDelays[attempts]);
       } else {
+        exhaustedHashes.set(record.response_id, fingerprint);
         console.error("CLEA response publish stopped after retries", {
           response_id: record.response_id,
           fingerprint,
