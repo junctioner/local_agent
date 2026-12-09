@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.4.4 Native Host task intake and registration (no execution)
+## Current milestone: M2.5.1 Windows task status query (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -76,7 +76,11 @@ The Firefox Background ↔ Windows Native Host application contract is documente
 
 ### M2.4.4 Native Host task intake and registration (no execution)
 
-The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual receive-only registration action for structurally valid tasks with a recorded policy result; policy-denied tasks remain denied after registration. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. GitHub Actions run [#85](https://github.com/junctioner/local_agent/actions/runs/48298207974) passed: extension/sidebar syntax checks, JavaScript 42/42, and Python Host 32/32. Real Windows task-registration acceptance is still pending. See `docs/M2.4.4-TASK-INTAKE.md`.
+The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual receive-only registration action for structurally valid tasks with a recorded policy result; policy-denied tasks remain denied after registration. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. GitHub Actions run [#85](https://github.com/junctioner/local_agent/actions/runs/48298207974) passed: extension/sidebar syntax checks, JavaScript 42/42, and Python Host 32/32. **Real Windows + Firefox task-registration acceptance passed (2026-12-09):** the user confirmed the task was registered with a first-registration Host receipt, local policy remained denied for the unapproved path, execution stayed disabled, and the SQLite row was persisted with status `received`. The user inspected the database and confirmed exactly one row for the test task ID. A second submission returning `duplicate` has not yet been manually verified. See `docs/M2.4.4-TASK-INTAKE.md`.
+
+### M2.5.1 Windows task status query (read-only)
+
+The Host now negotiates a separate `task_query` capability and supports `task_get` by task ID. The query returns only registry metadata (status, timestamps, payload fingerprint) and never returns task parameters. The Background requires a prior successful registration receipt before querying and stores the returned Host snapshot. The sidebar exposes a manual **查询 Windows 任务状态** action. Missing tasks do not create a database; SQLite lookup uses read-only mode. The registry status remains `received`, the reserved result field is null, and execution remains disabled. No automatic polling is used. See `docs/M2.5.1-TASK-STATUS-QUERY.md`.
 
 ### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
 
