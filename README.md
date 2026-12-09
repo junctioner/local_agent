@@ -2,7 +2,7 @@
 
 CLEA connects observable ChatGPT page responses with a future, policy-controlled Windows local agent.
 
-## Current milestone: M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
+## Current milestone: M2.4.4 Native Host task intake and registration (no execution)
 
 The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
@@ -73,6 +73,10 @@ Captured page content is untrusted data. Only exact CLEA markers in assistant te
 
 The Firefox Background ↔ Windows Native Host application contract is documented in `docs/M2.4.1-NATIVE-MESSAGING-CONTRACT.md`. It defines the Native Messaging frame, versioned JSON envelope, hello/health-check handshake, request correlation, exact extension allowlisting, failure behavior, and security boundaries. This is a design milestone only: no Native Host implementation, task dispatch, executor, file operation, or local command is enabled. The global execution switch remains disabled.
 
+
+### M2.4.4 Native Host task intake and registration (no execution)
+
+The Host now negotiates a separate `task_submit` capability, independently validates CLEA 1.0 task objects, and stores accepted tasks in a bounded SQLite registry under the dedicated CLEA application-data directory. Identical resubmissions are idempotent; conflicting payloads reusing a task ID are rejected. The sidebar exposes a manual “登记到 Windows（不执行）” action only for tasks that pass the local candidate-policy gate. The Background re-reads the canonical task from extension storage before sending it and stores the Host receipt. Host task status is `received`; execution remains disabled. See `docs/M2.4.4-TASK-INTAKE.md`.
 
 ### M2.4.3 Firefox ↔ Windows Native Messaging (health check only)
 
