@@ -138,8 +138,8 @@ test("Native Messaging submits a task only after negotiating receive-only capabi
   assert.equal(result.receipt.status, "received");
   assert.equal(result.receipt.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_submit"]);
-  assert.deepEqual(sent[0].payload.requested_capabilities, ["health_check", "task_submit"]);
-  assert.deepEqual(sent[1].payload, { task });
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["health_check", "task_submit"]);
+  assert.equal(JSON.stringify(sent[1].payload), JSON.stringify({ task }));
 });
 
 test("Native Messaging task submit rejects a host that reports execution enabled", async () => {
