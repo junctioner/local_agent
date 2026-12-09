@@ -75,7 +75,7 @@ test("M2.1 stored task records migrate without false ID conflicts", () => {
   assert.equal(result.tasks.length, 1);
   assert.equal(result.conflicts.length, 0);
   assert.equal(result.tasks[0].source_response_ids.length, 2);
-  assert.ok(result.tasks[0].task_fingerprint);
+  assert.equal(result.tasks[0].status, "validated");
 });
 
 test("a completed streaming block replaces its temporary rejected placeholder", () => {
