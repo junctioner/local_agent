@@ -3,6 +3,11 @@
   "name": "CLEA - ChatGPT Local Execution Agent",
   "version": "0.1.0",
   "description": "Capture visible ChatGPT responses locally. Policy catalog is deny-by-default; no tasks are executed.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "clea@junctioner.local"
+    }
+  },
   "permissions": [
     "storage",
     "nativeMessaging"
