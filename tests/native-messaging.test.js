@@ -95,3 +95,67 @@ test("Native Messaging check rejects a host that reports execution enabled", asy
   assert.equal(result.connected, false);
   assert.match(result.error, /NATIVE_HANDSHAKE_UNSAFE/);
 });
+
+
+test("Native Messaging submits a task only after negotiating receive-only capability", async () => {
+  const sent = [];
+  const task = {
+    protocol: "CLEA",
+    version: "1.0",
+    task_id: "clea-task-0001",
+    task_type: "git",
+    title: "Inspect repository",
+    executor: "git",
+    action: "status",
+    parameters: { working_directory: "D:\\\\workspace\\\\repo" },
+    confirmation: "required",
+    result_mode: "draft"
+  };
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    if (message.message_type === "hello") {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: {
+          selected_version: 1, host_version: "0.2.0", host_instance_id: "test",
+          capabilities: ["health_check", "task_submit"], execution_enabled: false
+        }
+      });
+    } else {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "task_ack", request_id: message.request_id,
+        payload: {
+          accepted: true, duplicate: false, task_id: task.task_id,
+          status: "received", created_at: "2026-12-09T00:00:00Z", execution_enabled: false
+        }
+      });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.submitTask(runtime, "test-build", task);
+  assert.equal(result.accepted, true);
+  assert.equal(result.receipt.status, "received");
+  assert.equal(result.receipt.execution_enabled, false);
+  assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_submit"]);
+  assert.deepEqual(sent[0].payload.requested_capabilities, ["health_check", "task_submit"]);
+  assert.deepEqual(sent[1].payload, { task });
+});
+
+test("Native Messaging task submit rejects a host that reports execution enabled", async () => {
+  const task = { task_id: "clea-task-0002" };
+  const port = createPort((message, respond) => {
+    respond({
+      protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+      payload: {
+        selected_version: 1, host_version: "0.2.0", host_instance_id: "test",
+        capabilities: ["health_check", "task_submit"], execution_enabled: true
+      }
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.submitTask(runtime, "test-build", task);
+  assert.equal(result.accepted, false);
+  assert.match(result.error, /NATIVE_TASK_HANDSHAKE_UNSAFE/);
+});
