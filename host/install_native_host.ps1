@@ -32,7 +32,9 @@ $manifest = [ordered]@{
   type = "stdio"
   allowed_extensions = @($ExtensionId)
 }
-$manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $nativeManifest -Encoding UTF8
+$manifestJson = $manifest | ConvertTo-Json -Depth 5
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($nativeManifest, $manifestJson, $utf8NoBom)
 
 $registryPath = "HKCU:\Software\Mozilla\NativeMessagingHosts\$hostName"
 New-Item -Path $registryPath -Force | Out-Null
