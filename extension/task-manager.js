@@ -38,44 +38,50 @@
   }
 
   function transition(task, nextState, details = {}) {
-    if (!task || !TASK_STATES.has(task.status)) {
-      return { ok: false, error: "当前任务状态无效" };
-    }
-    if (!TASK_STATES.has(nextState)) {
-      return { ok: false, error: "目标任务状态无效" };
-    }
+    if (!task || !TASK_STATES.has(task.status)) return { ok: false, error: "当前任务状态无效" };
+    if (!TASK_STATES.has(nextState)) return { ok: false, error: "目标任务状态无效" };
     if (!(TRANSITIONS[task.status] || []).includes(nextState)) {
       return { ok: false, error: "不允许的状态转换：" + task.status + " -> " + nextState };
     }
     const now = new Date().toISOString();
-    const updated = {
-      ...task,
-      status: nextState,
-      updated_at: now,
-      state_history: [
-        ...(Array.isArray(task.state_history) ? task.state_history : []),
-        { from: task.status, to: nextState, at: now, details }
-      ].slice(-100)
+    return {
+      ok: true,
+      task: {
+        ...task,
+        status: nextState,
+        updated_at: now,
+        state_history: [
+          ...(Array.isArray(task.state_history) ? task.state_history : []),
+          { from: task.status, to: nextState, at: now, details }
+        ].slice(-100)
+      }
     };
-    return { ok: true, task: updated };
   }
 
   function upsertCandidates(existingTasks, existingConflicts, candidates, record) {
-    const tasks = Array.isArray(existingTasks) ? existingTasks.map(task => ({
+    const responseId = record.response_id;
+    const now = record.captured_at || new Date().toISOString();
+    let tasks = Array.isArray(existingTasks) ? existingTasks.map(task => ({
       ...task,
       source_response_ids: Array.isArray(task.source_response_ids)
         ? [...new Set(task.source_response_ids)]
         : (task.response_id ? [task.response_id] : [])
     })) : [];
     const conflicts = Array.isArray(existingConflicts) ? [...existingConflicts] : [];
-    const responseId = record.response_id;
-    const now = record.captured_at || new Date().toISOString();
+
+    // Reconcile response-scoped rejected placeholders on each response update.
+    // This prevents a transient incomplete streaming block from remaining after completion.
+    tasks = tasks.filter(task => !(
+      task.status === "rejected" &&
+      task.response_id === responseId &&
+      String(task.task_key || "").startsWith("rejected:")
+    ));
 
     (Array.isArray(candidates) ? candidates : []).forEach((candidate, index) => {
       const isValid = candidate.status === "validated" && candidate.task && candidate.task_id;
       if (!isValid) {
         const key = "rejected:" + responseId + ":block:" + index;
-        const item = {
+        tasks.push({
           task_key: key,
           response_id: responseId,
           source_response_ids: [responseId],
@@ -90,19 +96,21 @@
           first_seen_at: now,
           last_seen_at: now,
           updated_at: now
-        };
-        const priorIndex = tasks.findIndex(task => task.task_key === key);
-        if (priorIndex >= 0) {
-          item.first_seen_at = tasks[priorIndex].first_seen_at || now;
-          tasks[priorIndex] = { ...tasks[priorIndex], ...item };
-        } else tasks.push(item);
+        });
         return;
       }
 
       const taskId = candidate.task_id;
       const fingerprint = canonicalize(candidate.task);
-      const existing = tasks.find(task => task.task_id === taskId && task.status !== "conflict");
+      // Rejected parser records are not canonical tasks and cannot reserve a task_id.
+      const existing = tasks.find(task =>
+        task.task_id === taskId && task.status !== "conflict" &&
+        task.status !== "rejected" && task.task
+      );
+
       if (existing) {
+        // Migrate M2.1 records that predate task_fingerprint.
+        if (!existing.task_fingerprint) existing.task_fingerprint = canonicalize(existing.task);
         if (existing.task_fingerprint !== fingerprint) {
           const conflictKey = taskId + ":" + fingerprint;
           if (!conflicts.some(item => item.conflict_key === conflictKey)) {
@@ -122,9 +130,7 @@
           }
           return;
         }
-        if (!existing.source_response_ids.includes(responseId)) {
-          existing.source_response_ids.push(responseId);
-        }
+        if (!existing.source_response_ids.includes(responseId)) existing.source_response_ids.push(responseId);
         existing.last_seen_at = now;
         existing.updated_at = now;
         existing.seen_count = existing.source_response_ids.length;
@@ -153,10 +159,7 @@
     });
 
     tasks.sort((a, b) => String(a.first_seen_at || "").localeCompare(String(b.first_seen_at || "")));
-    return {
-      tasks: tasks.slice(-200),
-      conflicts: conflicts.slice(-200)
-    };
+    return { tasks: tasks.slice(-200), conflicts: conflicts.slice(-200) };
   }
 
   globalThis.CLEA_TASK_STATES = TASK_STATES;
