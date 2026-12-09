@@ -1,20 +1,44 @@
 (() => {
   const SELECTORS = globalThis.CLEA_CHATGPT_SELECTORS;
+  const fallbackIds = new WeakMap();
+  let fallbackSequence = 0;
 
   function roleOf(element) {
-    const role = element.getAttribute("data-message-author-role");
-    return ["user", "assistant", "system"].includes(role) ? role : "unknown";
+    if (element.matches(SELECTORS.userMessage)) return "user";
+    if (element.matches(SELECTORS.assistantMessage)) return "assistant";
+    return "unknown";
   }
 
   function textOf(element) {
     return (element.innerText || element.textContent || "").trim();
   }
 
+  function fallbackId(element, role) {
+    if (!fallbackIds.has(element)) {
+      fallbackIds.set(element, "session-" + role + "-" + (++fallbackSequence));
+    }
+    return fallbackIds.get(element);
+  }
+
+  function messageIdOf(element, role) {
+    if (role === "user") {
+      return element.getAttribute("data-accepted-prompt-id") ||
+        element.getAttribute("data-chatgpt-search-message-ids") ||
+        (element.getAttribute("data-chatgpt-search-unit-key") || "").split(":")[0] ||
+        fallbackId(element, role);
+    }
+    if (role === "assistant") {
+      return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
+    }
+    return fallbackId(element, role);
+  }
+
   function collectContent(root) {
     const content = [];
+
     for (const pre of root.querySelectorAll("pre")) {
       const code = pre.querySelector("code");
-      const language = (code?.className || "").match(/language-([\w+-]+)/)?.[1] || null;
+      const language = (code?.className || "").match(/language-([\\w+-]+)/)?.[1] || null;
       const text = textOf(code || pre);
       if (text) content.push({ type: "code", language, text });
     }
@@ -32,18 +56,26 @@
 
     for (const node of root.querySelectorAll('[data-testid*="file"], a[download], [data-file-name]')) {
       const name = node.getAttribute("data-file-name") || node.getAttribute("download") || textOf(node);
-      if (name) content.push({ type: "file", name: name.slice(0, 260), url: node.href || null, mime_type: null, acquisition_status: "metadata_only" });
+      if (name) {
+        content.push({
+          type: "file",
+          name: name.slice(0, 260),
+          url: node.href || null,
+          mime_type: null,
+          acquisition_status: "metadata_only"
+        });
+      }
     }
 
     for (const table of root.querySelectorAll("table")) {
-      const rows = [...table.querySelectorAll("tr")].map((row) =>
-        [...row.querySelectorAll("th,td")].map((cell) => textOf(cell))
+      const rows = [...table.querySelectorAll("tr")].map(row =>
+        [...row.querySelectorAll("th,td")].map(cell => textOf(cell))
       );
       if (rows.length) content.push({ type: "table", rows });
     }
 
     const clone = root.cloneNode(true);
-    clone.querySelectorAll("pre, a, img, table, button, svg").forEach((node) => node.remove());
+    clone.querySelectorAll("pre, a, img, table, button, svg, [aria-hidden=\"true\"], h4.sr-only").forEach(node => node.remove());
     const plainText = textOf(clone);
     if (plainText) content.unshift({ type: "text", text: plainText });
     return content;
@@ -51,6 +83,10 @@
 
   function readMessage(element) {
     const role = roleOf(element);
+    if (role === "unknown") return null;
+
+    const messageId = messageIdOf(element, role);
+    const responseId = role + ":" + messageId;
     const content = collectContent(element);
     const serialized = JSON.stringify(content);
     let hash = 2166136261;
@@ -59,20 +95,14 @@
       hash = Math.imul(hash, 16777619);
     }
 
-    const explicitId = element.getAttribute("data-message-id") || element.id || null;
-    const allMessages = [...document.querySelectorAll(SELECTORS.message)];
-    const index = allMessages.indexOf(element);
-    const fallbackId = location.pathname + ":" + role + ":" + index;
-    const responseId = role + ":" + (explicitId || fallbackId);
-    const lastAssistant = [...allMessages].reverse().find((item) => roleOf(item) === "assistant");
     const isGenerating = role === "assistant" &&
-      element === lastAssistant &&
-      SELECTORS.generatingIndicators.some((selector) => document.querySelector(selector));
+      SELECTORS.generatingIndicators.some(selector => document.querySelector(selector));
+    const conversationId = location.pathname.match(/\\/c\\/([^/?]+)/)?.[1] || null;
 
     return {
       response_id: responseId,
-      conversation_id: null,
-      message_id: explicitId,
+      conversation_id: conversationId,
+      message_id: messageId,
       role,
       status: isGenerating ? "streaming" : "observed",
       captured_at: new Date().toISOString(),
