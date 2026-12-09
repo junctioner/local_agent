@@ -33,13 +33,29 @@ function isChatGPTContentSender(sender) {
 async function pingActiveChatGPTTab(request) {
   let tabs;
   try {
-    tabs = await browser.tabs.query({ active: true, currentWindow: true });
+    tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true });
   } catch (error) {
     return contract.failure(request, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页");
   }
 
-  const tab = tabs.find(item => Number.isInteger(item.id));
-  if (!tab) return contract.failure(request, "NO_ACTIVE_TAB", "当前窗口没有可探测的活动标签页");
+  const tab = tabs.find(item => Number.isInteger(item.id) && (() => {
+    try {
+      const url = new URL(item.url || "");
+      return url.protocol === "https:" &&
+        (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com");
+    } catch {
+      return false;
+    }
+  })());
+  if (!tab) {
+    const activeTab = tabs.find(item => Number.isInteger(item.id));
+    return contract.failure(
+      request,
+      "ACTIVE_TAB_NOT_CHATGPT",
+      "最近聚焦的浏览器窗口当前活动标签页不是受支持的 ChatGPT 页面。",
+      { selected_tab_url: activeTab?.url || null }
+    );
+  }
 
   const contentRequest = contract.request(contract.TYPES.CONTENT_PING);
   try {
@@ -57,7 +73,7 @@ async function pingActiveChatGPTTab(request) {
       request,
       "CONTENT_RECEIVER_UNAVAILABLE",
       "当前标签页没有可用的 CLEA 页面接收端。请确认标签页是 ChatGPT 页面，并刷新页面后重试。",
-      { cause: error?.message || "tabs.sendMessage failed" }
+      { tab_id: tab.id, selected_tab_url: tab.url || null, cause: error?.message || "tabs.sendMessage failed" }
     );
   }
 }
