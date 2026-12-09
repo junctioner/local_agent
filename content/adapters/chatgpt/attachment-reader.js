@@ -3,7 +3,7 @@
   const FILE_SELECTORS = [
     '[data-testid*="file-attachment" i]',
     '[data-testid*="attachment" i]',
-    '[data-testid*="file" i]',
+    '[data-testid*="file-chip" i]',
     '[data-file-name]',
     '[data-attachment-id]',
     'a[download]'
