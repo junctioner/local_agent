@@ -1,49 +1,30 @@
 const STORAGE_KEY = "clea.responses";
+const TASK_STORAGE_KEY = "clea.protocolTasks";
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
+const tasksNode = document.getElementById("protocol-tasks");
+const taskCountNode = document.getElementById("protocol-count");
 
 function textContentOf(record) {
-  const textItem = record.content.find((item) => item.type === "text");
-  return textItem?.text || "";
-}
-
-function previewOf(record) {
-  const text = textContentOf(record);
-  if (text) return text;
-  const preferred = record.content.find((item) => item.type === "code") ||
-    record.content.find((item) => item.type === "table");
-  if (!preferred) return record.content.map((item) => item.type).join("、");
-  if (preferred.type === "table") return preferred.rows.map((row) => row.join(" | ")).join("\n");
-  return preferred.text || "";
+  return record.content.find(item => item.type === "text")?.text || "";
 }
 
 function fullContentOf(record) {
   const sections = [];
   const text = textContentOf(record);
   if (text) sections.push(text);
-
   for (const item of record.content) {
-    if (item.type === "code" && item.text) {
-      sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
-    } else if (item.type === "link" && item.url) {
-      sections.push(`\n链接：${item.label || item.url}\n${item.url}`);
-    } else if (item.type === "image") {
-      sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
-    } else if (item.type === "file") {
-      sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}${item.attachment_id ? "\n附件 ID： " + item.attachment_id : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
-    } else if (item.type === "table" && Array.isArray(item.rows)) {
-      sections.push("\n[表格]\n" + item.rows.map((row) => row.join(" | ")).join("\n"));
-    }
+    if (item.type === "code" && item.text) sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
+    else if (item.type === "link" && item.url) sections.push(`\n链接：${item.label || item.url}\n${item.url}`);
+    else if (item.type === "image") sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
+    else if (item.type === "file") sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
+    else if (item.type === "table" && Array.isArray(item.rows)) sections.push("\n[表格]\n" + item.rows.map(row => row.join(" | ")).join("\n"));
   }
   return sections.join("");
 }
 
 async function copyText(value) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
   const textarea = document.createElement("textarea");
   textarea.value = value;
   textarea.style.position = "fixed";
@@ -55,7 +36,33 @@ async function copyText(value) {
   if (!copied) throw new Error("浏览器未能访问剪贴板");
 }
 
-function render(records) {
+function renderTasks(tasks) {
+  taskCountNode.textContent = String(tasks.length);
+  tasksNode.replaceChildren();
+  if (!tasks.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚未发现 CLEA 协议任务";
+    tasksNode.append(empty);
+    return;
+  }
+  [...tasks].reverse().forEach(task => {
+    const card = document.createElement("article");
+    card.className = "protocol-task";
+    const title = document.createElement("strong");
+    title.textContent = task.title || "未命名任务";
+    const status = document.createElement("span");
+    status.className = "protocol-status " + (task.status === "validated" ? "validated" : "rejected");
+    status.textContent = task.status === "validated" ? "协议验证通过（未执行）" : "协议拒绝";
+    const detail = document.createElement("div");
+    detail.className = "meta";
+    detail.textContent = [task.task_id || "无 task_id", task.error || "等待后续本地策略检查"].join(" · ");
+    card.append(title, status, detail);
+    tasksNode.append(card);
+  });
+}
+
+function renderRecords(records) {
   countNode.textContent = String(records.length);
   recordsNode.replaceChildren();
   if (!records.length) {
@@ -65,68 +72,59 @@ function render(records) {
     recordsNode.append(empty);
     return;
   }
-
-  [...records].reverse().forEach((record) => {
+  [...records].reverse().forEach(record => {
     const article = document.createElement("article");
     article.className = "record";
-
     const title = document.createElement("div");
     title.className = "record-title";
     title.textContent = (record.role || "unknown") + " · " + (record.status || "captured");
-
     const body = fullContentOf(record);
     const preview = document.createElement("div");
     preview.className = "preview";
     preview.textContent = body || "（无可提取文本）";
-
     const actions = document.createElement("div");
     actions.className = "record-actions";
-
-    const expandButton = document.createElement("button");
-    expandButton.type = "button";
-    expandButton.className = "action-button";
-    expandButton.textContent = "展开全文";
-    expandButton.addEventListener("click", () => {
+    const expand = document.createElement("button");
+    expand.type = "button";
+    expand.className = "action-button";
+    expand.textContent = "展开全文";
+    expand.addEventListener("click", () => {
       const expanded = preview.classList.toggle("expanded");
-      expandButton.textContent = expanded ? "收起内容" : "展开全文";
+      expand.textContent = expanded ? "收起内容" : "展开全文";
     });
-
-    const copyButton = document.createElement("button");
-    copyButton.type = "button";
-    copyButton.className = "action-button";
-    copyButton.textContent = "复制完整内容";
-    copyButton.addEventListener("click", async () => {
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "action-button";
+    copy.textContent = "复制完整内容";
+    copy.addEventListener("click", async () => {
       try {
         await copyText(fullContentOf(record));
-        copyButton.textContent = "已复制";
+        copy.textContent = "已复制";
       } catch (error) {
-        copyButton.textContent = "复制失败";
+        copy.textContent = "复制失败";
         console.error("CLEA clipboard copy failed", error);
       }
-      window.setTimeout(() => {
-        copyButton.textContent = "复制完整内容";
-      }, 1800);
+      window.setTimeout(() => { copy.textContent = "复制完整内容"; }, 1800);
     });
-
-    actions.append(expandButton, copyButton);
-
+    actions.append(expand, copy);
     const meta = document.createElement("div");
     meta.className = "meta";
-    const charCount = [...body].length;
     meta.textContent = new Date(record.captured_at).toLocaleString() +
-      " · " + record.content.length + " 个内容片段 · " + charCount + " 字";
-
+      " · " + record.content.length + " 个内容片段 · " + [...body].length + " 字";
     article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });
 }
 
 async function load() {
-  const stored = await browser.storage.local.get(STORAGE_KEY);
-  render(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+  const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY]);
+  renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+  renderTasks(Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : []);
 }
 
 browser.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes[STORAGE_KEY]) render(changes[STORAGE_KEY].newValue || []);
+  if (area !== "local") return;
+  if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
+  if (changes[TASK_STORAGE_KEY]) renderTasks(changes[TASK_STORAGE_KEY].newValue || []);
 });
 load();
