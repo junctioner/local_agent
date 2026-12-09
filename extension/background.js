@@ -29,9 +29,10 @@ browser.runtime.onMessage.addListener((message) => {
     );
     if (result) {
       // Policy evaluation is a local bookkeeping step only; no executor or Native Host is invoked.
-      const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS
-        ? globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks)
-        : result.tasks;
+      if (typeof globalThis.CLEA_POLICY_APPLY_TO_TASKS !== "function") {
+        throw new Error("CLEA policy task bridge unavailable; refusing to persist unreviewed validated tasks");
+      }
+      const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks);
       await browser.storage.local.set({
         [TASK_STORAGE_KEY]: policyTasks,
         [TASK_CONFLICT_KEY]: result.conflicts
