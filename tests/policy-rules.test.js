@@ -37,7 +37,7 @@ test("write-capable and code-execution executors remain disabled", () => {
 });
 
 test("filesystem access is denied until authorized roots are explicitly configured", () => {
-  assert.deepEqual(rules.filesystem.authorized_roots, []);
+  assert.equal(rules.filesystem.authorized_roots.length, 0);
   assert.equal(rules.filesystem.path_traversal, "deny");
   assert.equal(rules.filesystem.overwrite, "deny");
   assert.equal(rules.filesystem.delete, "deny");
