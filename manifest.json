@@ -23,6 +23,7 @@
       ],
       "js": [
         "content/adapters/chatgpt/selectors.js",
+        "content/adapters/chatgpt/attachment-reader.js",
         "content/adapters/chatgpt/message-reader.js",
         "content/content.js"
       ],
