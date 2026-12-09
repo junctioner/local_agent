@@ -53,13 +53,23 @@ function renderTasks(tasks) {
     const title = document.createElement("strong");
     title.textContent = task.title || "未命名任务";
     const status = document.createElement("span");
-    status.className = "protocol-status " + (task.status === "validated" ? "validated" : task.status === "conflict" ? "conflict" : "rejected");
+    const policyDecision = task.policy_evaluation;
+    const statusClass = task.status === "validated" ? "validated"
+      : task.status === "pending_policy" ? "pending-policy"
+      : task.status === "conflict" ? "conflict" : "rejected";
+    status.className = "protocol-status " + statusClass;
     status.textContent = task.status === "validated"
-      ? "协议验证通过（未执行）"
-      : task.status === "conflict" ? "task_id 冲突（禁止执行）" : "协议拒绝";
+      ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
+      : task.status === "pending_policy"
+        ? "策略候选匹配（未获执行授权）"
+        : task.status === "conflict" ? "task_id 冲突（禁止执行）"
+        : policyDecision ? "本地策略拒绝 · " + (policyDecision.code || "DENIED") : "协议结构拒绝";
     const detail = document.createElement("div");
     detail.className = "meta";
-    detail.textContent = [task.task_id || "无 task_id", task.error || "等待后续本地策略检查"].join(" · ");
+    detail.textContent = [
+      task.task_id || "无 task_id",
+      policyDecision?.message || task.error || "等待后续本地策略检查"
+    ].join(" · ");
     card.append(title, status, detail);
     tasksNode.append(card);
   });
