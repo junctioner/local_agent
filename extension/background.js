@@ -28,8 +28,12 @@ browser.runtime.onMessage.addListener((message) => {
       record
     );
     if (result) {
+      // Policy evaluation is a local bookkeeping step only; no executor or Native Host is invoked.
+      const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS
+        ? globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks)
+        : result.tasks;
       await browser.storage.local.set({
-        [TASK_STORAGE_KEY]: result.tasks,
+        [TASK_STORAGE_KEY]: policyTasks,
         [TASK_CONFLICT_KEY]: result.conflicts
       });
     }
