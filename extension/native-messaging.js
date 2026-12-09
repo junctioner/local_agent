@@ -166,5 +166,52 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask });
+  async function queryTask(runtime, extensionBuild, taskId, timeoutMs = 5000) {
+    let port;
+    try {
+      port = runtime.connectNative(HOST_NAME);
+    } catch (error) {
+      return { found: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
+    }
+    try {
+      const helloId = nextRequestId();
+      const helloAck = await exchange(port, makeMessage("hello", helloId, {
+        supported_versions: [VERSION],
+        extension_build: extensionBuild,
+        requested_capabilities: ["task_query"]
+      }), "hello_ack", timeoutMs);
+      const capabilities = helloAck.payload.capabilities;
+      if (helloAck.payload.selected_version !== VERSION ||
+          helloAck.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 1 ||
+          capabilities[0] !== "task_query") {
+        throw new Error("NATIVE_QUERY_HANDSHAKE_UNSAFE");
+      }
+
+      const requestId = nextRequestId();
+      const response = await exchange(
+        port,
+        makeMessage("task_get", requestId, { task_id: taskId }),
+        "task_query_ack",
+        timeoutMs
+      );
+      const data = response.payload;
+      if (data.task_id !== taskId || typeof data.found !== "boolean" ||
+          data.execution_enabled !== false) {
+        throw new Error("NATIVE_TASK_QUERY_INVALID");
+      }
+      if (data.found && (typeof data.status !== "string" ||
+          typeof data.created_at !== "string" || typeof data.updated_at !== "string" ||
+          typeof data.payload_sha256 !== "string" || data.result !== null)) {
+        throw new Error("NATIVE_TASK_QUERY_INVALID");
+      }
+      return { found: data.found, task: data.found ? data : null, execution_enabled: false };
+    } catch (error) {
+      return { found: false, stage: "handshake_or_query", error: error?.message || "NATIVE_TASK_QUERY_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, queryTask });
 })();

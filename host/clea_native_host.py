@@ -25,8 +25,8 @@ VERSION = 1
 MAX_FRAME_BYTES = 256 * 1024
 MAX_TASK_BYTES = 64 * 1024
 MAX_STORED_TASKS = 500
-HOST_VERSION = "0.2.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit"})
+HOST_VERSION = "0.3.0"
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -154,6 +154,25 @@ class TaskStore:
         connection = sqlite3.connect(self.database_path, timeout=5)
         connection.execute("PRAGMA busy_timeout = 5000")
         return connection
+
+    def get(self, task_id: str) -> dict[str, Any]:
+        """Return task metadata only; never returns or executes the task payload."""
+        uri = self.database_path.resolve().as_uri() + "?mode=ro"
+        connection = sqlite3.connect(uri, uri=True, timeout=5)
+        try:
+            row = connection.execute(
+                "SELECT task_id, payload_sha256, status, created_at, updated_at FROM tasks WHERE task_id = ?",
+                (task_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            return {"found": False, "task_id": task_id, "execution_enabled": False}
+        return {
+            "found": True, "task_id": row[0], "payload_sha256": row[1],
+            "status": row[2], "created_at": row[3], "updated_at": row[4],
+            "result": None, "execution_enabled": False,
+        }
 
     def submit(self, task: dict[str, Any]) -> dict[str, Any]:
         valid, code, canonical = validate_task(task)
@@ -328,7 +347,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query") if name in session.capabilities],
             "execution_enabled": False,
         })
 
@@ -360,6 +379,32 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         if not result.get("accepted"):
             return _error(request_id, result.get("code", "TASK_REJECTED"), result.get("message", "Task rejected"))
         return _response("task_ack", request_id, result)
+
+    if message_type == "task_get":
+        if not session.ready or "task_query" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task-query capability was not negotiated")
+        if set(payload) != {"task_id"}:
+            return _error(request_id, "INVALID_ENVELOPE", "Task query payload must contain only task_id")
+        task_id = payload.get("task_id")
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+            return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
+        if session.task_store is None:
+            database = default_database_path()
+            if not database.is_file():
+                return _response("task_query_ack", request_id, {
+                    "found": False, "task_id": task_id, "execution_enabled": False,
+                })
+            try:
+                # Query-only connection: do not initialize or mutate the registry.
+                session.task_store = TaskStore.__new__(TaskStore)
+                session.task_store.database_path = database
+            except Exception:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry is unavailable")
+        try:
+            result = session.task_store.get(task_id)
+        except sqlite3.Error:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be queried")
+        return _response("task_query_ack", request_id, result)
 
     return _error(request_id, "MESSAGE_TYPE_NOT_ALLOWED", "Message type is not allowed")
 

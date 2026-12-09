@@ -144,6 +144,43 @@ function renderTasks(tasks) {
         (task.host_receipt.duplicate ? "重复任务，沿用原登记" : "首次登记") +
         " · 执行：关闭";
       card.append(receipt);
+      if (task.host_status) {
+        const hostStatus = document.createElement("div");
+        hostStatus.className = "meta";
+        hostStatus.textContent = task.host_status.found
+          ? "Windows 状态 · " + task.host_status.status + " · 执行：关闭"
+          : "Windows 状态 · 未找到该任务";
+        card.append(hostStatus);
+      }
+      const query = document.createElement("button");
+      query.type = "button";
+      query.className = "action-button";
+      query.textContent = "查询 Windows 任务状态";
+      query.addEventListener("click", async () => {
+        query.disabled = true;
+        query.textContent = "正在查询…";
+        try {
+          const response = await browser.runtime.sendMessage(
+            messageContract.request(messageContract.TYPES.NATIVE_TASK_QUERY, {
+              task_id: task.task_id
+            })
+          );
+          if (!response?.ok) {
+            query.textContent = "查询失败 · " + (response?.error?.code || "UNKNOWN");
+            query.disabled = false;
+            return;
+          }
+          query.textContent = response.data.found
+            ? "状态已同步 · " + response.data.task.status
+            : "Windows 未找到该任务";
+          await load();
+        } catch (error) {
+          query.textContent = "查询失败";
+          query.disabled = false;
+          console.error("CLEA task status query failed", error);
+        }
+      });
+      card.append(query);
     } else if (task.task &&
         ["pending_policy", "rejected"].includes(task.status) &&
         policyDecision &&
