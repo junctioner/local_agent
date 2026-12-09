@@ -39,10 +39,21 @@
     const results = [];
     let cursor = 0;
     while (true) {
-      const start = source.indexOf(BEGIN, cursor);
+      let start = source.indexOf(BEGIN, cursor);
       if (start < 0) break;
-      const bodyStart = start + BEGIN.length;
-      const end = source.indexOf(END, bodyStart);
+      let bodyStart = start + BEGIN.length;
+      let end = source.indexOf(END, bodyStart);
+      let nestedStart = source.indexOf(BEGIN, bodyStart);
+
+      // Ignore marker mentions in explanatory prose when a real block begins
+      // before the first following END marker.
+      while (nestedStart >= 0 && (end < 0 || nestedStart < end)) {
+        start = nestedStart;
+        bodyStart = start + BEGIN.length;
+        end = source.indexOf(END, bodyStart);
+        nestedStart = source.indexOf(BEGIN, bodyStart);
+      }
+
       if (end < 0) {
         results.push({ status: "rejected", error: "CLEA 协议块缺少结束标记", raw: source.slice(bodyStart, bodyStart + MAX_BLOCK_LENGTH) });
         break;
