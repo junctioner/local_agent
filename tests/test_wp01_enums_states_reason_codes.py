@@ -3,9 +3,10 @@ import unittest
 from host.clea_host.domain.enums import (
     ActorType, AttemptState, AuthorizationState, CancelStage, ClockSource,
     ConfirmationLevel, EvidenceSourceType, EvidenceType, EventOutcome, EventSource,
-    ExecutionBlocker, ExpirationStage, FailureType, HostRecoveryState, ObjectKind,
+    ExecutionBlocker, ExecutionProgressSourceType, ExpirationStage, FailureType, HostRecoveryState, ObjectKind,
     PolicyDecision, PromptStage, RecoveryClassification, ReplayType, ResultSourceType,
-    RiskLevel, SideEffectStatus, ShutdownReason, SignalType, TaskState, TimeoutType, TokenState,
+    RiskLevel, SideEffectStatus, ShutdownReason, SignalType, TaskRequestSourceType,
+    TaskState, TimeoutType, TokenState,
 )
 from host.clea_host.domain.errors import (
     InvalidStateTransitionError, ReasonCodeEventMismatchError, UnknownReasonCodeError,
@@ -52,6 +53,9 @@ class EnumCatalogTests(unittest.TestCase):
         self.assertEqual(len(list(EvidenceType)), 8)
         self.assertEqual(len(list(EvidenceSourceType)), 7)
         self.assertEqual(len(list(ResultSourceType)), 5)
+        self.assertEqual({x.value for x in TaskRequestSourceType},
+                         {"extension_request", "host_import", "legacy_migration"})
+        self.assertEqual({x.value for x in ExecutionProgressSourceType}, {"executor_observation"})
         self.assertEqual(len(list(ObjectKind)), 2)
 
     def test_unknown_enum_value_is_rejected(self):
