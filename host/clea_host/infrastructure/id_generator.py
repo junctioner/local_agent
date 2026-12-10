@@ -1,7 +1,7 @@
 """Cryptographically secure Host-owned identifier generator."""
 import secrets
 
-from clea_host.domain.identifiers import (
+from host.clea_host.domain.identifiers import (
     AuthorizationRequestId, ChallengeId, EventId, EvidenceId,
     ExecutionAttemptId, HostSessionId, IdempotencyKeyId, InstallationId,
     PolicyEvaluationId, RecoverySessionId, ResultId, TokenId, TransactionId,
