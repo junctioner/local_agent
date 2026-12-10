@@ -2,8 +2,8 @@
 from datetime import datetime, timezone
 import time
 
-from clea_host.domain.identifiers import HostSessionId
-from clea_host.domain.value_objects import UInt63, UtcTimestamp
+from host.clea_host.domain.identifiers import HostSessionId
+from host.clea_host.domain.value_objects import UInt63, UtcTimestamp
 
 
 class SystemClock:
