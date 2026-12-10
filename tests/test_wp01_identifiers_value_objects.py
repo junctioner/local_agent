@@ -1,15 +1,15 @@
 import dataclasses
 import unittest
 
-from clea_host.domain.identifiers import (
+from host.clea_host.domain.identifiers import (
     EventId, HostSessionId, OpaqueId, RequestId, TaskId,
 )
-from clea_host.domain.value_objects import (
+from host.clea_host.domain.value_objects import (
     HexDigest, Int32, MonotonicDeadline, PositiveInt, PrefixedDigest,
     UInt32, UInt63, UtcTimestamp,
 )
-from clea_host.infrastructure.clock import SystemClock
-from clea_host.infrastructure.id_generator import SecureIdGenerator
+from host.clea_host.infrastructure.clock import SystemClock
+from host.clea_host.infrastructure.id_generator import SecureIdGenerator
 
 
 class IdentifierTests(unittest.TestCase):
