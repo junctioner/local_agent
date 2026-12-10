@@ -57,7 +57,7 @@ Python Launcher 输出没有列出 Python 3.12。该输出只能证明当前 Lau
 
 WP00 E1 关闭前至少需要：
 
-- 在目标 Windows 10 Enterprise 22H2 x64 环境记录 Windows Edition、Version、OS Build 和安全更新/ESU 或适用 LTSC 状态。
+- 在目标 Windows 10 Enterprise 22H2 x64 环境记录 Windows Edition、Version 和 OS Build；ESU/LTSC 安全维护覆盖状态由独立生产安全门禁跟踪，不作为 WP00 E1 工程关闭条件。
 - 记录 Git、Node.js、Python、Firefox 的精确版本。
 - 在 Python 3.12 环境执行 WP00 要求的 compileall、完整 Python 单元测试和相关构建/打包检查。
 - 在 Windows 10 目标环境执行并归档本机 smoke 结果。
