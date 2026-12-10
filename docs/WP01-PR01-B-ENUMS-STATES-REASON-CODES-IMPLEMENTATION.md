@@ -32,7 +32,7 @@
 - TaskState、AuthorizationState、TokenState、AttemptState；
 - RecoveryClassification、HostRecoveryState；
 - RiskLevel、ConfirmationLevel、PolicyDecision、EventOutcome；
-- ResultSourceType、EvidenceSourceType、ActorType、EventSource；
+- TaskRequestSourceType、ExecutionProgressSourceType、ResultSourceType、EvidenceSourceType、ActorType、EventSource；
 - SideEffectStatus、EvidenceType、ExecutionBlocker；
 - PromptStage、CancelStage、ExpirationStage、ReplayType、TimeoutType、ClockSource、ProgressType；
 - RecoveryTrigger、ShutdownReason、FailureType、ConflictType、SignalType；
