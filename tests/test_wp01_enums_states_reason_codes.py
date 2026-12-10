@@ -90,9 +90,11 @@ class TaskStateMachineTests(unittest.TestCase):
         with self.assertRaises(InvalidStateTransitionError):
             validate_task_transition(TaskState.UNKNOWN, TaskState.SUCCEEDED, "execution.finished")
 
-    def test_unknown_state_and_illegal_edge_fail_closed(self):
+    def test_unknown_state_wrong_enum_type_and_illegal_edge_fail_closed(self):
         with self.assertRaises(InvalidStateTransitionError):
             validate_task_transition("FUTURE_STATE", TaskState.RUNNING, "execution.started")
+        with self.assertRaises(InvalidStateTransitionError):
+            validate_task_transition(AttemptState.FAILED, TaskState.RUNNING, "execution.started")
         with self.assertRaises(InvalidStateTransitionError):
             validate_task_transition(TaskState.RECEIVED, TaskState.RUNNING, "execution.started")
 
@@ -115,7 +117,15 @@ class AuthorizationStateMachineTests(unittest.TestCase):
         validate_authorization_transition(AuthorizationState.AWAITING_FINAL_CONFIRMATION,
                                           AuthorizationState.CONFIRMED, "authorization.confirmed", RiskLevel.R3)
 
-    def test_risk_cannot_skip_or_change_confirmation_path(self):
+    def test_r5_and_missing_risk_level_cannot_enter_authorization(self):
+        with self.assertRaises(InvalidStateTransitionError):
+            validate_authorization_transition(AuthorizationState.ELIGIBLE,
+                                              AuthorizationState.AWAITING_CONFIRMATION,
+                                              "authorization.requested", RiskLevel.R5)
+        with self.assertRaises(InvalidStateTransitionError):
+            validate_authorization_transition(AuthorizationState.ELIGIBLE,
+                                              AuthorizationState.AWAITING_CONFIRMATION,
+                                              "authorization.requested")
         with self.assertRaises(InvalidStateTransitionError):
             validate_authorization_transition(AuthorizationState.AWAITING_CONFIRMATION,
                                               AuthorizationState.CONFIRMED, "authorization.confirmed", RiskLevel.R3)
