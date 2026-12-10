@@ -1,0 +1,29 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.venv/
+venv/
+
+# Generated extension build output
+dist/
+
+# Local CLEA state and SQLite sidecars
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite3-wal
+*.sqlite-shm
+*.sqlite3-shm
+
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example
+
+# Editor / operating-system noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
