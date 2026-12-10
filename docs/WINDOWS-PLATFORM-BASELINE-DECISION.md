@@ -47,7 +47,7 @@ Consequences:
 
 Replace the former requirement for Windows 11 Enterprise x64 local acceptance with the following:
 
-- Record Windows 10 edition, servicing channel, version, build, and applicable ESU/LTSC/security-update evidence.
+- Record Windows 10 edition, servicing channel, version, and build as engineering environment facts. Track ESU/LTSC security-maintenance evidence separately under the production security gate; it is not a WP00 E1 engineering closure prerequisite.
 - Record exact Git, Node.js, Python, and Firefox versions.
 - Run the project-required Python checks under Python 3.12; keep the project version pin unchanged.
 - Run JavaScript checks, extension build/package checks, and the Windows 10 native smoke suite.
