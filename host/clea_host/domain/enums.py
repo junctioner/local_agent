@@ -58,6 +58,14 @@ class EventOutcome(StringEnum):
     ACCEPTED="accepted"; REJECTED="rejected"; OBSERVED="observed"
     VERIFIED="verified"; UNVERIFIED="unverified"
 
+class TaskRequestSourceType(StringEnum):
+    EXTENSION_REQUEST="extension_request"
+    HOST_IMPORT="host_import"
+    LEGACY_MIGRATION="legacy_migration"
+
+class ExecutionProgressSourceType(StringEnum):
+    EXECUTOR_OBSERVATION="executor_observation"
+
 class ResultSourceType(StringEnum):
     HOST_INTERNAL="host_internal"; MOCK="mock"; EXECUTOR_OBSERVATION="executor_observation"
     IMPORTED="imported"; UNKNOWN="unknown"
