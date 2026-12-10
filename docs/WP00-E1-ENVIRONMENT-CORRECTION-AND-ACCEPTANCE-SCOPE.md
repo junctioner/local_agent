@@ -26,15 +26,15 @@
 | OsBuildNumber | 19045 | 19045（Windows 10 22H2 build family） |
 | Firefox ProductVersion | 162.0 | 162.0 |
 | Firefox FileVersion | 162.0 | 162.0 |
-| Python Launcher | -3.10-64 | `C:\\Python310\\python.exe` |
-| Python Launcher | -2.7-64 | `C:\\Users\\thinkpad\\.windows-build-tools\\python27\\python.exe` |
+| Python Launcher | -3.10-64 | `C:\Python310\python.exe` |
+| Python Launcher | -2.7-64 | `C:\Users\thinkpad\.windows-build-tools\python27\python.exe` |
 
 用户执行的命令：
 
 ```powershell
 Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
 
-(Get-Item "C:\\Program Files\\Mozilla Firefox\\firefox.exe").VersionInfo |
+(Get-Item "C:\Program Files\Mozilla Firefox\firefox.exe").VersionInfo |
   Select-Object ProductVersion, FileVersion
 
 py -0p
