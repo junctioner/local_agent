@@ -499,7 +499,7 @@ class NativeHostProtocolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "legacy.sqlite3"
             store = TaskStore(database)
-            with store._connect() as connection:
+            with store._connection() as connection:
                 connection.execute("DROP TABLE task_results")
             result = store.get_result("clea-task-0001")
             self.assertFalse(result["found"])
