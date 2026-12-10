@@ -57,7 +57,7 @@ Python Launcher 输出没有列出 Python 3.12。该输出只能证明当前 Lau
 
 WP00 E1 关闭前至少需要：
 
-- 在目标 Windows 10 Enterprise 22H2 x64 环境记录 Windows Edition、Version、OS Build 和安全更新/ESU 或适用 LTSC 状态。
+- 在目标 Windows 10 Enterprise 22H2 x64 环境记录 Windows Edition、Version 和 OS Build；ESU/LTSC 安全维护覆盖状态由独立生产安全门禁跟踪，不作为 WP00 E1 工程关闭条件。
 - 记录 Git、Node.js、Python、Firefox 的精确版本。
 - 在 Python 3.12 环境执行 WP00 要求的 compileall、完整 Python 单元测试和相关构建/打包检查。
 - 在 Windows 10 目标环境执行并归档本机 smoke 结果。
@@ -81,3 +81,13 @@ WP00 E1 关闭前至少需要：
 - 不启动进程、不运行 Shell/PowerShell 任务、不自动发送
 
 **最终状态：本机环境信息已更正，目标平台决策已记录；WP00 E1 仍 BLOCKED / NOT CLOSED。**
+
+## 6. 2026-12-11 验收范围澄清：ESU 与工程验收分离
+
+根据用户于 2026-12-11 的明确决定，ESU/操作系统安全维护覆盖核验不再作为 WP00 E1 工程验收关闭条件。第 4 节中要求在 WP00 E1 关闭前记录 ESU/LTSC 状态的条目，由独立的生产安全门禁取代。
+
+WP00 E1 仍须完成 Windows 10 目标环境、Python 3.12、测试、构建、Firefox smoke、Windows Server 2022 CI 和全局安全不变量等工程验收证据。ESU 状态可保持 `UNKNOWN`，不阻止这些工程验收工作继续推进。
+
+此澄清不代表 Windows 10 22H2 获得常规支持，也不代表系统已获得 ESU。任何未来真实 Executor 的生产启用，仍须在独立安全审查中证明设备处于有效且适用的安全维护覆盖之下；覆盖无法证明时，生产执行保持禁止。
+
+**优先级：** 本节是 2026-12-11 的后续验收范围决定；与第 4 节 ESU 记录要求冲突时，以本节为准。
