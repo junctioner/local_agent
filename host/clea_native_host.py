@@ -236,7 +236,7 @@ class TaskStore:
             return {"accepted": False, "code": "RESULT_TOO_LARGE"}
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS task_results (
                     task_id TEXT PRIMARY KEY,
@@ -306,7 +306,7 @@ class TaskStore:
         task_id = task["task_id"]
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with self._connect() as connection:
+        with self._connection() as connection:
             existing = connection.execute(
                 "SELECT payload_sha256, status, created_at FROM tasks WHERE task_id = ?",
                 (task_id,),
