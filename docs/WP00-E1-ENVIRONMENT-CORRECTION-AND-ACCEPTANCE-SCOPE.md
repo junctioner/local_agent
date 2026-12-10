@@ -26,15 +26,15 @@
 | OsBuildNumber | 19045 | 19045（Windows 10 22H2 build family） |
 | Firefox ProductVersion | 162.0 | 162.0 |
 | Firefox FileVersion | 162.0 | 162.0 |
-| Python Launcher | -3.10-64 | `C:\Python310\python.exe` |
-| Python Launcher | -2.7-64 | `C:\Users\thinkpad\.windows-build-tools\python27\python.exe` |
+| Python Launcher | -3.10-64 | `C:\\Python310\\python.exe` |
+| Python Launcher | -2.7-64 | `C:\\Users\\thinkpad\\.windows-build-tools\\python27\\python.exe` |
 
 用户执行的命令：
 
 ```powershell
 Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
 
-(Get-Item "C:\Program Files\Mozilla Firefox\firefox.exe").VersionInfo |
+(Get-Item "C:\\Program Files\\Mozilla Firefox\\firefox.exe").VersionInfo |
   Select-Object ProductVersion, FileVersion
 
 py -0p
@@ -81,3 +81,13 @@ WP00 E1 关闭前至少需要：
 - 不启动进程、不运行 Shell/PowerShell 任务、不自动发送
 
 **最终状态：本机环境信息已更正，目标平台决策已记录；WP00 E1 仍 BLOCKED / NOT CLOSED。**
+
+## 6. 2026-12-11 验收范围澄清：ESU 与工程验收分离
+
+根据用户于 2026-12-11 的明确决定，ESU/操作系统安全维护覆盖核验不再作为 WP00 E1 工程验收关闭条件。第 4 节中要求在 WP00 E1 关闭前记录 ESU/LTSC 状态的条目，由独立的生产安全门禁取代。
+
+WP00 E1 仍须完成 Windows 10 目标环境、Python 3.12、测试、构建、Firefox smoke、Windows Server 2022 CI 和全局安全不变量等工程验收证据。ESU 状态可保持 `UNKNOWN`，不阻止这些工程验收工作继续推进。
+
+此澄清不代表 Windows 10 22H2 获得常规支持，也不代表系统已获得 ESU。任何未来真实 Executor 的生产启用，仍须在独立安全审查中证明设备处于有效且适用的安全维护覆盖之下；覆盖无法证明时，生产执行保持禁止。
+
+**优先级：** 本节是 2026-12-11 的后续验收范围决定；与第 4 节 ESU 记录要求冲突时，以本节为准。
