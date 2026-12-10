@@ -8,6 +8,7 @@ exists in this milestone.
 from __future__ import annotations
 
 import hashlib
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -132,7 +133,7 @@ class TaskStore:
     def __init__(self, database_path: str | Path):
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY,
@@ -167,6 +168,16 @@ class TaskStore:
         connection = sqlite3.connect(self.database_path, timeout=5)
         connection.execute("PRAGMA busy_timeout = 5000")
         return connection
+
+    @contextmanager
+    def _connection(self):
+        """Commit or roll back a connection scope, then always close the handle."""
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def get(self, task_id: str) -> dict[str, Any]:
         """Return task metadata only; never returns or executes the task payload."""
@@ -225,7 +236,7 @@ class TaskStore:
             return {"accepted": False, "code": "RESULT_TOO_LARGE"}
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS task_results (
                     task_id TEXT PRIMARY KEY,
@@ -295,7 +306,7 @@ class TaskStore:
         task_id = task["task_id"]
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        with self._connect() as connection:
+        with self._connection() as connection:
             existing = connection.execute(
                 "SELECT payload_sha256, status, created_at FROM tasks WHERE task_id = ?",
                 (task_id,),
