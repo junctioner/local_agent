@@ -1,5 +1,6 @@
 import io
 import json
+import sqlite3
 import struct
 import tempfile
 import unittest
@@ -304,6 +305,15 @@ class NativeHostProtocolTests(unittest.TestCase):
             result = TaskStore(path).submit(self.valid_task())
             self.assertTrue(result["duplicate"])
             self.assertEqual(result["status"], "received")
+
+    def test_task_store_closes_write_connection_after_operation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = TaskStore(f"{directory}/state.sqlite3")
+            connection = store._connect()
+            with patch.object(store, "_connect", return_value=connection):
+                store.submit(self.valid_task())
+            with self.assertRaises(sqlite3.ProgrammingError):
+                connection.execute("SELECT 1")
 
     def test_task_submit_over_native_messaging_frames(self):
         with tempfile.TemporaryDirectory() as directory:
