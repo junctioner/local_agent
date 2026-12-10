@@ -90,3 +90,28 @@ Completing WP00 E1 or passing CI does not automatically enable an Executor. WP12
 **Unchanged:** Windows Server 2022 CI, Node.js baseline, Python 3.12 baseline, implementation order, and all execution/security gates.
 
 **Current status:** WP00 E1 remains BLOCKED / NOT CLOSED. This document records the approved target-platform change; it is not an acceptance report.
+
+## 7. 2026-12-11 clarification: engineering acceptance is separate from ESU production qualification
+
+The user explicitly decided on 2026-12-11 to continue CLEA engineering acceptance now and treat ESU/security-servicing verification as an independent production security gate.
+
+This later decision supersedes the ESU-related WP00 closure wording in Section 3:
+
+- WP00 E1 engineering closure does **not** require ESU enrollment or servicing status to be proven.
+- ESU/LTSC status may remain `UNKNOWN` while Windows 10 engineering checks, Python 3.12 validation, tests, build/package checks, Firefox smoke, CI evidence, and security-invariant checks proceed.
+- Record the observed Windows edition/version/build as engineering environment facts; do not misrepresent them as proof of security-update coverage.
+- Before any future real Executor is approved for production use on this machine, a separate security review must establish valid, applicable OS security maintenance (for example, active ESU coverage or an applicable supported LTSC lifecycle).
+- If such coverage cannot be established, production execution remains prohibited. Documentation, development, and non-production engineering validation may continue subject to the existing safety controls.
+
+This clarification changes only the placement of the ESU gate. It does not change the Windows 10 engineering target, Python 3.12 project baseline, Windows Server 2022 CI baseline, implementation order, or any execution authority.
+
+## 8. Current security posture
+
+- `execution_enabled=false`
+- `git_status_executor_v1.enabled=false`
+- All Executors disabled.
+- Production Credential Issuer Disabled.
+- No production Token / Attempt / Idempotency.
+- No Native Host or Git Runtime installation authorized.
+- No Registry / ACL / DPAPI modification authorized.
+- No process launch, shell task, automatic confirmation, or automatic send.
