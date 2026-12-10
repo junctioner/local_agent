@@ -1,11 +1,15 @@
 """Pure, fail-closed state transition validators."""
 from __future__ import annotations
 
+from enum import Enum
+
 from .enums import AttemptState, AuthorizationState, RiskLevel, TaskState, TokenState
 from .errors import InvalidStateTransitionError
 
 
 def _parse(enum_type, value, field: str):
+    if isinstance(value, Enum) and not isinstance(value, enum_type):
+        raise InvalidStateTransitionError(f"{field} uses the wrong enum type: {type(value).__name__}")
     try:
         return value if isinstance(value, enum_type) else enum_type(value)
     except (TypeError, ValueError) as exc:
@@ -119,15 +123,28 @@ def validate_authorization_transition(
     target = _parse(AuthorizationState, to_state, "authorization target state")
     _validate_transition(_AUTHORIZATION_TRANSITIONS, source, target, causing_event_type,
                          AuthorizationState, "authorization")
-    if source is AuthorizationState.AWAITING_CONFIRMATION:
-        if target is AuthorizationState.CONFIRMED:
-            if risk_level is None or _parse(RiskLevel, risk_level, "risk level") not in {RiskLevel.R1, RiskLevel.R2}:
+    confirmation_states = {
+        AuthorizationState.ELIGIBLE,
+        AuthorizationState.AWAITING_CONFIRMATION,
+        AuthorizationState.RISK_ACKNOWLEDGED,
+        AuthorizationState.AWAITING_FINAL_CONFIRMATION,
+        AuthorizationState.CONFIRMED,
+    }
+    if source in confirmation_states:
+        if risk_level is None:
+            raise InvalidStateTransitionError("risk_level is required for authorization flow transitions")
+        level = _parse(RiskLevel, risk_level, "risk level")
+        if level not in {RiskLevel.R1, RiskLevel.R2, RiskLevel.R3, RiskLevel.R4}:
+            raise InvalidStateTransitionError("R0 and R5 cannot enter an authorization flow")
+        if source is AuthorizationState.AWAITING_CONFIRMATION:
+            if target is AuthorizationState.CONFIRMED and level not in {RiskLevel.R1, RiskLevel.R2}:
                 raise InvalidStateTransitionError("direct confirmation is permitted only for R1/R2")
-        elif target is AuthorizationState.RISK_ACKNOWLEDGED:
-            if risk_level is None or _parse(RiskLevel, risk_level, "risk level") not in {RiskLevel.R3, RiskLevel.R4}:
+            if target is AuthorizationState.RISK_ACKNOWLEDGED and level not in {RiskLevel.R3, RiskLevel.R4}:
                 raise InvalidStateTransitionError("risk acknowledgement is permitted only for R3/R4")
-    if source in {AuthorizationState.RISK_ACKNOWLEDGED, AuthorizationState.AWAITING_FINAL_CONFIRMATION} and risk_level is not None:
-        if _parse(RiskLevel, risk_level, "risk level") not in {RiskLevel.R3, RiskLevel.R4}:
+        if source in {AuthorizationState.RISK_ACKNOWLEDGED,
+                      AuthorizationState.AWAITING_FINAL_CONFIRMATION} and level not in {
+                          RiskLevel.R3, RiskLevel.R4
+                      }:
             raise InvalidStateTransitionError("two-stage confirmation is restricted to R3/R4")
 
 
