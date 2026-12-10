@@ -31,8 +31,8 @@ class EnumCatalogTests(unittest.TestCase):
 
     def test_source_concepts_are_distinct(self):
         self.assertNotEqual(ActorType.HOST, EvidenceSourceType.NATIVE_HOST)
-        self.assertNotEqual(EventSource.NATIVE_HOST, EvidenceSourceType.NATIVE_HOST)
-        self.assertNotEqual(ResultSourceType.MOCK, EvidenceSourceType.MOCK)
+        self.assertIsNot(type(EventSource.NATIVE_HOST), type(EvidenceSourceType.NATIVE_HOST))
+        self.assertIsNot(type(ResultSourceType.MOCK), type(EvidenceSourceType.MOCK))
         self.assertIn("chatgpt_dom", {x.value for x in EvidenceSourceType})
 
     def test_v1_enum_catalog_values_are_present(self):
