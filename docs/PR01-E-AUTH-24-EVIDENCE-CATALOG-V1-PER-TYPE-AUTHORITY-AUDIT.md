@@ -33,14 +33,14 @@ M2.9.6 §4.4.1 defines the following closed enum:
 
 | Existing enum value | Source-backed meaning / evidence family | Per-type closure |
 |---|---|---|
-| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | Exact source allowlist, association rules, size, media, profile and retention not specified; credential secrets are prohibited |
-| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | That one event requires `source_type=native_host`; other launch use cases and all remaining per-type attributes are not fully specified |
-| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `result` | Result evidence; result manifest, result digest and verification status | Result/attempt association constraints exist at the Result layer, but a complete EvidenceType-specific association/source matrix is not specified |
-| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | Mock provenance must remain explicit; exact Evidence source allowlist and remaining per-type attributes not specified |
-| `import` | Imported evidence; file origin, import time and original digest | Imported evidence remains imported/unverified; exact source allowlist and remaining per-type attributes not specified |
+| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | Exact source allowlist, association rules, size, media and profile not specified; retention follows §8/§9.5 |
+| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | Exact source allowlist, association rules, size, media and profile not specified; retention follows §8/§9.5 |
+| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | Exact source allowlist, association rules, size, media and profile not specified; retention follows §8/§9.5; credential secrets are prohibited |
+| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | That one event requires `source_type=native_host`; other launch use cases and remaining non-retention attributes are not fully specified; retention follows §8/§9.5 |
+| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | Exact source allowlist, association rules, size, media and profile not specified; retention follows §8/§9.5 |
+| `result` | Result evidence; result manifest, result digest and verification status | Result/attempt association constraints exist at the Result layer, but a complete EvidenceType-specific association/source matrix is not specified; retention follows the associated Result lifecycle under §8/§9.5 |
+| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | Mock provenance must remain explicit; exact Evidence source allowlist and remaining non-retention attributes not specified; retention is 30 days after task terminal state under §8/§9.5 |
+| `import` | Imported evidence; file origin, import time and original digest | Imported evidence remains imported/unverified; exact source allowlist and remaining non-retention attributes not specified; retention is 90 days after import under §8/§9.5 |
 
 These values are the existing enum authority. No ninth value is introduced here.
 
@@ -332,3 +332,6 @@ The owner approved all five proposed Evidence metadata retention decisions witho
 - **RET-05:** Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved and require separate review. Diagnostics, audit events, Result payloads, exports, snapshots and imported audit packages retain separate lifecycle decisions.
 
 These are design decisions only. They do not authorize cleanup code, database mutation, file deletion, automatic expiry processing, or changes to Schema/Manifest/Registry. WP00 E1 remains a hard prerequisite to PR01-E implementation.
+
+
+**Superseding retention clarification:** Any earlier statement in this audit that per-type Evidence retention classes/durations remain wholly unassigned is superseded by the owner-approved RET-01..RET-05 record in §15. Other lifecycle classes and unresolved EvidenceCatalog dimensions remain open as stated.
