@@ -368,3 +368,8 @@ AUTH-23 records the common 21-field envelope handling baseline, payload field-fa
 ## 14. AUTH-24 EvidenceCatalog reconciliation
 
 AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) inventories the existing eight-value M2.9.6 EvidenceType enum and distinguishes it from the separate eight candidate labels listed in WP07 §7.2. F20-08 remains open: the per-type source matrix, association scope, maximum bytes, media types, profile assignment and retention class are not fully specified. The 1 MiB Result JSON limit is not an Evidence attachment limit. Only the `launch` + `native_host` pairing for the specific `execution.start_failed@1` use case is explicit. No enum, ReasonCode, profile assignment or retention value is approved by AUTH-24.
+
+
+## AUTH-24 owner decision reconciliation — 2026-12-11
+
+The owner approved A24-01..A24-12 (A24-01..09 = B; A24-10..11 = A; A24-12 = B). AUTH-24 now records the approved EvidenceType taxonomy boundary, fail-closed source/association handling, no inferred generic Evidence byte limit or MIME wildcard, per-type verification and retention decisions, reuse-only of approved ReasonCodes, metadata-only storage (`evidence.storage_ref=NULL`), the exact three-field `evidence.registered@1` payload, and mandatory positive/negative/boundary fixtures after matrices are specified. F20-08 remains open because concrete per-type source/association/size/media/profile/retention/ReasonCode values and fixtures are not all defined. No new enum, ReasonCode, schema or implementation behavior is approved by implication.
