@@ -1,7 +1,7 @@
 # PR01-E AUTH-24 — EvidenceCatalog v1 Per-Type Authority Audit
 
 - Workstream: PR01-E / AUTH contract closure
-- Status: design-only authority audit; owner decisions remain pending
+- Status: design-only authority audit; A24-01 through A24-12 owner decisions approved; per-type contract values and implementation remain incomplete
 - Scope: the eight values in the existing `evidence_type` enum and their per-type EvidenceCatalog contract
 - Branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
 - Normative sources reviewed:
@@ -228,3 +228,23 @@ No fixture IDs or unapproved values are assigned in this design audit. Once the 
 Documentation-only. This audit does not change the event enum, ReasonCode registry, event payload schema, EvidenceManifest shape, SQLite DDL, Schema JSON, Manifest, Registry, storage implementation, verification behavior, export behavior, or retention/deletion behavior.
 
 No runtime code or tests are implemented. No binary Evidence is created or read. No process is launched, no Executor is activated, no production credential is issued or consumed, and no automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
+
+
+## 14. Owner decision record — 2026-12-11
+
+The owner approved all twelve recommendations without additional requirements: A24-01 through A24-09 = **B**; A24-10 = **A**; A24-11 = **A**; A24-12 = **B**.
+
+- **A24-01 — B:** Retain the authoritative eight-value M2.9.6 EvidenceType enum. WP07 candidate labels remain non-normative internal subtype/category proposals; no wire aliases, remapping or enum expansion.
+- **A24-02 — B:** Default-deny every EvidenceType × source_type pair not explicitly authorized by an owning contract. Preserve only the explicit `launch + native_host` constraint for `execution.start_failed@1`; this is not a blanket launch allowlist.
+- **A24-03 — B:** Determine required/optional/forbidden task, attempt and result associations from the owning event/domain contract. Any supplied attempt must exist and belong to the same task; no generic association wildcard.
+- **A24-04 — B:** Do not apply the Result JSON 1 MiB limit to Evidence. No generic Evidence byte ceiling is approved; numeric per-type limits and counting rules require a separate owner decision before any future byte-bearing storage.
+- **A24-05 — B:** Use per-type media allowlists only after explicit approval. Under the current metadata-only storage boundary, do not enable binary/text Evidence ingestion or infer a permissive MIME set.
+- **A24-06 — B:** Assign verification profiles and checks per EvidenceType only through explicit contract decisions. `evidence_v1` is not a universal default; digest consistency does not establish provenance or execution verification.
+- **A24-07 — B:** Retention class is a per-type decision; no universal class and no source-trust-derived automatic class.
+- **A24-08 — B:** Retention duration, expiry triggers, deletion, backup, recovery and reset semantics require explicit per-type decisions. No duration or permanent-retention policy is approved here.
+- **A24-09 — B:** Reuse only existing PR01-B ReasonCodes where an exact authoritative mapping exists. Any missing code requires separate approval; no free-text substitute or implicit ReasonCode expansion.
+- **A24-10 — A:** Keep the current WP07 metadata-only boundary; `evidence.storage_ref=NULL`. A controlled binary/file store requires a separate design and approval.
+- **A24-11 — A:** Keep `evidence.registered@1` payload exactly `evidence_type`, `source_type`, `evidence_digest`. Other EvidenceManifest metadata stays outside that event payload and is not implicitly added to SQLite.
+- **A24-12 — B:** For every subsequently approved type/source/association/size/media/profile/retention combination, require positive, negative and boundary fixtures before implementation acceptance.
+
+These approvals settle the decision direction, not missing numeric or enumerated values. The eight-by-seven source matrix, exact association matrix, per-type byte ceilings, media allowlists, verification steps/status transitions, retention classes/durations/deletion behavior and exact ReasonCode mappings remain unpopulated wherever no authoritative value exists. Such gaps remain fail-closed and must not be implemented as permissive wildcards. Fixture policy is approved, but fixture IDs and concrete cases depend on those matrices. AUTH-20 F20-08 and AUTH-23 A23-05 therefore remain open for contract-value closure. No schema, enum, ReasonCode, manifest, storage or runtime behavior is changed by this approval.
