@@ -177,7 +177,7 @@ These two mapping decisions were explicitly approved by the user on 2026-12-11 a
 - [ ] Canonicalize installation_id and version Value Objects in the authoritative shared type contract.
 - [ ] Confirm the complete versioned ReasonCode registry binding used by Schema Registry.
 - [ ] Implement shared envelope-aware equality validation and positive/negative tests during PR01-E implementation.
-- [ ] Update AUTH-11 stale approval status and field-type precision.
+- [x] Updated AUTH-11 stale approval status, approved conditionality, and field-type precision.
 
 ## 9. Implementation gate and safety
 
