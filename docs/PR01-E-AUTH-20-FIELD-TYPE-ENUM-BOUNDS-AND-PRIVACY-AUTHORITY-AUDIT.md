@@ -39,29 +39,29 @@ The persisted envelope is defined in M2.9.6 §4.1. The following is the field-le
 
 | Field | Authoritative type / constraint | Applicability / invariant | Privacy disposition |
 |---|---|---|---|
-| event_id | OpaqueId | Required for every event; Host-generated unique identity | Identifier metadata; never an authorization secret |
-| event_type | Closed 70-event catalog identifier | Required; exact case-sensitive catalog member | Non-content metadata |
-| event_schema_version | UInt32 positive integer | Required; exact event type/version registry pair | Non-sensitive structural metadata |
+| event_id | OpaqueId | Required; Host CSPRNG; globally unique; 1–128 ASCII printable bytes | Identifier metadata; never an authorization secret |
+| event_type | EventType | Required; exact member of the 70-event catalog | Non-content metadata |
+| event_schema_version | UInt32 | Required; exact supported event_type/version pair; positive supported value | Structural metadata |
 | occurred_at_utc | UtcTimestamp | Required; RFC3339 UTC, exactly millisecond precision, terminal Z | Timing metadata |
 | recorded_at_utc | UtcTimestamp | Required; Host write time, same strict format | Timing metadata |
-| host_session_id | OpaqueId | Required; Host session association | Local session identifier |
-| sequence_no | PositiveInt / UInt63 | Required; monotonically increasing within installation | Operational metadata |
-| task_id | TaskId | Required only where event catalog says task-associated | Treat as pseudonymous task identifier; do not expose task body |
-| request_revision | PositiveInt / UInt63 | Optional; must be paired with task_id | Structural metadata |
-| authorization_request_id | OpaqueId | Required for authorization events; otherwise only when applicable | Restricted correlation metadata; no credential material |
-| execution_attempt_id | OpaqueId | Required for attempt-scoped events; canonical name only | Restricted correlation metadata |
-| actor_type | Closed ActorType | Required; host/extension/user_interaction/executor/imported/system | Source category, not user identity |
+| host_session_id | OpaqueId | Required; Host-generated current process/session ID | Local session identifier |
+| sequence_no | UInt63 | Required; installation-wide strictly increasing, starts at 1 | Operational metadata |
+| transaction_id | OpaqueId | Required; Host-generated unique SQLite transaction-group ID | Restricted correlation metadata |
+| transaction_ordinal | PositiveInt | Required; starts at 1, contiguous and unique within transaction group | Operational metadata |
+| task_id | TaskId | Optional only where event catalog permits absence; use exact Task Protocol grammar | Pseudonymous task identifier; never expose task body |
+| request_revision | PositiveInt | Optional; must be present together with task_id | Structural metadata |
+| authorization_request_id | OpaqueId | Optional; required only for event types whose catalog specifies it | Restricted correlation metadata; no credential material |
+| execution_attempt_id | OpaqueId | Optional; required only for attempt-scoped events; canonical field name only | Restricted correlation metadata |
+| actor_type | ActorType | Required; host/extension/user_interaction/executor/imported/system | Source category, not user identity |
 | actor_id | BoundedString, 1–128 characters | Required; component/session/process identifier only | No user secret or personal identity |
 | source | SourceId, 1–64 ASCII characters | Required; Host internal allowlist only | Component provenance metadata |
-| outcome | Closed EventOutcome | Required; accepted/rejected/observed/verified/unverified | Non-content metadata |
-| reason_code | Registered ReasonCode, 1–64 ASCII characters | Optional; must be allowed for this event_type | Potentially sensitive classification; safe message mapping only |
+| outcome | EventOutcome | Required; accepted/rejected/observed/verified/unverified | Non-content metadata |
+| reason_code | ReasonCode, 1–64 ASCII characters | Optional; must be registered and allowed for this event_type | Potentially sensitive classification; safe message mapping only |
 | payload_json | CanonicalJsonObject | Required; strict event-specific schema; JSON object only | Content-bearing; event-specific minimization/redaction required |
-| previous_event_hash | HexDigest, 64 lowercase hex chars | Required according to hash-chain contract | Integrity metadata |
-| event_hash | HexDigest, 64 lowercase hex chars | Required according to hash-chain contract | Integrity metadata |
-| transaction_id | OpaqueId | Required for transaction-grouped events; paired with ordinal | Restricted correlation metadata |
-| transaction_ordinal | PositiveInt / UInt63 | Required with transaction_id; transaction order within UoW | Operational metadata |
+| previous_event_hash | HexDigest, 64 lowercase hex chars | Required by persisted event contract | Integrity metadata |
+| event_hash | HexDigest, 64 lowercase hex chars | Required by persisted event contract | Integrity metadata |
 
-The source documents refer to a 21-field common envelope. Any field not present in the current DTO/Domain contract must not be silently added merely to make this table total 21; the implementation baseline and the M2.9.6 persisted schema must be reconciled field-for-field during contract integration. AUTH-13's 21-field count remains the count to preserve, and the exact final transcription is a closure item if any naming/optionality discrepancy remains.
+The persisted envelope is exactly 21 fields as reconciled by M2.9.6 §4.1 and AUTH-13 §2. The two transaction fields are required for every persisted event; task/request/authorization/attempt associations remain event-specific.
 
 ### 3.1 Shared primitive constraints
 
@@ -306,7 +306,7 @@ Consequences for AUTH-20:
 
 | ID | Gap | Required authoritative closure | Status |
 |---|---|---|---|
-| F20-01 | Exact 21-field envelope transcription and optionality reconciliation | M2.9.6 persisted envelope + AUTH-13 + merged DTO/Domain | Open |
+| F20-01 | Verify the exact 21-field envelope against merged DTO/Domain implementation when implementation gate opens | M2.9.6 persisted envelope + AUTH-13 + merged DTO/Domain | Design transcription closed; implementation conformance check deferred |
 | F20-02 | TaskId exact character/length grammar | Task Protocol 1.0 source and merged Value Object | Open |
 | F20-03 | validation_summary event applicability | M2.7.3 event rows + M2.9.6 nested object catalog | Open |
 | F20-04 | process_identity nested schema | owning process/launch evidence contract | Open |
@@ -344,7 +344,7 @@ Consequences for AUTH-20:
 - [x] Separated Schema-local conditional checks from Domain/Application provenance and lifecycle invariants.
 - [x] Recorded explicit privacy prohibitions and known metadata-only boundaries.
 - [x] Applied approved AUTH-16/17/18 decisions without extending them to unspecified fields.
-- [ ] Reconcile the exact 21-field envelope against merged implementation.
+- [x] Reconcile the exact 21-field envelope and transaction metadata requiredness against M2.9.6 §4.1 and AUTH-13 §2; implementation conformance remains deferred.
 - [ ] Complete the 70-event per-field matrix and all source-clause links.
 - [ ] Close nested object and failed_checks item shapes.
 - [ ] Close EvidenceCatalog per-type metadata and fixed ReasonCode slots.
