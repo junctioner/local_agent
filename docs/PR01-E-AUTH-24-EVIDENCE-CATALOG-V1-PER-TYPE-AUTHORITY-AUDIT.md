@@ -184,6 +184,66 @@ The owner has approved per-type retention as a separately specified decision (A2
 
 “Pending” means the reviewed authority documents do not establish the value. It is not a wildcard and must not be implemented as permissive acceptance.
 
+### 9.1 EvidenceType × source_type effective admission matrix
+
+Decision A24-02 applies as a strict current-contract admission rule. The seven EvidenceSourceType values are not blanket permissions for every EvidenceType. The following is the complete effective matrix disposition for the current design:
+
+| EvidenceType | native_host | firefox_extension | user_interaction | executor_observation | imported | mock | chatgpt_dom |
+|---|---|---|---|---|---|---|---|
+| request | Reject — no pair approved | Reject | Reject | Reject | Reject | Reject | Reject |
+| policy | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+| authorization | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+| launch | **Allow only for execution.start_failed@1** | Reject | Reject | Reject | Reject | Reject | Reject |
+| runtime | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+| result | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+| mock | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+| import | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
+
+“Reject” means not admitted by the currently approved EvidenceCatalog contract; it does not permanently prohibit a future pair. A future pair requires an explicit owner-approved matrix revision and source-backed contract. The one launch/native_host allowance is narrowly scoped to the event described in M2.7.3 §5.2.4; it does not authorize general launch evidence registration. This matrix is deliberately not inferred from the separate Result source_type rules or from the mere existence of a source enum value.
+
+### 9.2 Association matrix — source-backed partial closure
+
+| EvidenceType | task_id | execution_attempt_id | result_id | Current disposition |
+|---|---|---|---|---|
+| request | Unspecified per type | Unspecified | Unspecified | No association accepted beyond an owning event contract |
+| policy | Unspecified per type | Unspecified | Unspecified | No association accepted beyond an owning event contract |
+| authorization | Unspecified per type | Unspecified | Unspecified | No association accepted beyond an owning event contract |
+| launch | Required for execution.start_failed@1 | Required for execution.start_failed@1 | Not specified | Also requires host_session_id at event level |
+| runtime | Unspecified per type | Unspecified | Unspecified | No association accepted beyond an owning event contract |
+| result | Event/domain scoped | Event/domain scoped | May reference the corresponding result | If attempt is supplied, it must exist and belong to the same task; no cross-task reference |
+| mock | Unspecified for Evidence | Unspecified for Evidence | Unspecified | M2.7.3 mock Result no-attempt rule is not generalized to Evidence |
+| import | Unspecified per type | Unspecified | Unspecified | Imported provenance does not imply association permissions |
+
+Global invariant: any supplied execution_attempt_id must resolve to a real attempt belonging to the same task. Result references must not cross task boundaries. No type receives a wildcard association permission. A task/session/global scope not expressly stated by the owning contract remains rejected.
+
+### 9.3 Byte limits and media admission under the approved storage boundary
+
+- Binary Evidence ingestion is not enabled in WP07; evidence.storage_ref remains NULL.
+- Therefore the current EvidenceCatalog admits no Evidence attachment bytes for any of the eight types. This is a storage-boundary restriction, not a numeric per-type byte ceiling.
+- The 1 MiB limit applies only to raw Result JSON UTF-8 payload bytes under WP07 §4.2. It is not inherited by Evidence or by a future Evidence file store.
+- No Evidence media type, charset, encoding or text/binary class is currently admitted. A media_type manifest value does not itself authorize ingestion.
+- Any future byte-bearing Evidence store requires a separate design/approval specifying per-type maximums, byte-counting point, media allowlist, path/storage controls and boundary fixtures before implementation.
+
+### 9.4 Verification profile assignment
+
+No EvidenceType is assigned a verification_profile by the current authority. The registered enum identifiers result_v1, evidence_v1 and rollback_v1 do not imply assignment. Current permitted facts are limited to:
+- Host-computed digest and byte length from bytes actually available;
+- SHA-256 digest verification only when actual bytes are available;
+- no evidence.digest_verified@1 and no verified status when only a digest string exists;
+- digest consistency does not establish source trust, content safety, authorization or execution;
+- imported, Mock, user_interaction and chatgpt_dom provenance must not be upgraded merely by digest/schema success.
+
+Per-type profile assignments, required checks and status-transition matrices remain unapproved.
+
+### 9.5 Retention disposition
+
+No EvidenceType has an assigned retention class or duration. A24-07/08 approve per-type decision-making, not values. No Evidence bytes are stored under the current boundary; metadata/manifest lifecycle remains distinct from append-only audit-event history. Result payload retention remains a separate decision. No expiry, deletion, backup, recovery, legal-hold or user-reset behavior may be implemented from this audit.
+
+### 9.6 Trust ReasonCode disposition
+
+A24-09 approves reuse of the merged PR01-B ReasonCode registry only where the exact code is registered and allowed for the owning event. The reviewed sources do not establish a complete per-EvidenceType trust_reason mapping. Do not treat WP07 trust_notes as free text or assume every ReasonCode is valid for evidence.source_untrusted. Unknown, out-of-scope or missing codes fail closed; any missing mapping or new code requires a separate owner decision. No ReasonCode is added here.
+
+
 ## 10. Required owner decisions and closure register
 
 | ID | Decision / gap | Approved decision | Status |
