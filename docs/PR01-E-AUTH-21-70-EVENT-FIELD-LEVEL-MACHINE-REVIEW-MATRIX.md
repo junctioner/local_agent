@@ -159,7 +159,7 @@ Shared enum/type authorities include ActorType, EventSource, EventOutcome, Resul
 | F21-10 | `trust_reason`, `unknown_reason`, `failure_reason` | AUTH-20 F20-09 | Exact closed values from owning catalogs; no free-form enum | Open |
 | F21-11 | `executor`, `action`, `anchor_provider` | AUTH-20 F20-10 | Exact allowlists and owner/version links | Open |
 | F21-12 | EvidenceCatalog metadata | WP07 §7.2; AUTH-22 §5 | Required per-type metadata dimensions are defined; completed values are absent | Open; authority inventory required |
-| F21-13 | Per-field privacy/export/retention | AUTH-20 F20-11 | Explicit classification and handling for every envelope and payload field | Open |
+| F21-13 | Per-field privacy/export/retention | M2.7.3 §§10–11; AUTH-20 F20-11; AUTH-23 §§3–9 | Common envelope and payload field-family handling baseline recorded; exact per-event/version redaction, UI/log visibility, lifecycle decisions and fixtures remain open | Partial baseline; not closed |
 | F21-14 | Historical v1 fixtures | AUTH-20 F20-12 | Seven exact historical snapshots from authoritative historical source; no v2 subtraction | Open |
 | F21-15 | 70-event field/source/fixture mapping | AUTH-20 F20-13 | One normalized field record per event/version/field, source clause and fixture ID | Open |
 | F21-16 | WP06 SchemaVersion annotation | AUTH-20 F20-14; AUTH-16 B | Update authoritative design annotation to positive integer and synchronize references | Open |
@@ -225,3 +225,8 @@ This is design-only. No Schema JSON, Manifest, Registry code, validator dependen
 ## 12. AUTH-22 authority reconciliation
 
 AUTH-22 corrected the earlier open-status transcription for nested structures already defined by M2.9.6 §4.4.1. Structural closure does not close event applicability, Domain invariants, privacy/export/retention, or version-specific fixtures. See `PR01-E-AUTH-22-NESTED-OBJECT-AND-ARRAY-CONTRACT-CLOSURE-AUDIT.md` for field-by-field dispositions.
+
+
+## 13. AUTH-23 privacy handling reconciliation
+
+AUTH-23 provides review-only P0–P3 handling labels, a disposition for all 21 common envelope fields, and a payload field-family matrix traced to the 70-event inventory. These labels are not production enums. F21-13 remains open until every event/version/field has exact RedactionProfile, UI/log visibility, retention authority and fixture evidence. See `PR01-E-AUTH-23-70-EVENT-FIELD-PRIVACY-EXPORT-LOGGING-AND-RETENTION-AUDIT.md`.
