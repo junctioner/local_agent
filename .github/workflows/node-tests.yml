@@ -38,10 +38,11 @@ jobs:
         with:
           python-version-file: .python-version
 
-      - name: Install hash-pinned canonicalization dependencies
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
-          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install hash-pinned Python canonicalizer
+        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
+
+      - name: Install hash-pinned Node cross-check
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Check JavaScript syntax
         shell: bash
