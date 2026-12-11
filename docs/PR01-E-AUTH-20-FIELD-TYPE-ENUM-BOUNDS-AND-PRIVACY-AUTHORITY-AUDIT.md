@@ -313,7 +313,7 @@ Consequences for AUTH-20:
 | F20-05 | process_identity_evidence nested schema | owning execution/evidence contract | Open |
 | F20-06 | last_observation nested schema and redaction | owning recovery/observation contract | Open |
 | F20-07 | failed_checks item schema and per-event cardinality | WP07 verification contract and each event row | Open |
-| F20-08 | EvidenceType metadata per type | AUTH-24 §§8–9, §15; M2.9.6 eight-value enum; owner-approved RET-01..05 | Partially closed: source admission matrix and Evidence metadata retention rules are approved; association, verification-profile assignment, trust ReasonCode mapping, future byte/media policy and fixtures remain incomplete; current metadata-only boundary remains in force |
+| F20-08 | EvidenceType metadata per type | AUTH-24 §§5, 9.1–9.6, 9.2.1, 15; M2.9.6 eight-value enum; M2.7.3 §5.2.1/§8.2; WP07 §2.3 | Partially closed: exact event-level association constraints and the single launch/native_host execution.start_failed@1 tuple are recorded; per-type association combinations/cardinality, verification-profile assignment, trust ReasonCode mapping, future byte/media policy and fixtures remain incomplete; approved retention and metadata-only boundary apply |
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope | Open; do not invent |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
 | F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9, §15; AUTH-24 §§8–9, §15 | Source-backed handling baseline recorded; RET-01..05 close only the specified Evidence metadata retention relationships and cleanup safeguards. Exact event/version/field RedactionProfile, UI/log/export visibility, non-Evidence lifecycle periods, deletion/reset semantics and fixtures remain open |
@@ -388,3 +388,10 @@ Owner-approved RET-01..05 are authoritative for Evidence metadata retention and 
 - Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved. Audit-event, Result payload, diagnostics, export, authorization snapshot and imported-package retention remain separate lifecycle decisions.
 
 These approvals do not authorize automatic expiry processing, deletion, database mutation or implementation. F20-08 is only partially closed; F20-11 remains open for complete per-field privacy/export/logging/retention mapping and fixtures.
+
+
+## 16. AUTH-24 Evidence association reconciliation — 2026-12-11
+
+AUTH-24 §9.2.1 now separates owning event-envelope associations from Evidence-manifest references. The source-backed event constraints are: `evidence.registered@1` requires `evidence_id` and permits other association IDs only where the owning domain contract makes them applicable; `evidence.digest_verified@1` and `evidence.source_untrusted@1` require only `evidence_id`; `evidence.conflict_detected@1` requires `evidence_id` with task/attempt/result associations only when applicable; and `execution.start_failed@1` requires task, attempt and host-session associations while its `evidence_id` identifies Host-generated `launch` Evidence with `source_type=native_host`.
+
+The general manifest fields `task_id`, `execution_attempt_id`, and `result_id` remain applicability-qualified, not universal. Any supplied attempt must exist and belong to the same task; any supplied Result reference must be the corresponding Result and must not cross task boundaries. Mock Result no-attempt rules are not generalized to Mock Evidence. Event-envelope associations are not automatically copied to or inferred from Evidence-manifest associations. No other EvidenceType tuple, cardinality, taskless/global scope, or multi-object sharing rule is approved. F20-08 remains partially closed; unspecified combinations remain fail-closed.
