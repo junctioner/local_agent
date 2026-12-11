@@ -1,7 +1,7 @@
 # PR01-E AUTH-28.6 — Result Evidence Verification Approval Packet
 
 - Workstream: WP01 / PR01-E Schema Registry and Manifest
-- Status: owner decisions requested; no per-type profile or checks approved
+- Status: owner decisions A28.6-01 through A28.6-08 approved as B; no per-type profile or checks assigned
 - Date: 2026-12-11
 - Target: PR #102 draft branch
 - EvidenceType: result
