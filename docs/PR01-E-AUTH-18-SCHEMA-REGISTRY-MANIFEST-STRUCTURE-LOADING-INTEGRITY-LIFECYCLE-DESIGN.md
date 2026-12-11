@@ -398,16 +398,16 @@ Diagnostics may include stable event_type/version identifiers and a safe resourc
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| D18-01 | Freeze manifest top-level field names and format version | Adopt illustrative envelope after AUTH-16/17 approval and schema contract review | Awaiting owner approval |
-| D18-02 | Manifest digest framing | JCS `rfc8785/1` over manifest object excluding only `manifest_sha256`; raw schema bytes SHA-256 | Proposed; approval required |
-| D18-03 | Exact schema resource filename convention | Manifest path authoritative; deterministic filename convention optional | Proposed |
-| D18-04 | Registry startup readiness scope | All dependent audit/authorization/task/result/evidence writes blocked until complete registry ready | Proposed; align Host startup design |
-| D18-05 | Runtime reload | No hot reload; immutable process-lifetime snapshot | Proposed |
-| D18-06 | Validator package and exact pin | One Draft 2020-12 implementation; exact pin + hashes selected in implementation dependency review | Open; no pin selected |
-| D18-07 | Meta-schema validation timing | CI/build validation plus startup integrity; startup must not fetch meta-schema remotely | Proposed |
-| D18-08 | Resource packaging | Explicit package-data inclusion and installed-distribution test; no CWD fallback | Required by package-resource boundary; mechanism open |
-| D18-09 | Error identifiers | Stable Registry ContractError identifiers; not Domain ReasonCodes by default | Proposed |
-| D18-10 | Manifest compatibility/upgrade policy | Manifest format version separate from event schema versions; no implicit fallback | Proposed |
+| D18-01 | Freeze manifest top-level field names and format version | Adopt the illustrative envelope after the AUTH-16/17 decisions approved on 2026-12-11 and the schema contract review | Approved by owner (2026-12-11) |
+| D18-02 | Manifest digest framing | JCS `rfc8785/1` over manifest object excluding only `manifest_sha256`; raw schema bytes SHA-256 | Approved by owner (2026-12-11) |
+| D18-03 | Exact schema resource filename convention | Manifest path authoritative; deterministic filename convention optional | Approved by owner (2026-12-11) |
+| D18-04 | Registry startup readiness scope | All dependent audit/authorization/task/result/evidence writes blocked until complete Registry ready; unrelated Host health/status diagnostics may remain available | Approved by owner (2026-12-11) |
+| D18-05 | Runtime reload | No hot reload; immutable process-lifetime snapshot | Approved by owner (2026-12-11) |
+| D18-06 | Validator package and exact pin | One Draft 2020-12 implementation; exact pin + hashes selected in implementation dependency review | Approved principle; exact package/pin/hash deferred to dependency review |
+| D18-07 | Meta-schema validation timing | CI/build validation plus startup integrity; startup must not fetch meta-schema remotely | Approved by owner (2026-12-11) |
+| D18-08 | Resource packaging | Explicit package-data inclusion and installed-distribution test; use `importlib.resources`; no CWD fallback | Approved requirement; packaging mechanism/details remain for implementation review |
+| D18-09 | Error identifiers | Stable Registry ContractError identifiers; not Domain ReasonCodes by default | Approved by owner (2026-12-11) |
+| D18-10 | Manifest compatibility/upgrade policy | Manifest format version separate from event schema versions; no implicit fallback | Approved by owner (2026-12-11) |
 
 ## 16. Acceptance checklist
 
@@ -424,10 +424,10 @@ Diagnostics may include stable event_type/version identifiers and a safe resourc
 - [x] Defined one validator implementation and deferred exact dependency pin.
 - [x] Defined Schema vs Domain/Application validation boundary.
 - [x] Defined stable errors, redaction and comprehensive tests.
-- [ ] Obtain owner approval for manifest envelope/digest framing and lifecycle recommendations.
-- [ ] Resolve AUTH-16 version grammar and AUTH-17 open compatibility decisions.
-- [ ] Confirm WP06 SchemaVersion type conflict through approved design change.
-- [ ] Confirm package-data inclusion/build configuration before implementation.
+- [x] Obtain owner approval for manifest envelope/digest framing and lifecycle recommendations (2026-12-11).
+- [x] Resolve AUTH-16 version grammar and AUTH-17 decisions D17-01 through D17-06 by owner approval (2026-12-11).
+- [ ] Apply the approved positive-integer SchemaVersion decision to the authoritative WP06 contract and related DTO/persistence design.
+- [ ] Confirm package-data inclusion/build configuration and installed-distribution behavior before implementation.
 - [ ] Select and hash-pin the Draft 2020-12 validator dependency.
 - [ ] Begin code/schema/manifest implementation only after WP00 E1 Windows 11 + Python 3.12 local acceptance passes.
 
