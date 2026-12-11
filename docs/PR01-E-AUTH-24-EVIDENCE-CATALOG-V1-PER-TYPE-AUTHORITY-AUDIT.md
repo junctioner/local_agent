@@ -220,6 +220,30 @@ Decision A24-02 applies as a strict current-contract admission rule. The seven E
 
 Global invariant: any supplied execution_attempt_id must resolve to a real attempt belonging to the same task. Result references must not cross task boundaries. No type receives a wildcard association permission. A task/session/global scope not expressly stated by the owning contract remains rejected.
 
+### 9.2.1 Event-level association constraints — source-backed
+
+The owning event catalog in M2.7.3 §5.2.1 defines event-level associations independently of the optional association references on an Evidence manifest. The following event rules are established; they must not be collapsed into a universal per-EvidenceType rule.
+
+| Owning event | Required association | Additional Evidence association rule | Disposition |
+|---|---|---|---|
+| `evidence.registered@1` | `evidence_id` | `task_id`, `execution_attempt_id`, and `result_id` are included only when applicable under the owning domain contract; no blanket requirement or wildcard combination is established | Evidence registration does not itself authorize every association tuple |
+| `evidence.digest_verified@1` | `evidence_id` | No task/attempt/result association is added by this event contract | Do not copy manifest associations into the event envelope by inference |
+| `evidence.source_untrusted@1` | `evidence_id` | No task/attempt/result association is added by this event contract | Source trust classification does not broaden association scope |
+| `evidence.conflict_detected@1` | `evidence_id` | `task_id`, `execution_attempt_id`, and `result_id` only when applicable; payload `conflicting_evidence_ids` identifies the conflicting evidence references | Applicability and same-object ownership remain Domain checks |
+| `execution.start_failed@1` | `task_id`, `execution_attempt_id`, `host_session_id` | Payload `evidence_id` must identify Host-generated `launch` Evidence with `source_type=native_host`; this is the one explicit type/source/event association tuple | Closed for this exact case only |
+
+Additional constraints from the owning sources:
+
+- M2.7.3 §8.2 and WP07 §2.3 describe `task_id`, `execution_attempt_id`, and `result_id` as applicable Evidence-manifest references, not universally required fields.
+- A supplied `execution_attempt_id` must resolve to an existing attempt and belong to the same `task_id`. A missing task binding must not be guessed from an attempt.
+- A supplied `result_id` must identify the corresponding Result and must not cross task boundaries. The Result may be referenced rather than duplicating payload bytes already stored in `results.payload_json`.
+- The generic statement that one Result may have multiple Evidence items does not establish that every EvidenceType may attach to every Result, nor that one Evidence item may be shared across multiple Results.
+- M2.7.3's Mock Result rule (no attempt for `source_type=mock`) is a Result rule and is not transferred to Mock Evidence.
+- Event-envelope association fields and Evidence-manifest association fields are separate representations. A reference on one side does not automatically require or authorize the same field on the other side.
+- The WP07 single-UoW requirement governs atomic persistence of the applicable Evidence object, event and projections; it does not create new association permissions.
+
+No additional per-type tuple, cardinality, cross-task sharing, taskless/global scope, or multi-result/multi-attempt association is approved. All unspecified combinations remain rejected pending an owning-contract amendment and owner approval.
+
 ### 9.3 Byte limits and media admission under the approved storage boundary
 
 - Binary Evidence ingestion is not enabled in WP07; evidence.storage_ref remains NULL.
