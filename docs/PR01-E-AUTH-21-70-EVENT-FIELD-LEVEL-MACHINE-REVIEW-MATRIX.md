@@ -234,7 +234,7 @@ AUTH-23 provides review-only P0–P3 handling labels, a disposition for all 21 c
 
 ## 9. AUTH-24 EvidenceCatalog reconciliation
 
-AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) supplies the source-backed EvidenceType inventory and identifies the unresolved per-type source, association, size, media, verification-profile and retention fields. Evidence-related rows in the machine-review matrix remain partial until the owner approves the eight-by-seven source matrix, association rules, numeric/media boundaries, profile assignments and fixtures. The M2.9.6 eight-value EvidenceType enum and seven-value EvidenceSourceType enum remain distinct; WP07 candidate labels are not implicitly accepted as wire enum values. AUTH-24 does not close F21-13 privacy/export/retention mapping.
+AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) supplies the source-backed EvidenceType inventory and identifies the unresolved per-type source, association, size, media, verification-profile and retention fields. Evidence-related rows in the machine-review matrix remain partial until the owner approves the eight-by-seven source matrix, association rules, numeric/media boundaries, profile assignments and fixtures. The M2.9.6 eight-value EvidenceType enum and seven-value EvidenceSourceType enum remain distinct; WP07 candidate labels are not implicitly accepted as wire enum values. AUTH-24 owner decision directions are approved (A24-01..09 = B; A24-10..11 = A; A24-12 = B); concrete per-type matrices and field-level privacy/export/retention mapping remain incomplete, so F21-13 remains open.
 
 
 ## AUTH-24 owner decision reconciliation — 2026-12-11
