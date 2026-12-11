@@ -548,3 +548,33 @@ The repository's active branch listing includes the historical design branches, 
 **Disposition and next evidence source.** F20-12 remains **PARTIALLY SOURCE-MAPPED; exact historical snapshot closure OPEN**. The prose contracts and key sets recovered in §§20.1–20.3 remain useful design authority but are not executable historical validators and cannot prove omitted/null/additional-property behavior. Do not reconstruct seven “historical” schemas from prose, infer them from v2, or relabel newly authored fixtures as historical. The only remaining legitimate recovery avenues are any independently retained, provenance-bearing release/build/package artifact or user-held historical export that can be tied to an exact commit/version and content digest. If none exists, the owner must explicitly decide how the seven read-only historical versions are to be supported or whether an approved migration/compatibility disposition is required; that decision is not made by this audit.
 
 No Schema, Manifest, fixture, validator, runtime code, or migration was created or changed. Documentation-only; `execution_enabled=false`; all executors remain disabled.
+
+
+### 20.6 Owner decision preparation — historical v1 compatibility disposition (2026-12-11)
+
+This section prepares, but does not make, the owner decision required if no provenance-bearing historical Schema/fixture package can be recovered. It is constrained by AUTH-16/17/18 B, M2.10.1 §2, M2.10.6 §§1–2/15 and the F20-12 findings above.
+
+**Non-negotiable constraints already established**
+- The seven `event_type@1` entries are historical read-only versions; no new v1 writes.
+- A historical v1 event must never be amended with v2 fields, default-filled, reinterpreted under v2, or rewritten to change its original bytes/hash/sequence/transaction metadata.
+- No current-version fallback is allowed for an unknown or unsupported version.
+- AUTH-17 B says retain exact historical readers/assets while supported; otherwise the affected feature is unavailable. Host downgrade is denied; startup auto-migration and implicit semantic migration are prohibited.
+- Registry readiness gates dependent writes, while Host health/status diagnostics remain available.
+
+**Decision boundary.** The missing historical assets affect the ability to validate/read historical v1 events exactly. They do not erase the source-backed prose descriptions recovered in §§20.1–20.3, but those descriptions are insufficient to implement a byte-exact historical validator. This audit cannot declare existing historical records valid or invalid without the original validator/fixtures.
+
+**Owner choices for the next formal decision**
+
+| Choice | Disposition | Benefits | Consequences / required gates |
+|---|---|---|---|
+| A — Pause historical compatibility closure | Keep F20-12 and PR01-E historical-reader portion blocked while an owner-designated search is made for provenance-bearing external package/build exports. | Avoids prematurely changing the compatibility promise; preserves the possibility of exact recovery. | No claim of complete 77-entry Registry readiness; no implementation or merge of PR01-E; define a bounded search scope and evidence deadline before reconsideration. |
+| B — Feature unavailable without exact assets | If the bounded recovery search finds no exact historical assets, explicitly mark historical v1 validation/read/import unavailable. Keep the seven entries documented as historical compatibility obligations but do not register executable validators. | Aligns with AUTH-17 B's “otherwise feature unavailable” rule and avoids fabricating historical behavior. | Must define affected surfaces precisely (local ledger read, audit verification, import, export/replay, diagnostics); existing data must not be deleted or rewritten. Any dependent operation fails closed with a stable Registry-level unavailable condition, not an invented Domain ReasonCode. Requires owner approval and contract/acceptance updates before implementation. |
+| C — Preserve data, defer interpretation | Keep historical bytes and metadata opaque and preserved, allow only non-semantic storage/backup/diagnostic handling, and block any operation requiring v1 semantic validation until exact assets are recovered. | Protects evidence without asserting semantic validity; can be used as a temporary containment posture. | Must specify whether startup can reach ready state, whether audit-chain verification can proceed, and which reads/exports are blocked. It cannot be represented as satisfying the seven-validator requirement or full 77-entry Registry acceptance. Requires owner approval and explicit readiness semantics. |
+
+Choice B is the direct application of AUTH-17 B if the recovery search is formally closed with no exact assets. Choice C is a temporary preservation posture, not a substitute validator or a final satisfaction of PR01-E's 77-entry requirement. Choice A retains the current blocked state while further recovery is pursued. No choice is selected by this document.
+
+**Required clarifications before approval.** If the owner selects B or C, the decision must explicitly state the effect on: (1) existing local ledger startup/readiness; (2) audit-chain integrity verification across historical events; (3) read-only inspection and export; (4) imported audit-package validation; (5) backup/restore; (6) new writes referencing historical records; and (7) user-visible diagnostics. It must also specify whether the decision is temporary or permanent and the exact condition for reconsideration. These are product/contract semantics, not fields or ReasonCodes to invent in AUTH-20.
+
+**Current recommendation for approval.** Select A until a bounded external-artifact search is completed. If that search returns no provenance-bearing historical package, return with Choice B as the default AUTH-17-consistent disposition, accompanied by the seven surface-specific effects listed above. This is a recommendation only, not an owner decision.
+
+No decision has been recorded as approved. No Schema/Manifest/fixture/validator, runtime code, migration or execution capability was created or changed. Documentation-only; `execution_enabled=false`; all executors remain disabled.
