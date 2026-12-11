@@ -410,10 +410,10 @@ No runtime code, Schema JSON, manifest, validator dependency, package metadata, 
 | Common envelope / primitive baseline | Established by M2.9.6 and AUTH-13 | Transcribe exact field contract into implementation checklist |
 | InstallationId classification | AUTH-15 established distinct InstallationId/OpaqueId semantics | Correct inconsistent M2.9.6 grouping in a separately reviewed doc update |
 | ReasonCode registry | PR01-B merged; 44 explicitly registered values | Reuse exact registry; no parallel list |
-| AUTH-16 version grammar | Awaiting owner approval | Do not freeze proposed grammar |
-| AUTH-17 compatibility/migration proposals | Awaiting owner approval | Do not authorize migration or downgrade behavior |
-| AUTH-18 manifest/lifecycle proposals | Awaiting owner approval | Freeze only after approval |
-| WP06 SchemaVersion str vs shared integer | Unresolved owner decision | No dual-type acceptance or silent coercion |
+| AUTH-16 version grammar | Owner-approved 2026-12-11 (AUTH-16 B) | Apply approved typed version grammar; synchronize authoritative references |
+| AUTH-17 compatibility/migration decisions | Owner-approved 2026-12-11 (AUTH-17 B) | Preserve exact readers, fail-closed downgrade and explicit migration gates; no automatic migration |
+| AUTH-18 manifest/lifecycle decisions | Owner-approved 2026-12-11 (AUTH-18 B) | Apply approved envelope, integrity, readiness, immutable lifecycle and package-resource rules |
+| WP06 SchemaVersion str vs shared integer | Owner-approved integer-only on 2026-12-11 | Correct WP06 annotation and related DTO/persistence contract; reject string and coercion |
 | Per-field enum/type/privacy closure | Incomplete | Resolve from owning Domain contracts before schema generation |
 | WP00 E1 Windows 11 + Python 3.12 | Not formally closed | Complete local acceptance and update its record before implementation |
 
@@ -426,9 +426,9 @@ No runtime code, Schema JSON, manifest, validator dependency, package metadata, 
 - [x] Separated structural Schema validation from Domain/Application/UoW invariants.
 - [x] Recorded family-specific field and conditionality coverage.
 - [x] Identified missing enum/type/bounds/privacy/fixture traceability instead of inventing fields.
-- [ ] Complete exact 21-field envelope transcription and all primitive boundary fixtures.
+- [ ] Complete all primitive boundary fixtures and verify the exact 21-field envelope against merged implementation.
 - [ ] Resolve all event-specific enum and field-shape references from owning Domain contracts.
 - [ ] Preserve exact historical v1 schema shapes and fixtures.
-- [ ] Obtain explicit approval for AUTH-16/17/18 open decisions and SchemaVersion conflict.
+- [x] Obtain owner approval for AUTH-16/17/18 B decisions and integer-only SchemaVersion resolution (2026-12-11).
 - [ ] Complete WP00 E1 Windows 11 + Python 3.12 local acceptance before WP01 implementation.
 
