@@ -15,3 +15,5 @@ class ReasonCodeEventMismatchError(DomainError, ValueError):
 
 class CanonicalizationFailure(DomainError, ValueError):
     """Raised when a JSON value is outside the supported canonicalization domain."""
+
+    code = "JCS_INPUT_INVALID"
