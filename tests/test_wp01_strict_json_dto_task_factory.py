@@ -252,7 +252,7 @@ class TaskRequestFactoryTests(unittest.TestCase):
         with self.assertRaises(TaskValidationError) as caught:
             self.factory.from_untrusted_json(source)
         self.assertEqual(caught.exception.code, "TASK_FIELDS_INVALID")
-        self.assertEqual(caught.exception.field_path.value, "#/*")
+        self.assertEqual(caught.exception.field_path.value, "#/%2A")
         source = dict(self.sample)
         del source["action"]
         with self.assertRaises(TaskValidationError) as caught:
