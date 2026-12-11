@@ -316,7 +316,7 @@ Consequences for AUTH-20:
 | F20-08 | EvidenceType metadata per type | EvidenceCatalog: allowed source, task/attempt/result association, max bytes, media_type, verification profile, retention class | Open |
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope | Open; do not invent |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
-| F20-11 | Per-field privacy, export visibility and retention | M2.7.3 privacy/evidence policy plus owner-specific source | Open |
+| F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9 | Source-backed handling baseline recorded; exact event/version/field mapping, lifecycle decisions and fixtures remain open |
 | F20-12 | Seven historical v1 exact payload snapshots | historical schema/source fixtures | Open |
 | F20-13 | Full 70-event field-to-source-to-fixture matrix | M2.7.3 §5.2.1 + M2.9.6 §3.2 + owner designs | Open |
 | F20-14 | WP06 RenderRequest.schema_version string annotation | approved AUTH-16/17 integer decision | Approved decision; authoritative text update pending |
@@ -358,3 +358,8 @@ Consequences for AUTH-20:
 Design-only. This audit creates no JSON Schema, manifest, Registry code, validator dependency, package metadata, database migration, Host/Extension behavior, Executor capability or credential operation.
 
 WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite for WP01 implementation. No process execution, Executor activation, production credential issuance/consumption or automatic migration is authorized. `execution_enabled=false`; all executors remain disabled.
+
+
+## 14. AUTH-23 privacy/export/retention baseline
+
+AUTH-23 records the common 21-field envelope handling baseline, payload field-family mapping across the 70-event catalog, default-redacted export, prohibited log content, and lifecycle relationships. It does not invent privacy enums or retention durations. F20-11 remains open until exact field/profile mappings, per-type EvidenceCatalog retention, deletion decisions and fixtures are approved.
