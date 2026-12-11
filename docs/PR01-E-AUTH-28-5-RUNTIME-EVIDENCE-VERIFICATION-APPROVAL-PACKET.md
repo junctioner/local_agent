@@ -197,15 +197,35 @@ All gates in §10 remain in force until separately resolved. PR #102 must remain
 
 | Decision | Owner selection | Notes |
 |---|---|---|
-| A28.5-01 | Pending | |
-| A28.5-02 | Pending | |
-| A28.5-03 | Pending | |
-| A28.5-04 | Pending | |
-| A28.5-05 | Pending | |
-| A28.5-06 | Pending | |
-| A28.5-07 | Pending | |
-| A28.5-08 | Pending | |
+| A28.5-01 | **B** | Host-established facts under exact owning event contract; preserve Executor-originated content as distinct non-authoritative source; DOM/Extension/screenshot/transcript/imported claims do not establish runtime truth. |
+| A28.5-02 | **B** | Only explicitly named runtime-observation event contracts may be considered, with each event-to-Evidence mapping decided separately; catalog membership grants no Evidence registration/source/association permission; launch lifecycle events excluded. |
+| A28.5-03 | **B** | Only exact per-event/per-type tuples authorized by owning Evidence/domain contract; supplied attempt must exist and belong to same task; never infer task from attempt-only; event-envelope associations do not propagate to manifest; unapproved tuples rejected. |
+| A28.5-04 | **B** | Apply only exact event-specific sequence/idempotency/conflict rules; no universal cross-event ordering, receipt-time reordering or overwrite of append-only facts; unspecified/ambiguous ordering remains unresolved. |
+| A28.5-05 | **B** | Preserve each event's catalog meaning; unknown process/side-effect state remains unknown; progress/completion/exit status/stop confirmation/task or Result success remain distinct; no inference of successful execution/task completion. |
+| A28.5-06 | **B** | No content validation, retention, redaction, secret scanning or rejection behavior until separate authoritative output-summary schema and privacy/secret contract; metadata-only Evidence remains; no raw output bytes/text added. |
+| A28.5-07 | **B** | Initial unverified; verified only when every future approved runtime-specific check passes on authoritative inputs; failed only on definitive check failure; missing/unavailable/ambiguous/unapproved inputs remain unverified; not_applicable requires explicit runtime-specific approval. |
+| A28.5-08 | **B** | No profile/check ID/version assigned; byte-level digest verification only when Host has actual bytes and recomputes digest; digest consistency does not establish provenance/runtime truth; future runtime profile requires separate approval of checks, inputs, authority, unavailable behavior and fixtures. |
 
 ---
 
 Documentation-only approval packet. No code, tests, event catalog, payloads, enums, ReasonCodes, Schema JSON, Manifest, Registry, SQLite DDL, migrations, Evidence storage, verifier, export behavior or runtime behavior is changed. No historical assets are inspected. No process is launched, no Executor is activated, and no production credential is issued or consumed. `execution_enabled=false`; all executors remain disabled. PR #102 remains Draft, Open and unmerged.
+
+
+## 13. Owner approval record — 2026-12-11
+
+The owner approved the recommended option **B** for every decision A28.5-01 through A28.5-08, without additional requirements.
+
+- **A28.5-01 — B:** Only Host-established facts under the exact owning event contract are authoritative. Executor-originated content remains separately identified and non-authoritative; DOM, Extension, screenshot, transcript and imported claims do not establish runtime truth.
+- **A28.5-02 — B:** Only explicitly named runtime-observation event contracts may be considered, with each event-to-Evidence mapping decided separately. Event catalog membership does not grant Evidence registration, source or association permission. Launch lifecycle events remain outside this runtime proposal.
+- **A28.5-03 — B:** Only exact per-event/per-type association tuples authorized by the owning Evidence/domain contract are acceptable. A supplied attempt must exist and belong to the same task; task identity is never inferred from attempt-only. Event-envelope associations do not propagate to Evidence manifests. Unapproved tuples are rejected.
+- **A28.5-04 — B:** Apply only the exact sequence, idempotency and conflict rules defined by each named event contract. No universal cross-event ordering rule, receipt-time reordering or overwrite of append-only facts is introduced. Unspecified or ambiguous ordering remains unresolved.
+- **A28.5-05 — B:** Preserve each event's catalog meaning. Unknown process/side-effect state remains unknown. Progress, completion observation, exit status, stop confirmation, task success and Result success remain distinct. No successful execution or task completion is inferred without an independently approved contract.
+- **A28.5-06 — B:** No output-summary content validation, retention, redaction, secret scanning or rejection behavior is defined until a separate authoritative schema and privacy/secret-handling contract is approved. Metadata-only Evidence remains in force; no raw output bytes or text are added to Evidence.
+- **A28.5-07 — B:** Initial status remains `unverified`. `verified` requires every future approved runtime-specific check to pass on authoritative inputs; `failed` requires a definitive check failure; missing, unavailable, ambiguous or unapproved inputs remain `unverified`. `not_applicable` requires explicit runtime-specific approval.
+- **A28.5-08 — B:** No runtime profile or check ID/version is assigned. Byte-level digest verification requires actual bytes available to Host and Host recomputation; digest consistency does not establish provenance or runtime truth. A future runtime profile requires separate approval of exact checks, inputs, authority, unavailable-input behavior and fixtures.
+
+### 13.1 Approval limits reaffirmed
+
+This approval records the eight design directions only. It does not assign a runtime Evidence profile, authorize a source_type pair or association tuple, define field predicates or new authoritative inputs, alter the event catalog/schema/manifest/ReasonCode/DDL/migration, add binary Evidence storage, define output redaction/scanning/rejection behavior, or authorize launch, process, Executor, token or runtime behavior.
+
+All open gates in §10 remain mandatory. PR #102 remains Draft, Open and unmerged.
