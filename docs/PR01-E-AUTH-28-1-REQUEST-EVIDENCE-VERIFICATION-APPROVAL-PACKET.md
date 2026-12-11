@@ -218,3 +218,32 @@ Even if all recommended choices are approved, the following remain unresolved an
 Documentation-only. No code, tests, enum, ReasonCode, payload, JSON Schema, manifest, Registry, SQLite DDL, migration, storage, verifier, export or runtime behavior is changed. No historical asset search is performed. No process is launched, no Executor is activated, and no production credential is issued or consumed.
 
 PR #102 must remain Draft, Open and unmerged. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite to PR01-E implementation.
+
+
+## 13. Owner approval record — 2026-12-11
+
+The owner approved all recommended values for A28-01 through A28-08.
+
+| Decision | Approved value | Recorded meaning |
+|---|---|---|
+| A28-01 | B | Request Evidence may verify its relationship to an immutable Host task revision and authoritative digest/validation facts, but only through exact checks approved later. |
+| A28-02 | B | Require `task_id + request_revision` when task-revision-scoped; pre-task/unbound use remains out of scope until separately specified. |
+| A28-03 | A | A match to the authoritative stored revision digest is a metadata/reference check only. Byte-level verification requires Host recomputation from actual bytes. |
+| A28-04 | B | A Host-authored schema-validation fact for the exact revision and approved schema version may be referenced; independent parsing is separate and requires authorized, available inputs. |
+| A28-05 | A | Provenance remains independent from request verification status; preserve Host-observed source facts without inferring trust. |
+| A28-06 | B | No `not_applicable` eligibility is granted now; reconsider only through a later explicit request-specific approval. |
+| A28-07 | B | Approve semantic requirements first; assign exact profile/check identifiers and immutable versions only after predicates, inputs and fixtures are finalized. |
+| A28-08 | A | Require §8 fixture cases, expected outcomes, and additional source/association combinations before profile approval. |
+
+### Approval scope and remaining gates
+
+This approval accepts the recommended semantic direction only. It does not approve:
+- an exact request Evidence profile name/version or check identifier/version;
+- exact manifest fields or a new task/revision association field;
+- any new source-type allowlist or association tuple;
+- a complete status-transition graph or concrete append-only verification-event representation;
+- new event payloads, ReasonCodes, schema, DDL, migration or runtime behavior.
+
+The unresolved gates in §11 remain mandatory. In particular, the exact owning association contract, authoritative revision lookup contract, digest framing/version, schema-version authority, deterministic predicates, event/ReasonCode mapping and fixture expected outcomes must be resolved before any profile can be assigned.
+
+No implementation, PR merge, PR readiness change, historical asset search, process launch, Executor activation, or production credential issuance/consumption is authorized.
