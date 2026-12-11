@@ -313,7 +313,7 @@ Consequences for AUTH-20:
 | F20-05 | process_identity_evidence nested schema | owning execution/evidence contract | Open |
 | F20-06 | last_observation nested schema and redaction | owning recovery/observation contract | Open |
 | F20-07 | failed_checks item schema and per-event cardinality | WP07 verification contract and each event row | Open |
-| F20-08 | EvidenceType metadata per type | AUTH-24 §9 per-type closure matrix; M2.9.6 eight-value enum; source/association/size/media/profile/retention owner decisions | Open; AUTH-24 records source-backed partial constraints and unresolved cells |
+| F20-08 | EvidenceType metadata per type | AUTH-24 §9 per-type closure matrix; M2.9.6 eight-value enum; source/association/size/media/profile/retention owner decisions | Open; AUTH-24 §9.1–§9.6 records the approved fail-closed admission matrix and storage/verification/retention boundaries; exact future expansion values remain unapproved |
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope | Open; do not invent |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
 | F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9 | Source-backed handling baseline recorded; exact event/version/field mapping, lifecycle decisions and fixtures remain open |
