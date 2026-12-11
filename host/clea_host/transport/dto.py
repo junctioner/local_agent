@@ -212,7 +212,10 @@ class HelloAckPayload:
             raise TypeError("host_instance_id must be HostSessionId")
         if type(self.capabilities) is not tuple or any(not isinstance(x, Capability) for x in self.capabilities):
             raise TypeError("capabilities must be a tuple of Capability values")
-        if len(set(self.capabilities)) != len(self.capabilities) or self.execution_enabled is not False:
+        ordered = tuple(capability for capability in NativeRequestFactory.CAPABILITY_ORDER
+                        if capability in self.capabilities)
+        if (len(set(self.capabilities)) != len(self.capabilities)
+                or ordered != self.capabilities or self.execution_enabled is not False):
             raise ValueError("hello_ack capabilities or execution flag is invalid")
 
 
