@@ -5,6 +5,7 @@ __pycache__/
 .coverage
 .venv/
 venv/
+node_modules/
 
 # Generated extension build output
 dist/
