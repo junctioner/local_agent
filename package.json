@@ -1,0 +1,8 @@
+{
+  "name": "clea-local-agent-contract-tests",
+  "version": "0.0.0",
+  "private": true,
+  "devDependencies": {
+    "canonicalize": "5.1.0"
+  }
+}
