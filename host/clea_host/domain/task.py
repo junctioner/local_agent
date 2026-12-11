@@ -37,3 +37,25 @@ class TaskRequest:
     canonical_payload_bytes: bytes
     task_digest: TaskDigest
     canonicalization_version: str
+
+    def __post_init__(self) -> None:
+        if self.protocol != "CLEA" or self.version != "1.0":
+            raise ValueError("TaskRequest protocol/version is invalid")
+        if not isinstance(self.task_id, TaskId):
+            raise TypeError("TaskRequest task_id must be TaskId")
+        if not isinstance(self.parameters, ImmutableJsonObject):
+            raise TypeError("TaskRequest parameters must be ImmutableJsonObject")
+        if self.metadata is not None and not isinstance(self.metadata, ImmutableJsonObject):
+            raise TypeError("TaskRequest metadata must be ImmutableJsonObject or None")
+        if self.depends_on is not None and (
+            type(self.depends_on) is not tuple or any(type(item) is not str for item in self.depends_on)
+        ):
+            raise TypeError("TaskRequest depends_on must be a tuple of strings or None")
+        if not isinstance(self.validated_payload, ImmutableJsonObject):
+            raise TypeError("TaskRequest validated_payload must be ImmutableJsonObject")
+        if type(self.canonical_payload_bytes) is not bytes or not self.canonical_payload_bytes:
+            raise ValueError("TaskRequest canonical payload must be non-empty bytes")
+        if not isinstance(self.task_digest, TaskDigest):
+            raise TypeError("TaskRequest task_digest must be TaskDigest")
+        if not isinstance(self.canonicalization_version, str) or not self.canonicalization_version:
+            raise ValueError("TaskRequest canonicalization_version is required")
