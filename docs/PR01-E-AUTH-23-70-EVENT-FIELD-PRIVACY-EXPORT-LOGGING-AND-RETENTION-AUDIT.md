@@ -118,19 +118,20 @@ AUTH-23 does not claim existing profiles fully close every field and does not pr
 
 ## 6. Retention and deletion authority
 
-M2.7.3 §10.3 explicitly leaves final retention days undecided. Only lifecycle relationships can be recorded:
+M2.7.3 §10.3 leaves final retention periods to owner decision. The owner has approved AUTH-24 Evidence metadata retention decisions RET-01 through RET-05; other data classes retain separate open lifecycle decisions.
 
-| Data class | Current authority | Known relationship | Open owner decision |
+| Data class | Current authority | Approved / known relationship | Open owner decision |
 |---|---|---|---|
-| immutable audit events | EventStore / M2.7.3 | Append-only; corrections additive | Retention duration, clear/reset UX, backup/deletion |
+| immutable audit events | EventStore / M2.7.3 | Append-only; corrections additive; Evidence metadata must not be deleted while referenced by retained events | Retention duration, clear/reset UX, backup/deletion |
 | ordinary diagnostics | M2.7.3 §10.3 | Separate from security audit | Duration, rotation, size cap, deletion |
-| Evidence bytes/manifest | WP07 EvidenceCatalog | Per-type retention class required | Per-type values and deletion |
+| Evidence metadata | WP07 EvidenceCatalog / AUTH-24 | Per-type rules approved: request/policy/authorization/launch/runtime at least as long as referencing audit events; result follows Result lifecycle; mock 30 days after task terminal state; import 90 days after import; expiry is cleanup-candidate only and reference checks are mandatory | Other EvidenceCatalog values remain open; backup/restore/legal hold/reset/user-clear semantics |
+| Evidence bytes | WP07 | No binary Evidence storage; evidence.storage_ref remains NULL | Any future file store requires separate design and approval |
 | authorization snapshots | M2.7.3 §5.2.1.1 | Immutable; retained at least as long as related audit events where specified | Disposal and export rules |
-| Result payloads | WP07 | Original Result immutable | Retention class and deletion |
+| Result payloads | WP07 | Original Result immutable; result Evidence metadata follows associated Result lifecycle | Result retention class/duration and deletion |
 | export files | M2.7.3 §10.3 | Separate export artifact lifecycle | Expiration, cleanup, deletion and backup |
 | imported audit packages | M2.7.3 §11 | Imported/unverified; not authoritative ledger | Local storage retention/cleanup |
 
-Do not convert “at least as long as related audit events” into a number of days. Do not delete immutable history to simulate retention; reset/genesis behavior requires separate design and user-facing notice.
+Expiry of mock/import Evidence metadata creates a cleanup candidate only; it does not authorize automatic deletion. Before cleanup, references from retained audit events, Results or other live objects must be checked; any retained reference blocks deletion. Do not convert “at least as long as related audit events” into a number of days. Do not delete immutable history to simulate retention; reset/genesis behavior requires separate design and user-facing notice. Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved.
 
 ## 7. Logging and diagnostics baseline
 
@@ -152,7 +153,7 @@ Exact per-field log visibility and rotation remain open.
 | A23-02 | Redaction mapping | Map all fields to existing RedactionProfiles | Open |
 | A23-03 | Identifier pseudonymization | Approve per-export transform and key lifecycle | Open |
 | A23-04 | UI/diagnostic visibility | Field-level policy; unresolved fields omitted | Open |
-| A23-05 | EvidenceCatalog retention | AUTH-24 §9 per-type closure matrix; complete source/association/size/media/profile/retention decisions | Open; AUTH-24 records known constraints but does not assign missing values |
+| A23-05 | EvidenceCatalog retention | AUTH-24 §8/§9 per-type closure matrix; complete source/association/size/media/profile/retention decisions | Partial; RET-01..05 close Evidence metadata retention; other per-type matrices remain open |
 | A23-06 | Event/Result/Evidence retention periods | Owner decisions under M2.7.3 §10.3 | Open; no duration inferred |
 | A23-07 | Export artifact lifecycle | Expiration, cleanup, deletion, backup and notice | Open |
 | A23-08 | Authorization snapshot export/disposal | Snapshot-specific policy | Open |
@@ -190,23 +191,28 @@ Checklist:
 - [x] Separate EvidenceManifest metadata/raw bytes from event payload.
 - [x] Distinguish event, diagnostic, Evidence, snapshot, Result and export lifecycles.
 - [ ] Complete exact event/version/field RedactionProfile mapping.
-- [ ] Complete EvidenceCatalog per-type retention metadata.
+- [x] Approve Evidence metadata retention relationships and mock/import periods under AUTH-24 RET-01..05; other EvidenceCatalog fields remain open.
 - [ ] Approve diagnostic/UI visibility and identifier pseudonymization.
-- [ ] Approve lifecycle periods and deletion/reset semantics.
+- [ ] Approve audit-event, Result, diagnostics, export, snapshot and imported-package lifecycle periods; backup/restore/legal-hold/reset/user-clear semantics remain open.
 - [ ] Link every field to positive/negative privacy/export fixtures.
 - [ ] Preserve historical v1 payload fixtures.
 - [ ] WP00 E1 Windows 11 + Python 3.12 acceptance remains prerequisite to implementation.
 
 ## 11. Safety and implementation gate
 
-Documentation-only. No runtime code, Schema JSON, Manifest, Registry, migration, logging configuration, export implementation, deletion behavior, retention duration, privacy enum or RedactionProfile is changed or approved. No process execution, Executor activation, production credential issuance/consumption or automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 remains a hard prerequisite to PR01-E implementation.
+Documentation-only. No runtime code, Schema JSON, Manifest, Registry, migration, logging configuration, export implementation, deletion behavior, privacy enum or RedactionProfile is changed. AUTH-24 RET-01..05 are approved design decisions only; no expiry processing or deletion behavior is implemented. No process execution, Executor activation, production credential issuance/consumption or automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 remains a hard prerequisite to PR01-E implementation.
 
 
 ## 12. AUTH-24 EvidenceCatalog follow-up
 
-AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains open: AUTH-24 §9.1–§9.6 now closes the current fail-closed source admission matrix and metadata-only storage boundary. The owner approved per-type retention as a decision direction (A24-07/08 = B), but no concrete per-type class or duration has been assigned; exact future association, byte/media, verification-profile and trust ReasonCode expansions remain incomplete. AUTH-24 does not change the privacy/export defaults or authorize Evidence storage/deletion behavior.
+AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains partially open: AUTH-24 §9.1 closes the current fail-closed source admission matrix; §9.3 closes the metadata-only storage boundary; and RET-01..05 approve per-type Evidence metadata retention relationships and mock/import periods. Exact association, byte/media, verification-profile and trust ReasonCode expansions remain incomplete. Expiry is candidate-only and reference checks block deletion; no cleanup implementation or binary Evidence storage is authorized. AUTH-24 does not change privacy/export defaults.
 
 
 ## AUTH-24 owner decision reconciliation — 2026-12-11
 
 The owner approved A24-01..A24-12 (A24-01..09 = B; A24-10..11 = A; A24-12 = B). The approved boundary retains metadata-only Evidence storage (`evidence.storage_ref=NULL`) and the exact three-field `evidence.registered@1` payload; per-type retention is a separately approved decision, not a universal class or duration. A23-05 remains open until exact per-type retention values and the other outstanding EvidenceCatalog matrices are completed. A23-02..04 and A23-06..12 are unaffected and remain open as previously recorded. No retention duration, export mapping, pseudonymization rule or deletion behavior is inferred.
+
+
+## AUTH-24 RET-01..RET-05 owner decision reconciliation — 2026-12-11
+
+The owner approved all five Evidence metadata retention recommendations without modification. AUTH-24 §8 and §9.5 are the detailed authority for these decisions. This closes the Evidence metadata retention sub-decision under A23-05, but does not close A23-05's remaining source/association/size/media/verification/ReasonCode matrices. It does not close A23-06's audit-event and Result retention periods or authorize automatic deletion, backup/restore, legal hold, database reset or user-clear behavior.
