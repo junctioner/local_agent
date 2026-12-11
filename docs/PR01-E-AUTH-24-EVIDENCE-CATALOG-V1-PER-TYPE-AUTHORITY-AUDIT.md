@@ -33,14 +33,14 @@ M2.9.6 §4.4.1 defines the following closed enum:
 
 | Existing enum value | Source-backed meaning / evidence family | Per-type closure |
 |---|---|---|
-| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | Exact source allowlist, association rules, size, media, profile and retention not specified; credential secrets are prohibited |
-| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | That one event requires `source_type=native_host`; other launch use cases and all remaining per-type attributes are not fully specified |
-| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | Exact source allowlist, association rules, size, media, profile and retention not specified |
-| `result` | Result evidence; result manifest, result digest and verification status | Result/attempt association constraints exist at the Result layer, but a complete EvidenceType-specific association/source matrix is not specified |
-| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | Mock provenance must remain explicit; exact Evidence source allowlist and remaining per-type attributes not specified |
-| `import` | Imported evidence; file origin, import time and original digest | Imported evidence remains imported/unverified; exact source allowlist and remaining per-type attributes not specified |
+| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | At least as long as referencing audit event(s); no numeric duration |
+| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | At least as long as referencing audit event(s); no numeric duration |
+| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | At least as long as referencing audit event(s); no numeric duration |
+| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | At least as long as referencing audit event(s); no numeric duration |
+| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | At least as long as referencing audit event(s); no numeric duration |
+| `result` | Result evidence; result manifest, result digest and verification status | Coordinate with associated Result lifecycle; Result duration unresolved |
+| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | 30 days after associated task terminal state; cleanup candidate only |
+| `import` | Imported evidence; file origin, import time and original digest | 90 days after import; cleanup candidate only |
 
 These values are the existing enum authority. No ninth value is introduced here.
 
@@ -155,23 +155,27 @@ A passing digest check must never automatically upgrade provenance trust or exec
 
 ## 8. Retention class and lifecycle
 
-M2.7.3 §10.3 explicitly does not set final retention days. AUTH-23 A23-05 requires a per-type EvidenceCatalog retention decision; A23-06 separately records that lifecycle periods and deletion rules remain unresolved.
+M2.7.3 §10.3 leaves final retention periods to owner decision. The owner approved the following AUTH-24 Evidence metadata retention strategy (RET-01 through RET-05). These decisions do not set the retention period for immutable audit events, Result payloads, diagnostics, exports, authorization snapshots or imported audit packages.
 
-No per-type retention class is defined for any of the eight EvidenceType values. No duration, expiry trigger, deletion behavior, archive tier, backup policy, legal hold, or user clear/reset behavior is inferred here.
+Approved per-type metadata retention:
+- `request`, `policy`, `authorization`, `launch`, and `runtime`: retain at least as long as the audit event(s) that reference the Evidence metadata. This is a relative lifecycle constraint, not a numeric day count or permanent-retention rule.
+- `result`: coordinate Evidence metadata retention with the associated Result lifecycle. The Result retention period itself remains separately unresolved.
+- `mock`: 30 days after the associated task reaches a terminal state, then eligible for cleanup review.
+- `import`: 90 days after import, then eligible for cleanup review.
 
-The only current lifecycle boundaries that can be stated are:
-- Evidence bytes/manifest are separate from immutable audit event history.
-- WP07 currently does not introduce binary Evidence storage and keeps `storage_ref` NULL.
-- Immutable event history is append-only; retention must not be simulated by rewriting or deleting historical events.
-- Any future controlled Evidence file store requires a separate approved design for ACLs, backup, cleanup and recovery.
-- Imported audit/evidence packages remain imported/unverified; importing does not make them authoritative.
-- Result payload retention is separate from Evidence retention and remains unresolved.
+Approved lifecycle constraints:
+- Reaching a suggested expiry makes metadata a cleanup candidate only; it does not trigger automatic deletion.
+- Before any cleanup, verify that no retained audit event, Result, or other live object still references the Evidence metadata. Retained references block deletion.
+- Immutable audit history remains append-only. Do not rewrite or delete historical events to simulate retention.
+- WP07 continues to keep `evidence.storage_ref` NULL; no binary Evidence is currently stored or eligible for file cleanup.
+- Evidence metadata, Result payloads, audit events, diagnostics, export files, authorization snapshots and imported audit packages have separate lifecycle decisions.
+- Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved and must not be inferred.
 
-The owner has approved per-type retention as a separately specified decision (A24-07/08); no concrete class, duration, expiry, deletion, backup or recovery value is approved yet, so these fields remain blocked pending a follow-up value-level decision.
+Any future controlled Evidence file store requires a separate approved design for ACLs, backup, cleanup and recovery. Imported audit/evidence packages remain imported/unverified; importing does not make them authoritative.
 
 ## 9. Per-type closure matrix
 
-| EvidenceType | Allowed source_type values | Required/allowed associations | Max bytes | media_type | verification_profile | retention class |
+| EvidenceType | Allowed source_type values | Required/allowed associations | Max bytes | media_type | verification_profile | retention rule |
 |---|---|---|---|---|---|---|
 | `request` | Pending | Pending | Pending | Pending | Pending | Pending |
 | `policy` | Pending | Pending | Pending | Pending | Pending | Pending |
@@ -237,7 +241,14 @@ Per-type profile assignments, required checks and status-transition matrices rem
 
 ### 9.5 Retention disposition
 
-No EvidenceType has an assigned retention class or duration. A24-07/08 approve per-type decision-making, not values. No Evidence bytes are stored under the current boundary; metadata/manifest lifecycle remains distinct from append-only audit-event history. Result payload retention remains a separate decision. No expiry, deletion, backup, recovery, legal-hold or user-reset behavior may be implemented from this audit.
+RET-01 through RET-05 are approved for Evidence metadata:
+- `request`, `policy`, `authorization`, `launch`, and `runtime` metadata remain at least as long as referencing audit event(s); this is not a numeric duration.
+- `result` metadata follows the associated Result lifecycle; the Result duration remains unresolved.
+- `mock` metadata has a 30-day period after the associated task reaches terminal state.
+- `import` metadata has a 90-day period after import.
+- Expiry only creates a cleanup candidate, never automatic deletion. Reference checks are mandatory and retained references block cleanup.
+
+These decisions do not set audit-event or Result durations and do not authorize binary Evidence storage, backup/restore, legal hold, database reset, or user-clear behavior. Current metadata-only storage remains in force.
 
 ### 9.6 Trust ReasonCode disposition
 
@@ -276,16 +287,16 @@ No fixture IDs or unapproved values are assigned in this design audit. Once the 
 
 ## 12. Reconciliation with AUTH-20/21/22/23
 
-- AUTH-20 F20-08 remains open but is partially closed: §9.1 closes the effective current 8×7 source-admission matrix under the approved fail-closed rule; §9.2–§9.6 record partial association/storage/verification/retention/ReasonCode dispositions, while exact future values and fixtures remain open.
+- AUTH-20 F20-08 remains open but is partially closed: §9.1 closes the effective current 8×7 source-admission matrix under the approved fail-closed rule; §9.2–§9.4 and §9.6 record partial association/storage/verification/ReasonCode dispositions; §9.5 records approved Evidence metadata retention, while exact future values and fixtures remain open.
 - AUTH-21 per-field rows for EvidenceType/source_type/verification metadata remain partial until the owner-approved per-type matrix and fixtures exist.
 - AUTH-22's nested-array and Evidence ID constraints remain unchanged; this audit does not alter object shapes or cardinalities.
-- AUTH-23 A23-05 remains open but is partially closed: current source admission and metadata-only storage boundaries are explicit; per-type retention classes/durations and other missing per-type values remain unassigned.
+- AUTH-23 A23-05 remains open but is partially closed: current source admission and metadata-only storage boundaries are explicit; per-type Evidence metadata retention is approved in §8/§9.5; other missing per-type values remain unassigned.
 - AUTH-23's prohibition on raw Evidence bytes in ordinary event payloads and its separate lifecycle boundaries remain in force.
 - The exact `evidence.registered@1` payload remains `evidence_type`, `source_type`, `evidence_digest`; EvidenceManifest metadata is not implicitly added to that payload or to SQLite DDL.
 
 ## 13. Safety and implementation gate
 
-Documentation-only. This audit does not change the event enum, ReasonCode registry, event payload schema, EvidenceManifest shape, SQLite DDL, Schema JSON, Manifest, Registry, storage implementation, verification behavior, export behavior, or retention/deletion behavior.
+Documentation-only. This audit records approved retention design decisions but does not implement retention/deletion behavior or change the event enum, ReasonCode registry, event payload schema, EvidenceManifest shape, SQLite DDL, Schema JSON, Manifest, Registry, storage implementation, verification behavior or export behavior.
 
 No runtime code or tests are implemented. No binary Evidence is created or read. No process is launched, no Executor is activated, no production credential is issued or consumed, and no automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
 
@@ -308,3 +319,16 @@ The owner approved all twelve recommendations without additional requirements: A
 - **A24-12 — B:** For every subsequently approved type/source/association/size/media/profile/retention combination, require positive, negative and boundary fixtures before implementation acceptance.
 
 These approvals settle the decision direction, not missing numeric or enumerated values. The effective eight-by-seven source admission matrix is now explicit under the approved default-deny rule. The exact per-type association matrix remains partial; per-type byte ceilings and media allowlists are not activated under metadata-only storage; verification steps/status transitions, retention classes/durations/deletion behavior and exact ReasonCode mappings remain unpopulated wherever no authoritative value exists. Such gaps remain fail-closed and must not be implemented as permissive wildcards. Fixture policy is approved, but fixture IDs and concrete cases depend on those matrices. AUTH-20 F20-08 and AUTH-23 A23-05 therefore remain open for contract-value closure. No schema, enum, ReasonCode, manifest, storage or runtime behavior is changed by this approval.
+
+
+## 15. RET-01..RET-05 owner approval — 2026-12-11
+
+The owner approved all five proposed Evidence metadata retention decisions without modification:
+
+- **RET-01:** `request`, `policy`, `authorization`, `launch`, and `runtime` metadata are retained at least as long as the audit event(s) that reference them. This is a relative relationship, not a numeric duration.
+- **RET-02:** `result` Evidence metadata retention is coordinated with the associated Result lifecycle; the Result retention duration remains a separate open decision.
+- **RET-03:** `mock` Evidence metadata is retained for 30 days after the associated task reaches a terminal state; `import` Evidence metadata is retained for 90 days after import. Expiry makes an item eligible for cleanup review only; no automatic deletion.
+- **RET-04:** Cleanup requires reference checks. Any retained audit-event, Result or other live-object reference blocks deletion. Audit events remain append-only. Current metadata-only storage boundary remains unchanged; no binary Evidence cleanup is enabled.
+- **RET-05:** Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved and require separate review. Diagnostics, audit events, Result payloads, exports, snapshots and imported audit packages retain separate lifecycle decisions.
+
+These are design decisions only. They do not authorize cleanup code, database mutation, file deletion, automatic expiry processing, or changes to Schema/Manifest/Registry. WP00 E1 remains a hard prerequisite to PR01-E implementation.
