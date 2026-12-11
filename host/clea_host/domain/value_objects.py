@@ -104,7 +104,7 @@ class SchemaFieldPath:
             raise ValueError("SchemaFieldPath must be ASCII") from exc
         if not 1 <= len(encoded) <= 256:
             raise ValueError("SchemaFieldPath must be 1-256 ASCII bytes")
-        if not self.value.startswith("#"):
+        if self.value != "#" and not self.value.startswith("#/"):
             raise ValueError("SchemaFieldPath must be a JSON Pointer fragment")
         if re.search(r"~(?![01])", self.value) or re.search(r"%(?![0-9A-Fa-f]{2})", self.value):
             raise ValueError("SchemaFieldPath contains invalid JSON Pointer escaping")
