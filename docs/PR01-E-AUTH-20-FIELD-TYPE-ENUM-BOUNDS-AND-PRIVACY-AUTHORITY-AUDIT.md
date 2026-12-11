@@ -313,7 +313,7 @@ Consequences for AUTH-20:
 | F20-05 | process_identity_evidence nested schema | owning execution/evidence contract | Open |
 | F20-06 | last_observation nested schema and redaction | owning recovery/observation contract | Open |
 | F20-07 | failed_checks item schema and per-event cardinality | WP07 verification contract and each event row | Open |
-| F20-08 | EvidenceType metadata per type | EvidenceCatalog: allowed source, task/attempt/result association, max bytes, media_type, verification profile, retention class | Open |
+| F20-08 | EvidenceType metadata per type | AUTH-24 §9 per-type closure matrix; M2.9.6 eight-value enum; source/association/size/media/profile/retention owner decisions | Open; AUTH-24 records source-backed partial constraints and unresolved cells |
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope | Open; do not invent |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
 | F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9 | Source-backed handling baseline recorded; exact event/version/field mapping, lifecycle decisions and fixtures remain open |
@@ -363,3 +363,8 @@ WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite for WP0
 ## 14. AUTH-23 privacy/export/retention baseline
 
 AUTH-23 records the common 21-field envelope handling baseline, payload field-family mapping across the 70-event catalog, default-redacted export, prohibited log content, and lifecycle relationships. It does not invent privacy enums or retention durations. F20-11 remains open until exact field/profile mappings, per-type EvidenceCatalog retention, deletion decisions and fixtures are approved.
+
+
+## 14. AUTH-24 EvidenceCatalog reconciliation
+
+AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) inventories the existing eight-value M2.9.6 EvidenceType enum and distinguishes it from the separate eight candidate labels listed in WP07 §7.2. F20-08 remains open: the per-type source matrix, association scope, maximum bytes, media types, profile assignment and retention class are not fully specified. The 1 MiB Result JSON limit is not an Evidence attachment limit. Only the `launch` + `native_host` pairing for the specific `execution.start_failed@1` use case is explicit. No enum, ReasonCode, profile assignment or retention value is approved by AUTH-24.
