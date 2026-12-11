@@ -69,6 +69,9 @@ Authority precedence:
 
 Where a semantic rule exists but the declared read interface cannot establish it, the rule remains normative but its verification predicate is not yet implementable.
 
+
+**WP00 baseline note:** Any stale Windows 11 / Python 3.12 prerequisite wording in earlier AUTH-24 material is superseded by the formal AUTH-30.9 and M2.10.19 WP00 E1 acceptance record. WP00 E1 is PASS / CLOSED on the approved Windows 10 Enterprise 22H2 x64 + Python 3.12.7 baseline and is not an outstanding AUTH-31.2 Launch contract gap.
+
 ## 3. Closed normative contract — exact launch start failure
 
 ### 3.1 Exact admission
