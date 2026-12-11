@@ -204,6 +204,19 @@ The project owner instructed that subsequent design questions use recommended va
 
 A30.2-01 through A30.2-08 are recorded as B under the owner's standing instruction to use recommended values without manual confirmation.
 
+| Decision | Owner selection | Binding disposition |
+|---|---|---|
+| A30.2-01 | B | All request Evidence source pairs remain rejected pending an exact source-backed producer contract and matrix revision. |
+| A30.2-02 | B | All policy Evidence source pairs remain rejected pending the exact Host policy-evaluation producer contract and matrix revision. |
+| A30.2-03 | B | All authorization Evidence source pairs remain rejected pending exact Host workflow producer mapping and matrix revision. |
+| A30.2-04 | B | Preserve only launch + native_host + execution.start_failed@1; all other launch source pairs remain rejected. |
+| A30.2-05 | B | All runtime Evidence source pairs remain rejected pending exact event-to-Evidence mappings and Host producer validation contracts. |
+| A30.2-06 | B | All result Evidence source pairs remain rejected; Result.source_type does not authorize Evidence source_type. |
+| A30.2-07 | B | All Mock Evidence source pairs remain rejected pending an approved Host Mock producer contract and matrix revision. |
+| A30.2-08 | B | All Import Evidence source pairs remain rejected pending an approved Host import receipt/producer contract and matrix revision. |
+
+These decisions:
+
 These decisions:
 - confirm the current matrix disposition;
 - preserve the exact launch special case;
