@@ -50,12 +50,14 @@ Unknown values must be rejected.
 |---|---|---|
 | `duplicate_consumption` | `token_id` | A repeated attempt to consume the same capability token. |
 | `challenge_replay` | `challenge_id` | Reuse of a one-time challenge submission, including submission against an already-consumed or invalidated challenge. |
-| `credential_replay` | `token_id` | Re-presentation of a credential that is expired, revoked, consumed, or otherwise no longer valid for use. |
+| `credential_replay` | `token_id` | Presentation of an expired/revoked credential, or a consumed credential in a credential-validation context that is not a repeated consume operation. |
 
 Rules:
 
 - `authorization_request_id` is always required.
 - The association required by the selected `replay_type` must be present and non-empty.
+- Classification is based on the rejected operation, not merely the terminal token state. If the operation is a second consume attempt for the same token after a successful consume, classify it as `duplicate_consumption`. Use `credential_replay` for an expired/revoked credential or for a consumed credential presented to a credential-validation path other than the consume operation. This precedence prevents one observed operation from being classified as both types.
+- `challenge_replay` identifies reuse of a one-time challenge and requires `challenge_id`; it must not be used for token-only replay.
 - An unrelated association must not be fabricated merely to satisfy the schema.
 - Additional association fields may be present only when the event's actual rejected operation identifies them and the envelope contract permits them.
 - Unknown `replay_type` values fail closed.
@@ -175,7 +177,7 @@ Schema validation alone is not sufficient to prove event ordering, ownership, tr
 - [ ] Correct the contradictory M2.9.5 §15.4 checklist wording to match §5.1–§5.3.
 - [ ] Confirm M2.7.3 §5.2.1 remains the sole field-level event contract.
 - [ ] Confirm the 11 authorization event names and existing field requirements remain unchanged.
-- [ ] Add positive and negative schema/Domain test cases for each conditional branch during PR01-E implementation.
+- [ ] Add positive and negative schema/Domain test cases for each conditional branch during PR01-E implementation, including the `duplicate_consumption` versus `credential_replay` precedence cases.
 - [ ] Keep WP00 E1 implementation gate closed until Windows 11 Python 3.12 local acceptance is complete.
 
 ## 9. Scope boundary and next step
