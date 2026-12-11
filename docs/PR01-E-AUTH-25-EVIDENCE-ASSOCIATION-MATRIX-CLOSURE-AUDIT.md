@@ -85,7 +85,7 @@ The recommendations below preserve the approved A24-03 boundary and do not grant
 | A25-06 | Mock Evidence association | **B — do not derive permissions from Mock Result scope** | A — inherit Mock Result task/no-attempt scope |
 | A25-07 | Event/manifest association propagation | **B — keep representations independent; explicit owning-contract mapping only** | A — automatically copy matching references |
 
-**Approval note:** A25-01 through A25-07 are recommendations for owner review, not approved decisions. Existing A24-03 and source-backed invariants remain in force regardless of the outcome. Selecting an alternative that broadens association permissions requires a source-backed contract amendment and explicit owner approval before implementation.
+**Approval record:** The owner explicitly approved **B for A25-01 through A25-07**, all seven decisions, on 2026-12-11. These decisions are approved and recorded below. Existing A24-03 and source-backed invariants remain in force. No association permission is broadened.
 
 ## 7. Required fixtures after approval
 
@@ -111,13 +111,43 @@ No fixture IDs or implementation tests are created in this design-only audit. On
 | Attempt same-task invariant | Source-backed / closed |
 | Result same-task invariant | Source-backed / closed |
 | Exact launch + native_host + execution.start_failed case | Source-backed / closed for that exact case only |
-| Complete eight-type association matrix | Open |
-| Import and Mock association details | Open |
-| Event/manifest propagation policy | Recommended here; owner decision pending |
-| Fixtures | Pending matrix approval |
+| Complete eight-type association matrix | Partially closed: unapproved tuples remain rejected; no per-type permission is inferred |
+| Import and Mock association details | Closed to fail-closed default: no implicit local linkage or inherited Mock Result scope |
+| Event/manifest propagation policy | Closed: independent representations; explicit owning-contract mapping only |
+| Fixtures | Pending any future source-backed expansion; positive/negative/boundary fixture policy approved by A24-12 |
 
 AUTH-20 F20-08, AUTH-22 A22-11, and AUTH-23 A23-05 remain open to the extent that the complete EvidenceCatalog association matrix and fixtures are not closed. This audit does not claim those parent items are fully resolved.
 
 ## 9. Safety and implementation gate
 
 Documentation-only. No runtime code, tests, Schema JSON, Manifest, Registry, SQLite DDL, ReasonCode, event payload, EvidenceType enum, migration, association permission, or cleanup behavior is changed. No historical asset search is performed. No process is launched; no Executor is activated; no production credential is issued or consumed; no automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
+
+
+## 10. Owner approval — A25-01 through A25-07
+
+**Approval date:** 2026-12-11  
+**Owner decision:** All seven items selected **B**.  
+**Decision status:** Approved; no implementation authorization implied.
+
+| ID | Approved choice | Binding disposition |
+|---|---|---|
+| A25-01 | **B** | Any association tuple not expressly admitted by its owning contract is rejected (fail closed). |
+| A25-02 | **B** | Required, optional, and forbidden association semantics come only from the owning event/domain contract; no independent permissive per-type allowlist is created by inference. |
+| A25-03 | **B** | A supplied attempt must exist and belong to the same task; task identity is never inferred from an attempt-only reference. |
+| A25-04 | **B** | A supplied Result must exist, correspond to the Evidence association, and belong to the same task; cross-task Result references are rejected. |
+| A25-05 | **B** | Imported provenance does not implicitly authorize local task, attempt, or Result linkage. |
+| A25-06 | **B** | Mock Evidence does not inherit association permissions from Mock Result's task-scoped/no-attempt behavior. |
+| A25-07 | **B** | Event-envelope and Evidence-manifest associations remain independent; propagation occurs only when an owning contract explicitly maps it. |
+
+### 10.1 Effective rules after approval
+
+- The approved choices establish conservative defaults and validation boundaries; they do not populate unsupported per-type tuples with invented values.
+- The exact `launch + native_host + execution.start_failed@1` case remains the only explicit special association tuple identified by current authority.
+- Existing source-backed same-task attempt and Result constraints remain binding.
+- Every unspecified tuple remains rejected until an owning contract is amended and the owner explicitly approves the change.
+- A24-12 fixture requirements remain applicable: any subsequently approved combination requires positive, negative, and boundary fixtures before implementation acceptance.
+
+### 10.2 Remaining open work
+
+The seven decisions are closed. The complete eight-type association matrix is **not** declared fully populated: it remains intentionally restrictive wherever an owning contract has not defined a tuple. Future expansion requires source-backed contract amendments, owner approval, and fixtures. No new enum, ReasonCode, payload field, SQLite column, manifest field, schema migration, or runtime behavior is authorized by this approval.
+
