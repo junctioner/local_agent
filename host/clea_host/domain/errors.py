@@ -11,3 +11,7 @@ class UnknownReasonCodeError(DomainError, ValueError):
 
 class ReasonCodeEventMismatchError(DomainError, ValueError):
     """Raised when a registered reason code is used by an unsupported event."""
+
+
+class CanonicalizationFailure(DomainError, ValueError):
+    """Raised when a JSON value is outside the supported canonicalization domain."""
