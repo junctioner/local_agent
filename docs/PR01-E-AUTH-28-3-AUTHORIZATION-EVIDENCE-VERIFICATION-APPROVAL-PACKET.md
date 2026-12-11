@@ -263,3 +263,29 @@ The following remain mandatory open gates:
 - [ ] Any implementation authorization (separate gate; not requested here).
 
 Documentation-only. No runtime code, tests, schema, manifest, EvidenceType enum, status enum, ReasonCode, event payload, association permission, SQLite DDL, migration, secret scanner, redaction behavior, token behavior or process behavior is changed. No historic asset search is performed. No process is launched; no Executor is activated; no production credential is issued or consumed. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
+
+
+## 15. Owner approval record — AUTH-28.3
+
+Owner approval received: 2026-12-11.
+
+The owner approved the recommended option **B** for every decision in this packet:
+
+| Decision | Approved option | Approved disposition |
+|---|---|---|
+| A28.3-01 | B | Authorization Evidence describes/references only explicitly identified Host-authored authorization workflow facts; it does not assume every workflow stage or lifecycle object is itself an Evidence object. |
+| A28.3-02 | B | Verification requires exact resolution to Host-authoritative workflow/event records and owning contract versions; caller, DOM and imported claims are not authority. |
+| A28.3-03 | B | Where the owning authorization contract binds authorization to a task revision, verification uses that exact Host-authoritative revision/digest. No Evidence association tuple is created or inferred. |
+| A28.3-04 | B | Only exact Host-authored, contract-defined stage/challenge/confirmation facts may be verified. Display, click, read, understanding, identity and legal consent are not inferred. |
+| A28.3-05 | B | Issuance, consumption, expiry, invalidation and revocation remain distinct; only non-secret lifecycle facts may be compared with authoritative owner records. |
+| A28.3-06 | B | This packet does not define scanning, redaction or rejection behavior. A separate owning input/security contract is required before such behavior is implemented; secret material must not be persisted in Evidence. |
+| A28.3-07 | B | Only exact association tuples explicitly authorized by owning contracts may be admitted. AUTH-25 fail-closed behavior remains binding; every approved combination requires fixtures. |
+| A28.3-08 | B | A future approved Authorization Evidence profile may mark Evidence verified only when every approved check passes. Missing, unavailable or ambiguous prerequisites remain unverified; failed is reserved for definitive mismatch. |
+
+### Approval scope and remaining gates
+
+This approval accepts the semantic direction and boundaries above. It does **not** approve exact profile/check identifiers or immutable versions, exact predicates or field-level inputs, new Evidence fields, source allowlists, association tuples, event-to-manifest mappings, status transition implementations, ReasonCodes, schema/manifest changes, DDL, migrations, secret scanning/redaction/rejection behavior, token behavior or runtime behavior.
+
+All unresolved gates in §13 remain mandatory before any Authorization Evidence verification profile can be approved. Positive, negative and boundary fixtures remain required for each subsequently approved source/association/check combination.
+
+No implementation is authorized. PR #102 remains Draft and unmerged. No process is launched; no Executor is activated; no production credential is issued or consumed. `execution_enabled=false`; all executors remain disabled.
