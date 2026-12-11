@@ -158,8 +158,8 @@ Shared enum/type authorities include ActorType, EventSource, EventOutcome, Resul
 | F21-09 | `source_type` | M2.10.6 §5.1; AUTH-20 | Separate Result/Evidence/Progress event-scoped enums and exact per-event allowlists | Open |
 | F21-10 | `trust_reason`, `unknown_reason`, `failure_reason` | AUTH-20 F20-09 | Exact closed values from owning catalogs; no free-form enum | Open |
 | F21-11 | `executor`, `action`, `anchor_provider` | AUTH-20 F20-10 | Exact allowlists and owner/version links | Open |
-| F21-12 | EvidenceCatalog metadata | WP07 §7.2; AUTH-22 §5 | Required per-type metadata dimensions are defined; completed values are absent | Open; authority inventory required |
-| F21-13 | Per-field privacy/export/retention | M2.7.3 §§10–11; AUTH-20 F20-11; AUTH-23 §§3–9 | Common envelope and payload field-family handling baseline recorded; exact per-event/version redaction, UI/log visibility, lifecycle decisions and fixtures remain open | Partial baseline; not closed |
+| F21-12 | EvidenceCatalog metadata | WP07 §7.2; AUTH-22 §5; AUTH-24 §§8–9, §15 | EvidenceType taxonomy, fail-closed source admission and approved Evidence metadata retention relationships are recorded; association/profile/trust/size/media values and fixtures remain incomplete | Partially closed; not closed |
+| F21-13 | Per-field privacy/export/retention | M2.7.3 §§10–11; AUTH-20 F20-11; AUTH-23 §§3–9, §15; AUTH-24 §§8–9, §15 | Common envelope and payload field-family baseline recorded; RET-01..05 close only specified Evidence metadata retention relationships and cleanup safeguards. Exact per-event/version redaction, UI/log/export visibility, non-Evidence lifecycle decisions, deletion/reset semantics and fixtures remain open | Partial baseline; not closed |
 | F21-14 | Historical v1 fixtures | AUTH-20 F20-12 | Seven exact historical snapshots from authoritative historical source; no v2 subtraction | Open |
 | F21-15 | 70-event field/source/fixture mapping | AUTH-20 F20-13 | One normalized field record per event/version/field, source clause and fixture ID | Open |
 | F21-16 | WP06 SchemaVersion annotation | AUTH-20 F20-14; AUTH-16 B | Update authoritative design annotation to positive integer and synchronize references | Open |
@@ -245,3 +245,17 @@ The owner approved all AUTH-24 recommendations: A24-01..09 = B; A24-10..11 = A; 
 ## AUTH-24 value-level matrix reconciliation
 
 AUTH-24 §9.1 now records the effective 8×7 EvidenceType × EvidenceSourceType admission matrix: only launch + native_host is admitted, and only for execution.start_failed@1; every other pair is rejected under the current contract unless separately approved. §9.2 records the partial association rules; §9.3 confirms no Evidence attachment bytes/media are admitted under the current metadata-only storage boundary; §9.4–§9.6 leave per-type profiles, retention values and trust ReasonCode mappings unassigned. Evidence-related rows in this matrix may be marked closed only for these exact negative/positive admission facts; field-level privacy/export mapping and concrete future-value fixtures remain open. No Result source_type rules are transferred to Evidence.
+
+
+## AUTH-24 approved Evidence retention reconciliation — 2026-12-11
+
+The owner-approved RET-01..05 decisions in AUTH-24 §§8–9 and §15 are reflected here with a deliberately limited closure scope:
+
+- `request`, `policy`, `authorization`, `launch`, `runtime`: Evidence metadata retained at least as long as referencing audit event(s), with no numeric duration inferred.
+- `result`: Evidence metadata follows the associated Result lifecycle; the Result duration remains unresolved.
+- `mock`: 30 days after the associated task reaches terminal state; cleanup-review candidate only.
+- `import`: 90 days after import; cleanup-review candidate only.
+- Expiry is not deletion. Reference checks are mandatory; any retained event, Result or other live-object reference blocks cleanup. Audit history remains append-only. `evidence.storage_ref=NULL` and no binary Evidence storage/cleanup is authorized.
+- Backup/restore/legal hold/database reset/user clear remain unapproved; diagnostics, audit events, Result payloads, exports, authorization snapshots and imported packages retain separate lifecycle decisions.
+
+Accordingly, F21-12 is partially closed for the approved Evidence metadata decisions, not fully closed. F21-13 remains open because field-level privacy classes, RedactionProfile assignments, UI/log/export visibility, broader lifecycle periods, deletion/reset semantics and version-specific fixtures are not complete. No automatic expiry/deletion behavior, schema change or runtime implementation is authorized.
