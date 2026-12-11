@@ -282,7 +282,19 @@ These decisions do not set audit-event or Result durations and do not authorize 
 
 ### 9.6 Trust ReasonCode disposition
 
-A24-09 approves reuse of the merged PR01-B ReasonCode registry only where the exact code is registered and allowed for the owning event. The reviewed sources do not establish a complete per-EvidenceType trust_reason mapping. Do not treat WP07 trust_notes as free text or assume every ReasonCode is valid for evidence.source_untrusted. Unknown, out-of-scope or missing codes fail closed; any missing mapping or new code requires a separate owner decision. No ReasonCode is added here.
+A24-09 approves reuse of the merged PR01-B ReasonCode registry only where the exact code is registered and allowed for the owning event. The authoritative PR01-B implementation record and merged `host/clea_host/domain/reason_codes.py` registry were inspected directly:
+- PR01-B registers 44 explicitly named ReasonCodes.
+- Each code has an explicit `allowed_event_types` set, enforced by `parse_reason_code(value, event_type)`.
+- None of the 44 registered codes currently includes `evidence.source_untrusted` in its allowed event types. The current registry therefore supplies **no admissible value** for the `trust_reason` field of `evidence.source_untrusted@1`.
+- The PR01-B implementation note explicitly says that `trust_reason` is one of the fixed-code slots for which the reviewed authority had not named a concrete code; it deliberately did not invent one.
+
+Consequences under the current contract:
+- Do not select an apparently similar policy, authorization, credential, resource or execution ReasonCode and reuse it outside its registered event scope.
+- Do not use `UNKNOWN`, a free-form string, a WP07 `trust_notes` label, or a source_type value as a substitute.
+- A source-untrusted condition may be represented only through an event/code combination admitted by the owning contract and registry. Because no code is currently scoped to `evidence.source_untrusted`, this event's trust_reason cannot presently pass the PR01-B scope validator; the mapping remains blocked/fail-closed.
+- A future resolution must be an explicit owner-approved change: either approve an exact existing ReasonCode's addition to this event scope with semantic justification and update the authoritative registry/tests, or separately approve a new ReasonCode. Neither change is authorized by this audit.
+
+No ReasonCode, event scope, enum, or runtime behavior is changed here. Per-EvidenceType trust_reason mapping remains open; this finding closes only the current registry inventory/scope fact.
 
 
 ## 10. Required owner decisions and closure register
