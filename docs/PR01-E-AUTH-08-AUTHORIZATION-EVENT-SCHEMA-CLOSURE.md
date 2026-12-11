@@ -174,7 +174,7 @@ Schema validation alone is not sufficient to prove event ordering, ownership, tr
 
 - [ ] Approve the `replay_type` → association mapping in §3.2.
 - [ ] Approve the `cancel_stage` → Challenge stage mapping in §4.2.
-- [ ] Correct the contradictory M2.9.5 §15.4 checklist wording to match §5.1–§5.3.
+- [x] Correct the contradictory M2.9.5 §15.4 checklist wording to match §5.1–§5.3 (updated in this PR).
 - [ ] Confirm M2.7.3 §5.2.1 remains the sole field-level event contract.
 - [ ] Confirm the 11 authorization event names and existing field requirements remain unchanged.
 - [ ] Add positive and negative schema/Domain test cases for each conditional branch during PR01-E implementation, including the `duplicate_consumption` versus `credential_replay` precedence cases.
@@ -184,4 +184,4 @@ Schema validation alone is not sufficient to prove event ordering, ownership, tr
 
 This is a design-only amendment. It does not create JSON Schema files, a Registry, a Manifest, runtime validators, database changes, or Host/Extension behavior changes.
 
-After review and approval, update the controlling authorization design documents and incorporate these constraints into the PR01-E event schema catalog. PR01-E implementation remains blocked by the WP00 E1 gate.
+The M2.9.5 §15.4 checklist correction is included in this PR. After approval of the two proposed mappings, incorporate the accepted constraints into the PR01-E event schema catalog. PR01-E implementation remains blocked by the WP00 E1 gate.
