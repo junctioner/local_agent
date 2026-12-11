@@ -1,7 +1,7 @@
 # PR01-E AUTH-28.5 — Runtime Evidence Verification Approval Packet
 
 - Workstream: WP01 / PR01-E Schema Registry and Manifest
-- Status: owner decisions requested; no per-type profile or checks approved
+- Status: owner decisions A28.5-01 through A28.5-08 approved as B; no per-type profile or checks assigned
 - Date: 2026-12-11
 - Target: PR #102 draft branch
 - EvidenceType: `runtime`
@@ -185,7 +185,7 @@ The following remain mandatory and unresolved after this packet, regardless of t
 
 ## 11. Approval record
 
-Owner decisions A28.5-01 through A28.5-08 are pending. Record the selected option for each decision in §12 after the owner responds. No recommendation is treated as approval by default.
+Owner decisions A28.5-01 through A28.5-08 were approved as option B on 2026-12-11 and are recorded in §§12–13. No per-type profile or checks are assigned. The open gates in §10 remain mandatory.
 
 ### 11.1 Approval limits
 
