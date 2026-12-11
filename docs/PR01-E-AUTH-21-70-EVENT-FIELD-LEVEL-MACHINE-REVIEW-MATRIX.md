@@ -158,7 +158,7 @@ Shared enum/type authorities include ActorType, EventSource, EventOutcome, Resul
 | F21-09 | `source_type` | M2.10.6 §5.1; AUTH-20 | Separate Result/Evidence/Progress event-scoped enums and exact per-event allowlists | Open |
 | F21-10 | `trust_reason`, `unknown_reason`, `failure_reason` | AUTH-20 F20-09 | Exact closed values from owning catalogs; no free-form enum | Open |
 | F21-11 | `executor`, `action`, `anchor_provider` | AUTH-20 F20-10 | Exact allowlists and owner/version links | Open |
-| F21-12 | EvidenceCatalog metadata | WP07 §7.2; AUTH-22 §5; AUTH-24 §§8–9, §15 | EvidenceType taxonomy, fail-closed source admission and approved Evidence metadata retention relationships are recorded; association/profile/trust/size/media values and fixtures remain incomplete | Partially closed; not closed |
+| F21-12 | EvidenceCatalog metadata | WP07 §§2.3, 7.2; AUTH-22 §5; AUTH-24 §§5, 9.1–9.6, 9.2.1, 15; M2.7.3 §§5.2.1, 8.2 | EvidenceType taxonomy, fail-closed source admission, event-level association constraints and approved Evidence metadata retention relationships are recorded; per-type association combinations/cardinality, profile/trust/size/media values and fixtures remain incomplete | Partially closed; not closed |
 | F21-13 | Per-field privacy/export/retention | M2.7.3 §§10–11; AUTH-20 F20-11; AUTH-23 §§3–9, §15; AUTH-24 §§8–9, §15 | Common envelope and payload field-family baseline recorded; RET-01..05 close only specified Evidence metadata retention relationships and cleanup safeguards. Exact per-event/version redaction, UI/log/export visibility, non-Evidence lifecycle decisions, deletion/reset semantics and fixtures remain open | Partial baseline; not closed |
 | F21-14 | Historical v1 fixtures | AUTH-20 F20-12 | Seven exact historical snapshots from authoritative historical source; no v2 subtraction | Open |
 | F21-15 | 70-event field/source/fixture mapping | AUTH-20 F20-13 | One normalized field record per event/version/field, source clause and fixture ID | Open |
@@ -259,3 +259,10 @@ The owner-approved RET-01..05 decisions in AUTH-24 §§8–9 and §15 are reflec
 - Backup/restore/legal hold/database reset/user clear remain unapproved; diagnostics, audit events, Result payloads, exports, authorization snapshots and imported packages retain separate lifecycle decisions.
 
 Accordingly, F21-12 is partially closed for the approved Evidence metadata decisions, not fully closed. F21-13 remains open because field-level privacy classes, RedactionProfile assignments, UI/log/export visibility, broader lifecycle periods, deletion/reset semantics and version-specific fixtures are not complete. No automatic expiry/deletion behavior, schema change or runtime implementation is authorized.
+
+
+## AUTH-24 Evidence association reconciliation — 2026-12-11
+
+The event-level association rules in AUTH-24 §9.2.1 are reflected as partial closure only. `evidence.registered@1`, `evidence.digest_verified@1`, `evidence.source_untrusted@1`, `evidence.conflict_detected@1`, and `execution.start_failed@1` retain their distinct owning-event association requirements. The only explicitly admitted EvidenceType/source/event tuple remains `launch + native_host` for `execution.start_failed@1`.
+
+Manifest `task_id`, `execution_attempt_id`, and `result_id` remain applicable references rather than universal requirements. Attempt ownership must be same-task; Result references must identify the corresponding Result and cannot cross task boundaries. The Mock Result no-attempt rule is not generalized to Evidence. Event-envelope associations do not implicitly populate or authorize manifest associations. No unspecified per-type tuple, cardinality, global/taskless scope, or multi-object sharing is accepted. F21-12 remains partial; F21-13 remains open for complete field-level privacy/export/logging/retention mapping and fixtures.
