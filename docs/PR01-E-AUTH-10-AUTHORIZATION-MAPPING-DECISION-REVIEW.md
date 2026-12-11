@@ -1,6 +1,6 @@
 # PR01-E-AUTH-10 — Authorization Mapping Decision Review
 
-**Status:** Design review; approval required for two proposed mappings  
+**Status:** Decision closed — both mappings explicitly approved by user on 2026-12-11  
 **Scope:** PR01-E authorization event contract only. No implementation.
 
 ## 1. Review objective
@@ -58,13 +58,13 @@ The contradictory M2.9.5 §15.4 checklist line has been corrected on the AUTH-08
 
 | Item | Review result | Status |
 |---|---|---|
-| Replay type → association mapping | Recommended mapping is deterministic and operation-based | Approval required |
-| cancel_stage → Challenge stage mapping | Recommended mapping fits the documented lifecycle | Approval required |
+| Replay type → association mapping | Recommended operation-based mapping in §2 approved by user on 2026-12-11 | Approved |
+| cancel_stage → Challenge stage mapping | Recommended lifecycle mapping in §3 approved by user on 2026-12-11 | Approved |
 | Snapshot/prompted UoW ordering | Explicitly settled by M2.9.5 §10.3; §15.4 corrected | Closed |
 
 ## 6. Consequences for PR01-E
 
-After approval of the two mappings:
+Following the user's explicit approval of both mappings on 2026-12-11:
 - Add conditional association constraints to the 11-event authorization schema catalog.
 - Add Domain-level tests for token/challenge ownership and replay classification precedence.
 - Add cancellation-stage/state-machine tests.
@@ -78,3 +78,8 @@ No schema files, Registry, Manifest, validator, database, Host, or Extension imp
 WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite for WP01 implementation. This design work does not waive that gate.
 
 `execution_enabled=false`; all executors remain disabled. No process execution, production credential issuance/consumption, or external side effect is introduced.
+
+
+## 8. Explicit user decision
+
+The user decision received on 2026-12-11 was: **`cancel_stage`: approved; `replay_type`: approved.** The approved rules are the complete mappings and boundary conditions stated in §§2–3 above. These decisions close the two design-review questions; they do not authorize PR merge or waive the WP00 E1 Windows 11 + Python 3.12 local acceptance prerequisite. Runtime execution and production credential paths remain disabled.
