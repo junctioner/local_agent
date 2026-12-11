@@ -11,7 +11,7 @@ This document defines how versioned contracts and persisted records coexist acro
 
 Primary invariant: a version identifies the exact contract or behavior that created an artifact. A newer version does not silently reinterpret, rewrite, or claim compatibility with an older artifact.
 
-AUTH-16's proposed lexical grammar and typed version families remain pending approval. AUTH-17 uses the version families as compatibility dimensions; it does not approve AUTH-16's exact serialized grammar.
+AUTH-16's typed version families and exact lexical grammar were explicitly approved by the owner on 2026-12-11. AUTH-17 applies those approved identifiers as compatibility dimensions.
 
 ## 2. Authority
 
@@ -24,7 +24,7 @@ AUTH-16's proposed lexical grammar and typed version families remain pending app
 | M2.10.11 §§6, 6.5, 9, 12 | Renderer/template/schema/locale snapshots; immutable snapshots; challenge/token restart behavior | Normative for authorization snapshots/lifecycle |
 | M2.10.12 | Result/Evidence provenance, historical result validators, legacy result read-only boundary | Normative for Result/Evidence behavior |
 | PR01-D | JCS profile and existing rfc8785/1 identity | Preserve existing digest profile |
-| AUTH-16 | Candidate typed version grammar and compatibility policy | Proposal only; awaiting approval |
+| AUTH-16 | Typed version grammar and compatibility policy | Owner-approved on 2026-12-11; AUTH-17 applies the approved contract |
 
 If a general compatibility proposal conflicts with an explicit source rule, the source rule wins until an owner-approved revision changes it.
 
