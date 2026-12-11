@@ -1,6 +1,6 @@
 # PR01-E-AUTH-16 — Version Identifier Grammar and Compatibility Design
 
-**Status:** Detailed proposal completed; owner-level version grammar is proposed, not yet approved  
+**Status:** Owner-approved design baseline (2026-12-11); authoritative-document synchronization remains pending  
 **Scope:** Design-only. No code, JSON Schema, package manifest, or authoritative main-branch document changed.
 
 ## 1. Objective and source authority
@@ -208,12 +208,12 @@ Required tests:
 
 | Decision | Recommendation | Status |
 |---|---|---|
-| Mixed typed version families | Adopt AUTH-15 option C | Awaiting explicit approval |
-| Namespaced immutable IDs for policy/template/renderer/resolver/authorization flow | Adopt grammar in §3.1 | Awaiting explicit approval |
-| HostVersion | Strict SemVer 2.0.0; production accepts stable releases only | Awaiting explicit approval |
-| SchemaVersion | Positive integer; resolve WP06 `str` annotation conflict in favor of M2.10.6 | Awaiting explicit approval |
-| Template identity | `template/<template-key>/<revision>` | Awaiting explicit approval |
-| Compatibility | Exact immutable manifest binding; no implicit cross-version compatibility or fallback | Recommended; requires design sign-off |
+| Mixed typed version families | Adopt AUTH-15 option C | Approved by owner (2026-12-11) |
+| Namespaced immutable IDs for policy/template/renderer/resolver/authorization flow | Adopt grammar in §3.1 | Approved by owner (2026-12-11) |
+| HostVersion | Strict SemVer 2.0.0; production accepts stable releases only | Approved by owner (2026-12-11) |
+| SchemaVersion | Positive integer; resolve WP06 `str` annotation conflict in favor of M2.10.6; update WP06 contract and reject dual-type/coercion | Approved by owner (2026-12-11) |
+| Template identity | `template/<template-key>/<revision>` | Approved by owner (2026-12-11) |
+| Compatibility | Exact immutable manifest binding; no implicit cross-version compatibility or fallback | Approved by owner (2026-12-11) |
 | Existing `rfc8785/1` | Preserve unchanged | Existing contract; no new approval required |
 
 ## 9. Acceptance checklist
@@ -225,8 +225,8 @@ Required tests:
 - [x] Identified WP06 RenderRequest.schema_version string vs shared positive-integer SchemaVersion conflict.
 - [x] Preserved existing event schema version arithmetic and rfc8785/1.
 - [x] Defined Value Object and compatibility test matrix.
-- [ ] Obtain explicit approval for the proposed grammar and compatibility policy.
-- [ ] Update M2.10.6/M2.10.10/M2.10.11 and PR01-A design notes consistently after approval.
+- [x] Obtain explicit owner approval for the proposed grammar and compatibility policy (2026-12-11).
+- [ ] Synchronize the approved grammar and SchemaVersion resolution into M2.10.6/M2.10.10/M2.10.11 and PR01-A design notes; approval is complete, document synchronization remains pending.
 - [ ] Implement typed Value Objects and manifest integration only after WP00 E1 gate passes.
 
 ## 10. Safety and implementation gate
