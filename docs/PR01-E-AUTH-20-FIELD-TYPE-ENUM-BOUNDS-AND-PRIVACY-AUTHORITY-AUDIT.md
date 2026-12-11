@@ -179,6 +179,17 @@ Rules:
 
 ## 6. Structured field-shape authority
 
+### 6.0.1 Singular failed_check: PR01-B scope inventory (not a value assignment)
+
+The merged PR01-B registry was inspected directly. It declares 44 ReasonCodes and enforces each code's `allowed_event_types` through `parse_reason_code(value, event_type)`. For `execution.precheck_failed`, the registry currently scopes the following 11 ReasonCodes to the event:
+
+- Policy/parameter domain: `EXECUTOR_NOT_ALLOWED`, `ACTION_NOT_ALLOWED`, `UNKNOWN_PARAMETERS`, `PARAMETER_TYPE_INVALID`, `PARAMETER_OUT_OF_RANGE`.
+- Resource domain: `RESOURCE_SCOPE_MISSING`, `RESOURCE_SCOPE_INVALID`, `PATH_OUTSIDE_AUTHORIZED_ROOT`, `RESOURCE_REPARSE_POINT_DENIED`, `RESOURCE_IDENTITY_CHANGED`, `RESOURCE_UNAVAILABLE`.
+
+This is the complete current registry subset whose `allowed_event_types` includes `execution.precheck_failed`. It establishes admissible values for a ReasonCode field on that event; it does **not** establish that these values are the value catalog for the separate singular `failed_check` field. M2.9.6 and AUTH-22 allow a stable ReasonCode or corresponding controlled enum but do not define the exact mapping, cardinality, or whether `failed_check` must mirror `reason_code`. Therefore no mapping is approved here. Keep `failed_check` as a separate unresolved controlled field; reject free text and do not copy the 11-code subset into its schema without owner/source closure.
+
+
+
 | Field | Established shape / bound | Authority | Remaining closure |
 |---|---|---|---|
 | validation_summary | Object with only schema_version, checked_field_count, invalid_field_count, canonicalization_version; counts nonnegative integers; successful validation requires invalid_field_count=0 | M2.9.6 §4.4.1 nested object catalog | Exact event applicability and schema_version's approved integer serialization must be synchronized with WP06 |
