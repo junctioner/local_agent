@@ -1,0 +1,230 @@
+# PR01-E AUTH-24 — EvidenceCatalog v1 Per-Type Authority Audit
+
+- Workstream: PR01-E / AUTH contract closure
+- Status: design-only authority audit; owner decisions remain pending
+- Scope: the eight values in the existing `evidence_type` enum and their per-type EvidenceCatalog contract
+- Branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+- Normative sources reviewed:
+  - `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md` §4.4.1 and evidence event contracts
+  - `docs/M2.7.3-AUDIT-STATE-EVIDENCE-DESIGN.md` §§5.1, 8.1–8.4
+  - `docs/M2.10.12-WP07-RESULT-V2-EVIDENCE-PIPELINE-DESIGN.md` §§1, 2.3, 7.1–7.6, 8
+  - `docs/PR01-E-AUTH-20-FIELD-TYPE-ENUM-BOUNDS-AND-PRIVACY-AUTHORITY-AUDIT.md`
+  - `docs/PR01-E-AUTH-22-NESTED-OBJECT-AND-ARRAY-CONTRACT-CLOSURE-AUDIT.md`
+  - `docs/PR01-E-AUTH-23-70-EVENT-FIELD-PRIVACY-EXPORT-LOGGING-AND-RETENTION-AUDIT.md`
+- Safety gate: WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
+
+## 1. Purpose and audit result
+
+This audit closes the evidence-catalog question only to the extent supported by the current authority documents. It does **not** invent per-type source allowlists, association permissions, byte ceilings, media-type allowlists, verification-profile assignments, retention classes, or retention durations.
+
+The existing authority establishes:
+- one closed eight-value `evidence_type` enum in M2.9.6;
+- a separate seven-value Evidence `source_type` enum;
+- a generic EvidenceManifest metadata shape in M2.7.3 §8.2;
+- one specifically constrained launch-evidence use case for `execution.start_failed@1`;
+- event-level registration and digest-verification semantics;
+- the separation of raw Evidence bytes from ordinary event payloads and the current WP07 decision not to introduce binary Evidence storage.
+
+It does **not** establish a complete per-type catalog row for any of the eight values. Therefore the catalog is not ready for schema implementation. Unknown or unapproved evidence types must remain rejected; missing per-type attributes must not be guessed.
+
+## 2. The eight existing EvidenceType enum values
+
+M2.9.6 §4.4.1 defines the following closed enum:
+
+| Existing enum value | Source-backed meaning / evidence family | Per-type closure |
+|---|---|---|
+| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | Exact source allowlist, association rules, size, media, profile and retention not specified; credential secrets are prohibited |
+| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | That one event requires `source_type=native_host`; other launch use cases and all remaining per-type attributes are not fully specified |
+| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `result` | Result evidence; result manifest, result digest and verification status | Result/attempt association constraints exist at the Result layer, but a complete EvidenceType-specific association/source matrix is not specified |
+| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | Mock provenance must remain explicit; exact Evidence source allowlist and remaining per-type attributes not specified |
+| `import` | Imported evidence; file origin, import time and original digest | Imported evidence remains imported/unverified; exact source allowlist and remaining per-type attributes not specified |
+
+These values are the existing enum authority. No ninth value is introduced here.
+
+## 3. Taxonomy discrepancy requiring owner resolution
+
+WP07 §7.2 separately says the initial catalog categories “may include”:
+
+- `result_payload`
+- `result_manifest`
+- `schema_validation`
+- `digest_check`
+- `provenance_observation`
+- `launch`
+- `imported_artifact`
+- `mock_fixture`
+
+This is not the same set as the M2.9.6 enum:
+- `request`, `policy`, `authorization`, `runtime`, and `result` have no direct same-name counterpart in the WP07 candidate list;
+- `result_payload`, `result_manifest`, `schema_validation`, `digest_check`, and `provenance_observation` are not members of the existing enum;
+- `import` versus `imported_artifact`, and `mock` versus `mock_fixture`, are not approved aliases;
+- `launch` is the only exact name shared by both lists.
+
+No implicit aliasing, remapping, enum expansion, or renaming is authorized by this audit. The owner must choose whether WP07's terms are subtypes/metadata under the eight existing enum values, non-normative examples, or a proposed replacement taxonomy requiring a separately approved event/schema version change. Until that decision, the M2.9.6 eight-value enum remains unchanged and WP07 candidate names are not accepted as new wire values.
+
+## 4. Evidence SourceType is a separate enum
+
+M2.9.6 defines the seven values for `evidence.registered` / `evidence.source_untrusted`:
+
+- `native_host`
+- `firefox_extension`
+- `user_interaction`
+- `executor_observation`
+- `imported`
+- `mock`
+- `chatgpt_dom`
+
+This is not the Event envelope `source`, Result `source_type`, or `actor_type`. The same source value must not be assumed valid for every EvidenceType.
+
+The current documents establish these provenance constraints:
+- `native_host` describes a Host-generated observation; it does not by itself prove the conclusion correct.
+- `firefox_extension` is an extension observation/interaction report, not Host authorization.
+- `user_interaction` proves only that an interaction declaration was received.
+- `executor_observation` is reserved for a future controlled Executor and requires independent Host verification; no WP07 production writer exists.
+- `imported` proves receipt of external bytes, not the claimed origin.
+- `mock` proves only simulated generation.
+- `chatgpt_dom` is untrusted web/DOM input and cannot create Host-authoritative policy, authorization or execution facts.
+
+Only one EvidenceType-specific source constraint is explicit: M2.7.3 §5.2.4 requires `evidence_type=launch` and `source_type=native_host` for the narrowly defined `execution.start_failed@1` event. This must not be generalized to every launch Evidence use case.
+
+A complete eight-by-seven allowed/denied source matrix is still an owner decision. No other cell is inferred as allowed merely because a source enum value exists.
+
+## 5. Association scope
+
+M2.7.3 §8.2 defines manifest references `task_id`, `execution_attempt_id`, and `result_id` as applicable fields. M2.7.3's event catalog separately defines the required associations for each event. WP07 §2.3 defines the Evidence object with those same optional association references and requires any supplied attempt to exist and belong to the same task.
+
+The following constraints are explicit:
+- Evidence has a Host-generated `evidence_id`; an external source cannot choose the authoritative ID.
+- `execution.start_failed@1` requires `task_id`, `execution_attempt_id`, and `host_session_id` at event level; its `evidence_id` refers to Host-generated `launch` Evidence with `source_type=native_host`.
+- Result Evidence may reference `result_id`; if the Result payload bytes already exist in `results.payload_json`, the Evidence manifest may reference that Result rather than duplicate its body.
+- Any non-null attempt reference must exist and belong to the same task.
+- Evidence/event/repository/projection changes are committed in one UoW; repository code does not independently commit.
+- WP07's current SQLite plan does not add columns or tables and keeps `evidence.storage_ref` NULL.
+
+Not specified as a complete per-type rule:
+- whether each EvidenceType requires `task_id`, `execution_attempt_id`, or `result_id`;
+- whether any type may be global/session-scoped without a task;
+- whether multiple association IDs may coexist for each type;
+- whether an EvidenceType may be associated with multiple Results or attempts;
+- whether `request`, `policy`, `authorization`, `runtime`, `mock`, and `import` permit all or only a subset of the three references.
+
+No association permission is broadened by this audit. The per-type association matrix remains open.
+
+## 6. Size limits and media types
+
+### 6.1 Established limits
+
+- M2.10.12 §4.2 sets a **1 MiB** maximum for raw Result JSON UTF-8 payload bytes. This is a Result payload limit, not a general Evidence byte limit.
+- M2.9.6 sets general event payload/string/array/depth/node constraints elsewhere; those limits do not establish Evidence binary-object limits.
+- M2.7.3 §8.2 says evidence content must have size limits and path restrictions, but does not provide per-type numeric values.
+- WP07 explicitly avoids binary Evidence storage; `evidence.storage_ref` remains NULL unless a future separately approved controlled-file-storage design is adopted.
+
+### 6.2 Unresolved limits
+
+No authoritative per-type maximum byte count is defined for any of the eight EvidenceType values. In particular:
+- do not copy the Result JSON 1 MiB ceiling to arbitrary Evidence bytes;
+- do not infer that the event payload limit is an Evidence attachment limit;
+- do not treat `byte_length` as a limit merely because it appears in EvidenceManifest;
+- do not permit Base64 binary content in event payloads or Result JSON to bypass storage boundaries.
+
+No per-type media-type allowlist, required media type, charset rule, encoding rule, or binary/text classification is defined. `media_type` is a manifest metadata field only. The allowed values and validation behavior remain pending.
+
+## 7. Verification profile and status
+
+The existing `verification_profile` enum contains `result_v1`, `evidence_v1`, and `rollback_v1`. This proves that `evidence_v1` is a registered profile identifier; it does **not** assign that profile to every EvidenceType or define per-type verification steps.
+
+Established evidence verification semantics:
+- Host computes `content_digest` and `byte_length` from bytes actually received; caller-supplied digest/length are not trusted.
+- `evidence.digest_verified@1` records `algorithm=sha256`, `expected_digest`, and `actual_digest`.
+- If only a digest exists and the bytes are unavailable, only digest syntax may be checked; no `digest_verified` event or verified status is allowed.
+- Digest verification proves byte/digest consistency only. It does not prove source identity, content safety, authorization, execution, or external state.
+- Source trust is separate and may require `evidence.source_untrusted@1`; trust_reason must come from the existing ReasonCode registry.
+- `verification_status` values in the EvidenceManifest are `verified`, `unverified`, `failed`, and `not_applicable`.
+
+Still unresolved:
+- per-type required profile and whether any type permits `not_applicable`;
+- exact checks and required inputs for `evidence_v1`;
+- whether a type requires digest verification, provenance verification, schema validation, association validation, or a combination;
+- per-type transition rules among the four verification statuses;
+- exact `trust_notes` ReasonCode mapping per type.
+
+A passing digest check must never automatically upgrade provenance trust or execution verification.
+
+## 8. Retention class and lifecycle
+
+M2.7.3 §10.3 explicitly does not set final retention days. AUTH-23 A23-05 requires a per-type EvidenceCatalog retention decision; A23-06 separately records that lifecycle periods and deletion rules remain unresolved.
+
+No per-type retention class is defined for any of the eight EvidenceType values. No duration, expiry trigger, deletion behavior, archive tier, backup policy, legal hold, or user clear/reset behavior is inferred here.
+
+The only current lifecycle boundaries that can be stated are:
+- Evidence bytes/manifest are separate from immutable audit event history.
+- WP07 currently does not introduce binary Evidence storage and keeps `storage_ref` NULL.
+- Immutable event history is append-only; retention must not be simulated by rewriting or deleting historical events.
+- Any future controlled Evidence file store requires a separate approved design for ACLs, backup, cleanup and recovery.
+- Imported audit/evidence packages remain imported/unverified; importing does not make them authoritative.
+- Result payload retention is separate from Evidence retention and remains unresolved.
+
+Per-type retention classes and durations require owner approval before implementation.
+
+## 9. Per-type closure matrix
+
+| EvidenceType | Allowed source_type values | Required/allowed associations | Max bytes | media_type | verification_profile | retention class |
+|---|---|---|---|---|---|---|
+| `request` | Pending | Pending | Pending | Pending | Pending | Pending |
+| `policy` | Pending | Pending | Pending | Pending | Pending | Pending |
+| `authorization` | Pending | Pending | Pending | Pending | Pending | Pending |
+| `launch` | `native_host` only for the specific `execution.start_failed@1` use case; otherwise pending | Event-specific association known for `execution.start_failed@1`; general per-type matrix pending | Pending | Pending | Pending | Pending |
+| `runtime` | Pending | Pending | Pending | Pending | Pending | Pending |
+| `result` | Pending per EvidenceType; Result source constraints remain separate | May reference `result_id`; task/attempt consistency required when present; full per-type rules pending | Pending; Result JSON's 1 MiB limit is not transferable | Pending | `evidence_v1` exists but assignment/semantics pending | Pending |
+| `mock` | Pending; mock provenance must remain explicit | Mock Result is task-scoped/no-attempt; this does not by itself define all Mock Evidence associations | Pending | Pending | Pending | Pending |
+| `import` | `imported` is a provenance category for imported material; exact allowed cells pending | Import/task/result associations pending | Pending | Pending | Pending | Pending |
+
+“Pending” means the reviewed authority documents do not establish the value. It is not a wildcard and must not be implemented as permissive acceptance.
+
+## 10. Required owner decisions and closure register
+
+| ID | Decision / gap | Required owner action | Status |
+|---|---|---|---|
+| A24-01 | M2.9.6 eight-value enum vs WP07 eight candidate names | Decide whether WP07 terms are examples/subtypes or propose a separately versioned taxonomy change | Open |
+| A24-02 | Eight-by-seven EvidenceType × source_type matrix | Approve allowed and denied cells; retain explicit launch/native_host exception | Open |
+| A24-03 | Per-type association scope | Define required/optional/forbidden task, attempt, result and any session/global association | Open |
+| A24-04 | Per-type maximum bytes | Approve numeric limits and clarify byte-counting point/encoding | Open |
+| A24-05 | Per-type media types | Approve allowlists, charset/encoding and text/binary treatment | Open |
+| A24-06 | Verification profile assignment | Assign profile per type and define checks/status transitions | Open |
+| A24-07 | Retention class | Approve per-type lifecycle class, independent of duration | Open |
+| A24-08 | Retention duration and deletion | Approve durations, expiry triggers, deletion, backup, recovery and user reset semantics | Open |
+| A24-09 | Trust ReasonCode mapping | Map per-type untrusted conditions to existing ReasonCodes; no new codes without separate approval | Open |
+| A24-10 | Evidence storage boundary | Confirm current metadata-only/NULL storage_ref scope or commission a separate controlled file-store design | Open |
+| A24-11 | Manifest and event representation | Confirm which metadata remains manifest/application view versus event payload; preserve exact `evidence.registered@1` payload | Open |
+| A24-12 | Fixtures | Define positive/negative fixtures for every approved type/source/association/size/media/profile/retention boundary | Open |
+
+## 11. Required fixture coverage after owner approval
+
+No fixture IDs or unapproved values are assigned in this design audit. Once the owner approves the matrices, tests must cover:
+- every accepted and rejected EvidenceType × source_type pair;
+- missing, forbidden, cross-task, cross-attempt and cross-result association combinations;
+- exact maximum byte boundary, one byte over, invalid UTF-8 where relevant, and pre-parse size rejection;
+- allowed media type, disallowed media type, malformed media metadata and charset handling;
+- digest match/mismatch, unavailable bytes, malformed digest and caller-supplied digest/length spoofing;
+- each assigned verification profile and every permitted/forbidden status transition;
+- retention classification, expiry boundary, deletion and recovery behavior only after approved values exist;
+- preservation of imported, Mock, chatgpt_dom, extension and executor provenance distinctions;
+- no Evidence bytes, secrets, raw paths, commands or file content in ordinary event payloads/logs/exports.
+
+## 12. Reconciliation with AUTH-20/21/22/23
+
+- AUTH-20 F20-08 remains open; this document supplies the eight-value audit inventory and explicitly records the missing per-type fields, but does not close the item.
+- AUTH-21 per-field rows for EvidenceType/source_type/verification metadata remain partial until the owner-approved per-type matrix and fixtures exist.
+- AUTH-22's nested-array and Evidence ID constraints remain unchanged; this audit does not alter object shapes or cardinalities.
+- AUTH-23 A23-05 remains open; AUTH-24 decomposes the required per-type decision set but does not assign retention values.
+- AUTH-23's prohibition on raw Evidence bytes in ordinary event payloads and its separate lifecycle boundaries remain in force.
+- The exact `evidence.registered@1` payload remains `evidence_type`, `source_type`, `evidence_digest`; EvidenceManifest metadata is not implicitly added to that payload or to SQLite DDL.
+
+## 13. Safety and implementation gate
+
+Documentation-only. This audit does not change the event enum, ReasonCode registry, event payload schema, EvidenceManifest shape, SQLite DDL, Schema JSON, Manifest, Registry, storage implementation, verification behavior, export behavior, or retention/deletion behavior.
+
+No runtime code or tests are implemented. No binary Evidence is created or read. No process is launched, no Executor is activated, no production credential is issued or consumed, and no automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
