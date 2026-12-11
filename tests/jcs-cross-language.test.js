@@ -12,4 +12,5 @@ test("Node JCS implementation matches shared RFC 8785 vectors", async () => {
   for (const vector of vectors) {
     assert.equal(canonicalize(vector.input), vector.canonical, vector.name);
   }
+  assert.throws(() => canonicalize({ value: "\\ud800" }));
 });
