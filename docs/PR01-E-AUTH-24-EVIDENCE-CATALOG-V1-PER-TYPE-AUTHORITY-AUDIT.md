@@ -167,7 +167,7 @@ The only current lifecycle boundaries that can be stated are:
 - Imported audit/evidence packages remain imported/unverified; importing does not make them authoritative.
 - Result payload retention is separate from Evidence retention and remains unresolved.
 
-Per-type retention classes and durations require owner approval before implementation.
+The owner has approved per-type retention as a separately specified decision (A24-07/08); no concrete class, duration, expiry, deletion, backup or recovery value is approved yet, so these fields remain blocked pending a follow-up value-level decision.
 
 ## 9. Per-type closure matrix
 
@@ -186,20 +186,20 @@ Per-type retention classes and durations require owner approval before implement
 
 ## 10. Required owner decisions and closure register
 
-| ID | Decision / gap | Required owner action | Status |
+| ID | Decision / gap | Approved decision | Status |
 |---|---|---|---|
-| A24-01 | M2.9.6 eight-value enum vs WP07 eight candidate names | Decide whether WP07 terms are examples/subtypes or propose a separately versioned taxonomy change | Open |
-| A24-02 | Eight-by-seven EvidenceType × source_type matrix | Approve allowed and denied cells; retain explicit launch/native_host exception | Open |
-| A24-03 | Per-type association scope | Define required/optional/forbidden task, attempt, result and any session/global association | Open |
-| A24-04 | Per-type maximum bytes | Approve numeric limits and clarify byte-counting point/encoding | Open |
-| A24-05 | Per-type media types | Approve allowlists, charset/encoding and text/binary treatment | Open |
-| A24-06 | Verification profile assignment | Assign profile per type and define checks/status transitions | Open |
-| A24-07 | Retention class | Approve per-type lifecycle class, independent of duration | Open |
-| A24-08 | Retention duration and deletion | Approve durations, expiry triggers, deletion, backup, recovery and user reset semantics | Open |
-| A24-09 | Trust ReasonCode mapping | Map per-type untrusted conditions to existing ReasonCodes; no new codes without separate approval | Open |
-| A24-10 | Evidence storage boundary | Confirm current metadata-only/NULL storage_ref scope or commission a separate controlled file-store design | Open |
-| A24-11 | Manifest and event representation | Confirm which metadata remains manifest/application view versus event payload; preserve exact `evidence.registered@1` payload | Open |
-| A24-12 | Fixtures | Define positive/negative fixtures for every approved type/source/association/size/media/profile/retention boundary | Open |
+| A24-01 | M2.9.6 eight-value enum vs WP07 candidate names | B — retain M2.9.6 enum; WP07 names remain non-normative proposals | Decision approved; no taxonomy change |
+| A24-02 | Eight-by-seven EvidenceType × source_type matrix | B — fail closed except explicitly authorized source/use-case pairs | Decision approved; exact matrix incomplete |
+| A24-03 | Per-type association scope | B — owning event/domain contract governs associations | Decision approved; exact matrix incomplete |
+| A24-04 | Per-type maximum bytes | B — no inferred generic Evidence byte limit | Decision approved; numeric values unapproved |
+| A24-05 | Per-type media types | B — explicit per-type allowlists; no implicit MIME wildcard | Decision approved; lists unapproved |
+| A24-06 | Verification profile assignment | B — per-type profile and checks, not universal evidence_v1 | Decision approved; assignments incomplete |
+| A24-07 | Retention class | B — approve by EvidenceType | Decision approved; classes unassigned |
+| A24-08 | Retention duration and deletion | B — per-type durations and lifecycle semantics | Decision approved; values unapproved |
+| A24-09 | Trust ReasonCode mapping | B — reuse exact approved PR01-B ReasonCodes; separately approve any gap | Decision approved; mappings incomplete |
+| A24-10 | Evidence storage boundary | A — metadata-only; evidence.storage_ref=NULL | Decision approved; current boundary retained |
+| A24-11 | Manifest and event representation | A — exact three-field evidence.registered@1 payload | Decision approved; payload shape retained |
+| A24-12 | Fixtures | B — positive, negative and boundary fixtures for every approved matrix cell | Decision approved; fixture creation follows value closure |
 
 ## 11. Required fixture coverage after owner approval
 
