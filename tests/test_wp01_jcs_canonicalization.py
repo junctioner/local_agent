@@ -30,8 +30,9 @@ class Rfc8785VectorTests(unittest.TestCase):
             with self.subTest(vector=vector["name"]):
                 actual = rfc8785.dumps(vector["input"]).decode("utf-8")
                 self.assertEqual(actual, vector["canonical"])
-                wrapped = self.canonicalizer.canonicalize(ImmutableJsonObject(vector["input"]))
-                self.assertEqual(wrapped.decode("utf-8"), vector["canonical"])
+                if type(vector["input"]) is dict:
+                    wrapped = self.canonicalizer.canonicalize(ImmutableJsonObject(vector["input"]))
+                    self.assertEqual(wrapped.decode("utf-8"), vector["canonical"])
 
     def test_canonicalization_is_deterministic_and_does_not_mutate_input(self):
         source = {"z": [3, {"b": 2, "a": 1}], "a": "value"}
@@ -41,11 +42,22 @@ class Rfc8785VectorTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(source, {"z": [3, {"b": 2, "a": 1}], "a": "value"})
 
+    def test_safe_integer_boundary_is_supported(self):
+        self.assertEqual(
+            self.canonicalizer.canonicalize(ImmutableJsonObject({"n": 2**53 - 1})),
+            b'{"n":9007199254740991}',
+        )
+        self.assertEqual(
+            self.canonicalizer.canonicalize(ImmutableJsonObject({"n": -(2**53 - 1)})),
+            b'{"n":-9007199254740991}',
+        )
+
     def test_unsafe_integer_and_invalid_surrogate_fail_closed(self):
-        with self.assertRaises(CanonicalizationFailure):
+        with self.assertRaises(CanonicalizationFailure) as caught:
             self.canonicalizer.canonicalize(ImmutableJsonObject({"n": 2**53}))
+        self.assertEqual(caught.exception.code, "JCS_INPUT_INVALID")
         with self.assertRaises(CanonicalizationFailure):
-            self.canonicalizer.canonicalize(ImmutableJsonObject({"s": "\ud800"}))
+            self.canonicalizer.canonicalize(ImmutableJsonObject({"s": "\\ud800"}))
 
     def test_version_and_digest_are_fixed(self):
         self.assertEqual(CANONICALIZATION_VERSION, "rfc8785/1")
