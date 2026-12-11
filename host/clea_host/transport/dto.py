@@ -69,25 +69,60 @@ class HelloPayload:
     extension_build: str
     requested_capabilities: tuple[Capability, ...]
 
+    def __post_init__(self) -> None:
+        if type(self.supported_versions) is not tuple or not self.supported_versions:
+            raise TypeError("supported_versions must be a non-empty tuple")
+        if any(type(item) is not int or item <= 0 for item in self.supported_versions):
+            raise ValueError("supported_versions must contain positive integers")
+        if len(set(self.supported_versions)) != len(self.supported_versions):
+            raise ValueError("supported_versions must be unique")
+        if type(self.extension_build) is not str or not 1 <= len(self.extension_build) <= 64:
+            raise ValueError("extension_build must contain 1-64 characters")
+        if type(self.requested_capabilities) is not tuple or any(
+            not isinstance(item, Capability) for item in self.requested_capabilities
+        ):
+            raise TypeError("requested_capabilities must be a tuple of Capability values")
+        if len(set(self.requested_capabilities)) != len(self.requested_capabilities):
+            raise ValueError("requested_capabilities must be unique")
+
 
 @dataclass(frozen=True, slots=True)
 class PingPayload:
     client_timestamp: int | float | None = None
+
+    def __post_init__(self) -> None:
+        if self.client_timestamp is not None:
+            if type(self.client_timestamp) not in (int, float):
+                raise TypeError("client_timestamp must be numeric")
+            if type(self.client_timestamp) is float and not math.isfinite(self.client_timestamp):
+                raise ValueError("client_timestamp must be finite")
 
 
 @dataclass(frozen=True, slots=True)
 class TaskSubmitPayload:
     task: ImmutableJsonObject
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.task, ImmutableJsonObject):
+            raise TypeError("task must be ImmutableJsonObject")
+
 
 @dataclass(frozen=True, slots=True)
 class TaskQueryPayload:
     task_id: TaskId
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.task_id, TaskId):
+            raise TypeError("task_id must be TaskId")
+
 
 @dataclass(frozen=True, slots=True)
 class TaskResultQueryPayload:
     task_id: TaskId
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.task_id, TaskId):
+            raise TypeError("task_id must be TaskId")
 
 
 RequestPayload = HelloPayload | PingPayload | TaskSubmitPayload | TaskQueryPayload | TaskResultQueryPayload
