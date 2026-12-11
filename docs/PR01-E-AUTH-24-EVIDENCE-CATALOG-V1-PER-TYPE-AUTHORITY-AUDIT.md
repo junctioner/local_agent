@@ -199,7 +199,7 @@ Decision A24-02 applies as a strict current-contract admission rule. The seven E
 | mock | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
 | import | Reject | Reject | Reject | Reject | Reject | Reject | Reject |
 
-“Reject” means not admitted by the currently approved EvidenceCatalog contract; it does not permanently prohibit a future pair. A future pair requires an explicit owner-approved matrix revision and source-backed contract. The one launch/native_host allowance is narrowly scoped to the event described in M2.7.3 §5.2.4; it does not authorize general launch evidence registration. This matrix is deliberately not inferred from the separate Result source_type rules or from the mere existence of a source enum value.
+“Reject” means not admitted by the currently approved EvidenceCatalog contract; it does not permanently prohibit a future pair. A future pair requires an explicit owner-approved matrix revision and source-backed contract. The one launch/native_host allowance is narrowly scoped to the event described in M2.7.3 §5.2.4; it does not authorize general launch evidence registration. WP07 §7.6 permits recording source-untrusted facts for certain provenance categories, but does not bind those categories to a specific EvidenceType; a source-untrusted event therefore does not independently authorize an otherwise unapproved EvidenceType × source_type registration pair. This matrix is deliberately not inferred from the separate Result source_type rules or from the mere existence of a source enum value.
 
 ### 9.2 Association matrix — source-backed partial closure
 
