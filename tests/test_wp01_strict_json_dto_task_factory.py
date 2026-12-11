@@ -96,6 +96,15 @@ class NativeRequestDtoTests(unittest.TestCase):
         value.update(extra)
         return NativeRequestFactory.from_mapping(value)
 
+    def test_strict_parser_is_used_for_wire_bytes(self):
+        raw = b'{"protocol":"CLEA-NM","version":1,"message_type":"ping","request_id":"request-0001","payload":{}}'
+        request = NativeRequestFactory.from_bytes(raw)
+        self.assertEqual(request.message_type.value, "ping")
+        with self.assertRaises(Exception):
+            NativeRequestFactory.from_bytes(
+                b'{"protocol":"CLEA-NM","version":1,"message_type":"ping","request_id":"request-0001","payload":{},"payload":{}}'
+            )
+
     def test_envelope_exact_fields_and_bool_version_rejection(self):
         with self.assertRaises(Exception):
             NativeRequestFactory.from_mapping({
@@ -190,6 +199,9 @@ class NativeRequestDtoTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             HelloAckPayload(1, "0.4.0", HostSessionId("host-session-1"),
                             (Capability.HEALTH_CHECK,), True)
+        with self.assertRaises(ValueError):
+            HelloAckPayload(1, "0.4.0", HostSessionId("host-session-1"),
+                            (Capability.TASK_QUERY, Capability.HEALTH_CHECK), False)
         with self.assertRaises(ValueError):
             TaskQueryAckPayload(True, TaskId("task-1234"))
         with self.assertRaises(ValueError):
