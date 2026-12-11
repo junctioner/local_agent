@@ -1,7 +1,7 @@
 # PR01-E AUTH-28.2 — EvidenceType policy Verification Approval Packet
 
 - Workstream: WP01 / PR01-E Schema Registry and Manifest
-- Status: owner decision required; design proposal only
+- Status: owner decisions A28.2-01 through A28.2-08 approved; no per-type profile or checks assigned
 - Date: 2026-12-11
 - Target: PR #102 draft branch
 - Scope: existing EvidenceType `policy` only
