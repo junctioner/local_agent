@@ -226,7 +226,7 @@ Required tests:
 - [x] Preserved existing event schema version arithmetic and rfc8785/1.
 - [x] Defined Value Object and compatibility test matrix.
 - [ ] Obtain explicit approval for the proposed grammar and compatibility policy.
-- [ ] Update M2.10.6/M2.10.10/M2.10.11/M2.10.6 and PR01-A design notes consistently after approval.
+- [ ] Update M2.10.6/M2.10.10/M2.10.11 and PR01-A design notes consistently after approval.
 - [ ] Implement typed Value Objects and manifest integration only after WP00 E1 gate passes.
 
 ## 10. Safety and implementation gate
