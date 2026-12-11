@@ -252,14 +252,20 @@ No additional per-type tuple, cardinality, cross-task sharing, taskless/global s
 - No Evidence media type, charset, encoding or text/binary class is currently admitted. A media_type manifest value does not itself authorize ingestion.
 - Any future byte-bearing Evidence store requires a separate design/approval specifying per-type maximums, byte-counting point, media allowlist, path/storage controls and boundary fixtures before implementation.
 
-### 9.4 Verification profile assignment
+### 9.4 Verification profile assignment and status semantics
 
-No EvidenceType is assigned a verification_profile by the current authority. The registered enum identifiers result_v1, evidence_v1 and rollback_v1 do not imply assignment. Current permitted facts are limited to:
-- Host-computed digest and byte length from bytes actually available;
-- SHA-256 digest verification only when actual bytes are available;
-- no evidence.digest_verified@1 and no verified status when only a digest string exists;
-- digest consistency does not establish source trust, content safety, authorization or execution;
-- imported, Mock, user_interaction and chatgpt_dom provenance must not be upgraded merely by digest/schema success.
+No EvidenceType is assigned a `verification_profile` by the current authority. The registered enum identifiers `result_v1`, `evidence_v1` and `rollback_v1` do not imply assignment. In particular, WP07's Result verification profiles/checks (`schema_profile`, `digest_profile`, `normalization_profile`, `provenance_profile`, `attempt_binding_profile`, `evidence_profile`, and `cross_event_profile`) govern Result verification; they do not define an EvidenceType profile or authorize copying Result verification outcomes onto Evidence.
+
+The source-backed Evidence verification contract is narrower:
+- Host computes `content_digest` and `byte_length` from the actual bytes it receives; caller-supplied digest/length are not authoritative.
+- `evidence.digest_verified@1` is a specific SHA-256 byte/digest consistency fact with `algorithm=sha256`, `expected_digest`, and `actual_digest`. The verifier must recompute from actual available bytes, not compare two caller-provided strings.
+- If only a digest string exists and the bytes are unavailable (the current WP07 metadata-only boundary, with `evidence.storage_ref=NULL`), only digest syntax can be checked. No `evidence.digest_verified@1` event and no `verified` status may be produced.
+- A matching digest establishes byte/digest consistency only. It does not establish source identity/trust, content safety, authorization, execution, or task success.
+- A mismatch does not overwrite the original Evidence; preserve the original record and use only the separately authorized failure/conflict facts applicable to the observed condition.
+- `verification_status` values remain `verified`, `unverified`, `failed`, and `not_applicable`; the per-type conditions, allowed transitions, and whether any type may use `not_applicable` are not defined.
+- Source trust is an independent dimension. Where the owning contract calls for `evidence.source_untrusted@1`, its `trust_reason` must be an exact existing PR01-B ReasonCode valid for that event. Digest/schema success cannot upgrade imported, Mock, user-interaction, or chatgpt_dom provenance.
+
+Still unresolved and fail-closed: per-type required profile; exact checks/inputs for any Evidence profile; whether a type requires digest, provenance, schema, or association verification; status transition rules; and exact trust ReasonCode mapping. No profile assignment or transition is inferred by this audit.
 
 Per-type profile assignments, required checks and status-transition matrices remain unapproved.
 
