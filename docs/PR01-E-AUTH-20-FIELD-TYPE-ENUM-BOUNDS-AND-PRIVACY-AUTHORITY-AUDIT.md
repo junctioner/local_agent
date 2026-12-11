@@ -313,10 +313,10 @@ Consequences for AUTH-20:
 | F20-05 | process_identity_evidence nested schema | owning execution/evidence contract | Open |
 | F20-06 | last_observation nested schema and redaction | owning recovery/observation contract | Open |
 | F20-07 | failed_checks item schema and per-event cardinality | WP07 verification contract and each event row | Open |
-| F20-08 | EvidenceType metadata per type | AUTH-24 §9 per-type closure matrix; M2.9.6 eight-value enum; source/association/size/media/profile/retention owner decisions | Open; AUTH-24 §9.1–§9.6 records the approved fail-closed admission matrix and storage/verification/retention boundaries; exact future expansion values remain unapproved |
+| F20-08 | EvidenceType metadata per type | AUTH-24 §§8–9, §15; M2.9.6 eight-value enum; owner-approved RET-01..05 | Partially closed: source admission matrix and Evidence metadata retention rules are approved; association, verification-profile assignment, trust ReasonCode mapping, future byte/media policy and fixtures remain incomplete; current metadata-only boundary remains in force |
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope | Open; do not invent |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
-| F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9 | Source-backed handling baseline recorded; exact event/version/field mapping, lifecycle decisions and fixtures remain open |
+| F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9, §15; AUTH-24 §§8–9, §15 | Source-backed handling baseline recorded; RET-01..05 close only the specified Evidence metadata retention relationships and cleanup safeguards. Exact event/version/field RedactionProfile, UI/log/export visibility, non-Evidence lifecycle periods, deletion/reset semantics and fixtures remain open |
 | F20-12 | Seven historical v1 exact payload snapshots | historical schema/source fixtures | Open |
 | F20-13 | Full 70-event field-to-source-to-fixture matrix | M2.7.3 §5.2.1 + M2.9.6 §3.2 + owner designs | Open |
 | F20-14 | WP06 RenderRequest.schema_version string annotation | approved AUTH-16/17 integer decision | Approved decision; authoritative text update pending |
@@ -373,3 +373,18 @@ AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) 
 ## AUTH-24 owner decision reconciliation — 2026-12-11
 
 The owner approved A24-01..A24-12 (A24-01..09 = B; A24-10..11 = A; A24-12 = B). AUTH-24 now records the approved EvidenceType taxonomy boundary, fail-closed source/association handling, no inferred generic Evidence byte limit or MIME wildcard, per-type verification and retention decisions, reuse-only of approved ReasonCodes, metadata-only storage (`evidence.storage_ref=NULL`), the exact three-field `evidence.registered@1` payload, and mandatory positive/negative/boundary fixtures after matrices are specified. F20-08 remains open because concrete per-type source/association/size/media/profile/retention/ReasonCode values and fixtures are not all defined. No new enum, ReasonCode, schema or implementation behavior is approved by implication.
+
+
+## 15. AUTH-24 approved Evidence retention reconciliation — 2026-12-11
+
+Owner-approved RET-01..05 are authoritative for Evidence metadata retention and supersede any earlier statement in this audit that all per-type Evidence retention values remain wholly unassigned:
+
+- `request`, `policy`, `authorization`, `launch` and `runtime` metadata: retain at least as long as the audit event(s) that reference the metadata. This is a relative minimum, not a numeric duration or permanent-retention rule.
+- `result` Evidence metadata: coordinate with the associated Result lifecycle. The Result retention duration remains a separate unresolved decision.
+- `mock` Evidence metadata: 30 days after the associated task reaches terminal state; expiry makes it a cleanup-review candidate only.
+- `import` Evidence metadata: 90 days after import; expiry makes it a cleanup-review candidate only.
+- Cleanup requires reference checks. Any retained audit event, Result or other live object reference blocks cleanup. Audit history remains append-only and is never rewritten or deleted to simulate retention.
+- `evidence.storage_ref=NULL`; this remains metadata-only. No binary Evidence storage or binary cleanup is authorized.
+- Backup, restore, legal hold, database reset and user-initiated clear semantics remain unapproved. Audit-event, Result payload, diagnostics, export, authorization snapshot and imported-package retention remain separate lifecycle decisions.
+
+These approvals do not authorize automatic expiry processing, deletion, database mutation or implementation. F20-08 is only partially closed; F20-11 remains open for complete per-field privacy/export/logging/retention mapping and fixtures.
