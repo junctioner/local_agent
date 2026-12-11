@@ -268,3 +268,12 @@ Accordingly, F21-12 is partially closed for the approved Evidence metadata decis
 The event-level association rules in AUTH-24 §9.2.1 are reflected as partial closure only. `evidence.registered@1`, `evidence.digest_verified@1`, `evidence.source_untrusted@1`, `evidence.conflict_detected@1`, and `execution.start_failed@1` retain their distinct owning-event association requirements. The only explicitly admitted EvidenceType/source/event tuple remains `launch + native_host` for `execution.start_failed@1`.
 
 Manifest `task_id`, `execution_attempt_id`, and `result_id` remain applicable references rather than universal requirements. Attempt ownership must be same-task; Result references must identify the corresponding Result and cannot cross task boundaries. The Mock Result no-attempt rule is not generalized to Evidence. Event-envelope associations do not implicitly populate or authorize manifest associations. No unspecified per-type tuple, cardinality, global/taskless scope, or multi-object sharing is accepted. F21-12 remains partial; F21-13 remains open for complete field-level privacy/export/logging/retention mapping and fixtures.
+
+
+## F21-05 follow-up — WP12 precheck semantics (2026-12-11)
+
+Source trace: `docs/M2.10.17-WP12-GIT-STATUS-EXECUTOR-SECURITY-DESIGN.md` §7.1 enumerates ten ordered checks for the Git Status pre-consumption path: authorized task/request/credential state; unchanged task revision and request/policy binding digests; valid unexpired single-use ISSUED token; exact token claim binding; current Settings/root identity; Git runtime signature/hash/version; ProcessSupervisor/Job Object readiness; global and executor enablement; complete output/time/environment limits; and duplicate attempt/idempotency absence.
+
+The source provides procedural conditions, not stable machine IDs. It does not state that `failed_check` equals `reason_code`, nor define a reusable cross-executor check catalog. These ten prose conditions are therefore not approved enum values. The currently disabled execution switches make the enablement check fail under the present baseline, but do not establish a new field value.
+
+F21-05 remains open: no free text; no inferred enum; no automatic mapping from the 11 event-scoped PR01-B ReasonCodes. Owner approval must define the `failed_check`/ `reason_code` relationship, stable identifier catalog and scope, and fixtures before Schema closure. No code or Schema implementation was started.
