@@ -521,3 +521,30 @@ F20-12 is **PARTIALLY SOURCE-MAPPED; exact historical snapshot closure remains O
 5. Add explicit fixture provenance (commit/ref, path, blob/content digest) and prove each historical validator is read-only and selected only by exact `event_type@version`.
 
 No historical fixture, Schema file, field default, enum expansion or migration behavior is invented or approved by this audit. F20-12 remains open until the immutable historical assets and fixtures are recovered. Documentation-only; no Schema/Manifest/Registry implementation; `execution_enabled=false`; all executors remain disabled.
+
+
+### 20.5 Second-round repository-history and package-asset trace (2026-12-11)
+
+A second pass checked whether the historical v1 Schema assets or byte fixtures existed in Git history and were later removed.
+
+**Tree/ref inspection.** Recursive Git trees were inspected at:
+- Historical baseline `68186d70cf230a6669ec1a25606505e33647b6c0` (104 tree entries; not truncated).
+- M2.9.6 design branch head `37c80ffaf85da04c1923a6d6cd0d7cd85b0ddd83` (104 entries; not truncated).
+- M2.9.6.2 policy-upgrade branch head `28c687f7c07851035c08be7b99ffab15827b25d6` (105 entries; not truncated).
+- PR01-E review branch head `e85ea574142df8e3d25397125a1b25811e308650` (220 entries; not truncated).
+- Merged main head after PR01-D `ed73c4efcb8b5652ba4dd4de57c5b72bb85d006d` (204 entries; not truncated).
+
+At the historical baseline and M2.9.6 branch refs, the matching tree entries include the M2.9.6 design document, SQLite schema design, Native Messaging contract, extension message-contract implementation and general DOM/message fixtures. They do not include a `host/clea_host/contracts/` package, event JSON Schema assets, a Schema Manifest, or the seven Policy/Result historical event payload fixtures. The policy-upgrade branch adds the M2.9.6.2 design document but no machine-readable event Schema assets. The current PR01-E tree contains the audit/design documents and unrelated existing extension/JCS fixtures; it still contains no event Schema JSON assets or historical Policy/Result payload fixture set.
+
+**Commit-history trace.** GitHub commit search for `schema` surfaced the commits whose messages introduced machine-readable event-schema requirements. Inspection of the commit objects shows:
+- `23a339ddbd2960cedb16c4e194482226a5697009` (“specify packaged machine-readable event schemas”) modifies only `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md` (+11 lines), adding a design requirement and suggested package path; it creates no package asset.
+- `721a05816d07a36170f7db1337a3e17075b7517a` (“add strict policy event v2 payload schemas”) modifies only that same design document (+41/-11), describing v2 payload rules; it creates no JSON Schema or fixture file.
+- `16503323a8774bac7ee0e4c129c2d653b640f333` modifies only the M2.9.6 design document to clarify field mappings.
+- `efe11b7d4a4ad515a5b71ad863bcc30166b007eb` modifies only the M2.9.6 design document to clarify manifest digest rules.
+The repository's active branch listing includes the historical design branches, review branches and PR01-A through PR01-D implementation branches. The targeted branch-name search for `schema` returned only the M2.9.2 SQLite schema design branch and this PR01-E authorization/schema-closure branch; no separate historical event-Schema implementation branch was identified.
+
+**Finding.** The available repository evidence supports a stronger conclusion than the first pass: the seven historical v1 event Schema files and their immutable payload fixtures were not found in the historical baseline tree, the M2.9.6 / M2.9.6.2 branch heads, the current PR01-E tree, or the inspected commits that introduced the machine-readable-schema requirements. Those commits were documentation-only. There is therefore no repository-history evidence that such event-Schema assets once existed and were later deleted. This is bounded to the repository refs/commit objects and branch metadata inspected; it does not prove that no untracked local copy or external CI/package artifact ever existed.
+
+**Disposition and next evidence source.** F20-12 remains **PARTIALLY SOURCE-MAPPED; exact historical snapshot closure OPEN**. The prose contracts and key sets recovered in §§20.1–20.3 remain useful design authority but are not executable historical validators and cannot prove omitted/null/additional-property behavior. Do not reconstruct seven “historical” schemas from prose, infer them from v2, or relabel newly authored fixtures as historical. The only remaining legitimate recovery avenues are any independently retained, provenance-bearing release/build/package artifact or user-held historical export that can be tied to an exact commit/version and content digest. If none exists, the owner must explicitly decide how the seven read-only historical versions are to be supported or whether an approved migration/compatibility disposition is required; that decision is not made by this audit.
+
+No Schema, Manifest, fixture, validator, runtime code, or migration was created or changed. Documentation-only; `execution_enabled=false`; all executors remain disabled.
