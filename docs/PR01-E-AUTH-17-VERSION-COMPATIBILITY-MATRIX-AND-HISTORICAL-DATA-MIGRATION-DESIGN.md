@@ -1,6 +1,6 @@
 # PR01-E AUTH-17 — Version Compatibility Matrix and Historical Data Migration Design
 
-- Status: design completed; recommendations remain subject to owner approval
+- Status: owner-approved design decisions (2026-12-11); authoritative-document synchronization remains pending
 - Scope: design-only; no runtime code, schema, manifest, database migration, or main-branch document changed
 - Branch: design/wp01-pr01-e-auth-08-authorization-schema-closure
 - Depends on: AUTH-13/14/15/16, M2.9.6, M2.10.1, M2.10.10, M2.10.11, M2.10.12
@@ -352,12 +352,12 @@ This does not freeze AUTH-16's proposed manifest JSON shape.
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| D17-01 | Adopt AUTH-16 typed version families and exact grammar | Adopt only after owner review | Awaiting explicit approval |
-| D17-02 | SchemaVersion serialization and WP06 str conflict | Positive integer only; correct WP06 contract; reject coercion | Awaiting explicit approval |
-| D17-03 | Historical snapshot retention | Retain exact reader/assets while supported; otherwise feature unavailable, never substitute | Proposed; approval required |
-| D17-04 | Host downgrade | Deny unless every persisted version is explicitly supported and tested | Proposed; approval required |
-| D17-05 | Migration model | No startup auto-migration; explicit inventory/preflight/atomicity/verification/abort gate | Proposed; approval required |
-| D17-06 | Semantic migration of policy/authorization/resource facts | Prohibit implicit migration; separate owner-approved design | Proposed; approval required |
+| D17-01 | Adopt AUTH-16 typed version families and exact grammar | Adopt the AUTH-16 approved typed families and exact grammar | Approved by owner (2026-12-11) |
+| D17-02 | SchemaVersion serialization and WP06 str conflict | Positive integer only; correct WP06 contract; reject string/number coercion and dual representation | Approved by owner (2026-12-11) |
+| D17-03 | Historical snapshot retention | Retain exact reader/assets while supported; otherwise feature unavailable, never substitute | Approved by owner (2026-12-11) |
+| D17-04 | Host downgrade | Deny unless every persisted version is explicitly supported and tested | Approved by owner (2026-12-11) |
+| D17-05 | Migration model | No startup auto-migration; explicit inventory/preflight/atomicity/verification/abort gate | Approved by owner (2026-12-11) |
+| D17-06 | Semantic migration of policy/authorization/resource facts | Prohibit implicit migration; require a separate explicit owner-approved design | Approved by owner (2026-12-11) |
 | D17-07 | Historical event v1 policy/result validators | Exactly 7 read-only validators; no new v1 writes | Established by M2.9.6/M2.10.1 |
 | D17-08 | Existing canonicalization profile | Preserve rfc8785/1 and historical digest interpretation | Established by PR01-D |
 
@@ -375,8 +375,8 @@ This does not freeze AUTH-16's proposed manifest JSON shape.
 - [x] Preserved rfc8785/1 and distinguished payload/result/evidence digests.
 - [x] Defined historical data classes, migration classes, preflight and abort workflow.
 - [x] Defined compatibility and migration tests.
-- [ ] Obtain explicit approval for AUTH-16 grammar and AUTH-17 recommendations.
-- [ ] Resolve WP06 SchemaVersion annotation in authoritative design after approval.
+- [x] Obtain explicit owner approval for AUTH-16 grammar and AUTH-17 decisions D17-01 through D17-06 (2026-12-11).
+- [ ] Apply the owner-approved positive-integer SchemaVersion resolution to the authoritative WP06 annotation and related DTO/persistence design.
 - [ ] Update authoritative documents and freeze PR01-E schema/manifest contracts after approval.
 - [ ] Implement only after WP00 E1 Windows 11 + Python 3.12 local acceptance passes.
 
