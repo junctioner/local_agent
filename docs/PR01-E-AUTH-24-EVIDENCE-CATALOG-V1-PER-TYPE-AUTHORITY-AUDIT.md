@@ -276,10 +276,10 @@ No fixture IDs or unapproved values are assigned in this design audit. Once the 
 
 ## 12. Reconciliation with AUTH-20/21/22/23
 
-- AUTH-20 F20-08 remains open; this document supplies the eight-value audit inventory and explicitly records the missing per-type fields, but does not close the item.
+- AUTH-20 F20-08 remains open but is partially closed: §9.1 closes the effective current 8×7 source-admission matrix under the approved fail-closed rule; §9.2–§9.6 record partial association/storage/verification/retention/ReasonCode dispositions, while exact future values and fixtures remain open.
 - AUTH-21 per-field rows for EvidenceType/source_type/verification metadata remain partial until the owner-approved per-type matrix and fixtures exist.
 - AUTH-22's nested-array and Evidence ID constraints remain unchanged; this audit does not alter object shapes or cardinalities.
-- AUTH-23 A23-05 remains open; AUTH-24 decomposes the required per-type decision set but does not assign retention values.
+- AUTH-23 A23-05 remains open but is partially closed: current source admission and metadata-only storage boundaries are explicit; per-type retention classes/durations and other missing per-type values remain unassigned.
 - AUTH-23's prohibition on raw Evidence bytes in ordinary event payloads and its separate lifecycle boundaries remain in force.
 - The exact `evidence.registered@1` payload remains `evidence_type`, `source_type`, `evidence_digest`; EvidenceManifest metadata is not implicitly added to that payload or to SQLite DDL.
 
@@ -307,4 +307,4 @@ The owner approved all twelve recommendations without additional requirements: A
 - **A24-11 — A:** Keep `evidence.registered@1` payload exactly `evidence_type`, `source_type`, `evidence_digest`. Other EvidenceManifest metadata stays outside that event payload and is not implicitly added to SQLite.
 - **A24-12 — B:** For every subsequently approved type/source/association/size/media/profile/retention combination, require positive, negative and boundary fixtures before implementation acceptance.
 
-These approvals settle the decision direction, not missing numeric or enumerated values. The eight-by-seven source matrix, exact association matrix, per-type byte ceilings, media allowlists, verification steps/status transitions, retention classes/durations/deletion behavior and exact ReasonCode mappings remain unpopulated wherever no authoritative value exists. Such gaps remain fail-closed and must not be implemented as permissive wildcards. Fixture policy is approved, but fixture IDs and concrete cases depend on those matrices. AUTH-20 F20-08 and AUTH-23 A23-05 therefore remain open for contract-value closure. No schema, enum, ReasonCode, manifest, storage or runtime behavior is changed by this approval.
+These approvals settle the decision direction, not missing numeric or enumerated values. The effective eight-by-seven source admission matrix is now explicit under the approved default-deny rule. The exact per-type association matrix remains partial; per-type byte ceilings and media allowlists are not activated under metadata-only storage; verification steps/status transitions, retention classes/durations/deletion behavior and exact ReasonCode mappings remain unpopulated wherever no authoritative value exists. Such gaps remain fail-closed and must not be implemented as permissive wildcards. Fixture policy is approved, but fixture IDs and concrete cases depend on those matrices. AUTH-20 F20-08 and AUTH-23 A23-05 therefore remain open for contract-value closure. No schema, enum, ReasonCode, manifest, storage or runtime behavior is changed by this approval.
