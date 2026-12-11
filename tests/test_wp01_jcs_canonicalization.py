@@ -56,8 +56,10 @@ class Rfc8785VectorTests(unittest.TestCase):
         with self.assertRaises(CanonicalizationFailure) as caught:
             self.canonicalizer.canonicalize(ImmutableJsonObject({"n": 2**53}))
         self.assertEqual(caught.exception.code, "JCS_INPUT_INVALID")
+        # Construct an actual lone UTF-16 surrogate, not the six-character
+        # escape sequence "\\ud800".
         with self.assertRaises(CanonicalizationFailure):
-            self.canonicalizer.canonicalize(ImmutableJsonObject({"s": "\\ud800"}))
+            self.canonicalizer.canonicalize(ImmutableJsonObject({"s": chr(0xD800)}))
 
     def test_version_and_digest_are_fixed(self):
         self.assertEqual(CANONICALIZATION_VERSION, "rfc8785/1")
