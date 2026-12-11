@@ -205,3 +205,8 @@ Documentation-only. No runtime code, Schema JSON, Manifest, Registry, migration,
 ## 12. AUTH-24 EvidenceCatalog follow-up
 
 AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains open: no per-type retention class or duration has been approved, and the per-type source, association, size, media and verification-profile matrices still require owner decisions. AUTH-24 does not change the privacy/export defaults or authorize Evidence storage/deletion behavior.
+
+
+## AUTH-24 owner decision reconciliation — 2026-12-11
+
+The owner approved A24-01..A24-12 (A24-01..09 = B; A24-10..11 = A; A24-12 = B). The approved boundary retains metadata-only Evidence storage (`evidence.storage_ref=NULL`) and the exact three-field `evidence.registered@1` payload; per-type retention is a separately approved decision, not a universal class or duration. A23-05 remains open until exact per-type retention values and the other outstanding EvidenceCatalog matrices are completed. A23-02..04 and A23-06..12 are unaffected and remain open as previously recorded. No retention duration, export mapping, pseudonymization rule or deletion behavior is inferred.
