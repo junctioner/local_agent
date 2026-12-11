@@ -29,8 +29,8 @@ class CanonicalizedTaskPayload:
     canonicalization_version: str
 
     def __post_init__(self) -> None:
-        if type(self.canonical_bytes) is not bytes:
-            raise TypeError("canonical_bytes must be bytes")
+        if type(self.canonical_bytes) is not bytes or not self.canonical_bytes:
+            raise ValueError("canonical_bytes must be non-empty bytes")
         if not isinstance(self.digest, HexDigest):
             raise TypeError("digest must be HexDigest")
         if not isinstance(self.canonicalization_version, str) or not 1 <= len(self.canonicalization_version) <= 64:
