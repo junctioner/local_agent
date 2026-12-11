@@ -236,3 +236,27 @@ These recommendations do not assign a profile/check ID, grant any new source or 
 - [ ] Any implementation authorization (separate gate; not requested here).
 
 Documentation-only. No runtime code, tests, schema, manifest, EvidenceType enum, status enum, ReasonCode, event payload, association permission, SQLite DDL, migration, binary Evidence store, launch adapter or process behavior is changed. No historic asset search is performed. No process is launched; no Executor is activated; no production credential is issued or consumed. `execution_enabled=false`; all executors remain disabled. WP00 E1 Windows 11 + Python 3.12 local acceptance remains a hard prerequisite to PR01-E implementation.
+
+## 14. Owner approval — A28.4-01 through A28.4-08
+
+**Approval date:** 2026-12-11  
+**Owner decision:** The owner approved the recommended value **B for all eight decisions A28.4-01 through A28.4-08**.  
+**Decision status:** Approved; design requirements only. No implementation authorization is implied.
+
+| ID | Approved choice | Binding disposition |
+|---|---|---|
+| A28.4-01 | **B** | Launch Evidence is limited for now to Host-generated metadata for the already defined `execution.start_failed@1` case. Other launch use cases require separate owner/owning-contract approval. |
+| A28.4-02 | **B** | Verification must resolve the exact Host-authored `execution.start_failed@1` event and Host EvidenceCatalog registration; caller, Extension, Executor and imported claims are not authoritative. |
+| A28.4-03 | **B** | Preserve the narrow trigger: explicit OS process-creation API failure plus authoritative confirmation that the target process was not created. Uncertain cases remain UNKNOWN/RECOVERY_REQUIRED as applicable. |
+| A28.4-04 | **B** | Preserve only the exact existing `launch + native_host + execution.start_failed@1` special tuple. All other source/event/association combinations remain fail closed pending separate approval. |
+| A28.4-05 | **B** | Verify task, attempt and Host session against exact Host-authoritative records. A supplied attempt must exist and belong to the same task; missing associations are never inferred. |
+| A28.4-06 | **B** | Preserve the owning contract's same-UoW requirement for Evidence registration, start_failed event, task.state_changed and attempt/task projection. Atomicity must not be inferred without authoritative commit facts. |
+| A28.4-07 | **B** | Preserve metadata-only boundaries. Byte-level digest verification requires actual bytes and Host recomputation; unavailable bytes cannot support a byte-verification claim. |
+| A28.4-08 | **B** | A future approved per-type profile may mark Evidence verified only when every approved check passes. Missing/unavailable/ambiguous inputs remain unverified; only definitive mismatch may fail. Verified never means successful process execution or task completion. |
+
+### 14.1 Approval limits retained
+
+This approval does not assign an Evidence verification profile/check identifier or version; define exact field-level predicates or new authoritative inputs; grant any additional source or association tuple; add an event, payload field, schema, manifest field, enum, ReasonCode, DDL or migration; create a binary Evidence store; or authorize launch adapter, process, Executor, token or runtime behavior.
+
+All unresolved gates in §12 remain mandatory. Exact owner-contract references, predicates, unavailable-input behavior and positive/negative/boundary fixtures must be resolved before any profile approval or implementation proposal. The PR remains Draft and unmerged.
+
