@@ -28,7 +28,7 @@ Classification rule: classify by the rejected operation, not by token terminal s
 
 The schema can require the conditional identifier. Domain/Application logic must verify identifier ownership, current persisted state, and classification against the actual rejected operation. It must not fabricate an unrelated identifier.
 
-**Assessment:** This is the most consistent deterministic mapping supported by the event names and workflow semantics, but the exact association matrix is not stated verbatim in the authoritative event catalog. It remains a proposed normative clarification until approved.
+**Assessment:** This is the most consistent deterministic mapping supported by the event names and workflow semantics. The exact association matrix was not stated verbatim in the authoritative event catalog; it is now an approved normative clarification, with approval recorded in §8.
 
 ## 3. Cancellation stage mapping
 
@@ -42,7 +42,7 @@ The event enum is closed to `authorization_request`, `risk_notice`, and `confirm
 
 Cancellation remains pre-issuance only. After issuance, user cancellation is a revocation, not `authorization.cancelled` (M2.7.2 §4.2; M2.9.5 §§11 and 13).
 
-**Assessment:** The three-value mapping is consistent with the two vocabularies and state machine, but the request-level timing boundary should be explicitly ratified. In particular, `authorization_request` should mean no stage-specific challenge has yet been created; once any stage-specific challenge exists, the corresponding stage value should be used.
+**Assessment:** The three-value mapping is consistent with the two vocabularies and state machine. The user approved the request-level timing boundary: `authorization_request` means no stage-specific challenge has yet been created; once any stage-specific challenge exists, the corresponding stage value must be used.
 
 ## 4. UoW checklist correction
 
