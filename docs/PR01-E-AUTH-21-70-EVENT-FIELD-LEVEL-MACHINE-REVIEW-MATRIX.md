@@ -240,3 +240,8 @@ AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) 
 ## AUTH-24 owner decision reconciliation — 2026-12-11
 
 The owner approved all AUTH-24 recommendations: A24-01..09 = B; A24-10..11 = A; A24-12 = B. Evidence-related AUTH-21 rows must therefore remain fail-closed for unapproved source/association combinations and incomplete per-type byte/media/profile/retention values. The approved fixture policy requires positive, negative and boundary coverage once each concrete matrix is specified. F21-13 and evidence-row completeness remain open where exact field-level privacy/export/retention dispositions and fixtures are still absent. This approval does not invent per-field values or change event schemas.
+
+
+## AUTH-24 value-level matrix reconciliation
+
+AUTH-24 §9.1 now records the effective 8×7 EvidenceType × EvidenceSourceType admission matrix: only launch + native_host is admitted, and only for execution.start_failed@1; every other pair is rejected under the current contract unless separately approved. §9.2 records the partial association rules; §9.3 confirms no Evidence attachment bytes/media are admitted under the current metadata-only storage boundary; §9.4–§9.6 leave per-type profiles, retention values and trust ReasonCode mappings unassigned. Evidence-related rows in this matrix may be marked closed only for these exact negative/positive admission facts; field-level privacy/export mapping and concrete future-value fixtures remain open. No Result source_type rules are transferred to Evidence.
