@@ -87,3 +87,34 @@ class MonotonicDeadline:
             raise TypeError("monotonic_ns must be UInt63")
         if not isinstance(self.host_session_id, HostSessionId):
             raise TypeError("host_session_id must be HostSessionId")
+
+
+@dataclass(frozen=True, slots=True)
+class SchemaFieldPath:
+    """Redacted RFC 6901 JSON Pointer fragment; never carries field values."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.value, str):
+            raise TypeError("SchemaFieldPath must be a string")
+        try:
+            encoded = self.value.encode("ascii")
+        except UnicodeEncodeError as exc:
+            raise ValueError("SchemaFieldPath must be ASCII") from exc
+        if not 1 <= len(encoded) <= 256:
+            raise ValueError("SchemaFieldPath must be 1-256 ASCII bytes")
+        if self.value != "#" and not self.value.startswith("#/"):
+            raise ValueError("SchemaFieldPath must be a JSON Pointer fragment")
+        if re.search(r"~(?![01])", self.value) or re.search(r"%(?![0-9A-Fa-f]{2})", self.value):
+            raise ValueError("SchemaFieldPath contains invalid JSON Pointer escaping")
+
+    @classmethod
+    def from_segments(cls, *segments: str | int) -> "SchemaFieldPath":
+        from urllib.parse import quote
+
+        pointer = "#"
+        for segment in segments:
+            escaped = str(segment).replace("~", "~0").replace("/", "~1")
+            pointer += "/" + quote(escaped, safe="~")
+        return cls(pointer)
