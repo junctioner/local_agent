@@ -234,3 +234,34 @@ This packet does not:
 - authorize historical asset searches or compatibility inventory.
 
 **Requested owner response:** provide A28.2-01 through A28.2-08 selections. Any unselected item remains undecided; recommendations are not approvals.
+
+
+## 13. Owner approval record
+
+**Owner decision:** A28.2-01 through A28.2-08 are approved using the recommended options in §10.
+
+| Decision | Approved value | Recorded meaning |
+|---|---|---|
+| A28.2-01 | B | Policy Evidence may verify reference integrity to an immutable Host policy evaluation and selected authoritative consistency facts; it must not re-evaluate the policy. |
+| A28.2-02 | B | Task-evaluation-scoped policy Evidence must resolve to one exact evaluation; the physical association representation remains governed by the owning contract. |
+| A28.2-03 | B | Exact task/revision binding is required when the owning use case is task-scoped; no Evidence field or association tuple is created by this approval. |
+| A28.2-04 | B | Policy identity/version and digest are compared with the exact Host-authoritative immutable catalog snapshot used by the evaluation; byte-level verification still requires Host recomputation from actual bytes. |
+| A28.2-05 | B | Where the approved Evidence contract carries decision/reason-code claims, compare them with the exact Host evaluation record and owning reason-code contract; do not create or infer ReasonCodes. |
+| A28.2-06 | A | Provenance remains separate from verification status; record only Host-observed producer/source facts and do not infer trust. |
+| A28.2-07 | B | No `not_applicable` eligibility is granted now; reconsideration requires a separate policy-specific owner approval. |
+| A28.2-08 | A | Approve semantic requirements first; exact profile/check IDs and immutable versions wait until predicates, input authority, association tuples and positive/negative/boundary fixtures are finalized. |
+
+### 13.1 Approval limitations
+
+This approval authorizes the semantic direction recorded above only. It does **not** approve:
+- an exact profile identifier/version or check identifier;
+- exact Evidence manifest fields or a new task/evaluation association field or tuple;
+- any source allowlist or additional source/association combination;
+- a complete status transition graph or append-only verification event representation;
+- any event payload, ReasonCode, schema, DDL, migration, manifest or runtime change;
+- policy re-evaluation as part of Evidence verification;
+- catalog-level policy-definition Evidence as an in-scope use case absent separate definition and approval.
+
+The unresolved gates in §11 remain mandatory before profile approval. Existing owning contracts remain authoritative. Unapproved association tuples continue to fail closed. All Executors remain disabled and `execution_enabled=false`.
+
+**Approval scope:** design requirements only; no implementation, merge, PR readiness change, process launch, token operation or production credential use is authorized.
