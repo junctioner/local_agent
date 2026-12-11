@@ -1,7 +1,7 @@
 # PR01-E AUTH-27 — EvidenceType Verification Requirements Design
 
 - Workstream: WP01 / PR01-E Schema Registry and Manifest
-- Status: design proposal; owner approval pending
+- Status: recommended decisions approved; per-type contracts remain pending
 - Date: 2026-12-11
 - Target: PR #102 draft branch
 - Scope: candidate verification requirements for the eight existing EvidenceType values
@@ -287,7 +287,7 @@ These choices preserve per-type ownership, avoid silently equating metadata vali
 - [x] Kept verification dimensions separate and stated non-inferences.
 - [x] Proposed per-type checks, inputs, boundaries and fixture cases.
 - [x] Preserved metadata-only storage, event payload and ReasonCode constraints.
-- [ ] Owner approval of A27-01 through A27-08.
+- [x] Owner approval of A27-01 through A27-08 (2026-12-11; all recommended values accepted).
 - [ ] Owner approval of each per-type verification requirement packet.
 - [ ] Exact profile/check identifiers and versions approved per type.
 - [ ] Status eligibility and transition rules approved per type.
@@ -296,3 +296,27 @@ These choices preserve per-type ownership, avoid silently equating metadata vali
 - [ ] WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite to PR01-E implementation.
 
 Documentation-only. No code, tests, enum, ReasonCode, payload, JSON Schema, manifest, Registry, SQLite DDL, migration, storage, verifier, export or runtime behavior is changed. No historical asset search is performed. No process is launched, no Executor is activated, and no production credential is issued or consumed. PR #102 must remain Draft, Open and unmerged.
+
+
+## 10. Owner approval record — 2026-12-11
+
+The owner approved the recommended value for every decision A27-01 through A27-08. The approved decisions are:
+
+| Decision | Approved | Recorded meaning |
+|---|---|---|
+| A27-01 | B | Verification requirements remain independently owned per EvidenceType. Shared low-level checks may be referenced only by exact version and do not imply shared completion semantics. |
+| A27-02 | B | A type may become `verified` on metadata-only checks only when its later owner-approved profile explicitly defines that completion predicate and its precise meaning. If required bytes/content are unavailable, the type remains `unverified` unless that approved predicate says otherwise. |
+| A27-03 | B | The meaning of EvidenceType `result` remains open for a later explicit owner decision: reference-only, manifest verification or content verification. WP07 Result profiles are not reused or implicitly assigned. |
+| A27-04 | B | Provenance remains independent from verification status. `verified` describes only the named approved checks; source trust remains a separate fact/dimension. |
+| A27-05 | B | No EvidenceType is granted `not_applicable` eligibility now. Eligibility must be decided in each later per-type approval packet. |
+| A27-06 | B | Requirements are approved before profile identifiers/versions are assigned. Exact names and versions require subsequent per-type approval after checks and fixtures are complete. |
+| A27-07 | B | Every approved source/association combination must meet A24-12 positive, negative and boundary fixture requirements; additional check-specific fixtures are required where needed to demonstrate each check's semantics. |
+| A27-08 | A | The current metadata-only boundary is retained. AUTH-27 introduces no binary Evidence bytes or storage reference. |
+
+### Approval scope and remaining gates
+
+This approval accepts the eight recommended governance decisions only. It does **not** approve any individual EvidenceType verification profile, concrete check predicate, source allowlist, association tuple, status eligibility/transition, event or ReasonCode mapping, or fixture expected outcome beyond the governing fixture requirements above.
+
+The per-type approval packets in §6 remain required. Unknown or unapproved details remain fail-closed. The eight existing EvidenceType values, metadata-only storage boundary, `storage_ref=NULL`, exact `evidence.registered@1` payload, existing ReasonCode catalog and all executor-disabled safeguards remain unchanged.
+
+No implementation, PR merge, PR readiness change, historical asset search, process launch, Executor activation, or production credential issuance/consumption is authorized by this approval.
