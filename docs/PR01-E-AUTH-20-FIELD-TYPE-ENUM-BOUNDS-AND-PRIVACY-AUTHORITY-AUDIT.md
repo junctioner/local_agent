@@ -328,7 +328,7 @@ Consequences for AUTH-20:
 | F20-09 | trust_reason / unknown_reason / failure_reason / failed_check exact values | owning event-specific ReasonCode or closed enum authority; PR01-B scope; AUTH-22 §4 | Partially closed: PR01-B has 44 codes with enforced event scopes. None is allowed for evidence.source_untrusted, execution.state_unknown, execution.stop_confirmation_failed or result.verification_failed; those ReasonCode-backed slots therefore have no admissible current value under the registry and remain blocked. `execution.precheck_failed` has policy/resource codes in scope, but singular `failed_check` is separately controlled and its exact catalog is unresolved. Plural `failed_checks` is ReasonCode[] max 64, deduplicated/sorted; event-scope fixtures and admissible subset remain unresolved. No free-form substitute, inferred scope, new code or scope amendment authorized |
 | F20-10 | Event-specific executor/action/anchor_provider allowlists | owning Host Catalog / audit provider contract | Open |
 | F20-11 | Per-field privacy, export visibility and retention | M2.7.3 §§10–11; AUTH-23 §§3–9, §15; AUTH-24 §§8–9, §15 | Source-backed handling baseline recorded; RET-01..05 close only the specified Evidence metadata retention relationships and cleanup safeguards. Exact event/version/field RedactionProfile, UI/log/export visibility, non-Evidence lifecycle periods, deletion/reset semantics and fixtures remain open |
-| F20-12 | Seven historical v1 exact payload snapshots | historical schema/source fixtures | Open |
+| F20-12 | Seven historical v1 exact payload snapshots | M2.9.6 historical baseline at `68186d70cf230a6669ec1a25606505e33647b6c0`; baseline file blob `dafe344b6141b0ca5b22b36ffe3eb80ad161b9e0`; M2.9.6 §§3.2, 4.4–4.5; M2.10.1 §2 | Partially source-mapped: exact source-backed v1 payload key sets recovered for all seven events; immutable byte-level fixtures and historical schema assets not found in inspected design baseline, so exact snapshot/validator closure remains OPEN |
 | F20-13 | Full 70-event field-to-source-to-fixture matrix | M2.7.3 §5.2.1 + M2.9.6 §3.2 + owner designs | Open |
 | F20-14 | WP06 RenderRequest.schema_version string annotation | approved AUTH-16/17 integer decision | Approved decision; authoritative text update pending |
 
@@ -478,3 +478,46 @@ F20-11 is **partially source-mapped and remains OPEN**. Prohibitions, minimizati
 Do not infer that a field is externally safe merely because it is P0/P1, that a persisted field is automatically loggable, or that the existence of a RedactionProfile closes its field mapping. Do not infer a retention duration from append-only semantics, immutability, EvidenceType, or the approved relative Evidence metadata relationships.
 
 No new privacy enum, RedactionProfile, export mode, retention period, ReasonCode, event field or runtime behavior is approved. F20-11 remains open pending explicit owner decisions and source-backed per-field mappings. Documentation-only; `execution_enabled=false`; all executors remain disabled.
+
+
+## 20. F20-12 follow-up — historical v1 payload source recovery (2026-12-11)
+
+### 20.1 Historical authority and method
+
+The original M2.9.6 design baseline is explicitly identified by its own header as main commit `68186d70cf230a6669ec1a25606505e33647b6c0`. At that exact ref, `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md` resolves to blob `dafe344b6141b0ca5b22b36ffe3eb80ad161b9e0`. Its §§3.2, 4.4 and 4.5 are the historical source inspected for the seven pre-upgrade event contracts. M2.10.1 §2 independently confirms the four Result event upgrade and explicitly requires historical v1 validators to retain their old semantics.
+
+This audit separates envelope association columns from `payload_json`. The IDs in the M2.9.6 event table's association column are not silently copied into the payload key set. M2.9.6 §4.5 also explicitly says the old Policy `evaluation_id` was an Application Service internal idempotency key, not a payload field.
+
+### 20.2 Recovered historical v1 payload key sets
+
+The following are the source-backed historical v1 payload members recorded in the original M2.9.6 §3.2 event catalog. These are not inferred by subtracting v2 fields.
+
+| Historical event | Envelope associations in original catalog | Historical v1 payload keys | Historical outcome |
+|---|---|---|---|
+| `policy.evaluated@1` | `task_id`, `request_revision` | `policy_version`, `risk_level`, `decision` | `accepted` / `rejected` |
+| `policy.denied@1` | `task_id`, `request_revision` | `policy_id`, `reason_code`, `risk_level` | `rejected` |
+| `policy.candidate_eligible@1` | `task_id`, `request_revision` | `policy_id`, `risk_level`, `allow_candidate` (fixed true) | `accepted` |
+| `result.received@1` | `task_id`, `execution_attempt_id`, `result_id` | `source_type`, `payload_digest` | `observed` |
+| `result.normalized@1` | `task_id`, `execution_attempt_id`, `result_id` | `schema_version`, `result_digest` | `verified` |
+| `result.verification_passed@1` | `task_id`, `execution_attempt_id`, `result_id` | `verification_profile`, `evidence_ids` | `verified` |
+| `result.verification_failed@1` | `task_id`, `execution_attempt_id`, `result_id` | `reason_code`, `failed_checks` | `rejected` / `unverified` |
+
+Historical `result.received@1.source_type` uses the event-scoped M2.9.6 §4.4.1 values: `host_internal`, `mock`, `executor_observation`, `imported`, `unknown`. This scope is not generalized to any other event. The original common field registry and §4.4.1 also supply the applicable primitive families: digest fields are HexDigest; IDs are OpaqueId; `verification_profile` uses the then-current v1 enum; `evidence_ids` is a deduplicated, ASCII-sorted OpaqueId set with at most 256 entries; `failed_checks` is a deduplicated, stable-sorted ReasonCode array with at most 64 entries. These type/array rules are recorded as source-backed constraints, but they do not replace the need for the exact historical JSON Schema assets and byte fixtures.
+
+### 20.3 Upgrade-boundary corroboration
+
+- M2.9.6.2's policy upgrade explicitly changed the three current Policy writes to v2 and retained the corresponding v1 validators as read-only. Its change record shows v2 adds the evaluation snapshot/digest/conditional resource binding fields; it does not authorize rewriting old v1 events.
+- M2.10.1 §2 explicitly upgraded the four Result events to v2 to support task-scoped Mock Result and attempt-scoped executor observations. It explicitly says historical v1 validators retain their original semantics. The original v1 Result event table has `execution_attempt_id` as an envelope association for each event; do not retrofit the v2 mock no-attempt rule into historical v1.
+- The seven v1 entries remain historical read-only versions in the 77-entry compatibility set; no new v1 writes are authorized.
+
+### 20.4 Remaining gap and disposition
+
+F20-12 is **PARTIALLY SOURCE-MAPPED; exact historical snapshot closure remains OPEN**. This pass recovered the original event-level payload member sets and several event-scoped type/bound rules from the exact historical M2.9.6 baseline. The inspected baseline does not itself provide seven complete immutable JSON Schema files, nor representative canonical historical event bytes/fixtures with which to prove byte-for-byte acceptance behavior. The following remain required:
+
+1. Recover the actual historical v1 Schema assets (or an authoritative, content-addressed equivalent) from repository history/package artifacts; do not synthesize them from prose or v2.
+2. Recover immutable positive and negative v1 payload fixtures for all seven event versions, including omitted-versus-null behavior and exact additional-property rejection.
+3. Verify historical enum catalogs, conditional requirements, envelope/payload duplication rules, and hash verification against the actual validator implementation/artifacts once found.
+4. Preserve original event bytes, event hashes, sequence numbers, transaction ordinals and transaction metadata; do not rewrite or normalize historical records.
+5. Add explicit fixture provenance (commit/ref, path, blob/content digest) and prove each historical validator is read-only and selected only by exact `event_type@version`.
+
+No historical fixture, Schema file, field default, enum expansion or migration behavior is invented or approved by this audit. F20-12 remains open until the immutable historical assets and fixtures are recovered. Documentation-only; no Schema/Manifest/Registry implementation; `execution_enabled=false`; all executors remain disabled.
