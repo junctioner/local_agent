@@ -122,7 +122,7 @@ The registry must expose current write versions and retained historical read val
 | AUTH14-01 | M2.9.6 §4.4 groups `installation_id` in the “version/source” row, while M2.7.3 §3.1 and M2.10.6 §3.1 define it as a persistent installation-instance identifier. | Blocking type ambiguity | Canonicalize `installation_id` as InstallationId/OpaqueId and remove it from the version-field group in the authoritative type registry before schema generation. |
 | AUTH14-02 | M2.9.6 §4.4 combines “SchemaVersion is positive integer” with a broader statement that version fields use a controlled format. M2.10.6 §4.4 explicitly defines SchemaVersion as a positive integer and ContractVersion as a fixed-format string. The exact formats for `policy_version`, `template_version`, `host_version`, and `resolver_version` are not specified in the shared type contract. | Blocking type ambiguity | Treat `schema_version`, `risk_notice_schema_version`, and `confirmation_view_schema_version` as positive integer SchemaVersion. Do not invent patterns for policy/template/host/resolver versions; define or reference one canonical Version Value Object/format before their schemas are frozen. |
 | AUTH14-03 | M2.9.6 §4.5 defines envelope/payload equality for five duplicated association fields, but AUTH-11 only called out the consumed-event transaction_id equality explicitly. | Blocking validation-ownership gap | Apply one shared envelope-aware validator to all duplicated fields and all applicable event types; add positive and mismatch tests for each duplicated field. |
-| AUTH14-04 | The ReasonCode design lists known examples but explicitly says the list is not complete; a single versioned Domain registry is required. | Implementation binding required | Schema generation must consume the exact versioned Domain ReasonCode registry and reject unknown values. Do not copy a partial list into each JSON Schema or infer the final allowlist from M2.9.5 examples. |
+| AUTH14-04 | Some source fields name fixed ReasonCodes without enumerating every possible future value; merged PR01-B currently registers exactly 44 explicitly named codes. | Binding closed by AUTH-15; unspecified codes remain unavailable | PR01-E consumes the single PR01-B ReasonCode enum/REASON_CODE_REGISTRY and parse_reason_code event-scope check. Do not invent codes or maintain duplicate Schema enums. |
 | AUTH14-05 | AUTH-11 uses broad phrases such as “common version representation” and “digests per shared digest registry,” which are insufficiently precise for schema generation. | Documentation closure required | Replace broad phrases with the explicit field-family mapping in §3, especially PrefixedDigest exceptions, positive-integer SchemaVersion fields, and unresolved controlled version strings. |
 | AUTH14-06 | AUTH-11 still states that both authorization mapping decisions are pending, despite the explicit user approvals recorded in AUTH-08/AUTH-10 on 2026-12-11. | Stale design record | Update AUTH-11 decision status and its cancellation/replay conditionality to reference the approved rules; no new approval is required. |
 
@@ -174,8 +174,8 @@ These two mapping decisions were explicitly approved by the user on 2026-12-11 a
 - [x] Recorded the two user-approved authorization mappings.
 - [x] Identified type ambiguity for installation_id and version fields without inventing formats.
 - [x] Identified the envelope-aware association equality requirement.
-- [ ] Canonicalize installation_id and version Value Objects in the authoritative shared type contract.
-- [ ] Confirm the complete versioned ReasonCode registry binding used by Schema Registry.
+- [x] Verified InstallationId already exists as a dedicated OpaqueId wrapper; M2.9.6 table classification correction is tracked by AUTH-15.
+- [x] Verified PR01-B's 44-entry ReasonCode registry and defined it as the sole PR01-E binding; unspecified codes remain fail-closed.
 - [ ] Implement shared envelope-aware equality validation and positive/negative tests during PR01-E implementation.
 - [x] Updated AUTH-11 stale approval status, approved conditionality, and field-type precision.
 
@@ -184,3 +184,8 @@ These two mapping decisions were explicitly approved by the user on 2026-12-11 a
 This is a design audit only. It creates no event Schema files, Registry, Manifest, validator, database migration, Host behavior, Extension behavior, or executor capability.
 
 WP00 E1 Windows 11 + Python 3.12 local acceptance remains a prerequisite for WP01 implementation. This audit does not waive that gate. `execution_enabled=false`; all executors remain disabled. No process execution, production credential issuance/consumption, or external side effect is introduced.
+
+
+## 10. AUTH-15 follow-up
+
+AUTH-15 verified that InstallationId and the 44-entry ReasonCode registry already exist in merged PR01-A/B. These are not missing implementation types. The remaining InstallationId issue is a source-table classification correction; the ReasonCode issue is binding discipline, not an invitation to invent unnamed values. AUTH-15 also defines the proposed typed version taxonomy and pure envelope/payload validation boundary. Exact lexical grammar for string version families remains pending explicit decision.
