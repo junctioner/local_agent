@@ -277,3 +277,14 @@ Source trace: `docs/M2.10.17-WP12-GIT-STATUS-EXECUTOR-SECURITY-DESIGN.md` §7.1 
 The source provides procedural conditions, not stable machine IDs. It does not state that `failed_check` equals `reason_code`, nor define a reusable cross-executor check catalog. These ten prose conditions are therefore not approved enum values. The currently disabled execution switches make the enablement check fail under the present baseline, but do not establish a new field value.
 
 F21-05 remains open: no free text; no inferred enum; no automatic mapping from the 11 event-scoped PR01-B ReasonCodes. Owner approval must define the `failed_check`/ `reason_code` relationship, stable identifier catalog and scope, and fixtures before Schema closure. No code or Schema implementation was started.
+
+
+## F21-13 follow-up — precise privacy/export/logging/retention closure boundary (2026-12-11)
+
+AUTH-23 §§3–9 and AUTH-20 §19 have now been reconciled against M2.7.3 §§10–11, M2.9.6 §4.4.1, AUTH-22 §7 and the owner-approved AUTH-24 RET-01..05 decisions.
+
+Established: all 21 envelope fields and the AUTH-21 payload field families have a review baseline; prohibited secrets/raw material and minimization rules are source-backed; external export defaults to redacted, raw export requires explicit selection and notice, and no automatic upload is allowed; the existing `default_v1`/`strict_v1` profiles must be verified as actually applied; baseline log exclusions and nested-object structural prohibitions are recorded; Evidence metadata retention is closed only for the exact RET-01..05 subset.
+
+Still open: P0–P3 are not production privacy classes; no complete event/version/field-to-profile map exists; export pseudonymization and key lifecycle, raw-export controls, UI/log visibility and rotation, non-Evidence retention durations, deletion/reset/backup/restore/legal-hold semantics, and version-specific privacy fixtures remain unapproved or incomplete. A field's persistence or P0/P1 review label does not grant unrestricted export or logging visibility.
+
+F21-13 remains **PARTIAL / NOT CLOSED**. No new privacy enum, RedactionProfile, export behavior, retention period or deletion behavior is approved. No implementation is authorized.
