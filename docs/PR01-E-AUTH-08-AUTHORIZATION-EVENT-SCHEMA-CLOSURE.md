@@ -64,7 +64,7 @@ Rules:
 - The schema validates presence and shape; Domain/Application validation must verify that the referenced token or challenge belongs to the same authorization request and that the replay classification matches the observed operation.
 - A replay event is a rejection record. It must not mutate a token back to ISSUED, revive a challenge, or advance authorization state.
 
-**Decision requiring approval:** This mapping is not fully enumerated in the current field-level catalog. The table above is a proposed closure rule derived from the event names and their documented semantics; it must be approved as a design amendment, not treated as an already-existing source requirement.
+**Approval record:** This mapping was not fully enumerated in the original field-level catalog. It is an explicit design clarification derived from the event names and documented semantics, and was approved by the user on 2026-12-11. It is a normative amendment, not a claim that the original catalog already stated the full matrix.
 
 ## 4. cancel_stage to Challenge stage mapping
 
@@ -102,7 +102,7 @@ Rules:
 - A cancellation event must not claim a Challenge stage that was never created or entered.
 - The event-level `cancel_stage` remains limited to the three existing enum values. No new enum value is introduced here.
 
-**Decision requiring approval:** The mapping is consistent with the documented Challenge lifecycle, but should be ratified in the controlling authorization design before schema generation.
+**Approval record:** The mapping is consistent with the documented Challenge lifecycle and was explicitly approved by the user on 2026-12-11 for use in the PR01-E schema catalog.
 
 ## 5. Snapshot persistence and prompted-event UoW
 
