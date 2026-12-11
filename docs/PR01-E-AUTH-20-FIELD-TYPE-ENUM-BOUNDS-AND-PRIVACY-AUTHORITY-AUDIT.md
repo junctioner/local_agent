@@ -436,3 +436,45 @@ M2.7.3 defines `audit.anchor_created` as a future event emitted only after Host 
 ### 18.4 Closure disposition
 
 F20-10 is partially source-mapped but remains OPEN. Source-backed facts now include: protocol executor intake set; distinction between intake vocabulary and execution permission; six WP05 Host v1 candidate pairs; WP12's single `git/status` design and distinct implementation ID; and the absence of any approved anchor provider catalog. Exact event-specific schema bindings, namespace-specific identifier grammar/version authority, and all anchor provider/receipt semantics remain unresolved. No provider value, new executor/action, schema enum, runtime behavior, or execution capability is authorized. All executors remain disabled and `execution_enabled=false`.
+
+
+## 19. F20-11 follow-up — field privacy, export, logging and retention authority (2026-12-11)
+
+This follow-up reconciles M2.7.3 §§10–11, M2.9.6 §4.4.1, AUTH-21 F21-13, AUTH-22 §7, AUTH-23 §§3–9 and AUTH-24 §§9/15. It records source-backed handling rules without converting review labels into production values.
+
+### 19.1 What is established
+
+- AUTH-23 inventories all 21 persisted envelope fields and the payload field families mapped from the 70-event AUTH-21 catalog. Its P0–P3 labels are review-only shorthand, not a privacy enum, Schema value, or authorization to disclose.
+- M2.7.3 §§10.1–10.2 establishes prohibited-content rules and minimum-necessary recording: no credentials/secrets, full file contents, unnecessary personal data, complete commands/scripts, or sensitive access-enabling paths/account information in ordinary audit events; use policy resource IDs/redacted values, digest plus byte length when integrity is needed, and bounded/escaped untrusted task text.
+- Export baseline is established: external export defaults to a redacted view; raw view requires explicit user selection and clear notice; no automatic upload/send. Existing RedactionProfile values are `default_v1` and `strict_v1`, and Audit/Application must verify that the selected profile was actually applied. This does not establish a field-to-profile assignment matrix.
+- Logging baseline prohibits credentials, raw task content, complete commands/scripts, unrestricted paths, file contents, unredacted Evidence bytes, rejected payload values and raw exception strings. Stable event IDs, bounded ReasonCodes, safe mapped messages, controlled status values and digests may be logged only as necessary. Unresolved content-bearing fields default to no log emission.
+- Nested structural privacy prohibitions are source-backed: `process_identity` excludes command line/environment/full path; `last_observation` excludes arbitrary log text; `resource_summary` excludes paths, filenames, contents, commands, raw parameters and credentials; Evidence ID arrays do not carry bytes or URLs; reason-like fields do not carry raw exception messages.
+- RET-01..RET-05 approve only the specified Evidence metadata lifecycle relationships and mock/import periods. They do not set audit-event, Result, diagnostics, export, snapshot or imported-package durations.
+
+### 19.2 Lifecycle authority by data class
+
+| Data class | Established authority | Still open |
+|---|---|---|
+| Immutable audit events | Append-only history; corrections are additive; referenced Evidence metadata cannot be cleaned while retained events reference it | Retention duration, clear/reset behavior, backup/deletion semantics |
+| Ordinary diagnostics | Separate lifecycle from security audit events | Duration, rotation, size cap and deletion |
+| Evidence metadata | RET-01..05: request/policy/authorization/launch/runtime at least as long as referencing events; result follows Result lifecycle; mock 30 days after task terminal state; import 90 days after import; expiry only creates cleanup candidate and references block cleanup | Remaining EvidenceCatalog dimensions and backup/restore/legal-hold/reset/user-clear semantics |
+| Evidence bytes | No binary Evidence storage; `evidence.storage_ref=NULL` | Any future file store requires separate design and approval |
+| Authorization snapshots | Immutable; retained at least as long as related audit events where specified | Disposal and export treatment |
+| Result payloads | Original Result immutable; Result Evidence metadata follows associated Result lifecycle | Result retention class/duration and deletion |
+| Export files | Separate artifact, not the audit ledger | Expiration, cleanup, deletion and backup |
+| Imported audit packages | Imported/unverified; not authoritative ledger | Local storage retention and cleanup |
+
+### 19.3 Exact closure boundary
+
+F20-11 is **partially source-mapped and remains OPEN**. Prohibitions, minimization, default-redacted export, no-auto-upload, baseline log exclusions, structural nested-object prohibitions, append-only audit history and the approved Evidence metadata retention subset are established. The following are not established and must not be inferred:
+
+1. A complete event_type@version@field_path privacy-class assignment (P0–P3 remain review labels only).
+2. Exact field-by-field mapping to `default_v1` or `strict_v1`, including historical v1 export behavior and unknown/future fields.
+3. Export pseudonymization algorithm, key lifecycle, referential transformation rules, raw-export confirmation/audit behavior, and Evidence export scope.
+4. Per-field UI visibility and diagnostic/log visibility, including exact redaction and rotation behavior.
+5. Numeric retention periods and deletion/reset semantics for audit events, Results, diagnostics, exports, snapshots and imported packages; plus backup, restore and legal-hold behavior.
+6. Version-specific positive/negative privacy, export, logging and retention fixtures for all 77 event-version entries.
+
+Do not infer that a field is externally safe merely because it is P0/P1, that a persisted field is automatically loggable, or that the existence of a RedactionProfile closes its field mapping. Do not infer a retention duration from append-only semantics, immutability, EvidenceType, or the approved relative Evidence metadata relationships.
+
+No new privacy enum, RedactionProfile, export mode, retention period, ReasonCode, event field or runtime behavior is approved. F20-11 remains open pending explicit owner decisions and source-backed per-field mappings. Documentation-only; `execution_enabled=false`; all executors remain disabled.
