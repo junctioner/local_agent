@@ -10,6 +10,7 @@ from ..domain.identifiers import TaskId
 from ..domain.immutable_json import ImmutableJsonObject
 from ..domain.task import TaskDigest, TaskRequest
 from ..domain.value_objects import HexDigest, SchemaFieldPath
+from ..ports.canonicalizer import Canonicalizer, DigestProvider
 
 
 class TaskValidationError(ValueError):
@@ -42,6 +43,31 @@ class TaskPayloadCanonicalizer(Protocol):
 
     def canonicalize_task_payload(self, payload: ImmutableJsonObject) -> CanonicalizedTaskPayload:
         ...
+
+
+class DefaultTaskPayloadCanonicalizer:
+    """Compose the canonicalizer and digest ports for TaskRequestFactory."""
+
+    def __init__(self, canonicalizer: Canonicalizer, digest_provider: DigestProvider):
+        if not isinstance(getattr(canonicalizer, "version", None), str) or not canonicalizer.version:
+            raise TypeError("Canonicalizer must expose a non-empty version")
+        if not callable(getattr(canonicalizer, "canonicalize", None)):
+            raise TypeError("Canonicalizer port is incomplete")
+        if not callable(getattr(digest_provider, "digest", None)):
+            raise TypeError("DigestProvider port is incomplete")
+        if getattr(digest_provider, "algorithm", None) != "sha256":
+            raise ValueError("Task digest provider must use SHA-256")
+        self._canonicalizer = canonicalizer
+        self._digest_provider = digest_provider
+
+    def canonicalize_task_payload(self, payload: ImmutableJsonObject) -> CanonicalizedTaskPayload:
+        canonical_bytes = self._canonicalizer.canonicalize(payload)
+        digest = self._digest_provider.digest(canonical_bytes)
+        return CanonicalizedTaskPayload(
+            canonical_bytes=canonical_bytes,
+            digest=digest,
+            canonicalization_version=self._canonicalizer.version,
+        )
 
 
 class TaskRequestFactory:

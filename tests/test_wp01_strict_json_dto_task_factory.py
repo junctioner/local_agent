@@ -1,9 +1,10 @@
-import hashlib
-import json
 import unittest
 
 from host.clea_host.application.task_request_factory import (
-    CanonicalizedTaskPayload, TaskRequestFactory, TaskValidationError,
+    DefaultTaskPayloadCanonicalizer, TaskRequestFactory, TaskValidationError,
+)
+from host.clea_host.infrastructure.jcs_canonicalizer import (
+    Rfc8785Canonicalizer, Sha256DigestProvider,
 )
 from host.clea_host.domain.immutable_json import ImmutableJsonObject
 from host.clea_host.domain.identifiers import HostSessionId, RequestId, TaskId
@@ -208,17 +209,11 @@ class NativeRequestDtoTests(unittest.TestCase):
             TaskResultQueryAckPayload(True, TaskId("task-1234"))
 
 
-class _FakeCanonicalizer:
-    def canonicalize_task_payload(self, payload):
-        # Test-only deterministic stand-in. Production JCS is supplied by PR01-D.
-        raw = json.dumps(payload.to_dict(), ensure_ascii=False, sort_keys=True,
-                         separators=(",", ":"), allow_nan=False).encode("utf-8")
-        return CanonicalizedTaskPayload(raw, HexDigest(hashlib.sha256(raw).hexdigest()), "test-only-v1")
-
-
 class TaskRequestFactoryTests(unittest.TestCase):
     def setUp(self):
-        self.factory = TaskRequestFactory(_FakeCanonicalizer())
+        self.factory = TaskRequestFactory(DefaultTaskPayloadCanonicalizer(
+            Rfc8785Canonicalizer(), Sha256DigestProvider()
+        ))
         self.sample = {
             "protocol": "CLEA", "version": "1.0", "task_id": "task-1234",
             "task_type": "git", "title": "Inspect repository", "executor": "git",
@@ -233,7 +228,7 @@ class TaskRequestFactoryTests(unittest.TestCase):
         self.assertEqual(task.task_id, TaskId("task-1234"))
         self.assertEqual(task.parameters["options"][1]["safe"], True)
         self.assertTrue(task.task_digest.value.value)
-        self.assertEqual(task.canonicalization_version, "test-only-v1")
+        self.assertEqual(task.canonicalization_version, "rfc8785/1")
         with self.assertRaises(TypeError):
             task.parameters["options"][1]["safe"] = False
         with self.assertRaises(Exception):
