@@ -1,6 +1,6 @@
 # PR01-E-AUTH-08 — Authorization Event Schema Closure
 
-**Status:** Proposed design amendment; review required  
+**Status:** Approved design amendment (user decision recorded 2026-12-11)  
 **Scope:** PR01-E design only. No runtime implementation.  
 **Authority:** `docs/M2.7.3-AUDIT-STATE-EVIDENCE-DESIGN.md` §5.2.1 is the sole field-level event contract; `docs/M2.9.5-AUTHORIZATION-CONFIRMATION-AND-CREDENTIAL-SERVICES-DESIGN.md` defines authorization workflow and UoW semantics; `docs/M2.7.2-HUMAN-AUTHORIZATION-DESIGN.md` defines human confirmation semantics; `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md` defines event envelope and transaction metadata.
 
@@ -172,8 +172,8 @@ Schema validation alone is not sufficient to prove event ordering, ownership, tr
 
 ## 8. Acceptance checklist
 
-- [ ] Approve the `replay_type` → association mapping in §3.2.
-- [ ] Approve the `cancel_stage` → Challenge stage mapping in §4.2.
+- [x] User explicitly approved the `replay_type` → association mapping in §3.2 on 2026-12-11.
+- [x] User explicitly approved the `cancel_stage` → Challenge stage mapping in §4.2 on 2026-12-11.
 - [x] Correct the contradictory M2.9.5 §15.4 checklist wording to match §5.1–§5.3 (updated in this PR).
 - [ ] Confirm M2.7.3 §5.2.1 remains the sole field-level event contract.
 - [ ] Confirm the 11 authorization event names and existing field requirements remain unchanged.
@@ -184,4 +184,14 @@ Schema validation alone is not sufficient to prove event ordering, ownership, tr
 
 This is a design-only amendment. It does not create JSON Schema files, a Registry, a Manifest, runtime validators, database changes, or Host/Extension behavior changes.
 
-The M2.9.5 §15.4 checklist correction is included in this PR. After approval of the two proposed mappings, incorporate the accepted constraints into the PR01-E event schema catalog. PR01-E implementation remains blocked by the WP00 E1 gate.
+The M2.9.5 §15.4 checklist correction is included in this PR. Both proposed mappings were explicitly approved by the user on 2026-12-11. Treat the conditional association and lifecycle rules in §§3.2 and 4.2 as accepted design decisions for the PR01-E event schema catalog. This approval does not authorize PR merge or waive the WP00 E1 implementation gate.
+
+
+## 10. Explicit approval record
+
+On 2026-12-11, the user explicitly approved both authorization mapping proposals:
+
+- `cancel_stage`: approved — `authorization_request` means request-level cancellation before any stage-specific Challenge exists; `risk_notice` maps to the R3/R4 `risk_notice` Challenge; `confirmation` maps to R1/R2 `single_confirmation` or R3/R4 `final_confirmation`. Cancellation is pre-issuance only; post-issuance cancellation is `authorization.revoked`.
+- `replay_type`: approved — `duplicate_consumption` requires `token_id` for a repeated consume operation after successful consumption; `challenge_replay` requires `challenge_id` for reuse of a used/expired/invalidated/non-current Challenge; `credential_replay` requires `token_id` for a non-consume credential-validation operation rejected due to an expired/revoked/otherwise invalid credential, including a consumed credential outside the consume operation. Classification is based on the rejected operation, not terminal token state alone.
+
+The approval is limited to these design mappings. It does not approve merging PR #102, authorize implementation ahead of WP00 E1, or enable any executor or production credential path.
