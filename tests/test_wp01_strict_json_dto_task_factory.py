@@ -154,6 +154,47 @@ class NativeRequestDtoTests(unittest.TestCase):
         with self.assertRaises(Exception):
             NativeRequestFactory.parse_payload(self.request("task_get", {"task_id": "bad id"}))
 
+    def test_native_response_dtos_are_typed_and_keep_execution_disabled(self):
+        request = self.request()
+        hello = HelloAckPayload(
+            1, "0.4.0", HostSessionId("host-session-1"),
+            (Capability.HEALTH_CHECK,), False,
+        )
+        response = NativeResponseFactory.create(request, hello)
+        self.assertEqual(response.message_type, NativeResponseType.HELLO_ACK)
+        self.assertFalse(response.to_mapping()["payload"]["execution_enabled"])
+
+        pong = NativeResponseFactory.create(request, PongPayload(1.25))
+        self.assertEqual(pong.to_mapping()["message_type"], "pong")
+
+        task_ack = TaskAckPayload(
+            True, False, TaskId("task-1234"), "received",
+            UtcTimestamp("2026-12-11T07:00:00.000Z"),
+        )
+        self.assertFalse(NativeResponseFactory.create(request, task_ack).to_mapping()["payload"]["execution_enabled"])
+
+        missing_task = TaskQueryAckPayload(False, TaskId("task-1234"))
+        self.assertFalse(NativeResponseFactory.create(request, missing_task).to_mapping()["payload"]["execution_enabled"])
+
+        missing_result = TaskResultQueryAckPayload(False, TaskId("task-1234"))
+        result_mapping = NativeResponseFactory.create(request, missing_result).to_mapping()
+        self.assertFalse(result_mapping["payload"]["execution_verified"])
+        self.assertFalse(result_mapping["payload"]["execution_enabled"])
+
+        error = NativeResponseFactory.create(request, HostErrorPayload("INVALID_JSON", "Request is invalid"))
+        self.assertEqual(error.to_mapping()["payload"]["code"], "INVALID_JSON")
+
+    def test_response_dtos_reject_execution_flag_escalation_and_incomplete_found_records(self):
+        with self.assertRaises(ValueError):
+            PongPayload(0.0, True)
+        with self.assertRaises(ValueError):
+            HelloAckPayload(1, "0.4.0", HostSessionId("host-session-1"),
+                            (Capability.HEALTH_CHECK,), True)
+        with self.assertRaises(ValueError):
+            TaskQueryAckPayload(True, TaskId("task-1234"))
+        with self.assertRaises(ValueError):
+            TaskResultQueryAckPayload(True, TaskId("task-1234"))
+
 
 class _FakeCanonicalizer:
     def canonicalize_task_payload(self, payload):
