@@ -152,7 +152,7 @@ Exact per-field log visibility and rotation remain open.
 | A23-02 | Redaction mapping | Map all fields to existing RedactionProfiles | Open |
 | A23-03 | Identifier pseudonymization | Approve per-export transform and key lifecycle | Open |
 | A23-04 | UI/diagnostic visibility | Field-level policy; unresolved fields omitted | Open |
-| A23-05 | EvidenceCatalog retention | Complete per-type source/association/size/media/profile/retention table | Open |
+| A23-05 | EvidenceCatalog retention | AUTH-24 §9 per-type closure matrix; complete source/association/size/media/profile/retention decisions | Open; AUTH-24 records known constraints but does not assign missing values |
 | A23-06 | Event/Result/Evidence retention periods | Owner decisions under M2.7.3 §10.3 | Open; no duration inferred |
 | A23-07 | Export artifact lifecycle | Expiration, cleanup, deletion, backup and notice | Open |
 | A23-08 | Authorization snapshot export/disposal | Snapshot-specific policy | Open |
@@ -200,3 +200,8 @@ Checklist:
 ## 11. Safety and implementation gate
 
 Documentation-only. No runtime code, Schema JSON, Manifest, Registry, migration, logging configuration, export implementation, deletion behavior, retention duration, privacy enum or RedactionProfile is changed or approved. No process execution, Executor activation, production credential issuance/consumption or automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 remains a hard prerequisite to PR01-E implementation.
+
+
+## 12. AUTH-24 EvidenceCatalog follow-up
+
+AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains open: no per-type retention class or duration has been approved, and the per-type source, association, size, media and verification-profile matrices still require owner decisions. AUTH-24 does not change the privacy/export defaults or authorize Evidence storage/deletion behavior.
