@@ -1,7 +1,7 @@
 # PR01-E AUTH-26 — Evidence Verification Profile and Status Transition Audit
 
 - Workstream: WP01 / PR01-E Schema Registry and Manifest
-- Status: design-only review; owner decisions pending
+- Status: design-only review; A26-01 through A26-08 approved (all B); per-type profile details remain open
 - Date: 2026-12-11
 - Branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
 - Scope: Evidence verification profile assignment, verification dimensions, manifest status semantics and status transitions
@@ -190,7 +190,7 @@ Even after these decisions, the eight per-type profile rows remain incomplete un
 - [x] Separate digest integrity, schema/content validation, provenance, association and execution truth.
 - [x] Preserve the metadata-only boundary and the prohibition on digest-only verification.
 - [x] Preserve exact event payload and PR01-B ReasonCode authority.
-- [ ] Owner decisions A26-01 through A26-08.
+- [x] Owner decisions A26-01 through A26-08 — all approved B on 2026-12-11 (see §12).
 - [ ] Per-EvidenceType profile assignment and exact checks.
 - [ ] Status transition graph and projection/append-only ownership.
 - [ ] Positive, negative and boundary fixtures for every subsequently approved profile/check/status transition.
@@ -198,3 +198,23 @@ Even after these decisions, the eight per-type profile rows remain incomplete un
 - [ ] WP00 E1 Windows 11 + Python 3.12 local acceptance remains prerequisite to PR01-E implementation.
 
 Documentation-only. No code, tests, enums, ReasonCodes, event payloads, Schema JSON, Manifest, Registry, SQLite DDL, migrations, storage, verifier, export behavior or runtime behavior are changed. No historical asset search is performed. No process is launched, no Executor is activated, and no production credential is issued or consumed. PR #102 must remain Draft, Open and unmerged.
+
+
+## 12. Owner approval — A26-01 through A26-08
+
+On 2026-12-11, the owner approved **B for all eight decisions**, without modification:
+
+| Decision | Approved | Binding disposition |
+|---|---|---|
+| A26-01 | **B** | `verification_status` is a derived/current projection over append-only verification facts; retain underlying facts and profile version; never rewrite historical events. |
+| A26-02 | **B** | Initial status is `unverified` unless a specific owner-approved EvidenceType contract explicitly defines another initial value. |
+| A26-03 | **B** | `verified` requires every check in the explicitly approved per-type profile to pass using authoritative inputs; digest-only success never implies provenance, content or execution verification. |
+| A26-04 | **B** | `failed` is reserved for a definitive failed check; missing/unavailable/unspecified prerequisites remain `unverified` or registration-rejected under the owning contract. |
+| A26-05 | **B** | `not_applicable` is allowed only where an owner-approved per-type contract explicitly names the status and its predicate; otherwise reject it. |
+| A26-06 | **B** | Preserve append-only verification facts; re-verification names the profile/check version and inputs; a projection changes only under an approved transition rule. |
+| A26-07 | **B** | When actual bytes are unavailable, retain `unverified`; emit no digest-verified event and reject claims of byte-level verification. |
+| A26-08 | **B** | No global profile assignment; decide each EvidenceType separately with named checks, inputs, status semantics and fixtures. |
+
+These approvals settle the general decision direction only. They do **not** assign a profile to any of the eight EvidenceTypes, define concrete per-type checks or inputs, approve a complete transition graph, authorize a ReasonCode change, or lift the metadata-only storage boundary. Those items remain open and fail-closed pending separate source-backed proposals and owner approval.
+
+The recommendation in §10 is now the approved decision record. No code, tests, enums, ReasonCodes, event payloads, Schema JSON, Manifest, Registry, SQLite DDL, migrations, storage, verifier, export behavior or runtime behavior is changed. PR #102 remains Draft, Open and unmerged.
