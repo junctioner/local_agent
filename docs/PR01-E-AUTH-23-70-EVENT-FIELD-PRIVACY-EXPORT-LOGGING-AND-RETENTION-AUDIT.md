@@ -204,7 +204,7 @@ Documentation-only. No runtime code, Schema JSON, Manifest, Registry, migration,
 
 ## 12. AUTH-24 EvidenceCatalog follow-up
 
-AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains open: the owner approved per-type retention as a decision direction (A24-07/08 = B), but no concrete per-type class or duration has been assigned; source, association, size, media and verification-profile values also remain incomplete. AUTH-24 does not change the privacy/export defaults or authorize Evidence storage/deletion behavior.
+AUTH-24 (`docs/PR01-E-AUTH-24-EVIDENCE-CATALOG-V1-PER-TYPE-AUTHORITY-AUDIT.md`) now inventories the eight existing EvidenceType values, records the WP07 taxonomy discrepancy, and separates known launch/result/provenance constraints from missing per-type values. A23-05 remains open: AUTH-24 §9.1–§9.6 now closes the current fail-closed source admission matrix and metadata-only storage boundary. The owner approved per-type retention as a decision direction (A24-07/08 = B), but no concrete per-type class or duration has been assigned; exact future association, byte/media, verification-profile and trust ReasonCode expansions remain incomplete. AUTH-24 does not change the privacy/export defaults or authorize Evidence storage/deletion behavior.
 
 
 ## AUTH-24 owner decision reconciliation — 2026-12-11
