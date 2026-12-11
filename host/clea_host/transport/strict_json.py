@@ -53,6 +53,13 @@ def _finite_float(value: str) -> float:
     return parsed
 
 
+def _utf8_length(value: str) -> int:
+    try:
+        return len(value.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise StrictJsonError("INVALID_JSON", "JSON string contains invalid Unicode") from exc
+
+
 class StrictJsonParser:
     def __init__(self, limits: StrictJsonLimits | None = None):
         self.limits = limits or StrictJsonLimits()
@@ -102,7 +109,7 @@ class StrictJsonParser:
                     raise StrictJsonError("NON_FINITE_NUMBER", "JSON numbers must be finite")
                 return
             if type(value) is str:
-                if len(value.encode("utf-8")) > self.limits.max_string_bytes:
+                if _utf8_length(value) > self.limits.max_string_bytes:
                     raise StrictJsonError("STRING_TOO_LARGE", "JSON string exceeds the configured byte limit")
                 return
             if type(value) is list:
@@ -115,7 +122,7 @@ class StrictJsonParser:
                 for key, child in value.items():
                     if type(key) is not str:
                         raise StrictJsonError("INVALID_JSON", "JSON object keys must be strings")
-                    if len(key.encode("utf-8")) > self.limits.max_string_bytes:
+                    if _utf8_length(key) > self.limits.max_string_bytes:
                         raise StrictJsonError("STRING_TOO_LARGE", "JSON object key exceeds the configured byte limit")
                     visit(child, depth + 1)
                 return
