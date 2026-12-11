@@ -221,7 +221,7 @@ The following remain mandatory and unresolved after this packet, regardless of t
 
 ## 12. Approval record
 
-Owner decisions A28.6-01 through A28.6-08 are pending. Record the selected option for each decision in §13 after the owner responds. No recommendation is treated as approval by default.
+Owner decisions A28.6-01 through A28.6-08 were explicitly approved as option B. The decision register in §13 records the approved selections. Approval is limited by §12.1; all open gates in §11 remain in force.
 
 ### 12.1 Approval limits
 
@@ -233,14 +233,14 @@ All gates in §11 remain in force. PR #102 must remain Draft, Open and unmerged.
 
 | Decision | Owner selection | Notes |
 |---|---|---|
-| A28.6-01 | Pending | |
-| A28.6-02 | Pending | |
-| A28.6-03 | Pending | |
-| A28.6-04 | Pending | |
-| A28.6-05 | Pending | |
-| A28.6-06 | Pending | |
-| A28.6-07 | Pending | |
-| A28.6-08 | Pending | |
+| A28.6-01 | B | Owner approved recommended reference-only initial scope; manifest/content extensions require separate approval. |
+| A28.6-02 | B | Owner approved one explicit Result reference candidate; exact owning tuple, existence and same-task checks required; no inference/propagation; unapproved tuple rejected. |
+| A28.6-03 | B | Owner approved requiring an explicit Result lifecycle rule; eligibility remains unresolved until that rule exists. |
+| A28.6-04 | B | Owner approved no assumed digest equivalence; exact field, representation, algorithm and predicate require separate approval. |
+| A28.6-05 | B | Owner approved independent Result and Evidence verification; no automatic status inheritance. |
+| A28.6-06 | B | Owner approved distinct Result.source_type and Evidence.source_type; no inherited source trust; Evidence admission remains closed. |
+| A28.6-07 | B | Owner approved metadata-only boundary; no copied Result body, binary/Base64 Evidence or storage_ref. |
+| A28.6-08 | B | Owner approved no profile/check ID/version now; future Evidence-specific checks, status behavior and fixtures require separate approval. |
 
 ---
 
