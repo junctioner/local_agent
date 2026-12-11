@@ -52,6 +52,16 @@ class NativeRequest:
     request_id: RequestId
     payload: ImmutableJsonObject
 
+    def __post_init__(self) -> None:
+        if self.protocol != "CLEA-NM" or type(self.version) is not int or self.version != 1:
+            raise ValueError("Native request protocol/version is invalid")
+        if not isinstance(self.message_type, NativeRequestType):
+            raise TypeError("Native request message_type must be NativeRequestType")
+        if not isinstance(self.request_id, RequestId):
+            raise TypeError("Native request request_id must be RequestId")
+        if not isinstance(self.payload, ImmutableJsonObject):
+            raise TypeError("Native request payload must be ImmutableJsonObject")
+
 
 @dataclass(frozen=True, slots=True)
 class HelloPayload:
@@ -193,11 +203,31 @@ class HelloAckPayload:
     capabilities: tuple[Capability, ...]
     execution_enabled: Literal[False] = False
 
+    def __post_init__(self) -> None:
+        if type(self.selected_version) is not int or self.selected_version != 1:
+            raise ValueError("selected_version must be integer 1")
+        if type(self.host_version) is not str or not 1 <= len(self.host_version) <= 64:
+            raise ValueError("host_version must contain 1-64 characters")
+        if not isinstance(self.host_instance_id, HostSessionId):
+            raise TypeError("host_instance_id must be HostSessionId")
+        if type(self.capabilities) is not tuple or any(not isinstance(x, Capability) for x in self.capabilities):
+            raise TypeError("capabilities must be a tuple of Capability values")
+        if len(set(self.capabilities)) != len(self.capabilities) or self.execution_enabled is not False:
+            raise ValueError("hello_ack capabilities or execution flag is invalid")
+
 
 @dataclass(frozen=True, slots=True)
 class PongPayload:
     host_uptime_seconds: int | float
     execution_enabled: Literal[False] = False
+
+    def __post_init__(self) -> None:
+        if type(self.host_uptime_seconds) not in (int, float):
+            raise TypeError("host_uptime_seconds must be numeric")
+        if not math.isfinite(self.host_uptime_seconds) or self.host_uptime_seconds < 0:
+            raise ValueError("host_uptime_seconds must be finite and non-negative")
+        if self.execution_enabled is not False:
+            raise ValueError("execution_enabled must remain false")
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,6 +238,14 @@ class TaskAckPayload:
     status: Literal["received"]
     created_at: UtcTimestamp
     execution_enabled: Literal[False] = False
+
+    def __post_init__(self) -> None:
+        if self.accepted is not True or type(self.duplicate) is not bool:
+            raise ValueError("task_ack acceptance fields are invalid")
+        if not isinstance(self.task_id, TaskId) or self.status != "received":
+            raise ValueError("task_ack task identity or status is invalid")
+        if not isinstance(self.created_at, UtcTimestamp) or self.execution_enabled is not False:
+            raise ValueError("task_ack timestamp or execution flag is invalid")
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,6 +259,19 @@ class TaskQueryAckPayload:
     result: None = None
     execution_enabled: Literal[False] = False
 
+    def __post_init__(self) -> None:
+        if type(self.found) is not bool or not isinstance(self.task_id, TaskId):
+            raise ValueError("task_query_ack identity fields are invalid")
+        if self.found:
+            if (not isinstance(self.payload_sha256, HexDigest) or self.status != "received"
+                    or not isinstance(self.created_at, UtcTimestamp)
+                    or not isinstance(self.updated_at, UtcTimestamp)):
+                raise ValueError("found task_query_ack requires its complete metadata")
+        elif any(x is not None for x in (self.payload_sha256, self.status, self.created_at, self.updated_at, self.result)):
+            raise ValueError("not-found task_query_ack must not contain task metadata")
+        if self.result is not None or self.execution_enabled is not False:
+            raise ValueError("task_query_ack result or execution flag is invalid")
+
 
 @dataclass(frozen=True, slots=True)
 class TaskResultQueryAckPayload:
@@ -231,6 +282,19 @@ class TaskResultQueryAckPayload:
     recorded_at: UtcTimestamp | None = None
     execution_verified: Literal[False] = False
     execution_enabled: Literal[False] = False
+
+    def __post_init__(self) -> None:
+        if type(self.found) is not bool or not isinstance(self.task_id, TaskId):
+            raise ValueError("task_result_query_ack identity fields are invalid")
+        if self.found:
+            if (not isinstance(self.result, ImmutableJsonObject)
+                    or not isinstance(self.result_sha256, HexDigest)
+                    or not isinstance(self.recorded_at, UtcTimestamp)):
+                raise ValueError("found task_result_query_ack requires its result metadata")
+        elif any(x is not None for x in (self.result, self.result_sha256, self.recorded_at)):
+            raise ValueError("not-found task_result_query_ack must not contain result metadata")
+        if self.execution_verified is not False or self.execution_enabled is not False:
+            raise ValueError("task_result_query_ack execution flags must remain false")
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,6 +337,8 @@ class NativeResponse:
         }
         if self.protocol != "CLEA-NM" or type(self.version) is not int or self.version != 1:
             raise ValueError("Native response protocol/version is invalid")
+        if not isinstance(self.message_type, NativeResponseType):
+            raise TypeError("Native response message_type must be NativeResponseType")
         if not isinstance(self.request_id, RequestId):
             raise TypeError("Native response request_id must be RequestId")
         if not isinstance(self.payload, expected[self.message_type]):
