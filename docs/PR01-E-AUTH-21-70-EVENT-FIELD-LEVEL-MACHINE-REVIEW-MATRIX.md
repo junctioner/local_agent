@@ -148,17 +148,17 @@ Shared enum/type authorities include ActorType, EventSource, EventOutcome, Resul
 | ID | Field / field family | Current evidence | Required closure before schema authoring | Status |
 |---|---|---|---|---|
 | F21-01 | `TaskId` | AUTH-20 F20-02 | Exact grammar, case/length/character set and positive/negative fixtures | Open |
-| F21-02 | `validation_summary` | AUTH-19 §§6.1, 8 | Exact object/string shape, nested bounds, privacy and event applicability | Open |
+| F21-02 | `validation_summary` | M2.9.6 §4.4.1; AUTH-16 B; AUTH-22 §2.2 | Exact object keys and count rules are source-defined; event is task.schema_validated | Structural portion closed; WP06 integer sync, privacy and fixtures open |
 | F21-03 | `execution_blockers` | AUTH-20 policy v2 rules | Exact item schema and fixed three-value registry linkage | Partially established |
 | F21-04 | `resource_summary` | AUTH-20 §8 / WP05 | Exact object shape, resource-type allowlist, redaction and bounds | Open |
-| F21-05 | `failed_check` / `failed_checks` | AUTH-19 §8–9; AUTH-20 F20-07 | Singular/plural distinction, item schema, cardinality and safe diagnostics | Open |
-| F21-06 | `process_identity` / `process_identity_evidence` | AUTH-20 F20-04/05 | Exact nested object schema, source/evidence binding and privacy | Open |
-| F21-07 | `last_observation` | AUTH-20 F20-06 | Exact nested shape, redaction and maximum retained content | Open |
-| F21-08 | `event_range` | AUTH-19 §8 | Exact object/tuple shape and ordering constraints | Open |
+| F21-05 | `failed_check` / `failed_checks` | M2.9.6 §§3–4.4.1; WP07 §5.2; AUTH-22 §§3–4 | Plural is ReasonCode[] max 64, deduped/sorted; singular remains a separate controlled value | Partially closed; singular catalog and event fixtures open |
+| F21-06 | `process_identity` / `process_identity_evidence` | M2.9.6 §4.4.1; AUTH-22 §§2.3–2.4 | Exact keys and core types are source-defined | Structural portion closed; provenance/privacy/fixtures open |
+| F21-07 | `last_observation` | M2.9.6 §4.4.1; AUTH-22 §2.5 | Exact keys and no-arbitrary-log-text rule are source-defined | Structural portion closed; observation enum/applicability/privacy open |
+| F21-08 | `event_range` | M2.9.6 §4.4.1; AUTH-22 §2.1 | Exact two-key UInt63 object and range ordering are source-defined | Structural portion closed; event mapping/fixtures open |
 | F21-09 | `source_type` | M2.10.6 §5.1; AUTH-20 | Separate Result/Evidence/Progress event-scoped enums and exact per-event allowlists | Open |
 | F21-10 | `trust_reason`, `unknown_reason`, `failure_reason` | AUTH-20 F20-09 | Exact closed values from owning catalogs; no free-form enum | Open |
 | F21-11 | `executor`, `action`, `anchor_provider` | AUTH-20 F20-10 | Exact allowlists and owner/version links | Open |
-| F21-12 | EvidenceCatalog metadata | AUTH-20 F20-08 | Per EvidenceType source, association, max bytes, media, verification and retention rules | Open |
+| F21-12 | EvidenceCatalog metadata | WP07 §7.2; AUTH-22 §5 | Required per-type metadata dimensions are defined; completed values are absent | Open; authority inventory required |
 | F21-13 | Per-field privacy/export/retention | AUTH-20 F20-11 | Explicit classification and handling for every envelope and payload field | Open |
 | F21-14 | Historical v1 fixtures | AUTH-20 F20-12 | Seven exact historical snapshots from authoritative historical source; no v2 subtraction | Open |
 | F21-15 | 70-event field/source/fixture mapping | AUTH-20 F20-13 | One normalized field record per event/version/field, source clause and fixture ID | Open |
@@ -208,9 +208,9 @@ Allowed closure statuses: `SOURCE_NAMED_ONLY`, `TYPE_ESTABLISHED`, `CONDITION_ES
 - [x] Recorded global payload/string/array/depth/node bounds and integer strictness.
 - [x] Distinguished Schema-local validation from Domain/Application/UoW invariants.
 - [ ] Complete one normalized row per event-version-field with explicit wire type and source clause.
-- [ ] Close nested object and failed_checks item shapes.
+- [x] Close source-defined nested object shapes and failed_checks item type/bound/order; remaining applicability and fixtures tracked in AUTH-22.
 - [ ] Close all event-scoped enum allowlists and conditional predicates.
-- [ ] Complete per-field privacy/export/retention disposition.
+- [ ] Complete per-field privacy/export/retention disposition (AUTH-22 §7).
 - [ ] Recover seven exact historical v1 fixtures.
 - [ ] Synchronize WP06 SchemaVersion annotation and all authoritative references.
 - [ ] Approve one pinned Draft 2020-12 validator dependency with hash/license review.
@@ -220,3 +220,8 @@ Allowed closure statuses: `SOURCE_NAMED_ONLY`, `TYPE_ESTABLISHED`, `CONDITION_ES
 ## 11. Safety gate
 
 This is design-only. No Schema JSON, Manifest, Registry code, validator dependency, package metadata, runtime code, database migration, Host/Extension behavior or executor capability is changed. No process execution, Executor activation, production credential issuance/consumption or automatic migration is authorized. `execution_enabled=false`; all executors remain disabled. WP00 E1 remains a hard prerequisite to PR01-E code implementation.
+
+
+## 12. AUTH-22 authority reconciliation
+
+AUTH-22 corrected the earlier open-status transcription for nested structures already defined by M2.9.6 §4.4.1. Structural closure does not close event applicability, Domain invariants, privacy/export/retention, or version-specific fixtures. See `PR01-E-AUTH-22-NESTED-OBJECT-AND-ARRAY-CONTRACT-CLOSURE-AUDIT.md` for field-by-field dispositions.
