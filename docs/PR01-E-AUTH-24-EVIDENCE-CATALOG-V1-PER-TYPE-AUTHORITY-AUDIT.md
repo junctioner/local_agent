@@ -33,14 +33,14 @@ M2.9.6 §4.4.1 defines the following closed enum:
 
 | Existing enum value | Source-backed meaning / evidence family | Per-type closure |
 |---|---|---|
-| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | At least as long as referencing audit event(s); no numeric duration |
-| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | At least as long as referencing audit event(s); no numeric duration |
-| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | At least as long as referencing audit event(s); no numeric duration |
-| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | At least as long as referencing audit event(s); no numeric duration |
-| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | At least as long as referencing audit event(s); no numeric duration |
-| `result` | Result evidence; result manifest, result digest and verification status | Coordinate with associated Result lifecycle; Result duration unresolved |
-| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | 30 days after associated task terminal state; cleanup candidate only |
-| `import` | Imported evidence; file origin, import time and original digest | 90 days after import; cleanup candidate only |
+| `request` | Request evidence; M2.7.3 §8.1 examples include the original task protocol and normalized task digest | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `policy` | Policy evidence; M2.7.3 §8.1 describes policy version, decision, reason code and resource-scope summary | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `authorization` | Authorization workflow state, confirmation stage, token_id and task_digest evidence | Exact source allowlist, association rules, size, media, profile and retention not specified; credential secrets are prohibited |
+| `launch` | Launch evidence; M2.7.3 §5.2.4 specifically requires Host launch Evidence for `execution.start_failed@1` | That one event requires `source_type=native_host`; other launch use cases and all remaining per-type attributes are not fully specified |
+| `runtime` | Runtime evidence; M2.7.3 §8.1 examples include progress, exit status and controlled output summaries | Exact source allowlist, association rules, size, media, profile and retention not specified |
+| `result` | Result evidence; result manifest, result digest and verification status | Result/attempt association constraints exist at the Result layer, but a complete EvidenceType-specific association/source matrix is not specified |
+| `mock` | Mock evidence; mock_only marker, simulated scenario and generator version | Mock provenance must remain explicit; exact Evidence source allowlist and remaining per-type attributes not specified |
+| `import` | Imported evidence; file origin, import time and original digest | Imported evidence remains imported/unverified; exact source allowlist and remaining per-type attributes not specified |
 
 These values are the existing enum authority. No ninth value is introduced here.
 
@@ -177,14 +177,14 @@ Any future controlled Evidence file store requires a separate approved design fo
 
 | EvidenceType | Allowed source_type values | Required/allowed associations | Max bytes | media_type | verification_profile | retention rule |
 |---|---|---|---|---|---|---|
-| `request` | Pending | Pending | Pending | Pending | Pending | Pending |
-| `policy` | Pending | Pending | Pending | Pending | Pending | Pending |
-| `authorization` | Pending | Pending | Pending | Pending | Pending | Pending |
-| `launch` | `native_host` only for the specific `execution.start_failed@1` use case; otherwise pending | Event-specific association known for `execution.start_failed@1`; general per-type matrix pending | Pending | Pending | Pending | Pending |
-| `runtime` | Pending | Pending | Pending | Pending | Pending | Pending |
-| `result` | Pending per EvidenceType; Result source constraints remain separate | May reference `result_id`; task/attempt consistency required when present; full per-type rules pending | Pending; Result JSON's 1 MiB limit is not transferable | Pending | `evidence_v1` exists but assignment/semantics pending | Pending |
-| `mock` | Pending; mock provenance must remain explicit | Mock Result is task-scoped/no-attempt; this does not by itself define all Mock Evidence associations | Pending | Pending | Pending | Pending |
-| `import` | `imported` is a provenance category for imported material; exact allowed cells pending | Import/task/result associations pending | Pending | Pending | Pending | Pending |
+| `request` | Pending | Pending | Pending | Pending | Pending | At least as long as referencing audit event(s); no numeric duration |
+| `policy` | Pending | Pending | Pending | Pending | Pending | At least as long as referencing audit event(s); no numeric duration |
+| `authorization` | Pending | Pending | Pending | Pending | Pending | At least as long as referencing audit event(s); no numeric duration |
+| `launch` | `native_host` only for the specific `execution.start_failed@1` use case; otherwise pending | Event-specific association known for `execution.start_failed@1`; general per-type matrix pending | Pending | Pending | Pending | At least as long as referencing audit event(s); no numeric duration |
+| `runtime` | Pending | Pending | Pending | Pending | Pending | At least as long as referencing audit event(s); no numeric duration |
+| `result` | Pending per EvidenceType; Result source constraints remain separate | May reference `result_id`; task/attempt consistency required when present; full per-type rules pending | Pending; Result JSON's 1 MiB limit is not transferable | Pending | `evidence_v1` exists but assignment/semantics pending | Coordinate with associated Result lifecycle; Result duration unresolved |
+| `mock` | Pending; mock provenance must remain explicit | Mock Result is task-scoped/no-attempt; this does not by itself define all Mock Evidence associations | Pending | Pending | Pending | 30 days after associated task terminal state; cleanup candidate only |
+| `import` | `imported` is a provenance category for imported material; exact allowed cells pending | Import/task/result associations pending | Pending | Pending | Pending | 90 days after import; cleanup candidate only |
 
 “Pending” means the reviewed authority documents do not establish the value. It is not a wildcard and must not be implemented as permissive acceptance.
 
