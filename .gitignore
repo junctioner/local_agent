@@ -9,6 +9,7 @@ node_modules/
 
 # Generated extension build output
 dist/
+ps1/
 
 # Local CLEA state and SQLite sidecars
 *.sqlite
@@ -28,3 +29,5 @@ dist/
 Thumbs.db
 .vscode/
 .idea/
+
+host/clea_native_host.json
