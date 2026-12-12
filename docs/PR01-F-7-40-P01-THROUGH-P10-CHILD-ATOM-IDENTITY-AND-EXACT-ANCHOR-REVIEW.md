@@ -6,7 +6,7 @@
 - Controlling source: AUTH-31.2.9 — Launch Evidence Predicate Read-Set Traceability Closure
 - Scope: S09 §3, P-01 through P-10 (source lines 43-52)
 - Change class: documentation-only child-atom identity and source-anchor review
-- Result: **PARTIAL — 31 LOCAL CHILD-ATOM REVIEW IDENTITIES ASSIGNED FOR P-01 THROUGH P-10; 30 ARE ACCEPTED AS ATOMIC DOCUMENTATION PROPOSITIONS AND 1 REMAINS CONDITIONAL. P-07 REMAINS ONE ACCEPTED ATOMIC PREDICATE REFERENCE. NO TRACE ID, FDR, TV/F6 MAPPING OR IMPLEMENTATION CONFORMANCE IS ESTABLISHED.**
+- Result: **PARTIAL — 37 LOCAL CHILD-ATOM REVIEW IDENTITIES ASSIGNED FOR P-01 THROUGH P-10; 35 ARE ACCEPTED AS ATOMIC DOCUMENTATION PROPOSITIONS AND 2 REMAIN CONDITIONAL. P-07 REMAINS ONE ACCEPTED ATOMIC PREDICATE REFERENCE. NO TRACE ID, FDR, TV/F6 MAPPING OR IMPLEMENTATION CONFORMANCE IS ESTABLISHED.**
 
 ## 1. Purpose and identity semantics
 
@@ -185,9 +185,9 @@ Parent disposition: COMPOUND. Four local child identities assigned.
 | Local identity → concrete adapter method | **NOT ESTABLISHED** |
 | Local identity → implementation/test evidence | **NOT ESTABLISHED** |
 
-The 31 local review identities comprise 5 (P-01), 3 (P-02), 4 (P-03), 4 (P-04), 4 (P-05), 4 (P-06), 1 (P-07), 3 (P-08), 5 (P-09), and 4 (P-10). Of these, 29 are unconditional atomic propositions, 1 is a conditional read obligation, and 1 is an accepted predicate reference whose implementation evidence remains absent. For the headline 30 accepted documentation propositions, conditional P-05-A and P-05-B are not counted as unconditional accepted obligations; they remain conditionally specified. P-07-ROOT is included in the accepted documentation count.
+The 37 local review identities comprise 5 (P-01), 3 (P-02), 4 (P-03), 4 (P-04), 4 (P-05), 4 (P-06), 1 (P-07), 3 (P-08), 5 (P-09), and 4 (P-10). Of these, 35 are accepted atomic documentation propositions and 2 are conditional read obligations. The 35 accepted propositions consist of 33 unconditional propositions among the decomposed P-01..P-04/P-06/P-08..P-10 rows, the two P-05 anti-inference prohibitions, and the single P-07 root predicate reference. P-05-A and P-05-B are not accepted as unconditional mandatory obligations; they remain conditionally specified. P-07-ROOT is included in the accepted documentation count.
 
-**Counting clarification:** The 30 accepted count includes 28 unconditional child propositions among the decomposed P-01..P-06/P-08..P-10 rows plus the two P-05 anti-inference prohibitions, and the single P-07 root predicate reference. The 2 P-05 conditional read children are not accepted as unconditional mandatory obligations. The report headline therefore records 29 unconditional accepted propositions and one accepted P-07 predicate reference, with 2 conditional children. This is the controlling breakdown; any count inconsistent with this breakdown must be corrected before downstream aggregation.
+**Counting clarification:** The controlling breakdown is 37 local review identities = 35 accepted atomic documentation propositions + 2 conditional read obligations. The 2 conditional P-05 reads must not be included in an unconditional Launch mandatory-reader denominator.
 
 ## 15. Readiness and safety boundary
 
@@ -210,7 +210,7 @@ The 31 local review identities comprise 5 (P-01), 3 (P-02), 4 (P-03), 4 (P-04), 
 
 ## 16. Result and next stage
 
-**F7.40 result: PARTIAL — LOCAL CHILD IDENTITIES AND EXACT SOURCE ANCHORS HAVE BEEN ASSIGNED FOR P-01 THROUGH P-10. CONDITIONAL P-05 READS REMAIN CONDITIONAL; P-07 REMAINS A SINGLE ACCEPTED ATOMIC PREDICATE REFERENCE. NO AUTHORITATIVE TRACE/FDR/TV-F6 EDGE OR IMPLEMENTATION CONFORMANCE IS ESTABLISHED.**
+**F7.40 result: PARTIAL — 37 LOCAL CHILD IDENTITIES ASSIGNED FOR P-01 THROUGH P-10; 35 ACCEPTED AS ATOMIC DOCUMENTATION PROPOSITIONS AND 2 P-05 READS REMAIN CONDITIONAL. P-07 REMAINS A SINGLE ACCEPTED ATOMIC PREDICATE REFERENCE. NO AUTHORITATIVE TRACE/FDR/TV-F6 EDGE OR IMPLEMENTATION CONFORMANCE IS ESTABLISHED.**
 
 Completed:
 1. Re-fetched S09 and verified the pinned Blob SHA.
