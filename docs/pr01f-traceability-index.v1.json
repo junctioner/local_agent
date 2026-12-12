@@ -34,12 +34,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: authorization",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No universal workflow identifier or physical tuple admitted."
     },
     {
       "trace_id": "TR-ASSOCIATION-IMPORT",
@@ -51,12 +51,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: import",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No local task/attempt/Result association admitted."
     },
     {
       "trace_id": "TR-ASSOCIATION-LAUNCH",
@@ -68,12 +68,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: launch",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": "GE-01",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-01"
+      "notes": "Exact task_id + execution_attempt_id tuple only for execution.start_failed@1; host_session_id remains event-envelope-only."
     },
     {
       "trace_id": "TR-ASSOCIATION-MOCK",
@@ -85,12 +85,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No Evidence tuple admitted; Mock Result rules do not propagate."
     },
     {
       "trace_id": "TR-ASSOCIATION-POLICY",
@@ -102,12 +102,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: policy",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No physical Evidence association or event-to-manifest mapping admitted; evaluation identity remains semantic authority only."
     },
     {
       "trace_id": "TR-ASSOCIATION-REQUEST",
@@ -119,12 +119,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: request",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No physical Evidence association admitted; Task Revision semantic authority is not a manifest tuple."
     },
     {
       "trace_id": "TR-ASSOCIATION-RESULT",
@@ -136,12 +136,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: result",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No general tuple; narrow semantic Result reference only where exact owning Result contract permits."
     },
     {
       "trace_id": "TR-ASSOCIATION-RUNTIME",
@@ -153,12 +153,12 @@
       "source_revision": "2f1bff5d3eb8e13ee717762e9858b505b49941c4",
       "source_anchor": "§3 Effective association matrix / table row: runtime",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence association contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence association contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "No physical association admitted; event catalog membership does not propagate to Evidence manifest."
     },
     {
       "trace_id": "TR-FIXTURE-AUTHORIZATION",
@@ -170,12 +170,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: authorization",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / authorization",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / authorization",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-IMPORT",
@@ -187,12 +187,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: import",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / import",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / import",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-LAUNCH",
@@ -204,12 +204,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: launch",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / launch",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / launch",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-01",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-01"
+      "notes": "One narrow positive fixture specification plus negative/boundary specifications; not executable evidence and readiness remains blocked."
     },
     {
       "trace_id": "TR-FIXTURE-MOCK",
@@ -221,12 +221,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / mock",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / mock",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-POLICY",
@@ -238,12 +238,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: policy",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / policy",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / policy",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-REQUEST",
@@ -255,12 +255,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: request",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / request",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / request",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-RESULT",
@@ -272,12 +272,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: result",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / result",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / result",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-FIXTURE-RUNTIME",
@@ -289,12 +289,12 @@
       "source_revision": "84f368283da67eef3bff564662bb782a73adc6a1",
       "source_anchor": "§9 Traceability ledger / row: runtime",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§4 Per-type readiness gates / runtime",
-      "owner_role": "fixture-spec",
-      "blocker_id": "Evidence fixture and verification contract owner",
+      "target_anchor": "§4 Per-type readiness gates / runtime",
+      "evidence_basis": "fixture-spec",
+      "owner_role": "Evidence fixture and verification contract owner",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Negative/boundary/non-substitution specifications only; no positive registration fixture and no executable test claim."
     },
     {
       "trace_id": "TR-GATE-GE-01",
@@ -305,13 +305,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-01",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-01",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-01"
+      "notes": "Launch observation authority: no owner response; independent acceptance remains outstanding."
     },
     {
       "trace_id": "TR-GATE-GE-02",
@@ -322,13 +322,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-02",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-02",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-02"
+      "notes": "Evidence Record format/version authority is unresolved."
     },
     {
       "trace_id": "TR-GATE-GE-03",
@@ -339,13 +339,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-03",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-03",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-03"
+      "notes": "All source pairs remain rejected except the exact narrow Launch special case."
     },
     {
       "trace_id": "TR-GATE-GE-04",
@@ -356,13 +356,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-04",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-04",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-04"
+      "notes": "No association is admitted except the exact narrow Launch tuple; Result remains owner-contract scoped."
     },
     {
       "trace_id": "TR-GATE-GE-05",
@@ -373,13 +373,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-05",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-05",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-05"
+      "notes": "Exact per-type read-side lookup, uniqueness, completeness and error semantics are not established."
     },
     {
       "trace_id": "TR-GATE-GE-06",
@@ -390,13 +390,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-06",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-06",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-06"
+      "notes": "Concrete one-connection/one-snapshot RO-UoW adapter proof is outstanding."
     },
     {
       "trace_id": "TR-GATE-GE-07",
@@ -407,13 +407,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-07",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-07",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-07"
+      "notes": "Exact historical bytes, provenance, lifecycle and Host recomputation are not demonstrated where required."
     },
     {
       "trace_id": "TR-GATE-GE-08",
@@ -424,13 +424,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-08",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-08",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-08"
+      "notes": "Privacy, retention, deletion/tombstone and backup/restore evidence is not demonstrated where required."
     },
     {
       "trace_id": "TR-GATE-GE-09",
@@ -441,13 +441,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-09",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-09",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-09"
+      "notes": "Evidence format authority, per-type predicates/status and Profile/Check approval remain blocked."
     },
     {
       "trace_id": "TR-GATE-GE-10",
@@ -458,13 +458,13 @@
       "source_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
       "source_revision": "e572b909c1a945c97dbc06a97f7a99669d6c48c0",
       "source_anchor": "§5 Global blockers and evidence owners / row: GE-10",
-      "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
+      "target_artifact": null,
       "target_anchor": null,
-      "evidence_basis": null,
-      "owner_role": "contract",
-      "blocker_id": "PR01-E independent exit reviewer",
+      "evidence_basis": "contract",
+      "owner_role": "PR01-E independent exit reviewer",
+      "blocker_id": "GE-10",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-10"
+      "notes": "Executable fixtures and CI/runtime conformance evidence are not established."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-CHATGPT_DOM",
@@ -476,12 +476,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-EXECUTOR_OBSERVATION",
@@ -493,12 +493,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-FIREFOX_EXTENSION",
@@ -510,12 +510,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-IMPORTED",
@@ -527,12 +527,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-MOCK",
@@ -544,12 +544,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-NATIVE_HOST",
@@ -561,12 +561,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-AUTHORIZATION-USER_INTERACTION",
@@ -578,12 +578,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: authorization, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: authorization",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: authorization",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-CHATGPT_DOM",
@@ -595,12 +595,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-EXECUTOR_OBSERVATION",
@@ -612,12 +612,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-FIREFOX_EXTENSION",
@@ -629,12 +629,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-IMPORTED",
@@ -646,12 +646,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-MOCK",
@@ -663,12 +663,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-NATIVE_HOST",
@@ -680,12 +680,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-IMPORT-USER_INTERACTION",
@@ -697,12 +697,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: import, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: import",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: import",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-CHATGPT_DOM",
@@ -714,12 +714,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-EXECUTOR_OBSERVATION",
@@ -731,12 +731,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-FIREFOX_EXTENSION",
@@ -748,12 +748,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-IMPORTED",
@@ -765,12 +765,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-MOCK",
@@ -782,12 +782,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-NATIVE_HOST",
@@ -799,12 +799,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": "GE-01",
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": "GE-01"
+      "notes": "Only exact execution.start_failed@1 is admitted; this does not establish verification readiness."
     },
     {
       "trace_id": "TR-SOURCE-LAUNCH-USER_INTERACTION",
@@ -816,12 +816,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: launch, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: launch",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: launch",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-CHATGPT_DOM",
@@ -833,12 +833,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-EXECUTOR_OBSERVATION",
@@ -850,12 +850,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-FIREFOX_EXTENSION",
@@ -867,12 +867,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-IMPORTED",
@@ -884,12 +884,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-MOCK",
@@ -901,12 +901,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-NATIVE_HOST",
@@ -918,12 +918,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-MOCK-USER_INTERACTION",
@@ -935,12 +935,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: mock, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: mock",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: mock",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-CHATGPT_DOM",
@@ -952,12 +952,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-EXECUTOR_OBSERVATION",
@@ -969,12 +969,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-FIREFOX_EXTENSION",
@@ -986,12 +986,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-IMPORTED",
@@ -1003,12 +1003,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-MOCK",
@@ -1020,12 +1020,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-NATIVE_HOST",
@@ -1037,12 +1037,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-POLICY-USER_INTERACTION",
@@ -1054,12 +1054,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: policy, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: policy",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: policy",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-CHATGPT_DOM",
@@ -1071,12 +1071,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-EXECUTOR_OBSERVATION",
@@ -1088,12 +1088,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-FIREFOX_EXTENSION",
@@ -1105,12 +1105,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-IMPORTED",
@@ -1122,12 +1122,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-MOCK",
@@ -1139,12 +1139,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-NATIVE_HOST",
@@ -1156,12 +1156,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-REQUEST-USER_INTERACTION",
@@ -1173,12 +1173,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: request, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: request",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: request",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-CHATGPT_DOM",
@@ -1190,12 +1190,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-EXECUTOR_OBSERVATION",
@@ -1207,12 +1207,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-FIREFOX_EXTENSION",
@@ -1224,12 +1224,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-IMPORTED",
@@ -1241,12 +1241,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-MOCK",
@@ -1258,12 +1258,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-NATIVE_HOST",
@@ -1275,12 +1275,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RESULT-USER_INTERACTION",
@@ -1292,12 +1292,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: result, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: result",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: result",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-CHATGPT_DOM",
@@ -1309,12 +1309,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: chatgpt_dom",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-EXECUTOR_OBSERVATION",
@@ -1326,12 +1326,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: executor_observation",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-FIREFOX_EXTENSION",
@@ -1343,12 +1343,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: firefox_extension",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-IMPORTED",
@@ -1360,12 +1360,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: imported",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-MOCK",
@@ -1377,12 +1377,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: mock",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-NATIVE_HOST",
@@ -1394,12 +1394,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: native_host",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     },
     {
       "trace_id": "TR-SOURCE-RUNTIME-USER_INTERACTION",
@@ -1411,12 +1411,12 @@
       "source_revision": "268d66b09634f47ea647f5e7e136bf2f8d25d4ac",
       "source_anchor": "§3 Effective EvidenceType × source_type matrix / table row: runtime, column: user_interaction",
       "target_artifact": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "target_anchor": "docs/PR01-E-AUTH-31-5-EVIDENCE-VERIFICATION-CONTRACT-INTEGRATION-AND-EXIT-GATE-REVIEW.md",
-      "evidence_basis": "§2 Cross-type admission and association matrix / row: runtime",
-      "owner_role": "contract",
-      "blocker_id": "Evidence source/producer contract owner",
+      "target_anchor": "§2 Cross-type admission and association matrix / row: runtime",
+      "evidence_basis": "contract",
+      "owner_role": "Evidence source/producer contract owner",
+      "blocker_id": null,
       "last_reviewed_revision": "ff15599072f006a2acfaf4a0be9d147cb6c4e2d8",
-      "notes": null
+      "notes": "Exact pair is rejected by the current source matrix; no positive fixture or producer admission is implied."
     }
   ]
 }
