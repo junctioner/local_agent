@@ -122,7 +122,7 @@ The additional nested `source_artifacts` and `expanded_sources` properties are n
 
 ### 4.3 Required disposition
 
-This remains **FDR-001? No — classify as FDR-002? No. The authoritative classification is C02 structural schema ERROR**, as already recorded in F7.3/F7.4. Do not remap this defect to an unrelated admission rule.
+This is **not an FDR-001 or FDR-002 admission-drift finding**. The authoritative classification is **C02 structural schema ERROR**, as already recorded in F7.3/F7.4. Do not remap this defect to an unrelated admission rule.
 
 Permitted resolution paths for a future separately reviewed documentation decision:
 
