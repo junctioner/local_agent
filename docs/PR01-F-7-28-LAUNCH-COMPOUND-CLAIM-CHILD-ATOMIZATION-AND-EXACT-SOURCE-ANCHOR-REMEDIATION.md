@@ -142,8 +142,8 @@ Status labels describe the source's current decision, not runtime implementation
 | F728-LA034-02 | S06 §7.2 L189-L198 | Read all required profile-range metadata from the same snapshot; ranges begin at 1, increase strictly and select by existing sequence convention. | READ/CONTRACT REQUIREMENT |
 | F728-LA034-03 | S06 §7.2 L194-L198 | Every profile must be Host-supported; profile representations and current/latest metadata must agree; no unsupported profile may be interpreted using the current algorithm. | CONTRACT REQUIREMENT |
 | F728-LA034-04 | S06 §7.2 L200-L200 | Missing/malformed/conflicting/unsupported profile metadata blocks success; distinguish established contradiction (FAIL) from inability to read/interpret (UNVERIFIABLE). | FAILURE CLASSIFICATION |
-| F728-LA034-05 | S06 §7.3 L202-L205 | Final scanned event sequence and hash must agree with both captured head components. | CONTRACT REQUIREMENT |
-| F728-LA034-06 | S06 §7 L175-L205 | Hash/profile/head verification is a read-side proof over the captured snapshot, not authority to change the owning hash algorithm or metadata representation. | SCOPE PRESERVATION |
+| F728-LA034-05 | S06 §7.3 L204-L206 | Final scanned event sequence and hash must agree with both captured head components. | CONTRACT REQUIREMENT |
+| F728-LA034-06 | S06 §7.1 L187-L187 | Hash/profile/head verification is a read-side proof over the captured snapshot, not authority to change the owning hash algorithm or metadata representation. | SCOPE PRESERVATION |
 
 ### 3.7 Parent F723-LA-035 — RO-UoW invariants, lifecycle, enlistment and capability separation
 
@@ -176,14 +176,14 @@ Status labels describe the source's current decision, not runtime implementation
 | F728-LA036-06 | S07 §9.3 L299-L303 | FAIL is a positively established persisted contradiction; UNVERIFIABLE is inability to complete required proof; neither can map to PASS. | FAILURE TAXONOMY |
 | F728-LA036-07 | S07 §9.3 L305-L305 | Non-ledger record dispositions remain with the owning repository/predicate contract; no new domain error codes are invented. | AUTHORITY BOUNDARY |
 | F728-LA036-08 | S07 §9.4 L309-L314 | Retry discards prior UoW, records, pages, cursors, head, candidates and integrity results; it restarts the complete read set in a new UoW/snapshot. | RETRY REQUIREMENT |
-| F728-LA036-09 | S07 §9.4 L315-L315 | A retry is a new verification attempt, not continuation or repair of a failed read set. | RETRY REQUIREMENT |
+| F728-LA036-09 | S07 §9.4 L316-L316 | A retry is a new verification attempt, not continuation or repair of a failed read set. | RETRY REQUIREMENT |
 | F728-LA036-10 | S07 §8 L258-L258 | Missing reader, unsupported fact, omitted read or unknown predicate dependency is not “not applicable.” | COMPLETENESS REQUIREMENT |
 
 ### 3.9 Parent F723-LA-037 — projection source alignment
 
 | Child ID | Exact source anchor | Independent proposition / acceptance condition | Current disposition |
 |---|---|---|---|
-| F728-LA037-01 | S08 §3 L51-L66 | A projection is derived state; its cursor identifies the last consumed authoritative event and cannot establish its own correctness. | CONTRACT REQUIREMENT |
+| F728-LA037-01 | S08 §3.2 L70-L77 | A projection is derived state; its cursor identifies the last consumed authoritative event and cannot establish its own correctness. | CONTRACT REQUIREMENT |
 | F728-LA037-02 | S08 §4.1 L94-L102 | A projection cursor event must exist in the authoritative ledger and match its event_id/sequence; it must be causally relevant to that aggregate. | CONTRACT REQUIREMENT |
 | F728-LA037-03 | S08 §4.1 L100-L102 | A projection cannot borrow another aggregate's cursor or infer ownership from timestamps, similar IDs or adjacent sequences. | CONTRACT REQUIREMENT |
 | F728-LA037-04 | S08 §4.2 L106-L113 | last_event_id and last_sequence_no must identify the same real event, within captured head, monotonic and supported; cursor is not a projection version. | CONTRACT REQUIREMENT |
