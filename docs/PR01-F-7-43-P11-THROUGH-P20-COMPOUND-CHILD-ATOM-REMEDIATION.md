@@ -243,15 +243,15 @@ The 39 references comprise:
 - P-20-B: 5
 - P-20-C: 6
 
-Arithmetic: 39 total references = 33 accepted atomic propositions + 3 canonical-reference-only + 3 scope-only. The 3 canonical references are F743-P17-E-REF, F743-P17-F-REF and F743-P18-E-B. The 2 scope-only references are F743-P14-A-SCOPE and F743-P14-B-SCOPE. F743-P16-C-SCOPE is also scope-only; therefore the correct scope-only total is **3**, not 2. The corrected disposition accounting is:
+Arithmetic: 39 total references = 33 accepted atomic propositions + 3 canonical-reference-only + 3 scope-only. The 3 canonical references are F743-P17-E-REF, F743-P17-F-REF and F743-P18-E-B. The 3 scope-only references are F743-P14-A-SCOPE, F743-P14-B-SCOPE and F743-P16-C-SCOPE.
 
-- 22 ACCEPTED_ATOMIC
+**Corrected disposition accounting:**
+- 33 ACCEPTED_ATOMIC
 - 3 CANONICAL_REFERENCE_ONLY
 - 3 SCOPE_ONLY / OWNER SOURCE REQUIRED
-- **28 total references**
+- **39 total references**
 
-**Counting correction:** The register contains 28 references, not 27. The parent-by-parent arithmetic in the preceding list is controlling. The result headline and summary table must be read with this corrected total: 22 accepted atomic propositions, 3 canonical references and 3 scope-only references. No claim of 27 total references is valid.
-
+The earlier draft's 22/28 arithmetic was erroneous and is superseded by this verified parent-by-parent count.
 ## 5. Relationship to F7.41 and F7.42
 
 - Original F741 child identities remain preserved for lineage and exact source-row provenance.
