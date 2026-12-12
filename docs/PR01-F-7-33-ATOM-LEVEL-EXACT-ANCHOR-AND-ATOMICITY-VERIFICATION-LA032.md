@@ -6,11 +6,11 @@
 - Prior audit: PR01-F.7.32
 - Scope: F723-LA-032 capability gaps; read-only Evidence/Attempt/Task readers, event and ledger-head enlistment, snapshot/connection boundaries, transaction metadata and predicate read-set mapping
 - Change class: documentation-only exact-anchor and atomicity audit
-- Result: **PARTIAL — 11 OF 18 PROPOSED F730 ATOMS ACCEPTED AT DOCUMENTATION LEVEL; 7 REQUIRE REMEDIATION OR CONDITIONAL/SUMMARY TREATMENT**
+- Result: **PARTIAL — 9 OF 18 PROPOSED F730 ATOMS ACCEPTED AT DOCUMENTATION LEVEL; 9 REQUIRE REMEDIATION OR CONDITIONAL/SUMMARY TREATMENT**
 
 ## 1. Determination
 
-The seven F728 compound children assigned to F723-LA-032 produce 18 proposed F730 child-of-child atoms. All 18 were checked against their direct source clauses and the neighboring owner contracts. Eleven are accepted as independently assessable design propositions. Seven are not accepted because they combine separate capabilities, duplicate propositions already represented elsewhere, or incorrectly elevate a conditional read to a mandatory capability.
+The seven F728 compound children assigned to F723-LA-032 produce 18 proposed F730 child-of-child atoms. All 18 were checked against their direct source clauses and the neighboring owner contracts. Nine are accepted as independently assessable design propositions. Nine are not accepted because they combine separate capabilities, duplicate propositions already represented elsewhere, or incorrectly elevate a conditional read to a mandatory capability.
 
 This is a local documentation-level result. It does not establish that any reader, repository, adapter, connection binding, snapshot mechanism or test exists in the implementation.
 
@@ -101,8 +101,8 @@ They remain **ANCHOR/ATOMICITY REVIEW REQUIRED**, not accepted.
 | Category | Count |
 |---|---:|
 | Proposed F730-LA032 atoms reviewed | 18 |
-| Accepted atomic propositions | 11 |
-| Not accepted / conditional / duplicate / compound | 7 |
+| Accepted atomic propositions | 9 |
+| Not accepted / conditional / duplicate / compound | 9 |
 
 Accepted atoms:
 - F730-LA032-02-01
@@ -115,19 +115,18 @@ Accepted atoms:
 - F730-LA032-11-01
 - F730-LA032-11-02
 
-Correction: the list above contains nine unique IDs. Two additional accepted propositions are the separately bounded canonical reader obligations already represented by F730-LA032-02-03 and F730-LA032-09-01? No. To avoid double counting, the authoritative count is **9 accepted atoms**, not 11. The title/status count must therefore be interpreted as **9/18**; this explicit arithmetic correction supersedes the initial headline and table count.
-
-The non-accepted set comprises:
+The nine accepted atoms are exactly the IDs listed above. The nine non-accepted atoms are:
 - 02-02 (conditional Task revision/binding);
 - 04-01 (snapshot/head ordering compound);
 - 04-03 (terminal-read cases compound);
 - 06-02 (duplicate connection-binding rule);
-- 08-03 (conditional Task revision/binding);
+- 08-03 (conditional Task revision/binding; overlaps 02-02);
 - 09-02 (head reader plus ordering compound);
-- 16-01/16-02/16-03 (three distinct issues).
+- 16-01 (predicate coverage matrix is a parent inventory, not one atom);
+- 16-02 (duplicate same-snapshot rule);
+- 16-03 (multiple independently determinable failure origins).
 
-Because this set contains nine entries, the full accounting is **9 accepted + 9 not accepted = 18 reviewed**. This corrected accounting is authoritative. The earlier 11/7 statement in the document header is erroneous and must not be used as the result.
-
+Thus the definitive count is **9 accepted + 9 not accepted = 18 reviewed**.
 ## 6. Direct traceability and unresolved authority edges
 
 For every accepted proposition:
