@@ -472,6 +472,24 @@ A future design review and any later authorized checker specification must verif
 
 ## 9. Preserved semantics, pins and current status
 
+### 9.1 Pinned review baseline
+
+The following exact blob revisions were used as the F7.3 review baseline and must not be silently re-pinned:
+
+| Artifact | Blob SHA |
+|---|---|
+| F2 | `feab094417b2fc341b482c5c12dd7ae3b152cf18` |
+| F3 | `3d23cd77015d1bd81a79095e4e83843035abd6a2` |
+| F5 | `c324c9723262463fd6fc95e3bdc41ed84e198802` |
+| F5.1 | `db15712a08ff35597e880b09dd415f630489e1b7` |
+| F6 | `848c9824adac1a640d1f16c452f81558d887dc9d` |
+| F7 | `6cc51e4f492d0cbbf283bd295ccf025bfdca4eea` |
+| F8 | `b22260177b4ef6a6c63aebb0e5a1872d5a9036cf` |
+| F7.1 | `b88e3b26273155f7265f668991be0ebe1fd06e44` |
+| F7.2 | `152807d7895c30a01cad82386f819a4a714108ee` |
+| AUTH-31.5 | `e572b909c1a945c97dbc06a97f7a99669d6c48c0` |
+| v1 index | `8b9f877a79a088bc7982dd9d2091e8c9a4f02eeb` |
+
 This addendum changes no normative source pin and no domain decision. In particular:
 - all FDR-001..FDR-023 severities and triggers remain exactly as F2;
 - F5 C01-C10 and F5.1 aggregation remain controlling;
