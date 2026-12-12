@@ -3,9 +3,9 @@
 - Workstream: WP01 / PR01-F
 - Status: DOCUMENTATION-ONLY REMEDIATION — SUBMITTED FOR INDEPENDENT FOCUSED ACCEPTANCE
 - Date: 2026-12-12
-- Target: PR #102, branch \`design/wp01-pr01-e-auth-08-authorization-schema-closure\`
-- Parent: \`docs/PR01-F-7-3-DETERMINISTIC-CONTRACT-AND-TRACEABILITY-CLOSURE.md\`
-- Audit: \`docs/PR01-F-7-4-INDEPENDENT-FOCUSED-ACCEPTANCE-AUDIT-OF-F7-3.md\`
+- Target: PR #102, branch `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+- Parent: `docs/PR01-F-7-3-DETERMINISTIC-CONTRACT-AND-TRACEABILITY-CLOSURE.md`
+- Audit: `docs/PR01-F-7-4-INDEPENDENT-FOCUSED-ACCEPTANCE-AUDIT-OF-F7-3.md`
 - Change class: deterministic report, generated-case and normative-severity clarification
 - Execution state: SPECIFIED ONLY; no implementation, fixture generation or test execution
 
@@ -32,8 +32,8 @@ PR #102 must remain Open, Draft and unmerged. PR01-E remains NOT PASSED.
 
 The finalized report contract is:
 
-- schema: \`pr01f.checker-report\`
-- schema_version: integer \`2\`
+- schema: `pr01f.checker-report`
+- schema_version: integer `2`
 - encoding: strict UTF-8
 - canonical serialization: RFC 8785 JSON Canonicalization Scheme (JCS), applied only after the array-ordering rules in §2.4
 - final bytes: UTF-8(JCS(report object)); no BOM, insignificant whitespace or trailing newline
@@ -46,7 +46,7 @@ The report object contains exactly these required properties; unknown properties
 
 | Property | Type | Nullable | Rule |
 |---|---|---:|---|
-| report_schema | string | no | Exact literal \`pr01f.checker-report\` |
+| report_schema | string | no | Exact literal `pr01f.checker-report` |
 | report_schema_version | integer | no | Exact integer 2; boolean and floating-point values are invalid |
 | result | enum | no | PASS, FAIL or REVIEW_REQUIRED; aggregation in §6 |
 | snapshot_commit | string | no | Full 40-character lowercase hexadecimal commit SHA selected by caller |
@@ -150,7 +150,7 @@ Coverage invariants:
 
 **Rule summary object** — exactly rule_id:string, severity:ERROR|REVIEW|INFO, finding_count:non-negative integer, vector_ids:unique string array, coverage_state:COMPLETE|GAP|UNKNOWN. Exactly one entry for each FDR-001..FDR-023 is required; rule_id order is numeric ordinal, not lexical string order. finding_count must equal the number of findings carrying that rule_id.
 
-**Diagnostic object** — exactly diagnostic_id:string, phase:C01..C10, artifact:string|null, location:string|null, code:string, message:string, blocks_claim_ids:unique string array. Diagnostic identity is the tuple (phase, artifact, location, code). diagnostic_id is a deterministic identifier derived from that tuple using the versioned diagnostic domain \`PR01F-DIAGNOSTIC-v1\`, UTF-8 component byte lengths and SHA-256. Two diagnostics with the same identity tuple are duplicates and produce a deterministic ERROR; they are not deduplicated by message text. Message wording is not part of identity.
+**Diagnostic object** — exactly diagnostic_id:string, phase:C01..C10, artifact:string|null, location:string|null, code:string, message:string, blocks_claim_ids:unique string array. Diagnostic identity is the tuple (phase, artifact, location, code). diagnostic_id is a deterministic identifier derived from that tuple using the versioned diagnostic domain `PR01F-DIAGNOSTIC-v1`, UTF-8 component byte lengths and SHA-256. Two diagnostics with the same identity tuple are duplicates and produce a deterministic ERROR; they are not deduplicated by message text. Message wording is not part of identity.
 
 **Blocked-claim object** — exactly claim_id:string, reason_ids:unique string array, state:BLOCKED|UNRESOLVED. claim_id is unique across the report; reason_ids must be non-empty and sorted.
 
@@ -184,9 +184,9 @@ The examples below are normative serialization fixtures for the report serialize
 
 **Example A — explicit null, omitted optional property, escaping, non-ASCII and nested objects.**
 
-Input object (the optional property named \`optional_note\` is deliberately absent; it is not null):
+Input object (the optional property named `optional_note` is deliberately absent; it is not null):
 
-\`\`\`json
+```json
 {
   "report_schema": "pr01f.checker-report",
   "report_schema_version": 2,
@@ -300,15 +300,15 @@ Input object (the optional property named \`optional_note\` is deliberately abse
     }
   ]
 }
-\`\`\`
+```
 
-Canonical JSON text (one line; the two occurrences of \`\\n\` are the two bytes backslash + lowercase n, and \`é\` and \`雪\` are literal UTF-8 characters):
+Canonical JSON text (one line; the two occurrences of `\\n` are the two bytes backslash + lowercase n, and `é` and `雪` are literal UTF-8 characters):
 
-\`\`\`text
+```text
 {"blocked_claims":[{"claim_id":"CLAIM-A","reason_ids":["NO_MATCHING_RECORD"],"state":"UNRESOLVED"}],"coverage":[{"complete":false,"covered":55,"dimension":"source_pairs","missing":1,"required":56,"source_artifact":"docs/matrix.md","source_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"GAP"},{"complete":false,"covered":null,"dimension":"associations","missing":null,"required":null,"source_artifact":null,"source_revision":null,"state":"UNKNOWN"},{"complete":true,"covered":8,"dimension":"fixture_families","missing":0,"required":8,"source_artifact":"docs/families.md","source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","state":"COMPLETE"},{"complete":true,"covered":10,"dimension":"blockers_gates","missing":0,"required":10,"source_artifact":"docs/gates.md","source_revision":"cccccccccccccccccccccccccccccccccccccccc","state":"COMPLETE"},{"complete":true,"covered":23,"dimension":"rule_vector_traceability","missing":0,"required":23,"source_artifact":"docs/vectors.md","source_revision":"dddddddddddddddddddddddddddddddddddddddd","state":"COMPLETE"},{"complete":false,"covered":9,"dimension":"pinned_sources_anchors","missing":1,"required":10,"source_artifact":"docs/pins.md","source_revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","state":"GAP"}],"diagnostics":[],"findings":[{"anchor":null,"artifact":"docs/é.md","blocked_claim_ids":["CLAIM-A"],"disposition":"REVIEW_REQUIRED","expected":null,"finding_id":"F-EXAMPLE-1","identity":{"artifact_anchor":null,"artifact_path":"docs/é.md","rule_id":"FDR-018","trace_id":null},"message":"line \"1\"\n雪","observed":"line \"1\"\n雪","revision":null,"rule_id":"FDR-018","severity":"REVIEW","trace_id":null}],"index_blob_sha":null,"index_path":"docs/index.json","inventory":[],"pr01e_exit":"NOT_PASSED","report_schema":"pr01f.checker-report","report_schema_version":2,"result":"REVIEW_REQUIRED","rule_summaries":[],"runtime_conformance":"NOT_ESTABLISHED_BY_DOCUMENTATION_CHECKER","snapshot_commit":"0123456789abcdef0123456789abcdef01234567","verification":{"basis":"AUTHORITATIVE_QUERY","matching_record_count":0,"pass_permitted":false,"query_complete":true,"reason_ids":["NO_MATCHING_RECORD"],"state":"UNVERIFIED","subject":"TR-雪"}}
-\`\`\`
+```
 
-In this example, \`index_blob_sha\`, finding \`revision\`, finding \`anchor\`, identity \`trace_id\`, identity \`artifact_anchor\`, coverage counts and source references use explicit JSON null where required. \`optional_note\` is absent because it is not a property in the schema; an omitted property is not serialized as null. The exact text above is the canonical UTF-8 byte sequence; no newline follows the closing brace.
+In this example, `index_blob_sha`, finding `revision`, finding `anchor`, identity `trace_id`, identity `artifact_anchor`, coverage counts and source references use explicit JSON null where required. `optional_note` is absent because it is not a property in the schema; an omitted property is not serialized as null. The exact text above is the canonical UTF-8 byte sequence; no newline follows the closing brace.
 
 **Example B — two independently ordered arrays.**
 
@@ -386,29 +386,19 @@ Every case object contains exactly the following required properties:
 | assertions | object | no | Exact group-specific assertion schema in §3.5 |
 | execution_state | enum | no | Always SPECIFIED |
 
-No additional case properties are permitted. \`source_pair_key\` has exactly the two named string properties. The source pair uses the exact EvidenceType and source_type values from the pinned matrix; no normalization, alias or case folding is allowed.
+No additional case properties are permitted. `source_pair_key` has exactly the two named string properties. The source pair uses the exact EvidenceType and source_type values from the pinned matrix; no normalization, alias or case folding is allowed.
 
 ### 3.3 Exact synthetic_change variants
 
-**Mutation case** — exactly:
-
-\`\`\`json
-{"field":"disposition","before":"REJECTED","after":"ADMITTED"}
-\`\`\`
-
-- field is the exact literal disposition.
-- before is the exact baseline disposition for the pair.
-- after is the opposite synthetic disposition used solely to test FDR-001; it is not a real admission decision.
-- claim_class is null.
-- No other source row or field changes.
+**Mutation case** — object with exactly three properties: field:string, before:string, after:string. field is the exact literal disposition; before equals the exact baseline disposition for that specific source pair; after equals the alternate synthetic disposition selected by the FDR-001 single-field mutation for that pair. The values are pair-derived, not globally hardcoded: the sole narrow Launch/native_host conditional allowance retains its exact baseline value before the synthetic flip, just as each rejected pair retains its own baseline value. The after value exists only in the in-memory mutation and is never a real admission decision. claim_class is null. No other source row or field changes.
 
 **Unchanged control** — synthetic_change is JSON null and claim_class is JSON null. This means no mutation occurred; it is not an omitted property.
 
 **Prohibited positive claim** — exactly:
 
-\`\`\`json
+```json
 {"claim":"positive_claim","value":true}
-\`\`\`
+```
 
 claim_class is exactly positive_fixture or positive_registration_path. No other claim class is allowed.
 
@@ -433,9 +423,9 @@ This mapping deliberately does not force TV-010 onto the generic mutation group:
 
 ### 3.5 Exact assertion object variants
 
-Every assertions object contains exactly a discriminator \`kind\` plus the fields for that kind. Unknown fields are rejected.
+Every assertions object contains exactly a discriminator `kind` plus the fields for that kind. Unknown fields are rejected.
 
-**Mutation assertion** — kind \`MUTATION_EXPECTED\`:
+**Mutation assertion** — kind `MUTATION_EXPECTED`:
 
 - kind: exact literal MUTATION_EXPECTED;
 - pair_must_match: boolean true;
@@ -449,7 +439,7 @@ Every assertions object contains exactly a discriminator \`kind\` plus the field
 
 The assertion is pair-scoped: exactly one FDR-001 finding for the mutated pair, with no assertion that unrelated pairs changed.
 
-**Unchanged-control assertion** — kind \`UNCHANGED_CONTROL_EXPECTED\`:
+**Unchanged-control assertion** — kind `UNCHANGED_CONTROL_EXPECTED`:
 
 - kind: exact literal UNCHANGED_CONTROL_EXPECTED;
 - pair_must_match: boolean true;
@@ -461,7 +451,7 @@ The assertion is pair-scoped: exactly one FDR-001 finding for the mutated pair, 
 
 A no-finding control therefore means zero FDR-001 findings scoped to this exact source pair. It does not mean the entire report has an empty finding array, and it does not mean a zero rule count across unrelated pairs.
 
-**Prohibited-positive-claim assertion** — kind \`PROHIBITED_CLAIM_EXPECTED\`:
+**Prohibited-positive-claim assertion** — kind `PROHIBITED_CLAIM_EXPECTED`:
 
 - kind: exact literal PROHIBITED_CLAIM_EXPECTED;
 - pair_must_match: boolean true;
@@ -491,7 +481,7 @@ This assertion is scoped to the exact rejected source pair and exact claim class
 
 The manifest envelope contains exactly:
 
-- manifest_schema: literal \`pr01f.generated-case-manifest\`;
+- manifest_schema: literal `pr01f.generated-case-manifest`;
 - manifest_schema_version: integer 1;
 - source_matrix_path:string;
 - source_matrix_blob_sha:string;
