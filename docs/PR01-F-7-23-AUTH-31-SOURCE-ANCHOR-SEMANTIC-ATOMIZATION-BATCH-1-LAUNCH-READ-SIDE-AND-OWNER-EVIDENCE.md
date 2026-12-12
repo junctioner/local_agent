@@ -10,7 +10,7 @@
 
 ## 1. Determination
 
-Batch 1 establishes a **bounded working set of 42 semantic claim atoms** across the 16 AUTH-31.2 source documents. It does not establish the complete AUTH-31 claim denominator, complete graph coverage, implementation readiness, or PR01-E exit.
+Batch 1 establishes a **bounded working set of 46 semantic claim atoms** across the 16 AUTH-31.2 source documents. It does not establish the complete AUTH-31 claim denominator, complete graph coverage, implementation readiness, or PR01-E exit.
 
 The atomization preserves these controlling distinctions:
 
@@ -65,7 +65,7 @@ Direct trace mapping: the cited AUTH-31.2 sources do not provide a per-atom dire
 | F723-LA-002 | S00 §3.2 L89-L112 | Host may emit start-failed only on explicit process-creation API failure with process non-creation established; absence of started, PID_NOT_FOUND, permission denial, crash, uncertain result, or caller/Extension/DOM/Executor/imported claim is insufficient. | M2.7.3 §4.3/§5.2.1 event authority | FDR-001; F5/F6 authority vectors | CLOSED-DESIGN |
 | F723-LA-003 | S00 §3.2 L89-L112 | Event envelope must carry task_id, execution_attempt_id, host_session_id; payload carries evidence_id, PROCESS_CREATE_FAILED, not_started, observed_at_utc; event is attempt-singleton. | M2.7.3 event schema; M2.9.6 event mechanics | FDR-001; F5 schema/identity vectors | CLOSED-DESIGN |
 | F723-LA-004 | S00 §3.3 L113-L126 | evidence_id must resolve to one immutable Evidence record of type launch/source native_host with task and attempt associations. | AUTH-30.3; M2.9.2 Evidence record | FDR-001; F5 association vectors | CLOSED-DESIGN |
-| F723-LA-005 | S00 §3.3-L3.4 L113-L134 | Evidence association is task_id + execution_attempt_id; host_session_id is event-envelope-only and must not be promoted into manifest association. | AUTH-30.3 association tuple | FDR-001; F5 source/association vectors | CLOSED-DESIGN |
+| F723-LA-005 | S00 §3.3-3.4 L113-L134 | Evidence association is task_id + execution_attempt_id; host_session_id is event-envelope-only and must not be promoted into manifest association. | AUTH-30.3 association tuple | FDR-001; F5 source/association vectors | CLOSED-DESIGN |
 | F723-LA-006 | S00 §3.4 L127-L134 | Same-task ownership must be checked by comparing Evidence.task_id and Attempt.task_id; separate foreign keys alone do not prove the equality. | M2.9.2 physical records; AUTH-30.3 | FDR-011 for invalid-read handling only; no direct vector assigned | CLOSED-DESIGN |
 | F723-LA-007 | S00 §4.1 L135-L152 | Existing get/read ports identify Evidence, Attempt, Task, projections, and paged AuditEvent access, but the port inventory alone does not close the full Launch lookup. | M2.9.3 Repository contracts | FDR-011; F6 read-side family | PARTIAL |
 | F723-LA-008 | S00 §4.2 L153-L165 | read_after alone does not define event-by-evidence lookup, completeness, uniqueness, snapshot/page termination, or deterministic missing/ambiguous outcomes. | M2.9.3 + M2.9.6 owner contracts | FDR-011; F5/F6 read completeness | BLOCKED |
@@ -102,7 +102,11 @@ Direct trace mapping: the cited AUTH-31.2 sources do not provide a per-atom dire
 | F723-LA-039 | S09 §3-L5 L37-L142 | Predicate clauses P-01–P-20 map to authoritative facts/readers, same-snapshot constraints, validation and failure dispositions; no projection or Host-session shortcut is admitted. | AUTH-30.6; M2.9.3/M2.9.6 | FDR-011/018; F6 read-side family | CLOSED-DESIGN |
 | F723-LA-040 | S10 §3 L47-L175 | Cross-owner reconciliation excludes Task revision/binding from current admitted Launch read set, rejects projection cursor as transaction membership proof, and retains unresolved Host/Evidence owner gates. | M2.9.3/M2.9.6/projection/Host/Evidence owners | FDR-018; F6-TV-007 | RECONCILIATION |
 | F723-LA-041 | S11 §3-L7 L52-L195 | LA-01, LV-01, LV-02, VS-01 each require a named owner deliverable and acceptance criteria; a plan or assignment cannot close a gate. | Host Launch Adapter; Evidence Record; status owners | FDR-001/011/018 as applicable; no direct atom vector | BLOCKED |
-| F723-LA-042 | S12 §4-L7 L66-L188; S13 §4-L7 L71-L155; S14 §3-L7 L39-L190; S15 §§1-L5 L12-L78 | Host observation evidence remains absent; O-01–O-07 are not assessable without owner response; existing event, hash chain, same-UoW atomicity, future ProcessObservation, or authorization snapshots cannot substitute for independent OS-call observation. | Host Launch Adapter owner; AUTH-31.2.14 owner request and AUTH-31.2.15 intake | FDR-011/018 only for proof/read failures; no direct atom vector | NOT-ASSESSABLE |
+| F723-LA-042 | S12 §4 L66-L100 | Repository/source inventory contains no independently durable Host launch-adapter observation or post-session revalidation contract; LA-01 remains blocked. | Host Launch Adapter owner; M2.7.3 event owner | FDR-011 only if a failed read is misrepresented; no direct vector | BLOCKED |
+| F723-LA-043 | S12 §5-7 L101-L188 | Evidence record format/version authority is absent; unsupported historical formats remain unverified; failed and rejected are explicitly not mapped as aliases. | Evidence Record owner; M2.9.2 status/projection owner; AUTH-30.6 | FDR-011 for unsupported reads; FDR-001 only for unauthorized authority mutation | PARTIAL |
+| F723-LA-044 | S13 §4 L71-L119 | The emitted event is a resulting assertion, the audit hash chain proves ledger integrity rather than external OS truth, and same-UoW atomicity does not establish pre-commit observation durability. | Host Launch Adapter owner; M2.7.3/M2.9.6 | No direct FDR/TV mapping established | BLOCKED |
+| F723-LA-045 | S14 §3-7 L39-L190 | The owner request specifies O-01 through O-07 evidence requirements and explicitly rejects host_session_id promotion or unsupported substitutes; request issuance is not an owner response or approval. | Host Launch Adapter owner; AUTH-31.2.14 | No direct FDR/TV mapping established | BLOCKED |
+| F723-LA-046 | S15 §§1-5 L12-L78 | No attributable Host Launch Adapter owner response was received or verified; O-01–O-07 are NOT ASSESSABLE and LA-01 remains BLOCKED. | Host Launch Adapter owner; independent acceptance reviewer | FDR-011/018 only for read/proof failures; no direct vector | NOT-ASSESSABLE |
 
 ## 4. Cross-source dependency and reconciliation ledger
 
@@ -136,7 +140,7 @@ Direct trace mapping: the cited AUTH-31.2 sources do not provide a per-atom dire
 | Measure | Batch 1 result | Interpretation |
 |---|---:|---|
 | Source documents pinned | 16 / 16 | Exact current branch blob pins recorded |
-| Semantic claim atoms | 42 | Bounded working set for this batch only |
+| Semantic claim atoms | 46 | Bounded working set for this batch only |
 | Cross-source dependency rows | 12 | Required semantic/authority edges within this batch |
 | Direct per-atom Trace IDs established | 0 | No direct mapping inferred |
 | Owner response items assessed | 0 / 7 | No response received; NOT ASSESSABLE |
@@ -144,7 +148,7 @@ Direct trace mapping: the cited AUTH-31.2 sources do not provide a per-atom dire
 | Full AUTH-31 coverage | NOT ESTABLISHED | This is Batch 1, not a complete graph |
 | Launch verification readiness | NOT READY / BLOCKED | Semantic design does not prove read-side/adapter implementation |
 
-The 42 atoms are not claimed to be every independent obligation in every source paragraph/table/list. This batch intentionally focuses on the Launch read-side and owner-evidence claims. Additional atomization may split, merge, or add claims after paragraph/table-row review. Any future reconciliation must preserve source revision pins and must not treat this count as a complete denominator.
+The 46 atoms are not claimed to be every independent obligation in every source paragraph/table/list. This batch intentionally focuses on the Launch read-side and owner-evidence claims. Additional atomization may split, merge, or add claims after paragraph/table-row review. Any future reconciliation must preserve source revision pins and must not treat this count as a complete denominator.
 
 ## 6. Required-edge gap register
 
