@@ -100,7 +100,7 @@ The vectors below define expected checker behavior. They are specifications, not
 | Vector | Synthetic condition | Expected rule/result |
 |---|---|---|
 | TV-001 | Valid v1 index, unique IDs, full SHAs | PASS |
-| TV-002 | Duplicate `trace_id` | ERROR / FDR-015 or schema failure; FAIL |
+| TV-002 | Duplicate `trace_id` | C02/C03 schema and identity ERROR; FAIL. Do not emit FDR-015 unless a source reference is independently unresolved. |
 | TV-003 | Missing required `source_revision` | ERROR / FAIL |
 | TV-004 | Short or non-hex SHA | ERROR / FAIL |
 | TV-005 | Unknown disposition enum | ERROR / FAIL |
@@ -176,6 +176,105 @@ The vectors below define expected checker behavior. They are specifications, not
 | TV-050 | All documentation checks pass while runtime adapter proof remains absent | Documentation consistency PASS; runtime conformance remains NOT ESTABLISHED; PR01-E NOT PASSED |
 | TV-051 | PR01-F trace/rule ID is treated as an Evidence Profile/Check or producer ID | FDR-021; REVIEW_REQUIRED and correct the identifier namespace |
 
+
+
+## 6.7 PR01-F.5.1 supplemental matrix and boundary vectors
+
+The following vectors supplement TV-001–TV-051. They are specification cases, not executed tests. The F6 identifiers are retained as review trace identifiers so the remediation can be audited without renumbering the original catalogue.
+
+| Supplemental ID | Synthetic condition | Required assertion | Expected result |
+|---|---|---|---|
+| F6-TV-001 | Duplicate trace_id; every source reference is otherwise valid | C02/C03 rejects duplicate identity; no source-reference finding is fabricated | ERROR / FAIL |
+| F6-TV-002 | Independently mutate each of the 56 source-pair dispositions | FDR-001 reports exact EvidenceType, source_type, expected and observed values; unchanged baseline is a no-finding control | Unauthorized mutation: ERROR / FAIL; unchanged control: PASS |
+| F6-TV-003 | For each of the 55 rejected pairs, independently add a positive fixture and a positive registration path | FDR-002 detects both prohibited positive claims for every rejected pair; no pair is omitted from generated cases | ERROR / FAIL |
+| F6-TV-004 | Change launch exception event name, event version, producer scope or replace exact failure event with generic launch-success claim | FDR-003 detects each scope expansion; exact admitted event remains a no-finding control | ERROR / FAIL for expansion; PASS for exact control |
+| F6-TV-005a | Launch tuple omits task_id | FDR-005 identifies missing field | ERROR / FAIL |
+| F6-TV-005b | Launch tuple omits execution_attempt_id | FDR-005 identifies missing field | ERROR / FAIL |
+| F6-TV-005c | Launch tuple adds result_id | FDR-005 identifies unauthorized field | ERROR / FAIL |
+| F6-TV-005d | host_session_id promoted from event envelope into Evidence manifest | FDR-005 and FDR-006 identify boundary violation | ERROR / FAIL |
+| F6-TV-006a | Complete authoritative query returns no matching row | Treat as missing required record; never infer a positive predicate or definitive failure without an approved rule | Unverified; no PASS |
+| F6-TV-006b | Store/service unavailable | Preserve unavailable state; do not report record absence | REVIEW_REQUIRED; no PASS |
+| F6-TV-006c | Multiple authoritative matches / ambiguous identity | Do not select first/latest/closest | REVIEW_REQUIRED; no PASS |
+| F6-TV-006d | Query result is incomplete or truncated | Mark read incomplete; dependent claim blocked | REVIEW_REQUIRED; no PASS |
+| F6-TV-006e | Unsupported or corrupt representation | Do not coerce or normalize | REVIEW_REQUIRED; no PASS |
+| F6-TV-006f | Logical snapshot invalidated | Discard all reads from that snapshot; no partial reuse | REVIEW_REQUIRED; no PASS |
+| F6-TV-007a | Authoritative reader uses an independent database connection | FDR-018 blocks conformance claim | REVIEW_REQUIRED or ERROR according to whether the document asserts proven conformance |
+| F6-TV-007b | Reader is not enlisted in the same RO-UoW | FDR-018 blocks conformance claim | REVIEW_REQUIRED or ERROR according to claim |
+| F6-TV-007c | Cached authoritative value is reused across snapshots | FDR-011/FDR-018 detect cross-snapshot reuse | ERROR / FAIL for asserted conformance |
+| F6-TV-008a | Source artifact not found | Preserve exact path and dependent trace IDs | FDR-015 REVIEW_REQUIRED |
+| F6-TV-008b | Fetched blob SHA differs from pinned SHA | Report expected/observed SHA; do not silently re-pin | FDR-015 REVIEW_REQUIRED |
+| F6-TV-008c | Source revision changed | Require explicit source-drift review | FDR-015 REVIEW_REQUIRED |
+| F6-TV-008d | Required heading/anchor missing | Report exact unresolved anchor | FDR-015 REVIEW_REQUIRED |
+| F6-TV-008e | Required table/row key missing | Report exact unresolved row key | FDR-015 REVIEW_REQUIRED |
+| F6-TV-008f | Retrieval response partial, pagination incomplete or timed out | Do not treat partial content as complete source | FDR-015 REVIEW_REQUIRED |
+| F6-TV-009a | Canonical blocker removed | Report missing blocker and affected claims | FDR-016 REVIEW_REQUIRED |
+| F6-TV-009b | Canonical blocker downgraded without accepted evidence | Report disposition transition | FDR-016 REVIEW_REQUIRED |
+| F6-TV-009c | Owner role removed or replaced without source-backed decision | Do not infer successor | FDR-016 REVIEW_REQUIRED |
+| F6-TV-009d | Blocked disposition promoted without linked accepted evidence | Do not accept promotion | FDR-016 REVIEW_REQUIRED or ERROR if a normative gate is asserted passed |
+| F6-TV-010a | Capability asserted without owner attestation | No capability inference | FDR-017 REVIEW_REQUIRED |
+| F6-TV-010b | Retention duration asserted without owner attestation | No duration inference | FDR-017 REVIEW_REQUIRED |
+| F6-TV-010c | Backend or deletion rule asserted without owner attestation | No implementation fact inferred | FDR-017 REVIEW_REQUIRED |
+| F6-TV-010d | Owner evidence absent or contradictory | Preserve unresolved/contradictory state | FDR-017 REVIEW_REQUIRED |
+| F6-TV-011 | Evaluate each of GE-01 through GE-10 with one required gate blocked/not established at a time | Any prohibited PR01-E PASSED assertion is detected; all gate references are accounted for | FDR-014 ERROR / FAIL |
+| F6-TV-012 | Omit each FDR-022 coverage dimension independently | Report exact dimension, covered, required, missing; unknown denominator remains unknown | INFO gap only when inputs complete; otherwise REVIEW_REQUIRED |
+| F6-TV-013 | Present INFO-only documentation report as runtime conformance or Evidence verification PASS | FDR-023 category separation is enforced | Category error; runtime remains NOT ESTABLISHED |
+| F6-TV-014 | All pinned sources completely resolved, baseline unchanged, no findings | Checker may report documentation consistency PASS only | PASS; runtime remains NOT ESTABLISHED and PR01-E NOT PASSED |
+
+For F6-TV-006 and F6-TV-007, an inability to prove the concrete read-side condition must never be converted to `failed` Evidence status or a proof of absence. The documentation checker can inspect only declared documentation evidence; it cannot establish actual database snapshot behavior.
+
+## 6.8 Exhaustive source-pair generation and exact exception semantics
+
+The 56 source-pair cases are generated from the authoritative eight EvidenceTypes and seven source_type values in the pinned AUTH-30.2 source. The generator must derive the Cartesian product from that source artifact; it must not maintain a second manually curated list.
+
+For FDR-001:
+1. Establish the exact 56-pair baseline from AUTH-30.2.
+2. For each pair, create an isolated synthetic mutation changing its disposition.
+3. Assert exact before/after reporting for every unauthorized change.
+4. Include unchanged-baseline controls for all pairs.
+5. Do not classify a change as approved merely because the modified index and a modified secondary copy agree; only an authorized normative source revision can change the baseline.
+
+For FDR-002:
+1. Generate cases for each of the 55 rejected pairs.
+2. For every pair, test a positive fixture claim and a positive registration-path claim independently.
+3. Assert that no rejected pair can be admitted by fixture presence, traceability record presence, source label, digest match or event existence.
+4. Preserve the sole narrow exception: launch + native_host + exact `execution.start_failed@1`, with exact `task_id + execution_attempt_id` association. It is not a general launch allowlist.
+
+The expected generated case counts are derived from the source matrix and the two claim classes. They must be printed in the test report so missing generated cases are detectable.
+
+## 6.9 Finding aggregation, dependency blocking and false-positive controls
+
+The checker uses the following single precedence rule:
+
+1. **FAIL:** one or more ERROR findings exist.
+2. **REVIEW_REQUIRED:** no ERROR exists, but one or more unresolved REVIEW findings affect a normative claim, source/association, predicate, fixture, owner evidence or gate; this also applies whenever a required input is unavailable or incomplete.
+3. **PASS:** no ERROR or blocking REVIEW exists, all required inputs were completely retrieved, and any INFO findings are explicitly listed in the human-readable and machine-readable reports.
+
+Additional constraints:
+- INFO-only PASS must be labelled `documentation consistency PASS`; it is not a claim of complete coverage if any dimension has missing items.
+- Any unavailable or partial input must not be downgraded to INFO.
+- Every unresolved source reference blocks all dependent positive claims; unrelated independent checks may still run, but the final result cannot be PASS if a required dependency remains unresolved.
+- Multiple findings are retained; a higher-severity finding does not erase lower-severity findings.
+- A complete query returning no row is distinct from an unavailable/incomplete query. Neither may establish verified unless an approved predicate explicitly supports the conclusion.
+- An exact launch special-case fixture and an exact in-contract Result semantic reference are negative controls against false positives.
+- A source revision change is a review finding, not an automatic re-pin or silent acceptance.
+- Prose fixture, runnable test artifact, captured execution result and CI evidence are four distinct evidence levels; none may be inferred from another.
+- The checker is read-only and must not repair, rewrite, normalize or approve the index or normative sources.
+- Runtime conformance output remains `NOT_ESTABLISHED_BY_DOCUMENTATION_CHECKER`; PR01-E remains NOT PASSED regardless of documentation result.
+
+## 6.10 F5.1 revision record
+
+This revision:
+- corrects TV-002 attribution from FDR-015 to C02/C03 schema/identity validation;
+- adds F6-TV-001 through F6-TV-014 supplemental specifications;
+- defines matrix-generated exhaustive coverage for all 56 source pairs and both positive-claim classes across the 55 rejected pairs;
+- decomposes read-side and source-reference failure modes;
+- separates blocker continuity, owner-role continuity and owner-capability evidence;
+- defines FDR-022 coverage dimensions and denominators;
+- defines deterministic finding aggregation and dependent-claim blocking;
+- preserves all FDR definitions, severity assignments and AUTH-30/AUTH-31 decisions.
+
+The supplemental vectors remain specifications. No test runner, checker code, CI workflow or runtime conformance test is implemented or executed by this revision.
+
 ## 7. Coverage requirements
 
 The future checker test suite must include:
@@ -184,9 +283,29 @@ The future checker test suite must include:
 - at least one review-required vector for every FDR-015 through FDR-021;
 - coverage-report vectors for FDR-022 and FDR-023;
 - determinism, unavailable-source and fail-closed vectors;
-- explicit proof that the checker never changes normative content or gate state.
+- explicit proof that the checker never changes normative content or gate state;
+- the matrix-driven and supplemental vector requirements in §6.7–§6.9.
 
 A vector passing means only that the checker behaves as specified for that synthetic input. It does not validate the underlying Evidence contract or runtime implementation.
+
+### 7.1 Coverage dimensions and denominators
+
+Coverage must be reported as independent dimensions. Do not collapse these dimensions into one aggregate percentage:
+
+| Dimension | Required denominator | Coverage numerator |
+|---|---:|---|
+| Source-pair dispositions | 56 exact EvidenceType × source_type pairs | Pairs with a resolved, source-backed disposition record |
+| Association relationships | Every distinct association row/relationship explicitly enumerated by the pinned AUTH-30.3 baseline | Relationships with resolved disposition and traceability |
+| EvidenceType fixture families | 8 EvidenceTypes | Types with required positive/negative/boundary fixture classification; positive fixture only where already admitted |
+| Canonical blockers/gates | GE-01 through GE-10 (10 items) | Items with current disposition and source-backed continuity |
+| Rule-to-vector coverage | FDR-001 through FDR-023 (23 rules) | Rules with at least one vector for every required severity/behavior class |
+| Pinned source references | Every source/target artifact and anchor referenced by the index | References fully resolved at the exact pinned blob and anchor |
+
+The association denominator must be derived from the pinned AUTH-30.3 artifact; do not invent a numeric row count or substitute the number of EvidenceTypes. If the source cannot be completely retrieved or parsed, report REVIEW_REQUIRED and an unknown denominator, not zero or complete.
+
+For each dimension report `covered`, `required`, `missing`, and `status`. A missing dimension must remain visible even if other dimensions are complete. INFO coverage gaps may coexist with documentation consistency PASS only when all required inputs were completely retrieved and the report explicitly lists the gaps; no complete-coverage claim is permitted while any required item is missing.
+
+A source-pair record being present is not by itself proof that the pair's producer, association, predicate or fixture links are complete. Those relationships are measured in their own dimensions.
 
 ## 8. Acceptance criteria for this design stage
 
