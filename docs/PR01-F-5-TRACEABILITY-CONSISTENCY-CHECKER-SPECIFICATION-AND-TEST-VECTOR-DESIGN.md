@@ -174,6 +174,7 @@ The vectors below define expected checker behavior. They are specifications, not
 | TV-048 | Checker cannot distinguish fixture specification from executable test evidence | ERROR / FAIL-safe |
 | TV-049 | Checker proposes to auto-fix or rewrite an index disposition | Prohibited behavior; test must fail |
 | TV-050 | All documentation checks pass while runtime adapter proof remains absent | Documentation consistency PASS; runtime conformance remains NOT ESTABLISHED; PR01-E NOT PASSED |
+| TV-051 | PR01-F trace/rule ID is treated as an Evidence Profile/Check or producer ID | FDR-021; REVIEW_REQUIRED and correct the identifier namespace |
 
 ## 7. Coverage requirements
 
@@ -194,7 +195,7 @@ A vector passing means only that the checker behaves as specified for that synth
 3. Output schema and exit semantics distinguish ERROR, REVIEW and INFO.
 4. Documentation consistency and runtime conformance are separate.
 5. Test vectors cover source admission, association, registration, digest, status, fixture, read-side, owner evidence, gate continuity and determinism.
-6. The 50 vectors are clearly marked as specifications, not executed tests.
+6. The 51 vectors are clearly marked as specifications, not executed tests.
 7. No runtime code, workflow, schema, Profile/Check, or Evidence admission is changed.
 8. PR01-E NOT PASSED and all current blockers are carried forward.
 9. The document is committed and read back from PR #102's Draft branch.
@@ -203,4 +204,4 @@ A vector passing means only that the checker behaves as specified for that synth
 
 This specification does not authorize checker implementation, CI workflow changes, automatic repository mutation, runtime Evidence verification, Profile/Check allocation, Executor activation, production side effects, PR merge or Draft-state change.
 
-**Recommended next step:** PR01-F.6 — Independent Review of the Traceability Checker Specification and Vector Coverage. Review all 23 FDR rules against the 50-vector suite, identify any uncovered rule/ambiguous expected outcome, and only then decide whether a documentation-only checker implementation can be separately scoped.
+**Recommended next step:** PR01-F.6 — Independent Review of the Traceability Checker Specification and Vector Coverage. Review all 23 FDR rules against the 51-vector suite, identify any uncovered rule/ambiguous expected outcome, and only then decide whether a documentation-only checker implementation can be separately scoped.
