@@ -110,7 +110,7 @@ The 14 F724-G rows remain dependency summaries. Their number is not an exhaustiv
 
 ### 4.3 F7.25 — 43 historical rows
 
-**GROUPED_SUMMARY (15):**
+**GROUPED_SUMMARY (16):**
 - F725-XG-002 — three distinct integrated outcomes.
 - F725-XG-004 and F725-XG-005 — multi-type source/association disposition summaries.
 - F725-XG-013 — Launch OS-observation and Authorization/Result association boundary.
@@ -125,7 +125,7 @@ The 14 F724-G rows remain dependency summaries. Their number is not an exhaustiv
 **DEPENDENCY_SUMMARY (1):**
 - F725-XG-042 — overlapping status-separation reconciliation with XG-021; retain as a cross-reference, not a second independent status rule.
 
-**ATOMIC_CLAIM (27):**
+**ATOMIC_CLAIM (26):**
 F725-XG-001, F725-XG-003, F725-XG-006 through F725-XG-012,
 F725-XG-014, F725-XG-015, F725-XG-017 through F725-XG-026,
 F725-XG-029, F725-XG-035 through F725-XG-037, and F725-XG-040.
