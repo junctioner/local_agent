@@ -6,7 +6,7 @@
 - Controlling source: AUTH-31.2.9 (S09), §3 P-11 through P-20
 - Remediation input: F7.41 local child identities, reconciled by F7.42
 - Change class: documentation-only child atomization and scope correction
-- Result: **PARTIAL — 14 F7.42 REMEDIATION TARGETS REVIEWED. 27 NARROW LOCAL REMEDIATION REFERENCES ARE DEFINED; 22 ARE ACCEPTED AS ATOMIC DOCUMENTATION PROPOSITIONS, 3 ARE CANONICAL-REFERENCE-ONLY, AND 2 SOURCE-SCOPE ITEMS REMAIN UNRESOLVED WITHOUT INVENTING EVENT/CAUSAL EDGES. FOURTEEN ORIGINAL F7.41 CHILD REFERENCES ARE RECLASSIFIED AS COMPOUND, OVER-BROAD OR SCOPE-ONLY; NO ADDITIONAL MANDATORY READ CAPABILITY IS CREATED.**
+- Result: **PARTIAL — 14 F7.42 REMEDIATION TARGETS REVIEWED. 39 NARROW LOCAL REMEDIATION REFERENCES ARE DEFINED; 33 ARE ACCEPTED AS ATOMIC DOCUMENTATION PROPOSITIONS, 3 ARE CANONICAL-REFERENCE-ONLY, AND 3 SOURCE-SCOPE ITEMS REMAIN UNRESOLVED WITHOUT INVENTING EVENT/CAUSAL EDGES. FOURTEEN ORIGINAL F7.41 CHILD REFERENCES ARE RECLASSIFIED AS COMPOUND, OVER-BROAD OR SCOPE-ONLY; NO ADDITIONAL MANDATORY READ CAPABILITY IS CREATED.**
 
 ## 1. Purpose and constraints
 
@@ -219,15 +219,15 @@ These six cause/result combinations are a finite decomposition of the source's t
 | Measure | F7.43 result |
 |---|---:|
 | F7.42 compound/over-broad remediation targets | 14 |
-| New local remediation references | 27 |
-| Accepted atomic documentation propositions | 22 |
+| New local remediation references | 39 |
+| Accepted atomic documentation propositions | 33 |
 | Canonical-reference-only items | 3 |
-| Scope-only / owner-source unresolved items | 2 |
+| Scope-only / owner-source unresolved items | 3 |
 | New authoritative Trace IDs | 0 |
 | New mandatory Launch reader capabilities | 0 |
 | New schema/event/causal identities | 0 |
 
-The 27 references comprise:
+The 39 references comprise:
 - P-13-F: 3
 - P-14-A: 1 scope-only
 - P-14-B: 1 scope-only
@@ -243,7 +243,7 @@ The 27 references comprise:
 - P-20-B: 5
 - P-20-C: 6
 
-Arithmetic: 27 total references = 22 accepted atomic propositions + 3 canonical-reference-only + 2 scope-only. The 3 canonical references are F743-P17-E-REF, F743-P17-F-REF and F743-P18-E-B. The 2 scope-only references are F743-P14-A-SCOPE and F743-P14-B-SCOPE. F743-P16-C-SCOPE is also scope-only; therefore the correct scope-only total is **3**, not 2. The corrected disposition accounting is:
+Arithmetic: 39 total references = 33 accepted atomic propositions + 3 canonical-reference-only + 3 scope-only. The 3 canonical references are F743-P17-E-REF, F743-P17-F-REF and F743-P18-E-B. The 2 scope-only references are F743-P14-A-SCOPE and F743-P14-B-SCOPE. F743-P16-C-SCOPE is also scope-only; therefore the correct scope-only total is **3**, not 2. The corrected disposition accounting is:
 
 - 22 ACCEPTED_ATOMIC
 - 3 CANONICAL_REFERENCE_ONLY
