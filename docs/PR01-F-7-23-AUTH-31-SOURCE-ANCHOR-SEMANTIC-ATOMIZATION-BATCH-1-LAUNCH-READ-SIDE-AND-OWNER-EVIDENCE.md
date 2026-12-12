@@ -199,7 +199,7 @@ PR #102 remains Open / Draft / Unmerged. The current work remains documentation-
 
 - [x] Re-fetched all 16 AUTH-31.2 source documents from the current PR branch.
 - [x] Recorded exact source blob SHA and line count for each source.
-- [x] Split the bounded Launch read-side/owner-evidence scope into 42 claim atoms.
+- [x] Split the bounded Launch read-side/owner-evidence scope into 46 claim atoms.
 - [x] Preserved exact source line anchors and authority targets.
 - [x] Recorded direct Trace ID absence instead of inferring trace edges.
 - [x] Reconciled Task revision/binding and Projection read-set scope against AUTH-31.2.10.
