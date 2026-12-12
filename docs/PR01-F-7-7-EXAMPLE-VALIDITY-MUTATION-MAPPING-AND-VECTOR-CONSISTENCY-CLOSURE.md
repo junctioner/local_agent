@@ -3,9 +3,9 @@
 - Workstream: WP01 / PR01-F
 - Status: DOCUMENTATION-ONLY REMEDIATION — SUBMITTED FOR INDEPENDENT FOCUSED ACCEPTANCE
 - Date: 2026-12-12
-- Target: PR #102, branch \`design/wp01-pr01-e-auth-08-authorization-schema-closure\`
-- Parent design: \`docs/PR01-F-7-5-REPORT-GENERATED-CASE-AND-SEVERITY-CONSISTENCY-CLOSURE.md\`
-- Audit: \`docs/PR01-F-7-6-INDEPENDENT-FOCUSED-ACCEPTANCE-AUDIT-OF-F7-5.md\`
+- Target: PR #102, branch `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+- Parent design: `docs/PR01-F-7-5-REPORT-GENERATED-CASE-AND-SEVERITY-CONSISTENCY-CLOSURE.md`
+- Audit: `docs/PR01-F-7-6-INDEPENDENT-FOCUSED-ACCEPTANCE-AUDIT-OF-F7-5.md`
 - Scope: F76-01 through F76-05 only
 - Execution state: SPECIFIED ONLY; no checker implementation, manifest generation or test execution
 
@@ -31,15 +31,15 @@ F7.5 Example A used an illustrative finding identifier and an empty rule_summari
 
 The finding identity tuple is unchanged from F7.3:
 
-- Domain: \`PR01F-FINDING-ID-v1\`.
-- Tag 0x01: required rule_id = \`FDR-018\`.
+- Domain: `PR01F-FINDING-ID-v1`.
+- Tag 0x01: required rule_id = `FDR-018`.
 - Tag 0x02: trace_id = absent.
-- Tag 0x03: artifact_path = \`docs/é.md\`.
+- Tag 0x03: artifact_path = `docs/é.md`.
 - Tag 0x04: artifact_anchor = absent.
 - Present component encoding: tag:u8 || 0x01 || UTF-8 byte length:u32be || UTF-8 bytes.
 - Absent component encoding: tag:u8 || 0x00.
-- SHA-256 digest: \`f8095d8cd9655282c7058691de9741b724635c3f0289b8c0c23ddfa485493bb8\`.
-- Exact finding_id: \`FND-f8095d8cd9655282c7058691de9741b724635c3f0289b8c0c23ddfa485493bb8\`.
+- SHA-256 digest: `f8095d8cd9655282c7058691de9741b724635c3f0289b8c0c23ddfa485493bb8`.
+- Exact finding_id: `FND-f8095d8cd9655282c7058691de9741b724635c3f0289b8c0c23ddfa485493bb8`.
 
 The identity digest is reproducible from the exact tuple above; no message, timestamp, revision, environment or runtime counter enters the identity.
 
@@ -47,7 +47,7 @@ The identity digest is reproducible from the exact tuple above; no message, time
 
 The following JSON object is the replacement for F7.5 §2.5 Example A. It contains all required top-level properties, exactly six coverage dimensions, exactly 23 numerically ordered rule summaries, a valid finding identity, and consistent finding_count for FDR-018. Empty arrays are used only where the schema permits zero members. The example intentionally reports REVIEW_REQUIRED because the authoritative query is complete but has no matching record and one coverage dimension remains UNKNOWN.
 
-\`\`\`json
+```json
 {
   "report_schema": "pr01f.checker-report",
   "report_schema_version": 2,
@@ -329,17 +329,17 @@ The following JSON object is the replacement for F7.5 §2.5 Example A. It contai
     }
   ]
 }
-\`\`\`
+```
 
 The 23 rule summaries use the authoritative severity partition: FDR-001..FDR-014 ERROR; FDR-015..FDR-021 REVIEW; FDR-022..FDR-023 INFO. FDR-018 has finding_count=1; every other rule has finding_count=0. vector_ids are empty because this isolated serialization fixture does not claim vector execution or vector coverage. coverage_state=UNKNOWN on each rule summary is deliberate: the fixture does not assert rule-to-vector coverage.
 
 ### 2.3 Canonical UTF-8 JSON bytes
 
-The following one-line JSON is the exact canonical serialization of the preceding object after the F7.5 array-ordering rules and RFC 8785 object-member canonicalization. The line has no BOM and no trailing newline. Non-ASCII characters \`é\` and \`雪\` are literal UTF-8; the embedded line break in the finding message is represented by the two JSON escape bytes backslash + lowercase n.
+The following one-line JSON is the exact canonical serialization of the preceding object after the F7.5 array-ordering rules and RFC 8785 object-member canonicalization. The line has no BOM and no trailing newline. Non-ASCII characters `é` and `雪` are literal UTF-8; the embedded line break in the finding message is represented by the two JSON escape bytes backslash + lowercase n.
 
-\`\`\`text
+```text
 {"blocked_claims":[{"claim_id":"CLAIM-A","reason_ids":["NO_MATCHING_RECORD"],"state":"UNRESOLVED"}],"coverage":[{"complete":false,"covered":55,"dimension":"source_pairs","missing":1,"required":56,"source_artifact":"docs/matrix.md","source_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","state":"GAP"},{"complete":false,"covered":null,"dimension":"associations","missing":null,"required":null,"source_artifact":null,"source_revision":null,"state":"UNKNOWN"},{"complete":true,"covered":8,"dimension":"fixture_families","missing":0,"required":8,"source_artifact":"docs/families.md","source_revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","state":"COMPLETE"},{"complete":true,"covered":10,"dimension":"blockers_gates","missing":0,"required":10,"source_artifact":"docs/gates.md","source_revision":"cccccccccccccccccccccccccccccccccccccccc","state":"COMPLETE"},{"complete":true,"covered":23,"dimension":"rule_vector_traceability","missing":0,"required":23,"source_artifact":"docs/vectors.md","source_revision":"dddddddddddddddddddddddddddddddddddddddd","state":"COMPLETE"},{"complete":false,"covered":9,"dimension":"pinned_sources_anchors","missing":1,"required":10,"source_artifact":"docs/pins.md","source_revision":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","state":"GAP"}],"diagnostics":[],"findings":[{"anchor":null,"artifact":"docs/é.md","blocked_claim_ids":["CLAIM-A"],"disposition":"REVIEW_REQUIRED","expected":null,"finding_id":"FND-f8095d8cd9655282c7058691de9741b724635c3f0289b8c0c23ddfa485493bb8","identity":{"artifact_anchor":null,"artifact_path":"docs/é.md","rule_id":"FDR-018","trace_id":null},"message":"line \"1\"\n雪","observed":"line \"1\"\n雪","revision":null,"rule_id":"FDR-018","severity":"REVIEW","trace_id":null}],"index_blob_sha":null,"index_path":"docs/index.json","inventory":[],"pr01e_exit":"NOT_PASSED","report_schema":"pr01f.checker-report","report_schema_version":2,"result":"REVIEW_REQUIRED","rule_summaries":[{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-001","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-002","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-003","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-004","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-005","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-006","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-007","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-008","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-009","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-010","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-011","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-012","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-013","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-014","severity":"ERROR","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-015","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-016","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-017","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":1,"rule_id":"FDR-018","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-019","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-020","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-021","severity":"REVIEW","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-022","severity":"INFO","vector_ids":[]},{"coverage_state":"UNKNOWN","finding_count":0,"rule_id":"FDR-023","severity":"INFO","vector_ids":[]}],"runtime_conformance":"NOT_ESTABLISHED_BY_DOCUMENTATION_CHECKER","snapshot_commit":"0123456789abcdef0123456789abcdef01234567","verification":{"basis":"AUTHORITATIVE_QUERY","matching_record_count":0,"pass_permitted":false,"query_complete":true,"reason_ids":["NO_MATCHING_RECORD"],"state":"UNVERIFIED","subject":"TR-雪"}}
-\`\`\`
+```
 
 The canonical line parses to the preceding JSON object and its object-member order is independently reproducible. This example is a design fixture, not an executed serializer test. F7.5 §2.5 Example A is superseded by this schema-valid replacement; Example B's independent array-ordering examples remain applicable.
 
@@ -351,12 +351,12 @@ The source matrix remains the sole authority. The following normalized values ar
 
 | Exact AUTH-30.2 cell text | Normalized enum | Scope |
 |---|---|---|
-| \`Reject\` | \`REJECTED\` | All 55 rejected source pairs |
-| \`Allow only for execution.start_failed@1\` | \`CONDITIONAL_ADMITTED\` | Only launch + native_host + exact execution.start_failed@1 |
+| `Reject` | `REJECTED` | All 55 rejected source pairs |
+| `Allow only for execution.start_failed@1` | `CONDITIONAL_ADMITTED` | Only launch + native_host + exact execution.start_failed@1 |
 
 No other normalized value is valid for the 56-pair matrix. The exact matrix source path and blob SHA remain those pinned in F7.5. The normalization is case-sensitive and exact-text based; unknown or whitespace-altered source values are not normalized and instead block manifest generation.
 
-The case object's \`baseline_disposition\` enum is exactly \`REJECTED\` or \`CONDITIONAL_ADMITTED\`. In a mutation object's \`before\` and \`after\`, values use the same enum domain plus the synthetic-only value \`SYNTHETIC_ADMITTED\`. The synthetic value is not an approved matrix disposition, source enum, production state or admission.
+The case object's `baseline_disposition` enum is exactly `REJECTED` or `CONDITIONAL_ADMITTED`. In a mutation object's `before` and `after`, values use the same enum domain plus the synthetic-only value `SYNTHETIC_ADMITTED`. The synthetic value is not an approved matrix disposition, source enum, production state or admission.
 
 ### 3.2 Exact deterministic single-cell mutation
 
@@ -369,10 +369,10 @@ The mutation function is fixed:
 
 For every mutation case:
 
-- \`synthetic_change.field\` is exactly \`disposition\`.
-- \`synthetic_change.before\` equals the normalized value of the exact pinned source-matrix cell.
-- \`synthetic_change.after\` equals the unique output in the table above.
-- \`baseline_disposition\` equals \`synthetic_change.before\`.
+- `synthetic_change.field` is exactly `disposition`.
+- `synthetic_change.before` equals the normalized value of the exact pinned source-matrix cell.
+- `synthetic_change.after` equals the unique output in the table above.
+- `baseline_disposition` equals `synthetic_change.before`.
 - Exactly one source-pair cell changes; the other 55 cells remain byte-for-byte and semantically unchanged.
 - The mutation is evaluated against the pinned baseline, never against a previously mutated case.
 - A changed source pin, unknown source cell text, duplicate pair or missing pair blocks generation; it must not be guessed or defaulted.
@@ -446,7 +446,7 @@ This is a proposed interpretation clarification, not a modification to F6 or F2.
 
 Diagnostic identity MUST reuse the exact binary primitive defined by F7.3 §3.1, including UTF-8 byte lengths, unsigned 32-bit big-endian lengths, present/absent encoding, no Unicode normalization and domain separator framing.
 
-Diagnostic domain: ASCII \`PR01F-DIAGNOSTIC-ID-v1\`.
+Diagnostic domain: ASCII `PR01F-DIAGNOSTIC-ID-v1`.
 
 Components in exact order:
 
@@ -459,15 +459,15 @@ Components in exact order:
 
 The encoded tuple is:
 
-\`\`\`text
+```text
 ASCII("PR01F-DIAGNOSTIC-ID-v1") || 0x00 ||
 component(0x21, phase) ||
 component(0x22, artifact) ||
 component(0x23, location-or-absent) ||
 component(0x24, code)
-\`\`\`
+```
 
-For each present string: \`tag:u8 || 0x01 || length:u32be || UTF8(value)\`. For an absent component: \`tag:u8 || 0x00\`. Empty string is present with zero length and is not absent. JSON null maps to absent. No sentinel string is used. The digest is SHA-256 of the exact encoded bytes. Display form is \`DGN-\` plus 64 lowercase hexadecimal characters.
+For each present string: `tag:u8 || 0x01 || length:u32be || UTF8(value)`. For an absent component: `tag:u8 || 0x00`. Empty string is present with zero length and is not absent. JSON null maps to absent. No sentinel string is used. The digest is SHA-256 of the exact encoded bytes. Display form is `DGN-` plus 64 lowercase hexadecimal characters.
 
 Diagnostic identity remains exactly (phase, artifact, location, code). Message text and blocks_claim_ids do not enter the digest. Duplicate identity tuples are structural ERROR; different messages do not create different diagnostic identities.
 
@@ -482,21 +482,21 @@ Input tuple:
 
 Exact encoded bytes, hexadecimal:
 
-\`\`\`text
+```text
 50523031462d444941474e4f535449432d49442d763100
 210100000003433032
 22010000000f646f63732f696e6465782e6a736f6e
 2300
 240100000006534348454d41
-\`\`\`
+```
 
 SHA-256 digest:
 
-\`029c34a709629a3f89ec59dd264b537b8bdc1c1d5bed5ee070924aec4300027d\`
+`029c34a709629a3f89ec59dd264b537b8bdc1c1d5bed5ee070924aec4300027d`
 
 Exact diagnostic identifier:
 
-\`DGN-029c34a709629a3f89ec59dd264b537b8bdc1c1d5bed5ee070924aec4300027d\`
+`DGN-029c34a709629a3f89ec59dd264b537b8bdc1c1d5bed5ee070924aec4300027d`
 
 The byte sequence is derived using the existing F7.3 tuple primitive and the diagnostic tag assignments above. It can be independently recomputed without access to a checker implementation.
 
