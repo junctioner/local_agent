@@ -185,7 +185,7 @@ Parent disposition: COMPOUND. Four local child identities assigned.
 | Local identity → concrete adapter method | **NOT ESTABLISHED** |
 | Local identity → implementation/test evidence | **NOT ESTABLISHED** |
 
-The 37 local review identities comprise 5 (P-01), 3 (P-02), 4 (P-03), 4 (P-04), 4 (P-05), 4 (P-06), 1 (P-07), 3 (P-08), 5 (P-09), and 4 (P-10). Of these, 35 are accepted atomic documentation propositions and 2 are conditional read obligations. The 35 accepted propositions consist of 33 unconditional propositions among the decomposed P-01..P-04/P-06/P-08..P-10 rows, the two P-05 anti-inference prohibitions, and the single P-07 root predicate reference. P-05-A and P-05-B are not accepted as unconditional mandatory obligations; they remain conditionally specified. P-07-ROOT is included in the accepted documentation count.
+The 37 local review identities comprise 5 (P-01), 3 (P-02), 4 (P-03), 4 (P-04), 4 (P-05), 4 (P-06), 1 (P-07), 3 (P-08), 5 (P-09), and 4 (P-10). Of these, 35 are accepted atomic documentation propositions and 2 are conditional read obligations. The 35 accepted propositions consist of 32 unconditional propositions among the decomposed P-01..P-04/P-06/P-08..P-10 rows, the two P-05 anti-inference prohibitions, and the single P-07 root predicate reference. P-05-A and P-05-B are not accepted as unconditional mandatory obligations; they remain conditionally specified. P-07-ROOT is included in the accepted documentation count.
 
 **Counting clarification:** The controlling breakdown is 37 local review identities = 35 accepted atomic documentation propositions + 2 conditional read obligations. The 2 conditional P-05 reads must not be included in an unconditional Launch mandatory-reader denominator.
 
