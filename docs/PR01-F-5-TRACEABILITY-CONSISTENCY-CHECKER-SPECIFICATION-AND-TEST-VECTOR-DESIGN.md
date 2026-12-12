@@ -239,7 +239,7 @@ For FDR-002:
 3. Assert that no rejected pair can be admitted by fixture presence, traceability record presence, source label, digest match or event existence.
 4. Preserve the sole narrow exception: launch + native_host + exact `execution.start_failed@1`, with exact `task_id + execution_attempt_id` association. It is not a general launch allowlist.
 
-The expected generated case counts are derived from the source matrix and the two claim classes. They must be printed in the test report so missing generated cases are detectable.
+The minimum generated case counts are: 56 isolated FDR-001 disposition mutations; 56 unchanged-pair controls; and 110 FDR-002 prohibited-claim cases (55 rejected pairs × 2 claim classes: positive fixture and positive registration path). These 222 cases are derived from the pinned matrix and claim classes, not maintained as a separate hand-written list. Print expected and observed generated counts in the test report so omissions are detectable.
 
 ## 6.9 Finding aggregation, dependency blocking and false-positive controls
 
@@ -314,7 +314,7 @@ A source-pair record being present is not by itself proof that the pair's produc
 3. Output schema and exit semantics distinguish ERROR, REVIEW and INFO.
 4. Documentation consistency and runtime conformance are separate.
 5. Test vectors cover source admission, association, registration, digest, status, fixture, read-side, owner evidence, gate continuity and determinism.
-6. The 51 vectors are clearly marked as specifications, not executed tests.
+6. The original 51 vectors and 14 supplemental F6 review vectors are clearly marked as specifications, not executed tests.
 7. No runtime code, workflow, schema, Profile/Check, or Evidence admission is changed.
 8. PR01-E NOT PASSED and all current blockers are carried forward.
 9. The document is committed and read back from PR #102's Draft branch.
