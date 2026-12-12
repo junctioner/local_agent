@@ -6,13 +6,13 @@
 - Prior stage: PR01-F.7.35
 - Scope: F723-LA-035 — RO-UoW lifecycle, one-connection/stable-snapshot guarantees, repository enlistment, read-only capability separation, invalidation and retry boundaries
 - Change class: documentation-only source-anchor and atomicity audit
-- Result: **PARTIAL — 41/60 PROPOSED F730-LA035 CANDIDATES ACCEPTED AT DOCUMENTATION LEVEL; 7 REQUIRE FURTHER ATOMIZATION, 10 ARE DUPLICATE/OVERLAPPING, AND 2 ARE CONDITIONAL. ADAPTER CONFORMANCE AND GLOBAL ACCEPTANCE REMAIN UNRESOLVED.**
+- Result: **PARTIAL — 40/60 PROPOSED F730-LA035 CANDIDATES ACCEPTED AT DOCUMENTATION LEVEL; 8 REQUIRE FURTHER ATOMIZATION, 10 ARE DUPLICATE/OVERLAPPING, AND 2 ARE CONDITIONAL. ADAPTER CONFORMANCE AND GLOBAL ACCEPTANCE REMAIN UNRESOLVED.**
 
 ## 1. Determination
 
 F7.30 proposes 60 child-of-child candidates under F728-LA035-01 through -12 and -14. This stage re-fetched the controlling AUTH-31.2.7 source from the target branch, verified its Blob SHA against the F7.28/F7.30 pin, assigned narrow line anchors, and assessed whether each candidate has one independently assessable proposition.
 
-The 41 accepted count is local to this parent group and means only that the proposed proposition is sufficiently atomic and directly anchored in the design contract. It does not establish that a reader, adapter, connection, snapshot, or invalidation mechanism exists or conforms. The 60 candidates are not a global AUTH-31 denominator.
+The 40 accepted count is local to this parent group and means only that the proposed proposition is sufficiently atomic and directly anchored in the design contract. It does not establish that a reader, adapter, connection, snapshot, or invalidation mechanism exists or conforms. The 60 candidates are not a global AUTH-31 denominator.
 
 F728-LA035-13 was separately reviewed as a leaf candidate; it is not included in the 60 proposed child-of-child candidates.
 
@@ -134,7 +134,7 @@ The source also rejects treating Python context-manager entry alone as proof of 
 | F730-LA035-11-02 — no general-connection-factory escape | §6.2 L164 | **ACCEPTED_ATOMIC** — repository method cannot call a general connection factory. |
 | F730-LA035-11-03 — no helper/out-of-band read escape | §6.2 L165 | **ACCEPTED_ATOMIC** — helper cannot perform an out-of-band SELECT. |
 | F730-LA035-11-04 — no lazy-load second-connection escape | §6.2 L166 | **ACCEPTED_ATOMIC** — lazy property cannot fetch related data through a second connection. |
-| F730-LA035-11-05 — no cached-connection/reconnect escape | §6.2 L167-L169 | **DUPLICATE / OVERLAP** — candidate conflates cached connection from another UoW (L167) with silent reconnect after connection loss (L169). Split these into distinct atoms; the reconnect half duplicates F730-LA035-10-03. The cached-connection half is a separately assessable escape mode. |
+| F730-LA035-11-05 — no cached-connection/reconnect escape | §6.2 L167-L169 | **COMPOUND — SPLIT REQUIRED** — candidate conflates cached connection from another UoW (L167) with silent reconnect after connection loss (L169). Split these into distinct atoms; the reconnect half duplicates F730-LA035-10-03. The cached-connection half is a separately assessable escape mode. |
 | F730-LA035-11-06 — adapter prevention/detection evidence | §6.2 L171 | **COMPOUND — SPLIT REQUIRED** — real adapter tests must demonstrate same-connection enlistment and rejected/detected escape attempts. This is implementation evidence across multiple escape modes, not a single design-only capability atom. |
 
 ### 3.12 F728-LA035-12 — prohibited writable capabilities
@@ -211,7 +211,7 @@ S07 defines design requirements and expressly states that adapter conformance is
 
 ## 7. Result and next stage
 
-**F7.36 result: PARTIAL — 41/60 PROPOSED F730-LA035 CANDIDATES ACCEPTED AT DOCUMENTATION LEVEL; 7 REQUIRE FURTHER ATOMIZATION, 10 ARE DUPLICATE/OVERLAPPING, AND 2 ARE CONDITIONAL. ADAPTER CONFORMANCE AND GLOBAL ACCEPTANCE REMAIN UNRESOLVED.**
+**F7.36 result: PARTIAL — 40/60 PROPOSED F730-LA035 CANDIDATES ACCEPTED AT DOCUMENTATION LEVEL; 8 REQUIRE FURTHER ATOMIZATION, 10 ARE DUPLICATE/OVERLAPPING, AND 2 ARE CONDITIONAL. ADAPTER CONFORMANCE AND GLOBAL ACCEPTANCE REMAIN UNRESOLVED.**
 
 Completed:
 1. Re-fetched S07 and verified its pinned Blob SHA.
