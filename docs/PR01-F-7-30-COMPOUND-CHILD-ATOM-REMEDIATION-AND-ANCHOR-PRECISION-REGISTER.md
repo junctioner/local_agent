@@ -49,6 +49,7 @@ The F7.29 audit artifact is pinned at Blob SHA `323669456737059a4f5bd4756d877ef5
 - Existing F7.28 child: `F728-LAxxx-nn`.
 - Proposed child-of-child atom: `F730-LAxxx-nn-aa`, where `aa` is a two-digit sequence scoped to the existing F728 child.
 - Existing F728 identifiers are retained as parent/navigation references. They are never recycled or silently redefined.
+- In a table cell, the first proposed atom is written with its full identifier. Subsequent shorthand such as `-02-02` inherits the same `F730-LAxxx` prefix from the first full identifier in that cell; it is not a separate namespace.
 - A parent child with only one proposition may remain a leaf after exact anchor review; it does not need an artificial F730 child.
 
 ### 3.2 Atomicity test
@@ -353,7 +354,7 @@ Not completed:
 2. Full exact FDR and TV/F6 subcase mapping.
 3. Direct Trace ID allocation/mapping.
 4. Owner evidence acquisition or adapter conformance.
-5. Complete AUTH-31 source/claim or required-edge denominator.
+5. Complete AUTH-31 source/claim or required-edge denominator; both remain **UNKNOWN**.
 
 Recommended next stage: **PR01-F.7.31 — F7.30 Atom-Level Exact Source-Anchor Reassignment and Independent Atomicity Verification**. Continue with the F730 proposed atoms in deterministic parent order, re-fetching exact source context and recording one acceptance result per atom. Do not begin F7.24 Request/Policy atomization until the Launch remediation has a stable audited baseline.
 
