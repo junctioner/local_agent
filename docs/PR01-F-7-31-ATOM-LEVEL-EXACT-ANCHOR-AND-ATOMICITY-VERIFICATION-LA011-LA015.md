@@ -106,7 +106,7 @@ S00 §5.2 L221 contains one open gate enumerating distinct failure conditions. E
 | F728-LA011-03 | S00 §5.1 L205 | Writer-side guarantee does not create a read-side verifier contract; ACCEPTED_ATOMIC as a design-boundary proposition. |
 | F728-LA011-06 | S00 §5.2 L219 | TX-01 is an open owner/read-contract gate with several required facts and a no-manifest-field constraint; retain as PARENT_SUMMARY_ONLY, do not count as another leaf beside its independently listed proof requirements and prohibition. |
 
-**F723-LA-011 result:** 27 accepted atomic propositions (including two bounded leaf children), one compound consistency atom remains under review, and one parent gate remains summary-only. The 27 count is a local decomposition result, not a complete AUTH-31 denominator.
+**F723-LA-011 result:** 28 accepted F730 atoms plus two accepted bounded F728 leaf propositions (30 accepted propositions total); one compound consistency atom remains under review, and one parent gate remains summary-only. The 27 count is a local decomposition result, not a complete AUTH-31 denominator.
 
 ## 5. F723-LA-015 — Launch predicate and fail-closed dispositions
 
@@ -196,7 +196,7 @@ S00 §5.2 L221 contains one open gate enumerating distinct failure conditions. E
 | F728-LA015-08 | S00 §8.2 L314 | Initial unverified status and per-type profile prerequisite are separate clauses; split into two leaf atoms if retained in the denominator. |
 | F728-LA015-12 | S00 §8.3 L334 | No new conflict event, ReasonCode or status value; split the three prohibited additions if counted separately, otherwise retain as a bounded vocabulary-expansion prohibition. |
 
-**F723-LA-015 result:** 42 accepted atomic propositions within the child groups, plus bounded leaf propositions and two summary/compound cases requiring denominator treatment. The 42 count is a local reviewed subset, not a complete AUTH-31 denominator.
+**F723-LA-015 result:** 41 accepted F730 atoms plus two accepted bounded F728 leaf propositions (43 accepted propositions total), plus one parent summary, one child requiring split/denominator treatment, and one bounded multi-prohibition row. The 42 count is a local reviewed subset, not a complete AUTH-31 denominator.
 
 ## 6. Count reconciliation and duplicate controls
 
@@ -204,11 +204,11 @@ The two groups contain the following reviewed results:
 
 | Parent group | Accepted F730 atoms | Review/summary items |
 |---|---:|---|
-| F723-LA-011 | 27 | 1 compound consistency atom; 1 summary-only gate |
-| F723-LA-015 | 42 | 1 parent summary; 1 child requiring split/denominator treatment; 1 bounded multi-prohibition row |
-| **Total** | **69** | **4** |
+| F723-LA-011 | 28 F730 + 2 leaf | 1 compound consistency atom; 1 summary-only gate |
+| F723-LA-015 | 41 F730 + 2 leaf | 1 parent summary; 1 child requiring split/denominator treatment; 1 bounded multi-prohibition row |
+| **Total** | **69 F730 + 4 leaf = 73** | **5** |
 
-The 69 accepted atoms are the count of F730 rows explicitly marked ACCEPTED_ATOMIC in §§4-5, excluding parent summaries and unresolved compound rows. Existing F728 parent/child rows are not counted again. This is a local F7.31 tranche count only.
+The 69 accepted F730 atoms are the rows explicitly marked ACCEPTED_ATOMIC in §§4-5. Four additional existing F728 leaf propositions (two in each parent group) are accepted without artificial F730 child IDs. The local accepted proposition total is therefore 73. Parent summaries and unresolved compound rows are excluded; existing F728 parent/child rows are not counted again.
 
 ## 7. Direct-edge and evidence disposition
 
@@ -237,12 +237,12 @@ The S00 normative statements and design constraints are source-anchored. That do
 
 ## 9. F7.31 result and next stage
 
-**F7.31 result: PARTIAL — 69 ATOMIC PROPOSITIONS ACCEPTED AT DOCUMENTATION LEVEL; IMPLEMENTATION/EVIDENCE/TRACE EDGES REMAIN UNRESOLVED.**
+**F7.31 result: PARTIAL — 73 ATOMIC PROPOSITIONS ACCEPTED AT DOCUMENTATION LEVEL (69 F730 + 4 EXISTING LEAF PROPOSITIONS); IMPLEMENTATION/EVIDENCE/TRACE EDGES REMAIN UNRESOLVED.**
 
 Completed:
 1. Re-fetched S00 and verified the exact pinned Blob SHA and source line count.
 2. Reassigned exact sentence/bullet anchors for the first two parent groups.
-3. Reviewed 55 proposed F730 atoms across F723-LA-011 and F723-LA-015; 69 accepted count includes separately bounded F728 leaf propositions as itemized above. 
+3. Reviewed 70 proposed F730 atoms across F723-LA-011 and F723-LA-015; 69 are accepted at F730 level, with four additional accepted bounded F728 leaf propositions. 
 4. Identified compound or summary-only cases rather than forcing acceptance.
 5. Kept direct Trace/FDR/TV-F6 mappings and owner/adapter evidence unresolved.
 
