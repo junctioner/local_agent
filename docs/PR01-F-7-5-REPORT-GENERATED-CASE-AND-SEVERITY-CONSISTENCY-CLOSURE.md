@@ -416,18 +416,20 @@ claim_class is exactly positive_fixture or positive_registration_path. No other 
 
 vector_lineage contains exactly:
 
-- f5_vector_ids: unique, UTF-8-byte-sorted string array;
-- f6_vector_ids: unique, UTF-8-byte-sorted string array.
+- f5_rule_ids: unique, UTF-8-byte-sorted FDR identifier array;
+- f5_vector_ids: unique, UTF-8-byte-sorted TV identifier array; an empty array is required when no existing F5 vector precisely represents that generated case class;
+- f6_vector_ids: unique, UTF-8-byte-sorted F6 vector identifier array.
 
 Required group lineage:
 
-| Case group | F5 vector IDs | F6 vector IDs |
-|---|---|---|
-| FDR001_DISPOSITION_MUTATION | ["TV-010"] | ["F6-TV-002"] |
-| FDR001_UNCHANGED_CONTROL | ["TV-009"] | ["F6-TV-002"] |
-| FDR002_PROHIBITED_POSITIVE_CLAIM | ["TV-031"] | ["F6-TV-003"] |
+| Case group | F5 rule IDs | F5 vector IDs | F6 vector IDs |
+|---|---|---|---|
+| FDR001_DISPOSITION_MUTATION | ["FDR-001"] | [] | ["F6-TV-002"] |
+| FDR001_UNCHANGED_CONTROL | ["FDR-001"] | ["TV-009"] | ["F6-TV-002"] |
+| FDR002_PROHIBITED_POSITIVE_CLAIM, claim_class=positive_fixture | ["FDR-002"] | ["TV-031"] | ["F6-TV-003"] |
+| FDR002_PROHIBITED_POSITIVE_CLAIM, claim_class=positive_registration_path | ["FDR-002"] | [] | ["F6-TV-003"] |
 
-These IDs express test intent and traceability; they do not assert that any vector or fixture has been executed. Any case whose lineage differs from this table is invalid. The 56 source-pair cases retain the exact source_matrix_anchor so the matrix row remains individually traceable.
+This mapping deliberately does not force TV-010 onto the generic mutation group: TV-010 is a specific request/native_host scenario whose stated expected rules include FDR-001 and FDR-002, whereas the generated mutation group is the isolated FDR-001 disposition-change assertion. TV-031 specifically describes a positive fixture; it is not misrepresented as a vector for a positive registration path. The F5 rule ID remains the exact normative trace for those cases without an exact existing TV row. Empty vector arrays mean no existing F5 TV row precisely models that case; they do not mean the case lacks a rule or source anchor. These IDs express test intent and traceability; they do not assert execution. The 56 source-pair cases retain the exact source_matrix_anchor so every matrix row remains individually traceable.
 
 ### 3.5 Exact assertion object variants
 
