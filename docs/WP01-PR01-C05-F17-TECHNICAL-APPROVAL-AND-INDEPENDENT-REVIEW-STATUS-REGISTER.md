@@ -172,3 +172,15 @@ The current branch document blob identities for the primary candidate set are:
 The role-acceptance comment remains accepted for workflow bookkeeping under the project's prior rule, with its authorship/source caveat. No technical decision, reviewer appointment/acceptance, or independent review was found. The reviewer gate and all clause-approval gates therefore remain open.
 
 **Revision handling:** the earlier F17 baseline HEAD `42ba718f05c8b3a46b806b9bc6ca1fa0aedf6373` is historical. For any review starting now, use current HEAD `bef3e0b5a99f5e7e3a8f4037c97cb6aa39789eac` and the blob SHAs listed above. If any listed blob changes, refreeze and review the changed revision.
+
+
+## 10. Formal Phase Four follow-up posted to PR conversation
+
+A formal request was posted to PR #102 conversation at [issuecomment-7666682443](https://github.com/junctioner/local_agent/pull/102#issuecomment-7666682443).
+
+The comment requests:
+- clause-scoped technical decisions from the already designated `bjw` roles for F16-TRD-01..05, F16-SCH-01..06 and F16-READ-01..04, including explicit role attribution and one of the four required dispositions;
+- project-owner identification of the unassigned Event, Projection, Host release/deployment, Recovery, Taxonomy and SQLite adapter authorities where applicable;
+- nomination of a real independent reviewer with GitHub identity, competence evidence, domain scope, independence/conflict disclosure, followed by project-owner appointment and explicit candidate acceptance.
+
+**Posting the request is not evidence that any response, approval, nomination, appointment or acceptance has occurred.** Until attributable responses are received and validated, all technical approval statuses remain OPEN, reviewer status remains NOT APPOINTED, and independent review remains NOT PERFORMED.
