@@ -65,6 +65,17 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F05 — SQLite TEXT byte-round-trip evidence
+
+**Project-owner disposition:** application-level byte-round-trip acceptance criteria adopted; actual TaskRevision adapter evidence remains OPEN / NOT AVAILABLE.
+
+Decision record: `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`.
+
+Required invariant: canonical UTF-8 bytes supplied to persistence must equal strict UTF-8 encoding of the exact text returned by the supported TaskRevision adapter. Require TEXT storage class; prohibit normalization, parse/reserialize, newline/BOM changes, trimming, pretty-printing, and lossy decoding. SQLite database encoding and raw BLOB casts are diagnostic only, not substitutes for the application-level UTF-8 comparison.
+
+Current Host contains only the legacy TaskStore, not the TaskRevision adapter. No TaskRevision test has been run. Future authorized evidence must cover same-connection, close/reopen, read-only, and isolated backup/restore paths with reproducible vectors. M2.9.2 owner must state database-encoding policy and adapter behavior; TR-DIGEST must confirm the canonical byte source. No implementation/test authorization.
+
+
 ### C05-F04 — Read outcome and error taxonomy mapping
 
 **Project-owner disposition:** semantic mapping adopted; exact Application error identifiers and owner-authored mapping remain OPEN.
