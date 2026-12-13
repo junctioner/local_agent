@@ -238,6 +238,23 @@ Requested technical-role disposition:
 The repository currently exposes no complete TaskRevision/RO-UoW read error identifier taxonomy. The existing ReasonCode registry is event-scoped; generic DomainError does not close this gap. No new error identifier, exception, status, retry policy, or implementation is authorized.
 
 
+## 6E. C05-F05 — SQLite TEXT byte-round-trip decision request
+
+The project owner adopted the acceptance criteria in `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`. This is not represented as `bjw` personal approval.
+
+Requested M2.9.2 Schema/Migration disposition:
+- F05-A: approve/revise exact application-level invariant: canonical UTF-8 bytes supplied to persistence equal strict UTF-8 encoding of text returned by the TaskRevision adapter.
+- F05-B: state supported SQLite database encodings and SQLite/Python runtime matrix; clarify that raw `CAST(TEXT AS BLOB)` is database-encoding representation, not a universal UTF-8 comparison.
+- F05-C: specify strict UTF-8 bind/read behavior, TEXT storage-class enforcement, and rejection of invalid/coerced values.
+- F05-D: confirm no normalization, parse/reserialize, pretty-printing, newline/BOM transformation, trimming, or lossy decoding.
+- F05-E: define migration and approved backup/restore preservation evidence.
+
+Requested TR-DIGEST disposition:
+- F05-F: confirm that digest verification consumes the exact canonical UTF-8 byte sequence established by the approved TaskRevision contract, not a repaired or independently reserialized payload.
+
+Evidence boundary: the current Host contains only legacy TaskStore and no TaskRevision adapter. No TaskRevision round-trip test has been run. The owner must not treat legacy `payload_json` behavior or the SQL TEXT declaration as adapter proof. No implementation or test execution is authorized by this request.
+
+
 ## 7. Cross-domain closure checklist
 
 Before the four decision sheets can be considered mutually consistent, confirm:
