@@ -2065,3 +2065,124 @@ existing approval-evidence event schema is not silently repurposed as a bundle s
 No schema file or source code was modified or created; no dependency was installed;
 no bundle was parsed, hashed, sealed or verified; no tests were run. No implementation,
 installation, execution, network, acquisition or governance authority is granted.
+
+## 29. Round-twenty-one JSON Schema Draft 2020-12 design review — 2026-12-13
+
+> SCHEMA DESIGN REVIEW — NOT A NORMATIVE SCHEMA, RELEASE OR IMPLEMENTATION AUTHORIZATION
+
+This review maps the §28 manifest contract to Draft 2020-12 constructs and identifies
+what JSON Schema cannot safely enforce. It is a design checklist, not an executable
+schema. The existing approval-evidence event schema remains separate and unchanged.
+
+### 29.1 Recommended schema document architecture
+
+If separately approved, a future manifest schema should:
+
+- Declare the exact Draft 2020-12 meta-schema URI and a stable project $id under an
+  approved namespace; do not invent a production URI in this worksheet.
+- Put reusable closed records under $defs: digest, object descriptor, subject,
+  collector, environment, observation, outcome, limitation and report reference.
+- Use type: object, explicit required fields, and unevaluatedProperties: false at
+  composed object boundaries. Avoid assuming additionalProperties: false in one
+  branch understands properties declared by sibling branches.
+- Use $ref for reusable definitions and keep each definition independently reviewable.
+  Avoid recursive references unless a concrete data requirement demands them.
+- Use explicit enums and bounded string/array sizes where policy values are stable.
+- Keep structural validation separate from filesystem checks, digest recomputation,
+  uniqueness-by-selected-property, graph-cycle detection and trust/signature checks.
+
+### 29.2 Object closure and composition rules
+
+For simple objects, prefer one object schema with properties, required and
+additionalProperties: false. For objects composed through allOf, conditional branches
+or $ref, prefer an outer unevaluatedProperties: false only after tests prove that all
+intended properties are evaluated under the chosen validator and reference behavior.
+Do not combine closed child schemas mechanically: additionalProperties: false inside
+a child may reject properties declared in another allOf branch.
+
+For discriminated record variants, use a required discriminator and oneOf branches
+whose discriminator values are mutually exclusive. Each branch must require the fields
+it owns and reject fields belonging to incompatible variants. Test valid branches and
+near-miss payloads that satisfy zero or multiple branches.
+
+### 29.3 Conditional REAL/SYNTHETIC policy
+
+The proposed top-level discriminator is evidence_class with exactly two values.
+Use if/then/else or mutually exclusive oneOf branches to apply structural restrictions.
+The SYNTHETIC branch may require a synthetic fixture marker and forbid claims of
+authenticated publisher provenance; the REAL branch must forbid the synthetic marker
+and synthetic-only source kinds.
+
+The schema can constrain marker presence and enum values. It cannot prove that a
+source is real, that a person is who they claim to be, or that a synthetic record has
+not been disguised upstream. These require semantic checks and independently
+attributable source evidence. A schema-valid REAL label is not proof of REAL evidence.
+
+### 29.4 Local structural constraints versus semantic constraints
+
+| Requirement | JSON Schema capability | Required separate check |
+|---|---|---|
+| SHA-256 syntax | pattern for 64 lowercase hex | Recompute digest from bytes |
+| Non-negative byte length | integer type and minimum 0 | Compare actual file size |
+| Required fields / enums | required and enum | Authority and truth of claims |
+| Date-time syntax | format annotation unless checker asserts it | Explicit format assertion and policy validation |
+| URI syntax | format annotation unless checker asserts it | Scheme/host allowlist and safe retrieval policy |
+| Unique scalar array items | uniqueItems true | Uniqueness of object_id, path and observation_id |
+| Conditional required fields | if/then/else, dependentRequired | Cross-record consistency |
+| Array size / nesting | minItems, maxItems | Aggregate bundle quotas and safe traversal |
+| Relative path string shape | Partial pattern only | Canonical path parsing, symlink/hardlink and root containment |
+| References | String pattern/format | Resolve IDs, detect dangling refs and cycles |
+| State compatibility | Conditional enums | State machine and completeness invariants |
+| Seal envelope shape | Object schema | Cryptographic signature and trust-root verification |
+
+The project must explicitly choose format assertion behavior. Draft 2020-12
+implementations may treat format as annotation unless format assertion is enabled.
+A future validator must fail initialization or fail the relevant check if required
+date-time and uri checkers are unavailable; silently skipped formats are not
+acceptable. The exact dependency and checker registration remain unapproved.
+
+### 29.5 Numeric, string and timestamp policy
+
+- Reject duplicate JSON object keys at parse time; JSON Schema receives an already
+  parsed instance and cannot recover duplicate-key information lost by a parser.
+- Reject NaN and infinities in the parser; they are not valid interoperable JSON values.
+- Define integer limits and maximum manifest/object counts before schema release.
+- Specify UTF-8 decoding strictly; do not replace invalid bytes or normalize raw
+  evidence strings silently.
+- Define whether timestamps require UTC Z or permit any explicit RFC 3339 offset;
+  retain the original source timestamp and do not silently rewrite it.
+- Avoid a schema format check being mistaken for clock accuracy, trusted timestamping
+  or proof of event occurrence.
+
+### 29.6 $ref, identifiers and schema supply-chain controls
+
+A future validator must use a fixed, locally bundled schema set and a controlled
+reference registry. It must not resolve remote $ref values or fetch unknown schema
+IDs at runtime. Reject unrecognized schema IDs, unexpected remote references and
+reference cycles unless explicitly designed and reviewed. Pin the exact schema bytes
+and meta-schema identity in the report. Schema evolution requires a new version and
+compatibility review; do not mutate an already released schema in place.
+
+### 29.7 Design-review checklist before schema authoring
+
+- [ ] Decision holder approves manifest format version and namespace / $id policy.
+- [ ] Every field has owner, type, required/optional/null semantics and privacy class.
+- [ ] Closed-object strategy is specified for direct and composed schemas.
+- [ ] Discriminator and oneOf branches are mutually exclusive and exhaustively tested.
+- [ ] REAL/SYNTHETIC structural rules are explicit without overclaiming authenticity.
+- [ ] Format assertion and required checker behavior are approved.
+- [ ] Numeric, timestamp, string, array, object and parser limits are specified.
+- [ ] $ref resolution is local-only, pinned and fail-closed.
+- [ ] Schema-only versus semantic versus filesystem versus cryptographic checks are
+  separated in the test matrix and report.
+- [ ] Positive and negative synthetic cases cover every branch and boundary.
+- [ ] Exact schema revision, test fixtures, validator build and policy are pinned before
+  any implementation or execution request.
+
+### 29.8 Round-twenty-one disposition
+
+No manifest JSON Schema file was created or modified. No schema validator was run;
+no dependency was installed; no fixture was added; no bundle was parsed or hashed.
+All Draft 2020-12 mappings, conditional policies and checklist items remain
+PROPOSED / NOT APPROVED. No schema release, code implementation, dependency,
+network, acquisition, test or verification authority is granted.

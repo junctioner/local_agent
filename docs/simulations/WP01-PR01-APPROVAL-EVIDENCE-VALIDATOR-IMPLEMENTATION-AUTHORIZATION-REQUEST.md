@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `f18da1ec965ddd3dbad064e6e0d3a5a8bf57039c` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `b67a1016ea1094ba9af3eded185baac28506279d` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 31f8efb2c3c22d141d722ef837317857ce844c95 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 204a86ddd4654cad22cbb8103935622c27ccb0cc |
 
 ## 10. Current status and effect
 
@@ -318,3 +318,15 @@ This remains design-only: no manifest schema or validator code was created, no b
 was processed, no dependency was installed, and no test, hash, signature or verification
 was performed. No implementation, installation, execution, network, acquisition or
 governance authority is granted.
+
+## 22. Round-twenty-one schema design review revision — 2026-12-13
+
+Worksheet §29 records the Draft 2020-12 manifest-schema architecture, closed-object
+composition cautions, REAL/SYNTHETIC conditional policy, schema-versus-semantic
+constraint matrix, parser and timestamp rules, local-only $ref controls and pre-authoring
+review checklist. Addendum §23 records the required decisions.
+
+The §9 pins are refreshed to the exact worksheet and addendum blobs in this commit.
+This is documentation-only: no manifest schema, fixture or validator code was created;
+no dependency, parser, validator or test was run. No schema release, implementation,
+installation, execution, network, acquisition or verification authority is granted.

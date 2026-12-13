@@ -593,3 +593,30 @@ These are recommendations only.
 No schema release, implementation, dependency installation, test, bundle acquisition,
 cryptographic verification or governance state change is approved by this request.
 A valid decision must be attributable and bind to this exact addendum revision.
+
+## 23. Round-twenty-one JSON Schema design decision request — 2026-12-13
+
+Worksheet §29 maps the proposed manifest contract to Draft 2020-12 and identifies
+structural, semantic, filesystem and cryptographic boundaries. An attributable
+decision holder must decide:
+
+1. Manifest schema namespace, $id, versioning and meta-schema policy.
+2. Object closure strategy (additionalProperties versus outer unevaluatedProperties)
+   and permitted composition patterns.
+3. Discriminator/oneOf architecture and REAL/SYNTHETIC branch restrictions.
+4. Exact field nullability, size limits, timestamp policy and numeric constraints.
+5. Whether format must be asserted for date-time and uri, and the accepted
+   checker/dependency implementation.
+6. Local-only $ref registry, schema pinning and remote-reference rejection behavior.
+7. Which checks belong to schema, semantic, filesystem, digest and cryptographic layers.
+8. The test cases and authorized person/environment for any later schema authoring
+   and validation.
+
+Recommended default: use closed reusable definitions, explicit discriminators,
+mutually exclusive oneOf branches, strict parser rejection of duplicate keys and
+non-finite numbers, local-only references, and fail-closed required format checks.
+Keep identity, authenticity, file-system safety, digest recomputation and graph
+invariants outside claims of schema validity. These are recommendations only.
+
+No schema file, validator code, fixture, dependency or test is approved by this request.
+No formal approval or implementation authority is inferred.
