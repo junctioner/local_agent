@@ -427,3 +427,24 @@ The worksheet §23.1 lists the nine candidate distributions from the prior manua
 ### 17.3 Authorization boundary
 
 This register does not authorize PyPI API retrieval, artifact download, hash computation, attestation verification, package installation, lock generation, tests or implementation. Those actions require a separate attributable execution authorization specifying packages, endpoints, tools, output paths and reviewer responsibilities.
+## 18. Round-sixteen evidence acquisition runbook decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT AN ACQUISITION OR NETWORK AUTHORIZATION**
+
+### 18.1 Proposed execution design
+
+- Use the exact release JSON endpoint for each approved project/version to capture file metadata, then the Integrity API endpoint for each exact selected filename to capture provenance.
+- Preserve raw responses and retrieval metadata before interpretation.
+- Select wheels only by parsed compatibility tags against an approved target matrix; never infer compatibility from a filename substring.
+- Download only after separate approval, into quarantine, and hash retained bytes independently before archive inspection.
+- Compare independent artifact digest, index digest and attestation subject digest; all must agree.
+- Verify the attestation against an explicit package-specific repository/workflow/identity policy. The CLI example is not an endorsement of an unstable CLI for production use.
+- Keep the evidence bundle outside public Git and bind independent review to its manifest digest.
+
+### 18.2 API semantics to preserve
+
+The PyPI JSON API is useful for release-file discovery, but its documentation warns that upload-time metadata may not match the uploaded file contents. The Integrity API serves provenance objects for an individual distribution file. A missing response is time-bounded evidence of no returned provenance, not proof that no attestation can ever exist.
+
+### 18.3 Authorization still required
+
+Before execution, obtain an attributable authorization specifying exact projects/versions/files, target matrix, approved HTTPS hosts and redirect policy, download permission, evidence destination/retention, verifier version and bootstrap method, allowed commands, primary verifier and independent reviewer. This runbook itself authorizes none of these actions.

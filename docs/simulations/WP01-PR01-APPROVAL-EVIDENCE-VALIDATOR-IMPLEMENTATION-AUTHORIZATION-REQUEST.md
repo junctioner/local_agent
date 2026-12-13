@@ -257,3 +257,8 @@ The §9 revision lock is refreshed to the exact current worksheet and addendum b
 The dependency closure worksheet now contains a nine-distribution candidate register with per-file evidence fields, explicit verification states, artifact-level state transitions and safeguards against treating stale/index-published hashes as independently verified. The decision addendum records the corresponding policy decision request.
 
 The §9 normative input revision lock is refreshed to the exact current worksheet and addendum blobs. This remains documentation-only: no live PyPI metadata or provenance was retrieved, no artifacts were downloaded or hashed, and no package was approved. No acquisition, verification, installation, test or implementation authority is granted.
+## 17. Round-sixteen acquisition runbook revision — 2026-12-13
+
+The dependency closure worksheet now specifies exact PyPI release JSON and per-file Integrity API endpoint templates for the nine research candidates, deterministic wheel selection, raw-response preservation, quarantine/download controls, independent digest comparison, verifier constraints, evidence-bundle layout and failure states. The decision addendum records the execution authorization requirements.
+
+The §9 normative input revision lock is refreshed to the exact current worksheet and addendum blobs. This remains design-only: no API was queried, no network acquisition occurred, no artifact was downloaded or hashed, and no verifier was run. No acquisition, network, verification, installation, test or implementation authority is granted.

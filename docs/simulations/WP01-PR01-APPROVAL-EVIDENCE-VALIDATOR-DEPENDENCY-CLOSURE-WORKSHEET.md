@@ -1321,3 +1321,97 @@ The prior worksheet's eight observed SHA-256 values are research notes only. The
 - No license files were acquired or legally approved; prior license labels remain provisional research observations.
 - No resolver, verifier or package was installed or executed; no independent reviewer was appointed.
 - No lockfile, dependency declaration, runtime code, CI or implementation authorization was created.
+## 24. Round-sixteen evidence acquisition runbook — 2026-12-13
+
+> **PROPOSED READ-ONLY ACQUISITION PLAN — NOT EXECUTED; NOT AN EXECUTION AUTHORIZATION**
+
+### 24.1 Scope and target set
+
+This runbook covers only the nine candidate distributions already listed in §23. It does not select final versions, resolve dependencies, select a wheel, or approve any package. Candidate versions are research inputs only. Before an acquisition run, the authorized target matrix and exact release/file selection must be approved.
+
+| Project | Research version | Release metadata endpoint | File-specific provenance endpoint template |
+|---|---:|---|---|
+| jsonschema | 4.26.0 | `https://pypi.org/pypi/jsonschema/4.26.0/json` | `https://pypi.org/integrity/jsonschema/4.26.0/{filename}/provenance` |
+| attrs | 26.1.0 | `https://pypi.org/pypi/attrs/26.1.0/json` | `https://pypi.org/integrity/attrs/26.1.0/{filename}/provenance` |
+| jsonschema-specifications | 2025.9.1 | `https://pypi.org/pypi/jsonschema-specifications/2025.9.1/json` | `https://pypi.org/integrity/jsonschema-specifications/2025.9.1/{filename}/provenance` |
+| referencing | 0.37.0 | `https://pypi.org/pypi/referencing/0.37.0/json` | `https://pypi.org/integrity/referencing/0.37.0/{filename}/provenance` |
+| rpds-py | 0.30.0 | `https://pypi.org/pypi/rpds-py/0.30.0/json` | `https://pypi.org/integrity/rpds-py/0.30.0/{filename}/provenance` |
+| typing-extensions | 4.16.0 | `https://pypi.org/pypi/typing-extensions/4.16.0/json` | `https://pypi.org/integrity/typing-extensions/4.16.0/{filename}/provenance` |
+| rfc3339-validator | 0.1.4 | `https://pypi.org/pypi/rfc3339-validator/0.1.4/json` | `https://pypi.org/integrity/rfc3339-validator/0.1.4/{filename}/provenance` |
+| rfc3986-validator | 0.1.1 | `https://pypi.org/pypi/rfc3986-validator/0.1.1/json` | `https://pypi.org/integrity/rfc3986-validator/0.1.1/{filename}/provenance` |
+| six | 1.17.0 | `https://pypi.org/pypi/six/1.17.0/json` | `https://pypi.org/integrity/six/1.17.0/{filename}/provenance` |
+
+The provenance endpoint is file-specific: `{filename}` must be the exact URL-encoded distribution filename from the release metadata. Preserve the raw response and HTTP status. A 404/empty response means only that no provenance was returned by that endpoint at that time; record `NO_ATTESTATION_OBSERVED` with timestamp and response, not a universal claim that the publisher never attests.
+
+### 24.2 Approved acquisition sequence (future run only)
+
+1. **Freeze run identity:** record run ID, authorizing decision ID, approved package/version list, target OS/Python/ABI/architecture, UTC start time and collector version.
+2. **Fetch release metadata:** issue GET to the release JSON endpoint for each exact project/version. Save raw bytes, HTTP status, response headers relevant to caching, retrieval time and SHA-256 of the response file.
+3. **Select files deterministically:** from the response, enumerate every file; retain only wheel candidates whose parsed tags match the approved target. Record sdists but mark `REJECTED_BY_WHEEL_ONLY_POLICY`; do not download them. Do not choose a wheel based only on filename substring.
+4. **Check release constraints:** record `requires_python`, yanked flag/reason, filename, package type, size, upload time, file URL and index-published SHA-256. Reject yanked, incompatible, missing-digest or ambiguous candidates unless the approved policy explicitly defines another disposition.
+5. **Fetch provenance per selected file:** GET the exact Integrity API endpoint for that filename. Save the raw JSON response and status; record each attestation predicate and publisher identity separately. Do not infer that a release-level attestation covers every file.
+6. **Acquire artifact bytes only after acquisition authorization:** download the exact approved wheel URL to a quarantine directory; enforce HTTPS, approved host allowlist, no credential forwarding, redirect restrictions, size limit, timeout and content-length checks. Preserve the original filename and response metadata.
+7. **Compute local digest:** independently compute SHA-256 over the retained bytes before archive inspection. Compare it with the release JSON digest and the attestation subject digest. Any mismatch is `FAIL / QUARANTINE`.
+8. **Verify attestation:** use a separately reviewed verifier and package-specific identity policy. Preserve the verifier version, policy digest, exit status and full output. Inspecting/printing an attestation is not verification.
+9. **Inspect package contents and license:** only after digest verification, inspect archive paths without importing/executing package code. Extract license/notice files into a controlled evidence directory and record their hashes.
+10. **Independent re-check:** a second reviewer independently verifies the exact evidence bundle and artifact digest. Bind their report to the manifest digest.
+11. **Seal evidence:** produce a manifest with hashes of every retained file, a canonical file list, UTC timestamps and final per-file state. Make the bundle read-only/immutable under the approved retention policy.
+
+### 24.3 Proposed evidence directory layout
+
+```text
+evidence/supply-chain/<run-id>/
+  run-manifest.json
+  policy/
+    acquisition-policy.json
+    publisher-allowlist.json
+  metadata/
+    <project>/<version>/release.json
+    <project>/<version>/provenance/<exact-filename>.json
+  artifacts/
+    <project>/<version>/<exact-wheel-filename>
+  verification/
+    <project>/<version>/<exact-filename>.sha256.txt
+    <project>/<version>/<exact-filename>.verification.json
+    <project>/<version>/<exact-filename>.verification.log
+  licenses/
+    <project>/<version>/<exact-filename>/
+  reviews/
+    primary-review.json
+    independent-review.json
+  bundle-sha256.txt
+```
+
+This is a proposed evidence layout, not a directory created in the repository. Actual artifact bytes and potentially sensitive verifier logs must be stored only in an approved controlled evidence location, not committed to a public Git repository.
+
+### 24.4 API and tool behavior constraints
+
+- PyPI JSON API file digests and metadata are publisher/index-provided discovery evidence. The API documentation warns that upload-time metadata may not match the uploaded file contents; retain the exact file bytes and independently hash them.
+- PyPI Integrity API returns provenance objects containing one or more attestations for a specific file. Extract and verify the individual attestations appropriate to the policy.
+- The `pypi-attestations` CLI is documented as experimental / not a stable interface. Do not make it a production dependency solely because example commands are published. Evaluate a pinned library API or another independently reviewed verifier before execution authorization.
+- Never use `inspect` output as a cryptographic verification result.
+- The verification toolchain's own interpreter, binary/package hashes, dependencies, licenses, provenance and trust roots must be separately pinned and reviewed.
+- Do not use `pip install`, resolver commands, package imports, build hooks, setup.py, or execute any code from candidate artifacts during acquisition.
+
+### 24.5 Failure handling
+
+| Condition | Required result |
+|---|---|
+| HTTP 404/410 for provenance | Record exact status/body/time as NO_ATTESTATION_OBSERVED; default reject or await attributable exception. |
+| HTTP 429/5xx/network timeout | `RETRYABLE_INCOMPLETE`; no state promotion. Apply bounded retries/backoff only if approved. |
+| JSON invalid or schema unexpected | `FAIL_METADATA`; preserve response and stop that artifact. |
+| Missing/ambiguous wheel or Requires-Python mismatch | `FAIL_SELECTION`; do not guess a file. |
+| Yanked file | `REJECTED_YANKED` unless a separately approved exception exists. |
+| Hash mismatch | `FAIL_QUARANTINE`; preserve bytes and evidence; do not inspect/import. |
+| Missing/invalid attestation or identity mismatch | `FAIL_PROVENANCE` or `NO_ATTESTATION_OBSERVED`; no automatic override. |
+| Missing license/notice or source mismatch | `HOLD_POLICY_REVIEW`; no approval. |
+| Independent verifier disagreement | `FAIL_INDEPENDENT_REVIEW`; reopen investigation. |
+
+### 24.6 Round-sixteen disposition
+
+- The nine release JSON and Integrity API endpoint templates are documented for a future authorized run.
+- Exact wheel selection is deliberately deferred until the target matrix and package resolution are approved.
+- No API endpoint was queried in this round; no artifact or attestation was downloaded; no SHA-256 was computed.
+- No directory, collector, script, lockfile or dependency declaration was created.
+- No verifier was installed or run; no source/license inspection or independent review occurred.
+- This runbook grants no network, acquisition, verification, installation, test or implementation authority.
