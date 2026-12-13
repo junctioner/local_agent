@@ -47,11 +47,11 @@ Existing invariants include immutable revisions (no UPDATE/DELETE), new content 
 | `request_revision` | Positive immutable revision ordinal; part of composite primary key; not part of proposed digest envelope | RETAIN |
 | `task_digest` | 64-character lowercase hex SHA-256 of the approved version-bound JCS envelope | RETAIN COLUMN; application-level format and recomputation validation required |
 | `canonical_payload_json` | Exact RFC 8785/JCS canonical payload JSON text; parse and re-canonicalize must reproduce the stored UTF-8 bytes exactly | RETAIN COLUMN; storage round-trip proof required |
-| `schema_version` | Candidate composite value `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` | RETAIN COLUMN; grammar and value require owner approval |
+| `schema_version` | Candidate composite value `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` | RETAIN COLUMN; exact-match three-part registry key |
 | `source_type` | Existing controlled source classification | RETAIN; not part of digest envelope |
 | `created_at_utc` | Existing creation metadata | RETAIN; not part of digest envelope |
 | Composite primary key | `(task_id, request_revision)` | RETAIN |
-| Unique `(task_id, task_digest)` | Within a task, equal content-and-contract digest remains a duplicate-content identity | RETAIN, subject to owner confirmation of intended idempotency semantics |
+| Unique `(task_id, task_digest)` | Within a task, equal content-and-contract digest remains a duplicate-content identity | RETAIN; project-owner idempotency semantics adopted |
 | No UPDATE/DELETE | Existing revision rows are immutable | RETAIN |
 
 No additional digest-profile column is required by this baseline; `schema_version` selects the full three-part contract tuple through an exact-match registry. The candidate uses the existing `task_digest` column for the version-bound TaskRevision digest. PR01-D's historical payload digest remains a distinct legacy/compatibility concept and must not be silently copied into or substituted for this field.
@@ -105,7 +105,7 @@ The reader must be enlisted in the active RO-UoW and use its connection/snapshot
 
 The existing `UNIQUE(task_id, task_digest)` constraint means a task cannot have two revision rows with the same digest. Under the candidate envelope, digest identity is content plus contract version, not row identity.
 
-Consequences requiring owner confirmation:
+Adopted project-owner duplicate-content semantics:
 
 1. Re-submitting identical canonical payload under the same Task Protocol and canonicalization/digest profile yields the same digest and is treated as duplicate content for that task.
 2. The same logical payload under a different contract/profile version yields a different digest if that version difference is included in the approved envelope.
@@ -129,7 +129,7 @@ Retain `UNIQUE(task_id, task_digest)`. The adopted project semantics are: identi
 
 | Decision | Candidate recommendation | Status |
 |---|---|---|
-| Retain composite PK `(task_id, request_revision)` | Yes | Project-owner position adopted; owner clause decision/review pending |
+| Retain composite PK `(task_id, request_revision)` | Yes | PROJECT DESIGN BASELINE ADOPTED |
 | Retain current seven persisted fields | Yes | PROJECT DESIGN BASELINE ADOPTED |
 | Use `task_digest` for new version-bound digest | Yes | PROJECT DESIGN BASELINE ADOPTED |
 | Use `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` as composite schema_version | Yes; exact-match opaque registry key | PROJECT DESIGN BASELINE ADOPTED; validator compatibility must be checked before implementation |
