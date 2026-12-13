@@ -184,3 +184,27 @@ The comment requests:
 - nomination of a real independent reviewer with GitHub identity, competence evidence, domain scope, independence/conflict disclosure, followed by project-owner appointment and explicit candidate acceptance.
 
 **Posting the request is not evidence that any response, approval, nomination, appointment or acceptance has occurred.** Until attributable responses are received and validated, all technical approval statuses remain OPEN, reviewer status remains NOT APPOINTED, and independent review remains NOT PERFORMED.
+
+
+## 11. Project-owner instruction recorded — 2026-12-13
+
+The project owner instructed: **“提交记录”**, following the proposed handling that records the project-owner decision while preserving the distinction between project-owner adoption, accountable technical approval and independent review.
+
+This instruction is recorded as the following project-level disposition:
+
+- The project owner adopts the recommended administrative handling and directs that the current gate status and outstanding evidence be recorded in this register.
+- This is a project-owner instruction to maintain and publish the governance record. It is **not** a technical clause approval attributed to `bjw`, and it does not approve any F16 decision ID or freeze a normative technical contract.
+- Technical clause approvals remain **OPEN / PENDING EVIDENCE** until attributable, clause-scoped decisions are received from the applicable real role holders against the exact revisions.
+- Independent reviewer appointment remains **NOT APPOINTED**. Independent review remains **NOT PERFORMED** until an eligible person is actually nominated, appointed by the authorized project owner, explicitly accepts, and issues a review report against the frozen revisions.
+- No technical approval or independent-review pass is inferred from the project owner's instruction, the act of committing this record, or the author of this commit.
+
+### 11.1 Authorization boundary reaffirmed
+
+This record update authorizes documentation/status tracking only. It does not authorize TaskRevision implementation, code/schema/SQL/migration changes, database operations, test execution, Executor activation, production credential issuance, PR merge/closure, Draft-state transition, or branch deletion. `execution_enabled=false`; all Executors and the Production Credential Issuer remain disabled.
+
+### 11.2 Evidence and live PR state
+
+- Source instruction: project-owner message in the ChatGPT conversation on 2026-12-13, “提交记录”.
+- Repository record: this F17 section, committed to the PR #102 head branch.
+- PR #102 remains Open / Draft / Unmerged at the time of this update.
+- This section records the project-owner instruction only; it does not create missing third-party evidence.
