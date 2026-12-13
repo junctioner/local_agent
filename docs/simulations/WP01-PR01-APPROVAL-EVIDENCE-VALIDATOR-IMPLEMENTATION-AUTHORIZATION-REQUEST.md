@@ -34,13 +34,12 @@ If approved without modification, permission would be limited to creating:
 4. `tests/approval_evidence_validator/test_schema_validation.py`
 5. `tests/approval_evidence_validator/test_semantic_gate.py`
 6. `tests/approval_evidence_validator/test_cli.py`
-7. `requirements-validator.txt` (repository-root dependency declaration; exact pinned package only)
 
 The existing schema, fixtures, test plan and implementation specification are immutable inputs.
 This request does not authorize modifying them. The exact normative input revisions
-that an authorizer must review are bound in §8. The only proposed dependency file is
-`requirements-validator.txt`; no lockfile, CI, packaging or other dependency path is
-included. Any additional path requires a new explicit decision before work on that path.
+that an authorizer must review are bound in §9. No dependency declaration, lockfile,
+packaging file or CI path is in scope. Dependency selection and any dependency-file
+creation require a separate decision and a revised authorization request.
 
 ## 3. Permitted actions if approved
 
@@ -51,7 +50,8 @@ Only the following actions would be permitted:
   specification.
 - Implement the documented CLI and exit codes.
 - Add unit tests for all eleven committed synthetic vectors and required edge cases.
-- Run the scoped local unit tests in an isolated development environment.
+- Run the scoped local unit tests in an isolated development environment, using only
+a validator dependency separately selected and approved before implementation begins.
 - Report test commands, environment, dependency versions and actual results.
 
 ## 4. Explicitly excluded actions
@@ -69,8 +69,9 @@ This request does not authorize:
   SQL, migrations, EventStore, projections, Executors or production credentials.
 - Enabling execution or changing `execution_enabled=false`.
 - CI workflow changes, package publishing, deployment or production use.
-- Any dependency or lockfile modification other than the specifically listed
-  `requirements-validator.txt` path.
+- Creating or modifying any dependency declaration, lockfile, packaging file or CI
+  dependency configuration, including `requirements-validator.txt`.
+- Selecting, downloading or installing a third-party dependency under this request.
 - Installing system-wide dependencies or changing user/system configuration.
 
 ## 5. Dependency and runtime constraints
@@ -78,16 +79,17 @@ This request does not authorize:
 Proposed implementation constraints:
 
 - Python standard library for CLI and JSON handling.
-- One pinned JSON Schema Draft 2020-12 validator dependency, declared only in the
-  authorized `requirements-validator.txt` file.
-- Format checking enabled for `date-time` and `uri`.
+- The exact JSON Schema Draft 2020-12 validator package/version is deliberately
+  unresolved and is not approved by this request.
+- Format checking for `date-time` and `uri` remains a required behavior.
 - No runtime network dependency.
-- No dependency installation outside an isolated project environment.
+- No dependency declaration or installation is permitted under this request.
 - Supported Python version must be confirmed against repository policy before coding;
   it is not assumed by this request.
 
-If a required dependency or runtime constraint cannot be met, stop and request a
-separate decision rather than silently expanding scope.
+Before implementation begins, a separate dependency decision must name the exact
+package, version, supported Python range, license and supply-chain rationale. That
+decision must be reflected in a revised authorization request before dependency work.
 
 ## 6. Test boundary
 
@@ -159,7 +161,7 @@ new exact revisions.
 | JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `bee69608b90e733ceaeb56b3652b11e766a3c88c` |
-| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `2b8f23df40fa6c6d6d52b17d461e6ee7ccb88d45` |
+| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `a6546a810e64414ea0b1f9e4c44962c0b1fc250f` |
 
 ## 10. Current status and effect
 
