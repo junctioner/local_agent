@@ -260,3 +260,10 @@ Repository-side evidence found no visible GitHub Releases and zero current Actio
 **Disposition:** Deployed database population and external Host/package distribution history remain UNKNOWN. Use F11 Option 3 / unknown-population planning; F11 Option 1 is not established. Per-database P0–P7 classification requires read-only evidence of schema ledger/checksums, user_version, source/snapshot inventory, active task/revision/conflict/event/projection graph, digest provenance and backup state.
 
 No database was accessed; no migration, test, build or release was run. No implementation authorization is granted.
+
+
+## 10. C05-F15 — Durable deferred source disposition candidate
+
+F15 candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+F15 proposes separating durable source disposition from schema migration history. It requires a positively verified `NO_LEGACY_SOURCE` outcome to differ from `LEGACY_IMPORT_DEFERRED`; `schema_migrations` and `PRAGMA user_version` remain schema-version facts only. The candidate does not select a physical representation, key, field or table. The M2.9.2 owner must define persistence, atomicity, crash recovery and backup/restore reconciliation.
