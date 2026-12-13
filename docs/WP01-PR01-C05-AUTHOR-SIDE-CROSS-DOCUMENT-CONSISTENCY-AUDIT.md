@@ -220,3 +220,16 @@ This recommendation does not constitute technical-owner approval or amendment of
 **Open owner work:** M2.9.2 durable state/source reconciliation; M2.9.3 Host admission/drain lifecycle; concrete SQLite snapshot and invalidation semantics; migration/restore serialization and crash recovery; deployment process topology; existing outcome taxonomy mapping. No new state field, token, API, lock primitive or SQLite mechanism is selected.
 
 **State:** AUTHOR-SIDE AUDIT COMPLETE; TECHNICAL OWNER DISPOSITIONS / ADAPTER EVIDENCE OPEN; IMPLEMENTATION NOT AUTHORIZED.
+
+
+### C05-F11 — Schema migration ledger is not legacy import disposition
+
+**Severity:** BLOCKER (conditional on Path C/C1)
+
+**Observation:** M2.9.2 defines `schema_migrations` as the authority for committed schema migration versions and `PRAGMA user_version` as a consistency mirror. Neither currently records whether a legacy source was absent, preserved/deferred, or imported. Generic `installation_metadata` exists but no authoritative legacy-disposition contract is defined.
+
+**Critical migration conflict:** M2.9.2 v1 renames legacy tables and creates baseline schema; v2 imports tasks/conflicts; v5 creates task.received events/projections. C1 requires snapshots only and no active task/revision/conflict/event/projection graph for deferred rows. C1 therefore needs an explicit owner-approved v1/v2/v5 migration-plan revision or a compatible forward/remediation plan. v2 cannot be recorded as completed import when it was deferred, and immutable applied migration artifacts/checksums cannot be silently redefined.
+
+**Required boundary:** keep schema migration progress, source import disposition, Host admission mode and recovery condition distinct. Define exact durable disposition, source inventory reconciliation, v1-commit/v2-deferred interval, fresh no-source empty-import semantics, atomic later import/retry, and backup/restore behavior. Establish migration artifact publication/application inventory before selecting a revision path.
+
+**State:** AUTHOR-SIDE AUDIT COMPLETE; M2.9.2/TR-DIGEST/HOST OWNER DISPOSITIONS OPEN; DDL/MIGRATION/IMPLEMENTATION NOT AUTHORIZED.
