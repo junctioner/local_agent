@@ -417,3 +417,10 @@ Documentation-only. No identity or authority verified, no signatures or evidence
 Worksheet §41 provides the final structural audit and handoff index. It confirms 14/14 D27 forms exist, identifies the need to attach exact frozen source excerpts/dependency links before signature, and records residual gaps in operational gate enforcement, trust roots, evidence custody and attributable event history. Addendum §35 records the disposition. §9 pins are refreshed to the exact worksheet/addendum blob revisions in this commit.
 
 Documentation-only. No actual evidence, identity, signature, appointment, approval or review was supplied or verified. No D27 finding closed, F17 change made, implementation, dependency installation, test execution or production action authorized.
+
+
+## 35. Round-thirty-four controlled evidence intake record — 2026-12-13
+
+Worksheet §42 defines the controlled intake manifest and role-specific minimum evidence requirements. Any eventual implementation grant must remain separately attributable, bounded to exact paths/actions/dependencies/environment/tests/time and bound to the then-current frozen revisions. Receipt of this request or supporting evidence does not grant implementation permission.
+
+Documentation-only. No identity, authority, appointment, signature, approval, review, dependency approval, implementation or test permission is created.
