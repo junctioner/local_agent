@@ -351,3 +351,19 @@ Recommended interim direction for the designated M2.9.2 Schema/Migration and TR-
 Requested dispositions F08-01 through F08-10 cover path selection, active schema invariants, durable deferred state, conflicts, events/projections, Host operating mode, compatibility reads, later import, acceptance criteria, and migration version/checksum governance. The decision package includes an owner response template and alternatives A, B, C/C1.
 
 No technical approval is presumed or attributed to `bjw`; the project-owner recommendation is not a substitute for the designated owners' own responses. M2.9.2 remains unamended. No tests, migrations or implementation are authorized.
+
+
+## 6H. C05-F09 — Path C / TaskRevision exact-read cross-contract owner disposition
+
+Audit record: `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUDIT.md`.
+
+Owner dispositions requested:
+- F09-A (M2.9.2): define durable `LEGACY_IMPORT_DEFERRED` state, source inventory reconciliation and startup/maintenance gate.
+- F09-B (M2.9.3): define exact-read admission behavior, exact composite-key reader contract, no-legacy-fallback rule and same-snapshot relationship to operating state.
+- F09-C (authoritative outcome-taxonomy owner): map deferred maintenance, missing/corrupt state, read failure and incomplete read set to existing identifiers and retry/terminal dispositions; do not mint new identifiers by inference.
+- F09-D (TR-DIGEST): preserve legacy digest semantics and define approved active TaskRevision digest/version verification.
+- F09-E (Host contract owner): define read/write gate and any separately typed, read-only, non-authoritative legacy-history surface.
+
+The audit's hard boundary is that a legacy snapshot is not a TaskRevision and cannot satisfy an exact-read request. During deferred import, a forced exact-read miss is not valid `MISSING`; the normal operation should be gated, and any exceptional invocation must map to the approved unavailable/incomplete/unverifiable taxonomy. A valid absence is possible only in a normal fully migrated state after a complete authoritative read.
+
+No technical approval is attributed to `bjw`; no new error IDs or API signatures are proposed. Implementation remains unauthorized.
