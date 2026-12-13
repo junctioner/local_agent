@@ -225,3 +225,14 @@ Audit: `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUD
 **Finding:** Under the recommended but unapproved C1 path, legacy snapshot rows must never be used as a TaskRevision exact-read fallback or fabricated as TaskRevisionReadRecord. During legacy-present/deferred state, normal TaskRevision-dependent operations should be blocked. A forced exact-read miss in that state is not valid `MISSING`; it is unavailable/incomplete/unverifiable under the eventual taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
 
 **Remaining work:** M2.9.2 must define durable deferred state/startup gate; M2.9.3 must define exact-read admission and same-snapshot semantics; taxonomy owner must map outcomes to existing identifiers; TR-DIGEST must define active revision verification; Host owner must define read/write and compatibility boundaries. No error identifiers, API signatures, or implementation are added here.
+
+
+### C05-F10 — Host maintenance, migration and RO-UoW lifecycle audit
+
+**Status:** AUTHOR-SIDE AUDIT COMPLETE; OWNER CONTRACTS / ADAPTER EVIDENCE OPEN.
+
+Audit: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSITION-AUDIT.md`.
+
+**Finding:** Startup admission and RO-UoW lifecycle are specified separately, without a complete proof that services cannot become usable before durable migration state and legacy inventory are reconciled. A separate-connection check-then-act can race with state transition. Recommended boundary: no service/UoW admission before full preflight; migration/import/restore only while Host is quiesced and all UoWs are drained/closed; restart/restore repeats full validation; fail closed on mismatch. Deferred C1 rejects TaskRevision-dependent verification; safest default blocks all business writes.
+
+**Remaining work:** M2.9.2 durable state and atomicity; M2.9.3 Host admission/drain lifecycle; SQLite adapter snapshot mechanism and conformance evidence; migration/restore exclusivity and crash recovery; process topology and cross-process exclusivity; existing outcome taxonomy mapping. No new fields, APIs, tokens, lock primitives or SQLite settings are introduced.
