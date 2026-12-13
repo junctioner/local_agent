@@ -140,3 +140,17 @@ execution, tests, or validator implementation.
 The implementation authorization request must bind the exact worksheet revision
 alongside this addendum before any future authorization decision. If either document
 changes, the authorization request is stale and must be refreshed and re-reviewed.
+
+
+### 9.1 Release-tag metadata verification — 2026-12-13
+
+The exact upstream `v4.26.0` tag's `pyproject.toml` was retrieved and checked
+(blob SHA `acc2431214d6521f8bdac88bf9aca9af6684ae71`). This confirms the direct
+dependency constraints recorded in the closure worksheet for the candidate release,
+including that `idna` has no lower bound in that tag's `format-nongpl` list.
+
+This closes only the release-tag metadata lookup item. It does not resolve the
+transitive dependency graph, select exact versions for the full closure, verify
+artifact hashes, audit package licenses/provenance, or authorize a lockfile or
+installation. The worksheet remains **INCOMPLETE / NOT A LOCKFILE** and the
+dependency candidate remains **PROPOSED / NOT APPROVED**.
