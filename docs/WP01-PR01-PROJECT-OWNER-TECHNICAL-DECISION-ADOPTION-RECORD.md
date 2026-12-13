@@ -202,3 +202,12 @@ Key findings:
 - A snapshot-only Path C requires an explicit durable deferred-import state and Host startup/write policy; the existing migration ledger fields alone do not automatically define those semantics.
 
 This is an impact record, not selection of C05-F07 options C1/C2/C3 and not an amendment to M2.9.2. The project-owner F06 safety boundary remains in force. M2.9.2/TR-DIGEST technical-owner decision, independent review, and implementation authorization remain open. No migration or test was executed.
+
+
+## 2L. C05-F08 — Path C technical decision closure package
+
+The project owner records preparation of `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md` as a decision request following the F07 impact analysis.
+
+**Recommended interim direction:** Path C / C1 snapshot-only deferral, pending joint M2.9.2 Schema/Migration and TR-DIGEST technical-owner approval. Preserve active TaskRevision invariants; do not create active task anchors, target conflicts, task.received events or task-state projections for deferred legacy rows; distinguish a verified fresh empty import from a legacy-present deferred import; require durable deferred state and an explicit Host maintenance/write gate. The safest interim operational default is to block business writes until an approved operating mode exists.
+
+This is a project-owner recommendation, not a technical-owner decision or personal approval by `bjw`. No M2.9.2 amendment, test, migration or implementation is authorized. Independent review and implementation authorization remain open.
