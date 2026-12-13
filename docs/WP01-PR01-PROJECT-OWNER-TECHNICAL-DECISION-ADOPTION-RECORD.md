@@ -1,0 +1,114 @@
+# WP01 PR01 — Project Owner Technical Decision Adoption Record
+
+- Status: **PROJECT-OWNER ADOPTION RECORDED; INDEPENDENT REVIEW PENDING**
+- Repository: `junctioner/local_agent`
+- PR: #102
+- Decision date: 2026-12-13
+- Decision authority recorded: Project Owner, by explicit instruction in the current project conversation
+- Assigned module decision holder: `bjw`
+- Independent reviewer: **NOT APPOINTED**
+- TaskRevision implementation: **NOT AUTHORIZED**
+
+## 1. Authority and attribution
+
+The project owner instructed that the recommended options in `docs/WP01-PR01-BJW-TECHNICAL-CLAUSE-APPROVAL-PACKAGE.md` be adopted automatically. This record therefore records those recommended positions as **project-owner technical decisions**.
+
+This record does **not** claim that `bjw` personally authored or submitted these decisions, nor that `bjw` independently approved them. The role allocation to `bjw` remains recorded separately. The earlier PR comment accepted as role-acceptance evidence was published by GitHub login `junctioner`; its source and attribution limitation remain documented.
+
+The project-owner adoption is subject to independent review. It does not authorize implementation.
+
+## 2. Adopted decision positions
+
+### A. WP01 Canonicalization Profile
+
+| ID | Adopted position | Status |
+|---|---|---|
+| CAN-01 | RFC 8785/JCS is the normative canonicalization algorithm for the Task Protocol payload domain. | ADOPTED |
+| CAN-02 | Retain `rfc8785/1` as the explicit identifier for the existing PR01-D canonicalization behavior. | ADOPTED |
+| CAN-03 | Do not assume `canonical-json/1` is an alias for `rfc8785/1`; no alias is established absent an explicit normative mapping. | ADOPTED |
+| CAN-04 | Preserve historical profile identity and verification semantics; do not silently reinterpret historical digests. | ADOPTED |
+| CAN-05 | Keep Task, Policy, Evidence, Result and Audit Event digest domains distinct. | ADOPTED |
+
+### B. M2.9.2 Schema / Migration
+
+| ID | Adopted position | Status |
+|---|---|---|
+| SCH-01 | Use composite identity `(task_id, request_revision)` for immutable TaskRevision records. | ADOPTED |
+| SCH-02 | Retain the M2.9.2 TaskRevision field/invariant design; finalize digest/version fields consistently with the approved TR-DIGEST and canonicalization contract. | ADOPTED IN PRINCIPLE; FIELD-LEVEL REVIEW PENDING |
+| SCH-03 | Preserve legacy payloads, conflicts and result reports; do not promote unverified result reports into verified execution results. | ADOPTED |
+| SCH-04 | Require migration backup, migration ledger, row/content reconciliation and fail-closed behavior on mismatch. | ADOPTED |
+| SCH-05 | Do not rewrite or reinterpret historical digests by default; any exception requires a separately specified and reviewed migration decision. | ADOPTED |
+
+### C. TR-READ / M2.9.3 Exact Revision Read
+
+| ID | Adopted position | Status |
+|---|---|---|
+| READ-01 | Exact lookup by `(task_id, request_revision)` is mandatory. | ADOPTED |
+| READ-02 | The exact revision reader must participate in the active read-only UoW and use its consistent snapshot/connection. | ADOPTED |
+| READ-03 | The returned revision identity must be checked against the requested identity. | ADOPTED |
+| READ-04 | Substitution using `current_revision`, a projection, or a newer revision is prohibited. | ADOPTED |
+| READ-05 | Absence, identity mismatch/contradiction, unsupported version, incomplete read and invalidated/unavailable snapshot must be distinguishable; exact error names must map to the existing authoritative taxonomy. | ADOPTED IN PRINCIPLE; TAXONOMY MAPPING PENDING |
+
+The concrete Protocol name/signature, immutable return representation and exact outcome mapping remain to be specified in an owner-authored contract revision and independently reviewed.
+
+### D. TR-DIGEST TaskRevision Envelope
+
+| ID | Adopted position | Status |
+|---|---|---|
+| DIG-01 | Preserve the existing PR01-D JCS payload digest as a historically meaningful payload digest; do not silently redefine it as TaskRevision digest. | ADOPTED |
+| DIG-02 | Define a distinct, version-bound TaskRevision digest. | ADOPTED |
+| DIG-03 | The normative TaskRevision envelope must bind both Task Protocol schema version and canonicalization profile/version. | ADOPTED |
+| DIG-04 | Exact envelope field set and order. | OPEN — exact normative specification required |
+| DIG-05 | Exact serialization, UTF-8 bytes, framing, domain-separation bytes and hash-input construction. | OPEN — byte-exact normative specification required |
+| DIG-06 | Exact digest profile identifier/version and compatibility mapping. | OPEN — must be consistent with CAN-03 and the final envelope specification |
+| DIG-07 | Preserve historical digest meaning; define any historical verification/migration procedure without silently rewriting prior values. | PRESERVATION PRINCIPLE ADOPTED; PROCEDURE OPEN |
+
+**Important:** DIG-04 through DIG-06 are not closed by adopting general recommendations. No formula, prefix, delimiter, field ordering, framing, alias, or golden vector is approved in this record. These must be authored as a complete byte-exact contract before the TaskRevision digest contract can be considered closed.
+
+## 3. Cross-domain invariants adopted
+
+1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
+2. The TaskRevision digest must bind the approved Task Protocol schema version and canonicalization profile/version.
+3. Persistence must retain sufficient immutable data to reproduce and verify the approved digest.
+4. Exact revision lookup and associated binding facts must be resolved in one stable RO-UoW snapshot.
+5. Historical PR01-D payload digests retain their original meaning.
+6. Task, Policy, Evidence, Result and Audit Event digest domains remain separate.
+7. No implementation may infer an unapproved alias or invent byte-level digest framing.
+
+## 4. Required independent review
+
+An independent reviewer must be appointed by the project owner. The reviewer must not be `bjw` and must not be the author of the decision material under review.
+
+The reviewer must review the exact commit and document revisions, including:
+- all adopted CAN, SCH and READ positions;
+- the field-level Schema / Migration consequences;
+- the exact-read Protocol and outcome taxonomy once authored;
+- the complete byte-exact TR-DIGEST contract once authored;
+- cross-domain version and historical compatibility consistency.
+
+The reviewer must provide a reasoned `APPROVE`, `REJECT`, or `NEEDS REVISION` disposition and identify the exact revision reviewed.
+
+## 5. Gate status
+
+| Gate | Status |
+|---|---|
+| Project-owner adoption of recommended CAN positions | RECORDED |
+| Project-owner adoption of recommended SCH positions | RECORDED; field-level review pending |
+| Project-owner adoption of recommended READ positions | RECORDED; concrete Protocol/taxonomy pending |
+| Project-owner adoption of TR-DIGEST principles | RECORDED |
+| Byte-exact TR-DIGEST envelope (DIG-04–DIG-06) | OPEN |
+| Independent reviewer appointment | NOT APPOINTED |
+| Independent review | NOT COMPLETED |
+| TaskRevision implementation authorization | NOT AUTHORIZED |
+
+## 6. Explicit non-authorization
+
+This record does not authorize implementation or modification of runtime code, schemas, migrations, APIs, Ports, Repositories, UoW adapters, or storage. It does not authorize golden-vector generation as an approved contract artifact, CI execution as an acceptance gate, Executor activation, production credential issuance, real process execution, PR merge, or changing PR #102 from Draft.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 7. Related records
+
+- [bjw role acceptance and clause approval intake](WP01-PR01-BJW-ROLE-ACCEPTANCE-AND-CLAUSE-APPROVAL-INTAKE.md)
+- [bjw technical clause approval package](WP01-PR01-BJW-TECHNICAL-CLAUSE-APPROVAL-PACKAGE.md)
+- [Governance module owner, clause approval and independent review decision](WP01-PR01-GOVERNANCE-MODULE-OWNER-CLAUSE-APPROVAL-INDEPENDENT-REVIEW-DECISION.md)
