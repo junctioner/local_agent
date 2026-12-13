@@ -3797,3 +3797,75 @@ Identity documents, private keys, tokens, unredacted signatures and restricted o
 ### 43.10 Round 35 outcome
 
 These forms make the evidence requests actionable but remain blank. They do not create identities, authority, appointments, decisions, signatures, evidence or permissions. D27-01..14 remain OPEN / PROPOSED; technical approval OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.
+
+## 44. Round-thirty-six D27 source-traceability and signature-readiness audit — 2026-12-13
+
+> DOCUMENTATION-ONLY CROSSWALK — NOT A DECISION, APPROVAL, APPOINTMENT, INDEPENDENT REVIEW OR IMPLEMENTATION AUTHORIZATION
+
+### 44.1 Audit method and source baseline
+
+This audit compared the actual proposed defect statements and severity model in §35.1–§35.2, the recommended disposition/authority/dependency matrix in §36.1–§36.3, the fourteen blank forms in §40.1, the prior structural audit in §41, and the role-specific submission requirements in §43. It is a repository-document consistency check only. It does not authenticate any person, verify authority, collect evidence, validate signatures, or decide the underlying policy.
+
+The §35 source finding is the controlling text for what each D27 item asks to resolve; §36 supplies recommended authority classes, acceptance criteria and a *grouped dependency order*. The §40 forms intentionally summarize the issue and criterion. §41 already notes that exact source text and dependency links are not embedded in the forms. This round confirms that limitation and adds an item-by-item handoff crosswalk rather than treating the existence of fourteen forms as sufficient traceability.
+
+Status meanings:
+- **MATCH** — source wording, severity, authority and acceptance criterion are traceably aligned with no material difference identified.
+- **PARTIAL** — category-level alignment exists, but exact source wording, dependency edge, authority wording or other sign-off material remains incomplete.
+- **MISMATCH** — a material contradiction exists between source and form.
+- **SOURCE_TEXT_REQUIRED** — the exact §35 source text and frozen source revision must accompany the decision packet.
+- **NOT_SIGNABLE** — the decision packet is not complete enough to accept a binding decision.
+
+### 44.2 Fourteen-item traceability and sign-off matrix
+
+| Finding | §35 severity | §36 authority / recommendation | §40 form cross-check | Dependency evidence available in §36 | Audit result | Sign-off status |
+|---|---|---|---|---|---|---|
+| D27-01 | BLOCKER | A + T | State-domain question and one-producer criterion align at category level; source wording is abbreviated. | First resolution group; precedes the remaining record-model decisions. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-02 | BLOCKER | A | Historical immutability, time, retroactivity and current-assessment question align at category level. | First resolution group; temporal semantics inform later presence/event/trust decisions. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-03 | BLOCKER | A | Transitive evidence-class closure and no-unknown/cross-class PASS criterion align at category level. | First resolution group; affects all later evidence/reference decisions. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-04 | BLOCKER | A + T | Namespace/uniqueness question and deterministic duplicate criterion align at category level. | First resolution group; identifier model precedes dependent references and records. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-05 | HIGH | A + T | Missing/null/empty/unknown/NOT_RUN distinctions align at category level. | Second resolution group; depends on the chosen record model in D27-01..04. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-06 | HIGH | A + T | Timestamp fields, offset/skew/trusted-time and expiry question align at category level. | Second resolution group; depends on record and temporal model decisions. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-07 | HIGH | A + T | Genesis, predecessor, concurrency and rejection criteria align at category level. | Second resolution group; depends on the record model and chosen authoritative log/recovery model. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-08 | HIGH | T, with A approval | Typed digest, byte-domain, subject and canonicalization question aligns; §40 expresses the class as “A + T”, while §36 describes T ownership with A approval. This is compatible in broad intent but not precise enough to establish who authors versus who decides. | Second resolution group; depends on the record model and identity/digest-domain choices. | PARTIAL | SOURCE_TEXT_REQUIRED; clarify T authorship vs A approval; NOT_SIGNABLE |
+| D27-09 | HIGH | A + T | Mandatory-check aggregation and NOT_RUN/INCOMPLETE fail-closed criterion align at category level. | Second resolution group; depends on record/presence semantics and check model. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-10 | HIGH | A | Immutable seal subject and later appended revocation align at category level. | Third resolution group; depends on immutable identities and digest domains. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-11 | HIGH | A + T | Syntax-only validation and separately authorized acquisition boundary align at category level. | Third resolution group; depends on reference identity and acquisition/trust policy. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-12 | MEDIUM | T + A approval | Canonical path grammar, collision and containment criteria align at category level. | Fourth resolution group; depends on supported-platform and filesystem threat-model decisions. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-13 | MEDIUM | A + T | Versioned registry ownership and unknown-value policy align at category level. | Fourth resolution group; registry ownership/compatibility policy must be named. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+| D27-14 | MEDIUM | A + T | Parser byte/depth/count/aggregate quotas and early rejection align at category level. | Fourth resolution group; depends on platform, threat model and resource budget. | PARTIAL | SOURCE_TEXT_REQUIRED; NOT_SIGNABLE |
+
+### 44.3 Cross-cutting findings
+
+1. **Coverage:** §35 defines D27-01 through D27-14; §40 contains one separately addressable form for each. No missing or duplicate D27 form was found in the inspected §40.1 range.
+2. **Severity:** the BLOCKER/HIGH/MEDIUM classifications in the forms agree with §35.2 at the item level.
+3. **Authority:** the forms align with §36 at the broad A/T/A+T category level. D27-08 needs explicit wording that T owns the technical specification while A supplies the accountable approval; “A + T” alone can be misread as joint authorship or interchangeable authority. D27-12's “T + A approval” and “T with A approval” are substantively consistent.
+4. **Acceptance criteria:** the §40 criteria are concise paraphrases of §36 proposals, not verbatim reproductions. No category-level acceptance-criterion contradiction was identified, but the forms do not preserve every source condition and limitation.
+5. **Dependencies:** §36.3 specifies four ordered groups, not a complete per-finding directed acyclic graph. §40 decision-form dependency fields remain unpopulated. The group order is usable as a planning aid but is insufficient to certify every prerequisite edge or detect all cycles.
+6. **Frozen source binding:** §40 asks for frozen worksheet/addendum revisions, but no completed package manifest or immutable package digest exists. The current worksheet/addendum Git blob SHAs are revision identifiers, not evidence-object digests or a package seal.
+7. **Signature readiness:** §43 requires exact source text, dependency IDs/rationale, authority evidence, explicit disposition, rationale/conditions, revision binding, effective/expiry/revocation and attributable signature. Those records remain blank.
+
+### 44.4 Required corrections before any signature collection
+
+- Attach the verbatim D27 source statement from §35.2 to each A-02 record, together with the exact source revision and the applicable §36 disposition/acceptance text.
+- Replace the generic dependency placeholder in every A-02 form with the actual predecessor IDs and a rationale. Where §36 only supplies group ordering, obtain an accountable decision on the missing edge rather than inventing one.
+- Clarify D27-08 role semantics: T authors/owns the technical specification; A makes the accountable policy decision/approval. Do not imply that either role can substitute for the other.
+- Freeze a complete package manifest after the source excerpts, dependency mapping and any corrections are attached; bind all decisions to the same exact package digest.
+- Keep A-01 authority verification separate from A-02 decision acceptance. Do not treat a GitHub identity, comment, project-owner preference or assistant-generated recommendation as proof of delegated authority.
+
+### 44.5 Round-thirty-six conclusion
+
+- D27 source findings reviewed: 14/14.
+- Individually addressable forms present: 14/14.
+- Severity cross-check: category/item alignment found for 14/14.
+- Authority cross-check: broad alignment found; D27-08 wording requires clarification.
+- Acceptance criteria: category-level alignment; verbatim source/condition attachment still missing.
+- Dependency graph: only grouped ordering is evidenced; complete per-item edges are not established.
+- Material contradiction confirmed: none at the category level in this static pass.
+- Audit disposition: **14/14 PARTIAL; all 14 SOURCE_TEXT_REQUIRED; all 14 NOT_SIGNABLE**.
+- Normative schema readiness: **NOT READY**.
+- Technical approval: **OPEN / PENDING EVIDENCE**.
+- Independent reviewer: **NOT APPOINTED**; independent review **NOT PERFORMED**.
+- Implementation authorization: **NOT GRANTED**.
+- F17: **UNCHANGED**.
+
+This audit is not a formal technical approval or an independent review. It does not close any D27 finding, authorize schema/validator implementation, dependency operations, tests, evidence acquisition, network access, status transitions or PR state changes.

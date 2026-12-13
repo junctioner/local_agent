@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | d742e320e2720aa7a991fd4372e68ff1ec3f1b46 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 1db0e4506edc574c0aefecd63d976c23f7a9fb24 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ecb3268c0625d4f63c2631660b4ab8063d9cbd9d` |
+| Dependency closure worksheet (research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `6a01d970bb1934bb3d93e1e2e9bddf0b4d1ffabc` |
 
 ## 10. Current status and effect
 
@@ -430,3 +430,9 @@ Documentation-only. No identity, authority, appointment, signature, approval, re
 Worksheet §43 supplies blank role-specific forms A-01, A-02 (fourteen separate records), T-01, R-01, R-02, TA-01, IA-01 and C-01. The forms distinguish identity/authority, technical ownership, independent review, formal approval and implementation permission. No form completion or signature creates permission without independent attribution and verification.
 
 Any future implementation request must be re-evaluated against the exact frozen package and the separately approved dependency scope. This record grants no implementation, dependency, test or execution authority.
+
+## 37. Round-thirty-six source-traceability audit revision — 2026-12-13
+
+Worksheet §44 and dependency addendum §38 record the D27-01..D27-14 source-traceability audit. The audit found all fourteen forms present, with category-level severity/authority/acceptance alignment, but all fourteen remain PARTIAL, require verbatim source text and explicit dependency references, and are NOT SIGNABLE. D27-08 role wording requires clarification between T technical authorship and A accountable approval.
+
+The §9 worksheet and addendum pins are refreshed to the exact blobs in this commit. This update is documentation-only. It does not complete an approval packet, approve a dependency, authorize installation, create a lockfile, authorize validator code or tests, or change any governance gate. Technical approval remains pending evidence; reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.

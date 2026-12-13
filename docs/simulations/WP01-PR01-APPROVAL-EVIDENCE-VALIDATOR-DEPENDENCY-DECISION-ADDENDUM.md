@@ -773,3 +773,11 @@ This is an intake procedure template only. No evidence, identity, authority, sig
 Worksheet §43 provides blank, separately attributable forms for: A identity/authority (A-01); fourteen individual D27 dispositions (A-02); technical owner appointment and acceptance (T-01); independent reviewer appointment and acceptance (R-01); independent review report (R-02); formal technical approval (TA-01); separate implementation authorization (IA-01); and evidence custody receipt (C-01). It defines a strict submission sequence and restricted handling for sensitive originals.
 
 All forms remain blank. No real identity, authority, appointment, decision, signature, evidence, review or grant is asserted. D27-01..14 remain OPEN / PROPOSED; formal technical approval pending evidence; reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.
+
+## 38. Round-thirty-six D27 source-traceability audit disposition — 2026-12-13
+
+Worksheet §44 cross-checks the actual §35 defect register and §36 disposition matrix against the fourteen §40 decision forms and the §41/§43 handoff requirements. All fourteen forms exist and their severity and broad authority/acceptance categories align at the category level. The forms still abbreviate source language and leave per-item dependency fields unpopulated; §36 supplies grouped ordering rather than a complete per-finding dependency graph.
+
+Audit result: D27-01..D27-14 are each **PARTIAL**, each requires **SOURCE_TEXT_REQUIRED**, and each is **NOT_SIGNABLE** on the present packet. No category-level material contradiction was confirmed. D27-08 needs clarification that T owns/authors the technical specification while A supplies accountable approval; “A + T” must not blur those distinct functions. Before signatures, attach verbatim source text, exact revision, explicit dependency IDs/rationale, and a common frozen package manifest/digest.
+
+This is a documentation-only consistency audit, not a decision or approval. All D27 findings remain OPEN / PROPOSED; technical approval remains OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.
