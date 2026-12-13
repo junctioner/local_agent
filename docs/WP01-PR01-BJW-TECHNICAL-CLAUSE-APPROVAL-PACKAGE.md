@@ -384,3 +384,21 @@ Owner dispositions requested:
 Recommended conservative boundary: no service or RO-UoW admission before preflight and state/source reconciliation; state transitions only while Host is quiesced and all UoWs are closed; revalidate after restart/restore. Under deferred C1, no TaskRevision predicate execution and safest default blocks all business writes.
 
 No technical approval is attributed to `bjw`; no physical state field, token, lock primitive, SQLite mechanism or API signature is selected. Implementation remains unauthorized.
+
+
+## 6J. C05-F11 — Migration-state persistence / ledger separation owner disposition
+
+Audit: `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANTICS-AUDIT.md`.
+
+Required owner decisions:
+- F11-A: keep schema migration ledger, user_version mirror, legacy source disposition, Host admission mode and recovery condition as distinct dimensions.
+- F11-B: define exact durable source-disposition contract, state meanings, source inventory identity/reconciliation and transition history; `installation_metadata` is only a candidate pending approval.
+- F11-C: establish whether v1/v2/v5 migration artifacts are unpublished, published or already applied across supported databases.
+- F11-D: jointly reconcile C1 with v1 snapshot preservation, v2 import semantics, v5 event/projection behavior and fresh no-source empty import.
+- F11-E: define atomicity for v1 deferred state, v2 empty import, later approved import, failure and retry.
+- F11-F: define Host behavior after v1 commit but before v2/import resolution, including maintenance and RO-UoW gates.
+- F11-G: define backup/restore preservation and revalidation of source disposition.
+
+Critical blocker: v2 cannot truthfully mean both completed legacy import and deferred import. Applied migration artifacts/checksums must not be redefined. If publication/application status is unknown, treat the database population as mixed/unknown and require a compatibility/remediation plan before execution.
+
+No technical approval is attributed to `bjw`; no state key/table, migration semantics, or implementation is approved here.
