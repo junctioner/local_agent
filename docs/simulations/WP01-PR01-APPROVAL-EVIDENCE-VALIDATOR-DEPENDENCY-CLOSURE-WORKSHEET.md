@@ -639,3 +639,92 @@ The documentation's general table describes `uri` as requiring `rfc3987` or
 `rfc3986-validator`; the exact v4.26.0 source resolves the branch precedence.
 The actual checker behavior must be validated against the pinned environment during
 a separately authorized implementation. This worksheet remains research, not a lock.
+
+
+## 17. Round-nine checker-package and transitive dependency audit — 2026-12-13
+
+### 17.1 Observed release candidates
+
+The two direct checker packages currently exposed by PyPI are old, universal pure-Python
+releases. The versions below are observed candidate artifacts, not selected or
+approved pins.
+
+| Distribution | Observed release | Published files | PyPI SHA-256 (wheel) | PyPI SHA-256 (sdist) | License / Python metadata | Provenance |
+|---|---|---|---|---|---|---|
+| rfc3339-validator | 0.1.4, 2021-05-12 | py2.py3-none-any.whl, sdist | 24f6ec1eda14ef823da9e36ec7113124b39c04d50a4d3d3a3c2859577e7791fa | 138a2abdf93304ad60530167e51d2dfb9549521a836871b88d7f4695d0022f6b | MIT; Requires-Python excludes Python 3.0–3.4, otherwise >=2.7; classifiers only through 3.8 | No Trusted Publishing / no PyPI provenance |
+| rfc3986-validator | 0.1.1, 2019-10-28 | py2.py3-none-any.whl, sdist | 2f235c432ef459970b4306369336b9d5dbdda31b510ca1e327636e01f528bfa9 | 3d44bde7921b3b9ec3ae4e3adca370438eccebc676456449b145d533b240d055 | MIT; Requires-Python excludes Python 3.0–3.4, otherwise >=2.7; classifiers only through 3.8 | No Trusted Publishing / no PyPI provenance |
+
+The pure-Python universal wheel tags are compatible in principle with CPython 3.12
+on Windows, but they are not a substitute for a supported-version statement or an
+actual compatibility test. Their old classifiers and pre-alpha development-status
+classifiers are maintenance/assurance concerns, not proof of incompatibility.
+
+### 17.2 rfc3339-validator -> six closure
+
+The upstream naimetti/rfc3339-validator master/setup.py was fetched
+(blob SHA 73186bded5f489b863695c483136c2d75cf9fee9). It declares
+install_requires = ["six"]. The exact release 0.1.4 PyPI package metadata and
+an independent lockfile corroborate this dependency edge.
+
+The observed six candidate is 1.17.0 (2024-12-04), MIT, universal
+py2.py3-none-any wheel:
+
+- Wheel SHA-256: 4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274
+- Sdist SHA-256: ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81
+- Requires Python >=2.7 except 3.0–3.2.
+- No PyPI provenance / Trusted Publishing attestation was shown.
+
+Therefore the currently visible checker closure is at least:
+
+- jsonschema core -> core dependency graph
+- rfc3339-validator 0.1.4 -> six (candidate 1.17.0)
+- rfc3986-validator 0.1.1 -> no runtime dependency declared in upstream setup.py
+
+The exact selected versions, artifact set and hashes remain unresolved. The hashes above
+are PyPI-published checksums, not independently recomputed in this project.
+
+### 17.3 Potential six-removal patch is not an upstream release
+
+A Yocto/OpenEmbedded patch accepted in September 2026 removes the six import and
+runtime requirement from its downstream packaging of rfc3339-validator 0.1.4,
+replacing the Python-3 regex flag with re.ASCII. This is evidence that the
+legacy six dependency may be removable for Python 3, but it is a downstream
+patch, not a new upstream PyPI release or a changed 0.1.4 artifact.
+
+Do not silently apply the patch, vendor modified source, or drop six from the
+declared closure. Doing so would create a modified/forked dependency and require
+separate source review, patch provenance, maintenance ownership, licensing and
+implementation authorization. For the unmodified published 0.1.4 artifact,
+six remains in the dependency closure.
+
+### 17.4 Round-nine disposition
+
+- rfc3339-validator 0.1.4: observed MIT universal wheel; old release; no provenance;
+  explicit six runtime dependency.
+- rfc3986-validator 0.1.1: observed MIT universal wheel; older release; no provenance;
+  no runtime dependency declared in upstream setup.py.
+- six 1.17.0: observed MIT universal wheel; no provenance.
+- Python 3.12 / Windows wheel tag suitability: PLAUSIBLE BY TAG, NOT TESTED.
+- Package maintenance posture, upstream release-to-artifact correspondence and
+  independent hash verification: NOT CLEARED.
+- Checker dependency closure: PARTIALLY ENUMERATED; NOT COMPLETE OR APPROVED.
+- Candidate versions: OBSERVED ONLY; NOT SELECTED / NOT APPROVED.
+- No package resolution, download, installation, import, execution, tests or lockfile
+  creation performed.
+- No validator implementation authorization is inferred; F17 remains unchanged.
+
+Primary-source and corroborating references:
+- PyPI rfc3339-validator 0.1.4:
+  https://pypi.org/project/rfc3339-validator/0.1.4/
+- Upstream rfc3339-validator setup.py:
+  https://github.com/naimetti/rfc3339-validator/blob/master/setup.py
+- PyPI rfc3986-validator 0.1.1:
+  https://pypi.org/project/rfc3986-validator/0.1.1/
+- Upstream rfc3986-validator setup.py:
+  https://github.com/naimetti/rfc3986-validator/blob/master/setup.py
+- PyPI six 1.17.0:
+  https://pypi.org/project/six/1.17.0/
+- Third-party lock corroborating rfc3339-validator -> six:
+  https://github.com/marshmallow-code/apispec/blob/dev/uv.lock
+- Downstream six-removal patch (not upstream release evidence):
+  https://patchwork.yoctoproject.org/project/oe-core/patch/20260914214550.376236-1-ross.burton%40arm.com/

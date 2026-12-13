@@ -191,3 +191,34 @@ dependency declaration, lockfile, download, installation, test, or implementatio
 The dependency closure worksheet records the detailed source findings and remains
 incomplete. Any eventual approval must bind the exact revised addendum and worksheet
 blobs and be followed by a separately revised implementation authorization request.
+
+
+## 11. Round-nine checker artifact and transitive closure findings — 2026-12-13
+
+The PyPI-observed checker candidates are:
+
+- rfc3339-validator==0.1.4 (MIT; universal wheel; released 2021-05-12;
+  no provenance) with runtime dependency six.
+- rfc3986-validator==0.1.1 (MIT; universal wheel; released 2019-10-28;
+  no provenance) with no runtime dependency declared in upstream setup.py.
+- The observed six==1.17.0 (MIT; universal wheel; released 2024-12-04;
+  no provenance) satisfies the currently surfaced transitive edge.
+
+These versions are OBSERVED CANDIDATES ONLY — NOT SELECTED / NOT APPROVED.
+PyPI-published hashes are recorded in worksheet §17 but have not been independently
+recomputed. Old release dates, pre-alpha classifiers, lack of Trusted Publishing,
+and stale Python classifiers through 3.8 require explicit risk acceptance or an
+alternative strategy; universal wheel tags alone do not establish tested Python 3.12
+compatibility.
+
+A downstream Yocto patch accepted in 2026 removes the six dependency from its
+packaging of rfc3339-validator 0.1.4, but this is not an upstream release. The
+published unmodified 0.1.4 artifact still declares six; no dependency edge is
+removed from this proposal.
+
+The narrow candidate remains jsonschema==4.26.0 plus the two checker packages,
+with six included transitively. The jsonschema core graph and all checker artifacts
+still require a complete exact-version resolution, hashes for every permitted
+artifact, license/source review and provenance assessment. No package versions
+are approved by this addendum. No download, installation, lockfile or tests are
+authorized.
