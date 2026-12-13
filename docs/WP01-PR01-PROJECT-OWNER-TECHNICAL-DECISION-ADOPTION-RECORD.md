@@ -276,3 +276,12 @@ The project-owner records completion of `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPO
 F15 explains why C1 cannot be implemented by skipping v2 task inserts while retaining active Task anchors, conflicts, v5 events or projections: existing NOT NULL and deferred composite FK invariants require a complete authoritative TaskRevision graph. The candidate preserves legacy source snapshots and defers all active Task/TaskRevision/conflict/event/projection creation; separates schema migration ledger from source disposition; distinguishes verified fresh from legacy-present deferred; and requires non-serving Host admission until owner-approved import mapping/contract and postchecks.
 
 No physical representation, DDL, migration number or SQL is selected. M2.9.2/M2.9.3/M2.9.6/Host release/recovery owner decisions and independent review remain open. No implementation or migration authorization is granted.
+
+
+## 2T. C05-F16 — Technical approval and independent-review evidence intake
+
+F16 intake package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
+
+F16 consolidates the evidence required for clause-scoped approvals by the designated role holder, cross-domain co-approvals, independent reviewer appointment/acceptance/conflict disclosure, exact-revision review and separate implementation authorization. It preserves the existing role-acceptance evidence rule and its authorship limitation: the project owner accepted the identified PR comment as workflow evidence, while its author is `junctioner`, not `bjw`; F16 does not claim fresh direct bjw confirmation.
+
+No new role-holder technical decision or independent review evidence was received. All technical clause approvals remain OPEN; reviewer remains NOT APPOINTED; TaskRevision implementation remains NOT AUTHORIZED.
