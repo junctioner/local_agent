@@ -117,3 +117,26 @@ revised and separately approved, the dependency remains **PROPOSED / NOT APPROVE
   `e4fba2183587225f216eeada4c78dfab6b2e65f5`
 - Repository `requirements-canonicalization.txt` blob:
   `0824c9bef9aec1bca31d53e52427b5652589f8a9`
+
+
+## 9. Dependency closure worksheet — 2026-12-13
+
+A proposal-only inventory has been added at:
+
+`docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md`
+
+The worksheet records the surfaced four core dependency inputs and nine
+`format-nongpl` dependency inputs, while explicitly leaving exact versions, hashes,
+licenses and provenance unresolved. It is **not** a complete dependency closure or
+a lockfile. Dependencies-of-dependencies remain to be enumerated, and the exact
+4.26.0 release-tag metadata must be verified rather than assuming current upstream
+main-branch metadata is release-identical.
+
+This worksheet is documentation-only. It does not change the candidate decision:
+`jsonschema[format-nongpl]==4.26.0` remains **PROPOSED / NOT APPROVED**. It does not
+authorize dependency file changes, resolution, downloads, installation, imports,
+execution, tests, or validator implementation.
+
+The implementation authorization request must bind the exact worksheet revision
+alongside this addendum before any future authorization decision. If either document
+changes, the authorization request is stale and must be refreshed and re-reviewed.
