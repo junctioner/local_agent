@@ -65,6 +65,20 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F01 — Persisted digest-profile selector
+
+**Project-owner disposition:** RECOMMENDED MAPPING ADOPTED; technical-owner clause approval and independent review pending.
+
+Decision record: `docs/WP01-PR01-C05-F01-PERSISTED-DIGEST-PROFILE-MAPPING-DECISION.md`.
+
+Recommended mapping uses the existing `schema_version` field as a three-component ContractVersion:
+
+`task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`
+
+The exact tuple binds Task Protocol schema, canonicalization profile, and TaskRevision digest profile. It requires a strict one-to-one registry, exact agreement with the three digest-envelope identifiers, and fail-closed behavior for unknown or legacy-unmapped values. No extra column is proposed.
+
+**Remaining work:** `bjw` technical-role clause approval for F01-A through F01-E; then revise C-01/C-03 candidate revisions and obtain independent review. This is not represented as personal approval by `bjw`, and no schema/implementation change is authorized.
+
 ### C-05 — Author-side cross-document consistency audit
 
 **Status:** COMPLETE WITH OPEN FINDINGS. This is a preparation-author audit only, not an independent review or technical-owner approval.
