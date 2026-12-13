@@ -91,6 +91,19 @@ The project owner adopts the recommended disposition recorded in `docs/WP01-PR01
 
 Attribution: this is a project-owner adoption of the recommended design position, not a claim that `bjw` personally approved the clause. F02-A through F02-E remain pending M2.9.2/M2.9.3 technical-owner approval and independent review. No DDL or implementation is authorized.
 
+## 2G. C05-F03 — TaskRevision binding read-set boundary
+
+The project owner adopts the no-invention boundary recorded in `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md`:
+
+- Do not invent a generic BindingRepository, binding table/digest, TaskRevision field, or inferred relationship.
+- Resolve the exact immutable TaskRevision only by `(task_id, request_revision)`.
+- Additional binding facts are required only when explicitly named by the approved predicate and an authoritative owning Task/Policy/Authorization contract.
+- Each such fact must be read through its owner-defined authoritative reader in the same active RO-UoW snapshot.
+- If a required relationship has no authoritative definition or reader, the read remains incomplete/unverifiable and the gate stays blocked; no inference, projection fallback, or optional-by-default treatment is allowed.
+- The M2.9.3 owner must complete the predicate-to-reference/read-capability/association-check mapping and exact outcome taxonomy.
+
+Attribution: project-owner design boundary only; not a claim that `bjw` personally approved the technical clause. The complete binding relationship list, C-02 owner contract, independent review, and implementation authorization remain open.
+
 ## 3. Cross-domain invariants adopted
 
 1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
