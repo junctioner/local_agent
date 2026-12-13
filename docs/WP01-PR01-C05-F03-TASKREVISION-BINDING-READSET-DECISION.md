@@ -114,3 +114,16 @@ The owner may reject or revise this project-owner recommendation. No owner respo
 This record does not claim `bjw` personal approval; does not amend M2.9.2/M2.9.3/AUTH-31.2.5/AUTH-31.2.7; does not add a BindingRepository, field, table, digest, foreign key, SQL, schema, migration, Protocol signature, adapter, or runtime behavior; does not claim Launch Evidence readiness or adapter conformance; does not run tests; does not appoint/contact a reviewer; does not authorize TaskRevision implementation, Executor activation, production credential issuance, or real process execution; and does not change PR #102 state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 7. 2026-12-14 predicate-scope closure addendum
+
+AUTH-31.2.9 §4.2 and P-05 are the controlling predicate-specific clarification. For the currently admitted Launch Evidence case (Evidence `launch/native_host`, owning event `execution.start_failed@1`), the exact associations are Evidence.task_id + Evidence.execution_attempt_id, Attempt.task_id, and the event envelope associations. No approved Launch clause currently requires a TaskRevision-specific binding or policy binding.
+
+**Disposition for the current Launch predicate: EXCLUDED / NOT REQUIRED.** Do not add a TaskRevision binding reader, generic BindingRepository, projection reader, or inferred relationship to the Launch read set. This is a positive scope exclusion grounded in AUTH-31.2.9, not an assumption that an unavailable relationship is optional.
+
+The standalone TaskRevision exact-read contract remains unchanged: when a caller explicitly requests a revision, resolve the exact immutable `(task_id, request_revision)` key through the TaskRevision read port. This addendum does not remove or weaken that capability.
+
+Reopen this exclusion only if the approved Launch predicate is amended to name a specific revision/binding fact and its authoritative owning contract identifies the record, relationship, reader and association check. Until then, no extra binding read is part of Launch verifier implementation.
+
+**Status:** current Launch predicate binding-read-set scope CLOSED; TaskRevision exact-read adapter implementation remains a separate, not-yet-authorized implementation item.
