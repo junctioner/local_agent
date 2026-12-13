@@ -172,59 +172,59 @@ Independent review is optional engineering assurance, not a blocking project wor
 | Gate | Status |
 |---|---|
 | Project-owner adoption of recommended CAN positions | RECORDED |
-| Project-owner adoption of recommended SCH positions | RECORDED; field-level alignment pending |
-| Project-owner adoption of recommended READ positions | RECORDED; exact Protocol/taxonomy pending |
+| Project-owner adoption of SCH positions | RECORDED; logical field alignment complete |
+| Project-owner adoption of READ positions | RECORDED; exact-read interface design complete |
 | Project-owner adoption of TR-DIGEST principles | RECORDED |
-| DIG-04 / DIG-05 / DIG-06 byte-exact contract | OPEN |
-| C-02 exact-read Protocol/outcome contract | OPEN |
-| C-03 schema alignment | OPEN |
-| Independent reviewer appointment | NOT APPOINTED |
-| Independent review | NOT COMPLETED |
+| DIG-04 / DIG-05 / DIG-06 byte-exact design contract | CLOSED — DESIGN BASELINE RECORDED |
+| C-02 exact-read Protocol/outcome design | CLOSED — DESIGN BASELINE RECORDED |
+| C-03 logical schema alignment | CLOSED — DESIGN BASELINE RECORDED |
+| Independent reviewer appointment | NOT A PROJECT GATE |
+| Independent review | OPTIONAL ENGINEERING ASSURANCE; NOT A PROJECT GATE |
 | TaskRevision implementation authorization | NOT AUTHORIZED |
 
 ## 5. Explicit non-authorization
 
-This queue is a planning and governance record only. It does not approve a digest formula, create golden vectors, modify source code, schemas, migrations, APIs, Ports, Repositories, UoW adapters or storage, run CI as an acceptance gate, request reviewers, contact external people, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
+This queue is a technical design tracking record. It records the adopted digest formula and interface decisions but does not create implementation golden vectors, modify runtime source, physical schemas, migrations, APIs, Ports, Repositories, UoW adapters or storage, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
 
 
 ### C05-F07 — M2.9.2 historical migration Path C impact analysis
 
-**Status:** AUTHOR-SIDE IMPACT ANALYSIS COMPLETE; M2.9.2/TR-DIGEST OWNER DECISION OPEN.
+**Status:** TECHNICAL IMPACT ANALYSIS COMPLETE; DEFERRED-IMPORT DESIGN DECISION OPEN.
 
 Decision/analysis record: `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`.
 
 The analysis confirms that simply omitting TaskRevision rows while inserting active `tasks` anchors violates the existing deferred composite FK; target conflict rows and v5 task.received events/projections also depend on an active task/revision graph. A fresh verified empty import is not equivalent to a legacy-source-present deferred import. A snapshot-only Path C needs explicit durable deferred-state semantics and a Host startup/write gate.
 
-**Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must jointly decide the Path C variant or an evidence-backed alternative, ledger/deferred-state representation, active task/conflict/event/projection behavior, Host operation policy, later import versioning/idempotency, and revised acceptance criteria. M2.9.2 itself has not been amended. No migration, test, or implementation is authorized.
+**Remaining work:** complete the deferred-import state model, active task/conflict/event/projection behavior, Host operation policy, later import versioning/idempotency, and revised acceptance criteria. Do not infer source provenance or create partial active task graphs.
 
 
 ### C05-F08 — Path C technical decision closure package
 
-**Status:** DECISION PACKAGE COMPLETE; TECHNICAL OWNER DECISIONS OPEN.
+**Status:** DESIGN OPTIONS DOCUMENTED; PROJECT TECHNICAL DECISION STILL REQUIRED.
 
 Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md`.
 
 **Project-owner recommended interim direction:** Path C / C1 snapshot-only deferral. Keep active TaskRevision invariants; do not create active task/revision/conflict/event/projection records for deferred legacy rows; persist deferred-import state distinctly from a verified empty import; enforce a fail-closed maintenance/write gate; permit later import only through a separately approved mapping/contract and forward migration.
 
-**Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must provide attributable dispositions for F08-01 through F08-10. The package compares Path A, Path B, Path C/C1 and related design options, and defines required M2.9.2 revision scope and future acceptance criteria. This recommendation is not technical approval; M2.9.2 is not amended. Independent review and implementation authorization remain outstanding.
+**Remaining work:** evaluate F08-01 through F08-10 as one coherent state-machine design, then record the selected Path C/C1 behavior in the owning design documents. Independent review is not a prerequisite; implementation remains separate.
 
 
 ### C05-F09 — Path C / TaskRevision exact-read cross-contract audit
 
-**Status:** AUTHOR-SIDE AUDIT COMPLETE; OWNER CONTRACTS OPEN.
+**Status:** CROSS-CONTRACT FINDINGS RECORDED; DESIGN UPDATES REQUIRED.
 
 Audit: `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUDIT.md`.
 
 **Finding:** Under the recommended but unapproved C1 path, legacy snapshot rows must never be used as a TaskRevision exact-read fallback or fabricated as TaskRevisionReadRecord. During legacy-present/deferred state, normal TaskRevision-dependent operations should be blocked. A forced exact-read miss in that state is not valid `MISSING`; it is unavailable/incomplete/unverifiable under the eventual taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
 
-**Remaining work:** M2.9.2 must define durable deferred state/startup gate; M2.9.3 must define exact-read admission and same-snapshot semantics; taxonomy owner must map outcomes to existing identifiers; TR-DIGEST must define active revision verification; Host owner must define read/write and compatibility boundaries. No error identifiers, API signatures, or implementation are added here.
+**Remaining work:** define durable deferred state/startup gate; exact-read admission and same-snapshot semantics; existing taxonomy mapping; active revision verification; and Host read/write compatibility boundaries. No fabricated TaskRevision records or legacy fallback.
 
 
 ### C05-F10 — Host maintenance, migration and RO-UoW lifecycle audit
 
-**Status:** AUTHOR-SIDE AUDIT COMPLETE; OWNER CONTRACTS / ADAPTER EVIDENCE OPEN.
+**Status:** TECHNICAL AUDIT COMPLETE; DESIGN AND FUTURE ADAPTER EVIDENCE REMAIN.
 
 Audit: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSITION-AUDIT.md`.
 
@@ -235,7 +235,7 @@ Audit: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSI
 
 ### C05-F11 — Migration-state persistence and transition semantics audit
 
-**Status:** AUTHOR-SIDE AUDIT COMPLETE; NORMATIVE OWNER DECISION REQUIRED.
+**Status:** TECHNICAL AUDIT COMPLETE; DURABLE MIGRATION-STATE DESIGN OPEN.
 
 Audit: `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANTICS-AUDIT.md`.
 
