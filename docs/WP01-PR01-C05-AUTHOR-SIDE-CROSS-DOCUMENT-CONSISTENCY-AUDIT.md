@@ -233,3 +233,14 @@ This recommendation does not constitute technical-owner approval or amendment of
 **Required boundary:** keep schema migration progress, source import disposition, Host admission mode and recovery condition distinct. Define exact durable disposition, source inventory reconciliation, v1-commit/v2-deferred interval, fresh no-source empty-import semantics, atomic later import/retry, and backup/restore behavior. Establish migration artifact publication/application inventory before selecting a revision path.
 
 **State:** AUTHOR-SIDE AUDIT COMPLETE; M2.9.2/TR-DIGEST/HOST OWNER DISPOSITIONS OPEN; DDL/MIGRATION/IMPLEMENTATION NOT AUTHORIZED.
+
+
+### C05-F12 — Repository artifact inventory and deployment population remain distinct
+
+**Observation:** The inspected PR branch has M2.9.2 and M2.10.7 migration design documents, but no visible WP02 SQLite Migration Runner, migration registry/manifest, v1–v6 scripts or migration tests. The GitHub Releases endpoint returned an empty list and the Actions artifact listing returned zero current artifacts.
+
+**Evidence limitation:** These repository observations do not prove that no migration package was distributed through another channel or that no database was migrated. Supported Host/package distribution history and deployed SQLite database population are UNKNOWN. No database was accessed.
+
+**Disposition:** Use F11 Option 3 / unknown-population planning until every supported database is inventoried and classified. Do not assume Option 1 is eligible from repository absence. Require exact migration artifact identity/checksum, ledger/user_version, schema/source inventory, active task/revision/conflict/event/projection graph, digest provenance and backup evidence per database. Unknown/partial populations fail closed.
+
+**Owner work:** Host release/deployment inventory; database operations evidence; TR-DIGEST review of any imported TaskRevision; M2.9.2/M2.9.3 compatibility plan; independent review. No migration or implementation authorization.
