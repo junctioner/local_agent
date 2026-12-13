@@ -273,3 +273,14 @@ The matrix maps P0–P7 to Host admission, diagnostics, optional historical read
 Recommended default: P1/P2 deferred populations deny TaskRevision exact reads, predicate verification, business writes and fresh task intake; P3/P4 require authoritative digest/profile/version and graph/event/projection provenance; P5 requires explicit HostVersion/schema compatibility; P6/P7 fail closed. No legacy fallback may satisfy exact reads.
 
 No database was accessed and no tests/migrations/runtime operations were performed. Technical owner approval and independent review remain open.
+
+
+### C05-F14 — Historical TaskRevision digest/event/projection trust audit
+
+**Status:** AUTHOR-SIDE TRUST AUDIT COMPLETE; HISTORICAL TRUST NOT ESTABLISHED.
+
+Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+F14 distinguishes four domains: legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate version-bound TaskRevision `task_digest`, and M2.9.6 Audit Event `event_hash`. They are not interchangeable. The v5 migration-origin `task.received` event records migration time/request provenance, not original receipt time or original request identity. P4 requires complete same-snapshot event-prefix, transaction-group, hash-profile and head validation. Projections are derived, not authoritative; AUTH-31.2.8 excludes all five projections from the current Launch Event uniqueness read set.
+
+P3/P4 exact reads, predicate verification and business writes remain blocked pending historical mapping, row-level evidence, event/adapter evidence, technical owner approvals and independent review. No database was accessed and no digest recomputation/migration/test was performed.
