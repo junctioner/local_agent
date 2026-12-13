@@ -9,6 +9,7 @@
 - Related schema: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json`
 - Related vectors: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json`
 - Related test plan: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md`
+- Normative input revisions are bound in the authorization request; any input blob SHA change requires renewed authorization.
 - Proposed implementation mode: local offline, deterministic, read-only
 - Status: design proposal; requires separate explicit implementation authorization
 
@@ -87,10 +88,33 @@ The offline validator MUST NOT emit `APPROVED`, `REVIEW_PASSED`,
 Allowed aggregate outcomes:
 
 - `SCHEMA_INVALID`
+- `SEMANTIC_INVALID`
 - `SCHEMA_VALID_SIMULATION_ONLY`
 - `SCHEMA_VALID_REAL_CANDIDATE_NOT_VERIFIED`
 - `BLOCKED_EXTERNAL_VERIFICATION_REQUIRED`
 - `VALIDATOR_ERROR`
+
+### Deterministic aggregate outcome and exit-code precedence
+
+Apply the first matching row. The validator must report the schema result, semantic
+result and external/live-gate eligibility as separate fields even when an earlier
+layer determines the aggregate outcome.
+
+| Condition (highest precedence first) | Aggregate outcome | Exit code |
+|---|---|---:|
+| Schema, input, or validator cannot be parsed/initialized reliably | `VALIDATOR_ERROR` | 2 |
+| One or more records fail JSON Schema validation | `SCHEMA_INVALID` | 1 |
+| Schema-valid record has a deterministic offline semantic contradiction | `SEMANTIC_INVALID` | 1 |
+| All records are schema-valid and semantically consistent; all evidence is SIMULATED | `SCHEMA_VALID_SIMULATION_ONLY` | 0 |
+| All records are schema-valid and semantically consistent; at least one REAL candidate has unresolved identity, authority, source, appointment/review, or scope verification | `SCHEMA_VALID_REAL_CANDIDATE_NOT_VERIFIED` or `BLOCKED_EXTERNAL_VERIFICATION_REQUIRED` | 3 |
+
+For mixed fixture sets, precedence is: validator error (2), schema invalid (1),
+semantic invalid (1), external verification required for any REAL candidate (3),
+otherwise simulation-only (0). The validator never returns a positive live approval
+status. A simulated-only fixture set can exit 0 because its schema and offline
+consistency checks passed; it remains explicitly ineligible for live-gate credit.
+A REAL candidate never receives exit code 0 from this offline validator because
+external verification is outside its authority and capabilities.
 
 A future separately authorized evidence-verification service would require its own
 security, identity, authority, audit and change-control design. It is outside this
@@ -137,7 +161,7 @@ be separated from the deterministic result payload.
 A future authorized implementation must test:
 
 1. Schema parses and validates as Draft 2020-12.
-2. All eleven committed vectors produce their documented schema, semantic and live-gate outcomes.
+2. All eleven committed vectors produce their documented schema, semantic and external/live-gate outcomes independently, using the layered oracle in the test-vector plan.
 3. Duplicate JSON keys are rejected.
 4. Unknown record properties are rejected by the composed schema.
 5. Invalid date-time and URI formats are rejected when format checking is enabled.
