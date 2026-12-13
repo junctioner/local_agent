@@ -112,7 +112,7 @@ the authorizing role holder specifies a shorter period.
 
 Authorization is revoked or must be re-confirmed if:
 
-- any normative input document listed in §8 changes (including its blob SHA);
+- any normative input document listed in §9 changes (including its blob SHA);
 - requested file scope, dependency, runtime or test scope changes;
 - a security or data-integrity issue is found;
 - the authorizing person withdraws or supersedes the decision;
