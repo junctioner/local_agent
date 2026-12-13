@@ -263,3 +263,10 @@ This list is a design requirement, not a request to access or upload a productio
 This audit does not access, inspect, export, classify or modify any deployed database; execute SQL, tests, migration, backup or restore; generate golden vectors; calculate or backfill historical digests; change schema_version, task_digest, payload text, events, transaction groups or projections; create new schema fields/tables/ReasonCodes; authorize Path A/B/C, P3/P4 business admission, TaskRevision implementation, migration, adapter implementation, Executor activation, production credential issuance or process execution; appoint or contact an independent reviewer; merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled. PR #102 remains Open / Draft / Unmerged.
+
+
+## 14. C05-F15 — C1 migration design delta
+
+Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+F15 converts F08/F11/F12/F13/F14 into a candidate M2.9.2 migration delta. It states that C1 must defer the whole active Task/TaskRevision/conflict/event/projection graph, not merely skip TaskRevision inserts; preserves legacy snapshots; separates schema ledger from source disposition; and requires positive distinction between fresh no-source and legacy-present deferred. It does not select physical storage or amend M2.9.2. Owner approval, artifact compatibility evidence and independent review remain open.
