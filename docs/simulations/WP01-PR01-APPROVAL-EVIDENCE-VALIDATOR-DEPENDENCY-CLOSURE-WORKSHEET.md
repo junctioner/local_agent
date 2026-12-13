@@ -2430,3 +2430,81 @@ Every transition/result identifies bundle_id, prior/new state, attempt ID, event
 ### 31.8 Round-twenty-three disposition
 
 This state machine is PROPOSED / NOT APPROVED. No live state changed; no bundle was acquired, sealed or verified; no schema, parser, validator, fixture or test was created or run. No signer, trust root or transition authority is appointed.
+
+## 32. Round-twenty-four state-machine / manifest-field consistency audit — 2026-12-13
+
+> CONSISTENCY REVIEW — PROPOSED / NOT APPROVED
+
+This audit crosswalks the Round 22 manifest field dictionary (§30) and Round 23 lifecycle proposal (§31). It identifies field coverage and unresolved semantic gaps; it does not amend the approval-event schema or establish an implementation contract.
+
+### 32.1 Field-to-state crosswalk
+
+| Manifest field / group | PLANNED | ACQUIRING | INCOMPLETE | COMPLETE_UNSEALED | SEALED / failure terminal |
+|---|---|---|---|---|---|
+| schema_version, bundle_id, evidence_class | Required; pin format | Immutable | Immutable | Immutable | Immutable |
+| created_at, collector, environment | Plan creator/context | Active collector context | Preserve attempt context | Finalized provenance | Preserve; add verifier/sealer identity in events, not overwrite collector |
+| subjects | Planned subjects | Collected/observed subjects may be partial | Partial with gaps | Required plan coverage resolved | Same frozen set; failures retain references |
+| objects[] descriptors | Expected roles may be planned separately | Partial inventory | Partial inventory with missing-role reasons | Complete required inventory; byte length and SHA-256 verified | Same immutable inventory |
+| observations[] | Planning observations only | Append acquisition observations | Append stop/failure observations | Closed acquisition observations | Append verification/seal/revocation observations without rewriting prior records |
+| outcomes[] | No success outcome | Provisional / NOT_RUN only | INCOMPLETE or NOT_RUN as applicable | Required outcomes resolved by pinned policy | SEALED does not itself change outcome; later integrity/policy failure recorded separately |
+| limitations[] | Known plan constraints | Add observed limitations | Explicitly describe gaps | Complete limitation register | Retain; append new limitations if discovered |
+| event/transition record | Plan-created event | Attempt-start and progress | Stop event and reasons | Completion/check events | Seal or terminal-failure event; append-only |
+
+### 32.2 Outcome state is not bundle state
+
+The current Round 22 dictionary names outcome.state but does not yet define its enum or the exact relation to bundle lifecycle state. Round 23 defines bundle states and check-result states separately. They must not be collapsed into one field.
+
+Proposed separation:
+- bundle_state: lifecycle of the evidence container (the seven states in §31).
+- check_result: PASS, PASS_WITH_WARNINGS, INCOMPLETE, FAIL, NOT_RUN, optionally NOT_APPLICABLE; scoped to one named check and policy revision.
+- outcome.state: status of one subject-specific decision/evidence assertion. Its enum remains undecided and must not reuse bundle_state by implication.
+- approval_disposition: a governance decision such as APPROVED / REJECTED / DEFERRED only where a valid attributable approval record exists; not inferred from outcome.state or bundle_state.
+
+### 32.3 Required field gaps
+
+| Gap | Why current dictionary is insufficient | Proposed resolution for decision |
+|---|---|---|
+| bundle_state absent from top-level field dictionary | §31 lifecycle cannot be serialized unambiguously | Add explicit bundle_state enum, or define an external append-only lifecycle event stream as the sole authoritative state source |
+| transition event shape not defined | prior/new state, actor, attempt and reason cannot be validated consistently | Define transition_id, bundle_id, from_state, to_state, occurred_at, actor_ref, attempt_id, reason_codes, policy_ref, evidence_refs |
+| attempt identity absent | retries and concurrent attempts cannot be distinguished | Add attempt_id and attempt sequence; define uniqueness and retry lineage |
+| check identity/result absent or under-specified | aggregate precedence cannot be reproduced | Define check_id, check_kind, check_result, mandatory flag, policy_ref, evaluated_at, finding_refs |
+| manifest freeze/version absent | completion and sealing need a stable subject | Define immutable manifest digest, canonicalization profile and freeze event; exact fields await approval |
+| seal metadata absent | SEALED cannot be evidenced by current field list | Define detached seal object reference, signed subject digest, algorithm, key identifier, signer identity and verification result; never store private key material |
+| trusted time/validity absent | expiry and revocation decisions cannot be evaluated deterministically | Define time source, observed_at, effective_at, valid_from/valid_until and uncertainty handling |
+| revocation/supersession relations absent | dependent outcomes cannot be traced | Define typed source/evidence relation with issuer, effective time, reason and supersedes/revokes reference |
+| terminal finding provenance absent | later failure must not overwrite prior PASS | Append finding/report IDs with validator build, schema/policy digest and source evidence references |
+
+### 32.4 Cross-field invariants to resolve
+
+1. bundle_id, attempt_id, transition_id, check_id and outcome identifiers have distinct namespaces and uniqueness scopes.
+2. Every transition references exactly one bundle and, when applicable, one attempt; from_state must equal the immediately preceding accepted state.
+3. A transition to COMPLETE_UNSEALED requires a frozen manifest digest and all mandatory checks to have passing results under the same pinned policy.
+4. A transition to SEALED requires the seal to cover the exact frozen manifest digest and the approved canonicalization/signature profile.
+5. A later INTEGRITY_FAILED or POLICY_REJECTED event does not mutate earlier outcome/check records; it appends a new finding and updates the derived current bundle state.
+6. Missing required objects cannot be represented by an empty objects array; empty means known none, while missing/unknown must use explicit gap records and reason codes.
+7. REAL and SYNTHETIC evidence-class separation applies to every referenced object and event; mixed-class bundles must be rejected under the current proposed rule.
+8. Event timestamps, source timestamps, effective timestamps and evaluation timestamps are distinct concepts; no implicit substitution is allowed.
+9. A seal proves only the signed bytes/subject under a key policy; it does not prove source truth, approval authority, reviewer independence or implementation authorization.
+
+### 32.5 Serialization design options
+
+- Option A — snapshot: include current bundle_state and a transition/event history in manifest. Simpler read, but every state update changes the manifest and complicates stable sealing.
+- Option B — immutable manifest plus append-only lifecycle log: freeze manifest once; store state transitions and check reports as separate objects, each referencing the manifest digest. Preferred because the sealed subject remains stable and history is preserved.
+- Option C — external state database: operationally convenient but introduces a mutable authority and synchronization/recovery requirements; not suitable as the sole evidence record without an independently verifiable export.
+
+Recommended direction: Option B. This is a recommendation only; the decision holder must choose the authoritative state source, event encoding, canonicalization, concurrency/CAS semantics and recovery behavior.
+
+### 32.6 Unresolved decisions before schema drafting
+
+- Whether bundle_state is a manifest field or derived solely from lifecycle events.
+- Exact enum and semantics for outcome.state, check_result and approval_disposition.
+- Required transition/check/seal/revocation/supersession record shapes and identifier scopes.
+- Whether each check report is a separate object or embedded observation/outcome.
+- Canonical manifest freeze point, digest algorithm/profile and seal subject definition.
+- How concurrent writers are excluded and how append-only history is protected from rollback.
+- Exact REAL/SYNTHETIC propagation and whether separate bundles may reference each other across evidence classes.
+- Whether expiry/revocation invalidates only current eligibility or also triggers terminal POLICY_REJECTED; define policy-specific mapping.
+
+### 32.7 Round-twenty-four disposition
+
+The crosswalk exposes concrete serialization gaps; it is not a schema approval. Option B is recommended but not adopted. No JSON Schema, fixture, parser, validator, test or runtime code was created or run. No bundle was acquired, sealed or verified, and no live approval/review/authorization status changed.

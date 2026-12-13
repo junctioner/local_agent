@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 35fe79d5d3cf30b1233edb8da696225db3673ee4 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 65a0cfcb9a583bb867b8f19a04c1643d64aadf37 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 78a6ed3fabbc0abe70112930d77fd6f3f44b6ccd |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | e612f51d2c604788ceabf906239b45681d7c2dbe |
 
 ## 10. Current status and effect
 
@@ -349,3 +349,9 @@ is granted.
 Worksheet §31 records proposed lifecycle, transition guards, evidence matrix, result precedence, exceptional evidence handling and audit requirements. Addendum §25 records decisions required from an attributable holder.
 
 The §9 pins are refreshed to the exact worksheet and addendum blobs in this commit. Documentation-only: no live register changed; no bundle was acquired, sealed or verified; no schema, code, fixture or test was created or run. No signer, trust root, implementation, installation, execution or verification authority is granted.
+
+## 25. Round-twenty-four consistency audit revision — 2026-12-13
+
+Worksheet §32 records the field/state crosswalk, distinguishes bundle_state from check_result, outcome.state and approval_disposition, lists serialization gaps and cross-field invariants, and compares snapshot, append-only event-log and external-state-store options. Addendum §26 records decisions requiring an attributable holder.
+
+The §9 worksheet/addendum pins are refreshed to the exact blobs in this commit. Documentation-only: no schema, fixture, code or test was created or run; no live status changed; no implementation, installation, execution or verification authority is granted.

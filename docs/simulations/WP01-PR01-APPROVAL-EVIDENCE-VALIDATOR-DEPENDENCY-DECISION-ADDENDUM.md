@@ -661,3 +661,21 @@ Worksheet §31 proposes lifecycle states, allowed transitions, evidence gates, r
 Recommended default: fail closed; preserve attempts and conflicting evidence; never rewrite terminal bundles; require detached verified seal for SEALED; treat missing/untrusted-time evidence as INCOMPLETE; keep approval/review/implementation governance outside bundle lifecycle. Recommendations only.
 
 No state transition, signer appointment, trust policy, code, schema, fixture or test is approved by this request.
+
+## 26. Round-twenty-four field/state consistency decision request — 2026-12-13
+
+Worksheet §32 crosswalks the Round 22 manifest dictionary with the Round 23 bundle lifecycle and identifies fields needed to serialize state transitions, attempts, checks, manifest freeze, seals, revocation and supersession.
+
+An attributable decision holder must decide:
+1. Whether bundle_state is stored in a manifest snapshot or derived from an append-only lifecycle event stream.
+2. Whether Option B (immutable manifest plus append-only lifecycle log) is adopted.
+3. Exact distinct semantics/enums for bundle_state, outcome.state, check_result and approval_disposition.
+4. Required event, attempt, check, seal, revocation and supersession fields and identifier uniqueness scopes.
+5. Manifest freeze/canonicalization/digest and exact signed seal subject.
+6. Concurrency/CAS, append-only protection and rollback/recovery rules.
+7. REAL/SYNTHETIC propagation across referenced objects and bundles.
+8. Expiry/revocation mapping to INCOMPLETE, POLICY_REJECTED or other defined outcomes.
+
+Recommended default: immutable manifest plus separately referenced append-only lifecycle/check records; never conflate bundle lifecycle with individual outcome or governance approval; fail closed when required references or trusted time are absent. Recommendations only.
+
+No schema drafting, code, fixture, test, installation, execution or implementation authority is approved.
