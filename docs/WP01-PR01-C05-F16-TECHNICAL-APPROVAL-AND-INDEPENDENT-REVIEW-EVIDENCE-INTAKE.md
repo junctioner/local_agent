@@ -22,7 +22,7 @@ F16 converts the outstanding governance queue into an auditable evidence-intake 
 
 These are separate gates. One cannot be inferred from another.
 
-The project owner previously directed that all named module-owner roles be assigned to `bjw`. The project owner also accepted the identified PR #102 comment as the workflow's role-acceptance evidence. The existing intake explicitly records that the comment author is `junctioner`, not `bjw`, and does not claim direct authorship by `bjw`. F16 preserves that limited governance bookkeeping status; it does not upgrade it to fresh direct confirmation or technical approval.
+The project owner previously directed that all named module-owner roles be assigned to `bjw`. The project owner accepted PR #102 comment `issuecomment-7665516829` as the workflow's role-acceptance evidence. The user has explicitly clarified that `bjw` and GitHub login `junctioner` refer to the same person. Accordingly, the comment authored under `junctioner` is attributable to that same role holder for this workflow, subject to the stated user/project-owner identity mapping. This is not a claim that GitHub or an independent third party verified the person's civil identity.
 
 No new response from `bjw`, no technical clause approval, no independent reviewer appointment, and no independent review evidence was received or created by F16.
 
@@ -31,7 +31,7 @@ No new response from `bjw`, no technical clause approval, no independent reviewe
 | Item | Current record | What remains open |
 |---|---|---|
 | Named module-owner direction | Project owner designated `bjw` for TR-READ/M2.9.3, TR-DIGEST, M2.9.2 Schema/Migration and WP01 Canonicalization | No new action unless project owner changes allocation |
-| Role acceptance | Project owner accepted PR #102 comment `issuecomment-7665516829` as workflow role-acceptance evidence; source/authorship limitation is recorded | Do not claim direct bjw authorship or independent identity verification |
+| Role acceptance | Project owner accepted PR #102 comment `issuecomment-7665516829` as workflow role-acceptance evidence; source/authorship limitation is recorded | Treat as same role holder under that identity mapping; do not claim independent civil-identity verification |
 | TR-READ / M2.9.3 technical clauses | Open | Clause-specific bjw decision and independent review |
 | TR-DIGEST clauses | Open | Exact envelope, bytes, profile, version mapping, legacy mapping decision |
 | M2.9.2 Schema/Migration clauses | Open | Schema, source disposition, C1, migration/artifact compatibility decisions |
@@ -187,7 +187,7 @@ A multi-domain decision requires every affected role to respond. One role's appr
 
 The independent reviewer must:
 - be a specifically named natural person;
-- be different from `bjw`;
+- be a different person from `bjw` (the same person as GitHub login `junctioner`);
 - be different from the author of each reviewed material item;
 - have demonstrated competence in the domains actually reviewed (canonical JSON/digest, SQLite migration/persistence, repository/RO-UoW consistency, event-ledger integrity as applicable);
 - have no undisclosed conflict that undermines independence;
