@@ -620,3 +620,25 @@ invariants outside claims of schema validity. These are recommendations only.
 
 No schema file, validator code, fixture, dependency or test is approved by this request.
 No formal approval or implementation authority is inferred.
+
+## 24. Round-twenty-two field dictionary decision request — 2026-12-13
+
+Worksheet §30 proposes top-level, object, observation, outcome and limitation field
+definitions; required/null/omission semantics; privacy labels; provisional limits;
+cross-record invariants and error mapping. An attributable decision holder must decide:
+
+1. Exact field names, types, requiredness and enum catalogs.
+2. Null-versus-omission rules and legitimate UNKNOWN states.
+3. Identifier syntax, media-type/source-reference policy and path representation.
+4. Per-field, parser, per-object and aggregate limits.
+5. Privacy classifications, redaction responsibility and diagnostic disclosure limits.
+6. Cross-record uniqueness, reference, lineage and terminal-outcome rules.
+7. Timestamp offset and clock-skew policy.
+8. Whether E_RESOURCE_LIMIT is added and deterministic exit-code precedence.
+9. Which dictionary revision becomes normative and who may author its schema.
+
+Recommended default: no implicit nulls, no mutation/default insertion, strict bounded
+inputs, stable ASCII identifiers, separate parser/filesystem/semantic/integrity checks,
+and privacy-safe diagnostics. Recommendations only.
+
+No schema, code, fixture, dependency or test is authorized by this request.

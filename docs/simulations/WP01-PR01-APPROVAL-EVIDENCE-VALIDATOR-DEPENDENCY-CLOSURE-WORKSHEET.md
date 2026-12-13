@@ -2186,3 +2186,148 @@ no dependency was installed; no fixture was added; no bundle was parsed or hashe
 All Draft 2020-12 mappings, conditional policies and checklist items remain
 PROPOSED / NOT APPROVED. No schema release, code implementation, dependency,
 network, acquisition, test or verification authority is granted.
+
+## 30. Round-twenty-two manifest field dictionary and integrity review — 2026-12-13
+
+> FIELD DICTIONARY — PROPOSED / NOT APPROVED; NOT A RELEASED SCHEMA
+
+This dictionary refines the proposed manifest envelope in §28. Field names are
+provisional until an authorized decision holder approves the contract. “Required”
+means proposed requiredness within the stated object. Omission and null are distinct:
+omission means not supplied; null is permitted only where explicitly stated.
+
+### 30.1 Top-level envelope
+
+| Field | Type / proposed constraint | Required | Null | Privacy / validation |
+|---|---|---:|---:|---|
+| schema_version | String; exact supported version enum | Yes | No | Low; schema + policy |
+| bundle_id | ASCII identifier, 1–128 chars, stable in bundle | Yes | No | Low; schema + uniqueness |
+| evidence_class | Enum REAL / SYNTHETIC | Yes | No | High consequence; schema + provenance |
+| created_at | RFC 3339 date-time with explicit offset | Yes | No | Medium; format + chronology |
+| collector | Closed object: collector_id, collector_version, method | Yes | No | Medium; avoid usernames/hostnames |
+| environment | Closed object: platform, runtime, policy_profile | Yes | No | Medium; minimize host fingerprint |
+| subjects | Non-empty array of subject records, max 256 | Yes | No | Potentially high; references |
+| objects | Array of object descriptors, max 4096 | Yes | No | Path/content metadata |
+| observations | Array of observations, max 8192 | Yes | No | Source references may expose accounts |
+| outcomes | Array of outcomes, 1–256 | Yes | No | High consequence; state machine |
+| limitations | Array of reason records, max 256; empty allowed | Yes | No | Low/medium; privacy review |
+
+### 30.2 Object descriptor
+
+| Field | Type / proposed constraint | Required | Null | Validation |
+|---|---|---:|---:|---|
+| object_id | ASCII identifier; unique in bundle | Yes | No | Schema + semantic |
+| path | Relative POSIX-style path; reject absolute, dot-dot, empty and backslash segments | Yes | No | Schema partial + filesystem |
+| media_type | Bounded media-type string; allowlist pending | Yes | No | Schema + policy |
+| byte_length | Integer >= 0; bounded by per-object quota | Yes | No | Schema + actual file size |
+| sha256 | Exactly 64 lowercase hexadecimal characters | Yes | No | Schema + recomputation |
+| role | Controlled enum: source, response, report, attestation, derived (catalog pending) | Yes | No | Schema + policy |
+| derived_from | Array of object_id references; empty for original | Yes | No | Schema + graph validation |
+
+### 30.3 Observation, outcome and limitation records
+
+| Field | Type / proposed constraint | Required | Null | Validation |
+|---|---|---:|---:|---|
+| observation_id | ASCII identifier, unique among observations | Yes | No | Schema + semantic |
+| subject_id | subject reference | Yes | No | Schema + reference resolution |
+| kind | Controlled observation-kind enum; catalog pending | Yes | No | Schema + policy |
+| observed_at | RFC 3339 date-time with explicit offset | Yes | No | Format + chronology |
+| request_ref | object_id reference; omit when not applicable | Conditional | No | Schema + semantic |
+| response_ref | object_id reference; omit when not applicable | Conditional | No | Schema + semantic |
+| http_status | Integer 100–599; only for HTTP observations | Conditional | No | Schema + semantic |
+| source_ref | Bounded source identifier/URI; no credential-bearing URL | Conditional | No | Schema + source policy |
+| result_code | Controlled bounded token | Conditional | No | Schema + semantic |
+| outcome.subject_id | subject reference | Yes | No | Schema + reference |
+| outcome.artifact_id | object_id reference | Yes | No | Schema + reference |
+| outcome.state | Controlled state enum | Yes | No | Schema + state machine |
+| required_evidence_complete | Boolean | Yes | No | Schema + evidence matrix |
+| integrity_check | NOT_RUN / PASS / FAIL / INCOMPLETE | Yes | No | Schema + verifier report |
+| provenance_check | NOT_RUN / PASS / FAIL / INCOMPLETE | Yes | No | Schema + trust policy |
+| reason_codes | Array of registered reason-code strings | Yes | No | Schema + registry |
+| limitation.code | Registered bounded code | Yes | No | Schema + policy |
+| limitation.description | Plain text, max 4096 code points; redact secrets/PII | Yes | No | Schema + privacy review |
+
+### 30.4 Nullability and omission
+
+1. No field is nullable by default. Required fields must be present and non-null.
+2. Conditionally applicable fields are omitted when inapplicable; null is not a
+   substitute for absent request, response, HTTP status or source reference.
+3. Empty arrays mean “known to be none” only; they do not mean unknown or not collected.
+4. If unknown is legitimate, use an explicit enum state, not null, empty string, zero
+   or empty array.
+5. Do not silently trim, case-fold or Unicode-normalize strings. Restrict identifiers
+   to ASCII; human descriptions may be Unicode.
+6. JSON Schema default annotations do not insert values. The validator must not mutate
+   a manifest to fill defaults.
+7. Redaction occurs before bundle creation by an authorized collector. Diagnostics
+   must not echo secret-bearing values.
+
+### 30.5 Provisional limits
+
+| Item | Proposed ceiling / shape | Enforcement |
+|---|---|---|
+| Identifier | 1–128 ASCII chars: [A-Za-z0-9][A-Za-z0-9._:-]* | Schema |
+| SHA-256 | 64 lowercase hex chars | Schema |
+| Media type | 1–127 ASCII chars | Schema + semantic parser |
+| Reason code | 1–64 ASCII chars, registered | Schema |
+| Description | 0–4096 Unicode code points | Schema + source redaction |
+| subjects | 1–256 | Schema |
+| objects | 0–4096 | Schema |
+| observations | 0–8192 | Schema |
+| outcomes | 1–256 | Schema |
+| limitations | 0–256 | Schema |
+| Manifest bytes | 2 MiB | Parser/runtime |
+| JSON nesting | 32 levels | Parser/runtime |
+| Object bytes | 100 MiB each; 1 GiB aggregate | Filesystem/runtime |
+| Path | 1024 chars, 16 segments | Schema partial + filesystem |
+
+These are design ceilings, not measured safe limits. Schema maxLength counts characters,
+not UTF-8 bytes; parser byte limits and aggregate quotas are separate controls.
+
+### 30.6 Cross-field and cross-record invariants
+
+- object_id, observation_id and subject_id are unique within their namespaces.
+- Every reference resolves to exactly one record of the correct type.
+- Paths are unique after canonical normalization and remain inside the bundle root.
+- derived_from references exist; the graph is acyclic; derived objects preserve lineage.
+- HTTP status and request/response refs agree with observation kind.
+- Terminal outcome uniqueness uses an approved key; conflicting terminal outcomes fail.
+- REAL and SYNTHETIC records cannot be mixed in one bundle or linked as one lineage.
+- PASS/SEALED requires verifier/seal evidence and a pinned policy revision.
+- Timestamp ordering allows a documented clock-skew window; client clocks are not
+  trusted timestamp authorities.
+
+### 30.7 Error-code mapping proposal
+
+| Condition | Proposed code | Layer |
+|---|---|---|
+| Missing required property, wrong type, unknown property/enum | E_SCHEMA_INVALID | Schema |
+| Invalid date-time / URI | E_SCHEMA_INVALID | Format assertion |
+| Duplicate JSON key / non-finite number | E_MANIFEST_PARSE | Parser |
+| Duplicate IDs / dangling refs | E_REFERENCE_INVALID | Semantic |
+| Duplicate normalized path / traversal / symlink escape | E_PATH_UNSAFE | Filesystem |
+| Actual size mismatch | E_OBJECT_SIZE | Integrity |
+| SHA-256 mismatch | E_OBJECT_DIGEST | Integrity |
+| REAL/SYNTHETIC contamination | E_CLASS_MIXED | Semantic |
+| Illegal state / conflicting terminal outcome | E_STATE_INCONSISTENT | Semantic |
+| Unknown schema/policy revision | E_POLICY_MISMATCH | Policy |
+| Resource quota exceeded | E_RESOURCE_LIMIT (new code proposed) | Parser/runtime |
+
+Multiple findings may appear in one report. Exit code must follow an approved severity
+precedence, not whichever issue is encountered first. Diagnostics should include JSON
+Pointer and stable check/reason codes, never raw secrets.
+
+### 30.8 Decisions required
+
+The decision holder must approve or revise the field catalog, observation-kind and
+role enums, source_ref URI policy, identifier alphabet, null/omission semantics, limits,
+terminal-outcome key, clock-skew policy, path normalization and symlink/hardlink policy,
+error-code additions and exit precedence, privacy labels and redaction owner. This is
+a proposal, not a formal decision.
+
+### 30.9 Round-twenty-two disposition
+
+No manifest schema, fixture, parser or validator code was created. No tests, dependency
+operations, bundle processing, filesystem checks or digest calculations were run.
+The field dictionary and limits remain PROPOSED / NOT APPROVED. No implementation,
+acquisition, execution, installation or verification authority is granted.
