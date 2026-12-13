@@ -7,35 +7,67 @@
 > implementation authorization is represented.
 
 - Schema: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json`
+- Schema blob SHA-256 (Git blob SHA): `f365561a13e45326bfd81b6c1f58a019f8975d53`
 - Vectors: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json`
+- Vectors blob SHA-1: `b061d481dd3c9dbf40d8e6dbc0440328e41c9ca3`
 - Status: test design complete; executable validation not run
 
-## 1. Expected vector outcomes
+## 1. Layered expected outcomes
 
-| Case | Expected schema result | Expected live-gate result |
-|---|---|---|
-| POS-TECH-01 | Valid shape | Reject: SIMULATED |
-| POS-APPT-01 | Valid shape | Reject: SIMULATED / no attributable authority |
-| POS-REVIEW-01 | Valid shape | Reject: no real appointment or review |
-| POS-AUTH-01 | Valid shape | Reject: SIMULATED; grants no permission |
-| NEG-COMMIT-01 | Invalid | Reject |
-| NEG-REVIEWER-01 | Invalid | Reject |
-| NEG-DIGEST-01 | Invalid | Reject |
-| NEG-LIVE-GATE-01 | Valid shape | Reject: identity is not verified |
-| NEG-REAL-SIM-SOURCE-01 | Invalid | Reject: REAL evidence cannot cite a simulation fixture |
-| NEG-REVIEW-CONSISTENCY-01 | Valid shape | Reject: FAIL finding conflicts with overall PASS |
-| NEG-AUTH-EXPIRY-NULL-01 | Invalid | Reject: authorization expiry must be a non-null date-time |
+The three columns below are independent oracles. The validator must report each
+applicable layer separately; a live-gate denial must not hide a local semantic
+failure. For schema-invalid records, semantic evaluation is `NOT_RUN_SCHEMA_INVALID`
+because the record cannot safely enter semantic evaluation. External/live-gate
+eligibility is always denied for schema-invalid records.
 
-The four POS vectors are positive only for structural shape. They are deliberately
-not positive approvals. NEG-LIVE-GATE-01 is a boundary case proving that schema shape
-validity and live evidence acceptance are separate decisions.
+| Case | Schema layer | Offline semantic layer | External/live-gate layer |
+|---|---|---|---|
+| POS-TECH-01 | VALID | PASS | DENY_SIMULATED |
+| POS-APPT-01 | VALID | PASS | DENY_SIMULATED_NO_ATTRIBUTABLE_AUTHORITY |
+| POS-REVIEW-01 | VALID | PASS | DENY_SIMULATED_NO_REAL_APPOINTMENT_OR_REVIEW |
+| POS-AUTH-01 | VALID | PASS | DENY_SIMULATED_NO_PERMISSION |
+| NEG-COMMIT-01 | INVALID | NOT_RUN_SCHEMA_INVALID | DENY_SCHEMA_INVALID |
+| NEG-REVIEWER-01 | INVALID | NOT_RUN_SCHEMA_INVALID | DENY_SCHEMA_INVALID |
+| NEG-DIGEST-01 | INVALID | NOT_RUN_SCHEMA_INVALID | DENY_SCHEMA_INVALID |
+| NEG-LIVE-GATE-01 | VALID | BLOCK_IDENTITY_UNVERIFIED | DENY_EXTERNAL_VERIFICATION_REQUIRED |
+| NEG-REAL-SIM-SOURCE-01 | INVALID | NOT_RUN_SCHEMA_INVALID | DENY_SCHEMA_INVALID |
+| NEG-REVIEW-CONSISTENCY-01 | VALID | FAIL_REVIEW_RESULT_CONTRADICTION | DENY_SEMANTIC_INVALID |
+| NEG-AUTH-EXPIRY-NULL-01 | INVALID | NOT_RUN_SCHEMA_INVALID | DENY_SCHEMA_INVALID |
 
-## 2. Required future executable checks
+The four POS vectors are positive only for structural and local consistency checks.
+They are deliberately not positive approvals. The semantic PASS for a synthetic
+positive fixture means only that no contradiction covered by the offline semantic
+rules was detected; the live-gate layer still denies it. NEG-LIVE-GATE-01 is a
+boundary case proving that schema validity, offline semantic eligibility and
+external verification are separate decisions.
+
+## 2. Layer execution and reporting rules
+
+1. Parse and validate the schema before processing records. A schema/input/validator
+   failure is a validator error and prevents reliable evaluation.
+2. Run schema validation for every record.
+3. If schema validation fails, set semantic result to
+   `NOT_RUN_SCHEMA_INVALID` and live-gate result to `DENY_SCHEMA_INVALID`.
+4. If schema validation succeeds, run all applicable offline semantic checks even
+   when evidence is SIMULATED. Report semantic findings independently from the
+   evidence-class/live-gate denial.
+5. A semantic contradiction (for example, FAIL finding plus overall PASS) is a
+   semantic failure and denies live-gate eligibility.
+6. If schema and semantic checks pass but evidence is SIMULATED, report
+   `DENY_SIMULATED`; do not call external verification successful or necessary to
+   recognize that simulation has no live-gate credit.
+7. If schema and semantic checks pass and evidence is REAL, external identity,
+   authority, source, appointment/review and scope verification remains unresolved
+   by this offline validator. Report `DENY_EXTERNAL_VERIFICATION_REQUIRED`.
+8. No result from this fixture validator may emit an approval, reviewer appointment,
+   review pass or implementation authorization.
+
+## 3. Required future executable checks
 
 A future validator implementation must:
 
 1. Parse the schema as JSON and validate it under JSON Schema Draft 2020-12.
-2. Validate each fixture and compare the result with its expected schema outcome.
+2. Validate all eleven fixtures and compare each layer with the table in §1.
 3. Apply live-gate semantic checks separately from schema validation.
 4. Reject any simulated record for all live approval, appointment, review and
    authorization projections.
@@ -45,20 +77,24 @@ A future validator implementation must:
 7. Reject stale document digests, malformed commit identifiers, incomplete review
    findings, and implementation authorizations without explicit scope boundaries.
 8. Emit deterministic machine-readable findings without modifying F17 automatically.
-9. Reject a REAL-labelled record whose source kind is simulation_fixture, even when its identity flag is true.
-10. Enforce review-result consistency: FAIL forbids PASS/PASS_WITH_FINDINGS; NOT_VERIFIED forbids PASS; BLOCKER forbids PASS/PASS_WITH_FINDINGS.
+9. Reject a REAL-labelled record whose source kind is simulation_fixture, even when
+   its identity flag is true.
+10. Enforce review-result consistency: FAIL forbids PASS/PASS_WITH_FINDINGS;
+    NOT_VERIFIED forbids PASS; BLOCKER forbids PASS/PASS_WITH_FINDINGS.
 11. Require a non-null expires_at date-time for implementation-authorization records.
 
-## 3. Failure handling
+## 4. Failure handling
 
-- Schema parse failure: validator unavailable; no gate advancement.
-- Fixture mismatch: test suite fails; no gate advancement.
-- Evidence source unavailable: pending/unverifiable, never pass.
+- Schema parse/validator failure: `VALIDATOR_ERROR`; no gate advancement.
+- Record schema failure: `SCHEMA_INVALID`; no semantic evaluation for that record.
+- Offline semantic contradiction: `SEMANTIC_INVALID`; no gate advancement.
+- Evidence source unavailable or external verification unresolved: blocked/pending,
+  never pass.
 - Identity or authority unresolved: pending/blocked, never pass.
 - Reviewer independence unresolved: appointment not accepted.
 - Implementation authorization absent or incomplete: implementation remains prohibited.
 
-## 4. Non-goals and safety boundary
+## 5. Non-goals and safety boundary
 
 This is not a CI workflow, production validator, GitHub identity verifier, signature
 verifier, reviewer-selection mechanism, or permission service. It does not change F17,
