@@ -258,3 +258,12 @@ The project owner records completion of `docs/WP01-PR01-C05-F13-DATABASE-POPULAT
 The audit maps P0–P7 to process/service admission, maintenance diagnostics, optional legacy history, TaskRevision exact reads, predicate RO-UoW, business writes, migration/import and recovery. Every Host restart begins in non-serving STARTING; no Application Service, Repository, TaskRevision RO-UoW or business write capability is exposed until complete schema/ledger/source/provenance/integrity preflight and postchecks pass.
 
 Recommended C1 default remains: P1/P2 deferred legacy populations deny exact reads, predicate verification and all business writes, including fresh task intake; no legacy fallback. P3/P4 require digest/profile/version and active graph/event/projection provenance review before admission. P5 requires explicit HostVersion/schema compatibility. P6/P7 fail closed. These are owner-review recommendations, not technical approvals or implementation authorization.
+
+
+## 2R. C05-F14 — Historical TaskRevision trust audit
+
+The project-owner records completion of `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md` as an author-side audit only.
+
+F14 distinguishes legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate version-bound TaskRevision `task_digest`, and Audit Event `event_hash`. It concludes that P3/P4 migration status alone does not establish TaskRevision trust. The v5 migration-origin `task.received` event records migration provenance, not original receipt time/request identity. P4 additionally requires complete same-snapshot event-prefix, transaction-group, hash-profile and head validation. Projections remain derived; AUTH-31.2.8 excludes all five projections from the currently admitted Launch Event uniqueness read set.
+
+Historical profile provenance, row-level reconciliation, event/adapter evidence, technical owner approvals and independent review remain open. P3/P4 normal business admission and TaskRevision implementation/migration authorization remain NOT APPROVED / NOT GRANTED.
