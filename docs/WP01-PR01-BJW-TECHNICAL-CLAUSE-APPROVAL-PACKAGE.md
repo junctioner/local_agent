@@ -469,3 +469,12 @@ Required owner decisions:
 - F15-H: independent reviewer reviews F06–F15 joined package.
 
 This candidate does not select DDL, storage representation, migration ID or SQL and does not authorize implementation.
+
+
+## 6O. C05-F16 — Technical approval and independent-review evidence intake
+
+Intake package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
+
+F16 defines the exact response fields and decision register for TR-DIGEST, WP01 Canonicalization, M2.9.2, M2.9.3/TR-READ and applicable Event/Projection owners. It requires role-holder-attributed clause decisions tied to exact commit/document revisions; cross-domain approvals remain separate. It defines reviewer eligibility, appointment authority, competency evidence, conflict disclosure, explicit acceptance and exact-revision review report. It also preserves the distinct implementation-authorization gate.
+
+No response was fabricated or attributed to `bjw`; no reviewer was appointed/contacted; no technical approval or implementation authorization was granted.
