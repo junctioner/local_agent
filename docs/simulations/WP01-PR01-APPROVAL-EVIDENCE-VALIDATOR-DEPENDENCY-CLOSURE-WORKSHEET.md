@@ -236,3 +236,61 @@ must be reviewed separately.
   inventory, and reproducible lock remain incomplete.
 - Candidate remains **PROPOSED / NOT APPROVED**. No dependency files, lockfiles,
   downloads, installs, imports, executions or tests are authorized or performed.
+
+
+## 11. Round-three native-wheel and format-extra review — 2026-12-13
+
+### 11.1 `rpds-py 0.30.0`: native extension and build boundary
+
+Exact upstream release-tag files were retrieved:
+
+| File | Ref | Blob SHA | Finding |
+|---|---|---|---|
+| `crate-py/rpds/pyproject.toml` | `v0.30.0` | `c96f3d4efa81dada24104198ebcabc00811727c3` | MIT; Python >=3.10; build backend is maturin; build requirement `maturin>=1.9,<2.0`. |
+| `crate-py/rpds/Cargo.toml` | `v0.30.0` | `80fa6f8d3e5e52059b8f5a4e6c3012af132377d6` | Rust crate depends on `rpds = 1.2.0`, `archery = 1.2.2`, and PyO3 `0.27.2`. |
+
+The upstream project metadata establishes MIT licensing for the Python
+distribution. The CPython 3.12 Windows x86-64 wheel observed on PyPI is the
+preferred candidate artifact class for the stated environment, but this review
+did not retrieve or hash the artifact bytes. Its exact SHA-256, provenance
+attestation, ABI/platform tag and release-file metadata still need to be
+recorded from the canonical PyPI release file record.
+
+The Rust crates and maturin are relevant to source-build reproducibility and
+must be inventoried if source distributions or local builds are allowed. They
+are not automatically additional Python runtime dependencies when installing
+a compatible prebuilt wheel. No assumption is made that a wheel exists for
+Windows ARM64, 32-bit Windows, PyPy, or other interpreter/architecture pairs.
+
+### 11.2 Format checker dependency semantics
+
+The jsonschema 4.26.0 format documentation identifies the format-to-package
+mapping, including:
+- `hostname` -> `fqdn`
+- `idn-hostname` -> `idna`
+- `duration` -> `isoduration`
+- `json-pointer` and `relative-json-pointer` -> `jsonpointer`
+- `date-time` and `time` -> `rfc3339-validator`
+- `uri` and `uri-reference` -> `rfc3986-validator` or the `rfc3987` family
+- `iri` and `iri-reference` -> `rfc3987` or `rfc3987-syntax`
+- `uri-template` -> `uri-template`
+- `color` -> `webcolors`
+
+The documentation warns that if a required checker dependency is absent, the
+format checker may accept the format without raising an error. Therefore merely
+constructing a FormatChecker is not evidence that every required format is
+actually checked. The eventual validator design must define its required format
+set and test missing-checker behavior explicitly. This remains a design/test
+requirement, not an instruction to install or execute packages now.
+
+### 11.3 Round-three disposition
+
+- `rpds-py` is MIT according to its exact release-tag project metadata.
+- The selected Windows wheel's exact hash and canonical PyPI file provenance
+  remain unverified; source-build inputs require a separate inventory.
+- The format mapping and silent-missing-checker risk are documented.
+- No versions were selected for this repository; no lock was resolved.
+- No dependency or lockfile was created, and no artifact was downloaded,
+  installed, imported, executed or tested.
+- Candidate remains **PROPOSED / NOT APPROVED**; dependency closure remains
+  **INCOMPLETE / NOT RESOLVED**; implementation remains **NOT AUTHORIZED**.
