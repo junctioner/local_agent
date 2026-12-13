@@ -150,9 +150,14 @@ be separated from the deterministic result payload.
 ## 6. Dependency and packaging policy
 
 - Prefer the Python standard library for JSON parsing and CLI behavior.
-- A maintained JSON Schema Draft 2020-12 validator is required; select and pin the
-  exact package/version in the authorized `requirements-validator.txt` file.
-- The proposed dependency declaration path is exactly `requirements-validator.txt` at repository root; adding or changing any other dependency/lock file requires separate authorization.
+- A maintained JSON Schema Draft 2020-12 validator will be required for a future
+  implementation, but no package or version is selected by this specification.
+- Dependency selection is a separate decision prerequisite. Before any dependency
+  declaration or installation is proposed, a decision addendum must name the exact
+  package, exact version, supported Python range, format-checking behavior, license
+  and supply-chain rationale.
+- This specification does not itself authorize creating `requirements-validator.txt`
+  or any other dependency/lock file, nor installing packages.
 - No runtime dependency may perform network access.
 - Dependency lock and supported Python versions must follow repository policy.
 - No package installation or environment modification is authorized by this proposal.
