@@ -452,3 +452,20 @@ Required owner closure:
 - F14-G: independent reviewer reviews the joined historical trust package.
 
 No P3/P4 admission, historical digest backfill, migration or implementation authorization is granted.
+
+
+## 6N. C05-F15 — C1 deferred-import migration delta
+
+Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+Required owner decisions:
+- F15-A: M2.9.2 owner approves source-disposition meaning, authoritative persistence location and atomicity/reconciliation with schema migration ledger;
+- F15-B: decide whether v1 snapshot preservation remains compatible and define crash-safe deferred disposition;
+- F15-C: revise/defer v2 active Task/TaskRevision/conflict import; preserve all existing NOT NULL/unique/immutability/FK invariants;
+- F15-D: revise v5 so no task.received event or task projection is created for a task not authoritatively imported;
+- F15-E: M2.9.3 Host owner approves maintenance/no-RO-UoW/no-write admission and restart/recovery gates;
+- F15-F: TR-DIGEST/M2.9.2 define Path A/B before any later import;
+- F15-G: Host release/deployment owner establishes artifact publication and deployed population compatibility; unknown remains P7 for planning;
+- F15-H: independent reviewer reviews F06–F15 joined package.
+
+This candidate does not select DDL, storage representation, migration ID or SQL and does not authorize implementation.
