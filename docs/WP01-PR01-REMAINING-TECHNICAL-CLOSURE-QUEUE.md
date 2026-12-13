@@ -306,3 +306,13 @@ Package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDE
 F16 consolidates exact clause decision IDs, role-holder response requirements, reviewer appointment/acceptance/conflict requirements and exact-revision review report requirements. It preserves the existing project-owner accepted role-evidence rule and authorship limitation. It does not claim a fresh direct response from `bjw`.
 
 **Remaining:** collect attributable technical decisions for TR-DIGEST, WP01 Canonicalization, M2.9.2 and M2.9.3/TR-READ; obtain Event/Projection owner decisions where applicable; appoint and obtain acceptance from a qualified independent reviewer distinct from `bjw` and material authors; review frozen exact revisions; only then consider a separate implementation authorization. No reviewer was contacted or appointed; no technical approval or implementation authorization was granted.
+
+
+## 3. Current technical approval and independent review gate
+
+The operational status register is maintained in
+`docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`.
+
+F17 rechecked PR #102 discussion and review evidence. The existing role-acceptance comment remains accepted for workflow bookkeeping with its author/source limitation; it is not a technical approval. No clause-scoped technical approval, independent reviewer appointment/acceptance, or independent review report was found. The M2.9.6 Event, Projection, Host release/deployment, Recovery and taxonomy authorities remain unestablished by the current `bjw` role allocation and must not be inferred.
+
+**Current exit state:** technical approvals OPEN; independent reviewer NOT APPOINTED; independent review NOT PERFORMED; TaskRevision implementation authorization NOT GRANTED. Continue with the F17 sequence: freeze exact revisions, collect role-scoped decisions, establish missing authorities, appoint and obtain acceptance from an eligible independent reviewer, then review the frozen revisions. No implementation, tests, migration, external contact, PR merge, or Draft-state transition is authorized.
