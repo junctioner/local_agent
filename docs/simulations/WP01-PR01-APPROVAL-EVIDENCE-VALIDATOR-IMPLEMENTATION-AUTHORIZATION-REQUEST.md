@@ -160,7 +160,7 @@ new exact revisions.
 |---|---|---|
 | JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
-| Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `bee69608b90e733ceaeb56b3652b11e766a3c88c` |
+| Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `a6546a810e64414ea0b1f9e4c44962c0b1fc250f` |
 
 ## 10. Current status and effect
