@@ -86,7 +86,7 @@ The exact tuple binds Task Protocol schema, canonicalization profile, and TaskRe
 Audit record: `docs/WP01-PR01-C05-AUTHOR-SIDE-CROSS-DOCUMENT-CONSISTENCY-AUDIT.md`.
 
 The audit identified:
-1. A blocking ambiguity in how persisted `schema_version` selects the digest profile and canonicalization contract.
+1. C05-F01: the project owner has adopted a three-component persisted ContractVersion recommendation; technical-owner approval and independent review remain pending.
 2. Owner confirmation required for content-based digest uniqueness versus repeated revision semantics.
 3. Exact binding-reader composition still required from the M2.9.3 owner.
 4. Exact outcome/error taxonomy mapping still required from the M2.9.3 owner.
