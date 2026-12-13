@@ -190,3 +190,12 @@ No database was accessed. No migration, restore, test, package build, release or
 This audit does not assert that no database has ever been migrated; does not assert that a migration artifact has or has not been externally distributed; does not approve Option 1, 2 or a production compatibility plan; does not access, enumerate, back up, inspect, modify or restore any user database; does not run SQL, migrations, tests or package builds; does not create migration code, schema, manifests, inventory tables or runtime gates; does not amend M2.9.2 or M2.10.7; does not authorize TaskRevision implementation, Executor activation, production credential issuance or process execution; does not merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 12. C05-F13 — Database population / Host admission / capability matrix
+
+Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
+
+F13 maps P0–P7 to Host process/service admission, diagnostics, optional history view, TaskRevision exact read, predicate RO-UoW, business writes, migration and recovery. Every restart begins non-serving in STARTING; no service/UoW/write is admitted before full classification and postchecks. P1/P2 deferred populations deny active reads and all business writes under recommended C1; P3/P4 require provenance and event/projection reconciliation; P5 requires explicit HostVersion compatibility; P6/P7 fail closed.
+
+No database was accessed and no implementation/test/migration was performed. Owner approval and independent review remain outstanding.
