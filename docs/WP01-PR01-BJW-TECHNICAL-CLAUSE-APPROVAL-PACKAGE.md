@@ -203,6 +203,26 @@ Proposed disposition:
 
 The M2.9.2 and M2.9.3 decision holders must explicitly disposition these items. The project-owner adoption is not a substitute for their clause approval or independent review.
 
+## 6C. C05-F03 — TaskRevision binding read-set decision request
+
+The project owner has adopted the no-invention boundary in `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md`. This is not represented as `bjw` approval.
+
+Proposed disposition:
+- Do not invent a generic BindingRepository, binding table/digest, TaskRevision field, or inferred relationship.
+- Resolve exact TaskRevision only by `(task_id, request_revision)`.
+- Require additional binding facts only when the approved Launch predicate and an authoritative owning Task/Policy/Authorization contract explicitly identify them.
+- Resolve each required fact through its owner-defined authoritative read capability, enlisted in the same active RO-UoW snapshot.
+- A predicate-required but undefined/unreadable relationship is incomplete/unverifiable and blocks the gate; no projection/current-revision/timestamp/sequence inference or optional-by-default treatment.
+
+**Requested M2.9.3 technical-role disposition:**
+- F03-A: approve/reject the no-invention boundary.
+- F03-B: confirm the exact approved Launch predicate revision for this read case.
+- F03-C: complete the clause-to-reference map, marking each conditional reference REQUIRED or EXCLUDED with source citation.
+- F03-D: identify the authoritative immutable record/type, reader, association/cardinality check, and same-snapshot enlistment for each REQUIRED reference.
+- F03-E: map unresolved, missing, corrupt, or mismatched binding facts to existing outcome/error identifiers and retry/terminal disposition.
+
+The project-owner boundary does not close the owner-authored binding map or the C-02 contract. No binding schema, reader implementation, or runtime change is authorized.
+
 ## 7. Cross-domain closure checklist
 
 Before the four decision sheets can be considered mutually consistent, confirm:
