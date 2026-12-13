@@ -49,6 +49,8 @@ The audited PR metadata at the stated head was Open / Draft / Unmerged. No indiv
 - **Required disposition:** M2.9.2 and M2.9.3 decision holders must confirm the intended duplicate/revision semantics and whether the unique constraint remains correct. Do not change the constraint based on this audit.
 - **State:** OPEN; no schema change recommended or authorized.
 
+
+**Subsequent project-owner disposition (recorded after this audit):** The project owner adopted the recommendation to retain `UNIQUE(task_id, task_digest)` and treat identical payload under the same complete ContractVersion as an idempotent duplicate of the existing immutable revision. A matching digest with differing payload/version facts is an integrity contradiction and fails closed. See `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`. M2.9.2/M2.9.3 technical-owner approval and independent review remain pending; this does not close the finding at the technical gate.
 ### C05-F03 — Exact revision read is specified, but binding-read composition remains partly abstract
 
 - **Severity:** MAJOR
