@@ -157,8 +157,8 @@ new exact revisions.
 | Normative input | Path | Required blob SHA |
 |---|---|---|
 | JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
-| Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `b061d481dd3c9dbf40d8e6dbc0440328e41c9ca3` |
-| Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `083c74ebc1b43669d6cb2ae7b05651fbc05effba` |
+| Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
+| Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `bee69608b90e733ceaeb56b3652b11e766a3c88c` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `2b8f23df40fa6c6d6d52b17d461e6ee7ccb88d45` |
 
 ## 10. Current status and effect
