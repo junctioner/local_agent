@@ -787,8 +787,9 @@ checker branch described in §17.
   license and wheel/provenance availability. This is a maintenance/assurance
   consideration for the decision holder, not evidence of incompatibility.
 - The wheel does not cover every Windows architecture or interpreter ABI.
-  ARM64, 32-bit, free-threaded Python, PyPy, and other targets require separate
-  artifact selection.
+  PyPI also lists CPython 3.12 Windows ARM64 and win32 wheels for this observed
+  release; free-threaded Python, PyPy, and other interpreter/ABI targets still
+  require separate artifact selection.
 - If source distributions remain permitted, maturin, Rust toolchain, Rust
   crate versions, build isolation dependencies, compiler/linker availability,
   and reproducible build provenance must be audited separately. A wheel-only
@@ -821,3 +822,99 @@ Primary release records:
 - PyPI referencing 0.37.0: https://pypi.org/project/referencing/0.37.0/
 - PyPI rpds-py 0.30.0: https://pypi.org/project/rpds-py/0.30.0/
 - PyPI typing-extensions 4.16.0: https://pypi.org/project/typing-extensions/4.16.0/
+
+
+## 19. Round-eleven combined runtime closure and build-boundary audit — 2026-12-13
+
+### 19.1 Candidate graph merged across the core and required format checkers
+
+This section joins the observed core candidate set from §18 with the narrow
+format-checker candidate set from §17. It is a **manually reconciled candidate
+graph**, not the output of a package resolver and not an approved lock.
+
+| Candidate distribution | Observed candidate version | Required by / edge | Python 3.12 status | Runtime role |
+|---|---:|---|---|---|
+| jsonschema | 4.26.0 | Root | Requires Python >=3.10 | Schema validation |
+| attrs | 26.1.0 | jsonschema >=22.2.0; referencing >=22.2.0 | Candidate satisfies observed lower bounds | Core runtime |
+| jsonschema-specifications | 2025.9.1 | jsonschema >=2023.03.6 | Candidate satisfies observed lower bound | Core runtime |
+| referencing | 0.37.0 | jsonschema >=0.28.4; jsonschema-specifications >=0.31.0 | Candidate satisfies both observed lower bounds; Requires Python >=3.10 | Core runtime |
+| rpds-py | 0.30.0 | jsonschema >=0.25.0; referencing >=0.7.0 | Candidate satisfies both observed lower bounds; native extension wheel exists | Core runtime |
+| typing-extensions | 4.16.0 | referencing >=4.4.0 when python_version <3.13 | Marker is active on Python 3.12; candidate satisfies observed lower bound | Conditional core runtime |
+| rfc3339-validator | 0.1.4 | Explicit schema date-time checker | Universal pure-Python wheel; Python metadata is old | Format runtime |
+| six | 1.17.0 | rfc3339-validator 0.1.4 runtime dependency | Universal pure-Python wheel | Transitive format runtime |
+| rfc3986-validator | 0.1.1 | Explicit schema URI checker fallback | Universal pure-Python wheel; Python metadata is old | Format runtime |
+
+The source/metadata evidence reviewed in earlier rounds supports the following
+runtime edge list for these observed candidates:
+
+- jsonschema -> attrs, jsonschema-specifications, referencing, rpds-py.
+- jsonschema-specifications -> referencing.
+- referencing -> attrs, rpds-py, and typing-extensions on Python 3.12.
+- rfc3339-validator -> six.
+- attrs, rpds-py, typing-extensions, six, and rfc3986-validator have no
+  additional Python runtime dependency edge established by the exact package
+  source/metadata reviewed in the preceding rounds. This is a bounded finding
+  for the reviewed candidate releases, not a general claim about future versions.
+
+The candidate versions satisfy the surfaced lower-bound constraints when read
+together. This does **not** establish that a real resolver selected this set:
+the full release metadata must be fed to a pinned resolver under the exact
+Python 3.12/Windows target, including all markers, wheel tags and permitted
+artifact policy, before it can become a lock.
+
+### 19.2 Runtime wheel path versus source-build path
+
+For CPython 3.12 on Windows, PyPI lists `rpds-py 0.30.0` wheels for
+`win_amd64`, `win_arm64`, and `win32`. The existence of those artifacts
+means a compatible wheel path is available for those three interpreter/platform
+combinations. It does not establish which architecture the eventual deployment
+uses or validate the wheel bytes locally.
+
+If a future decision adopts a **wheel-only** policy, the deployed runtime
+closure need not include maturin, Rust, Cargo build dependencies or compiler
+tooling for this package. The policy must fail closed when no permitted wheel
+matches; it must not silently fall back to an sdist.
+
+If source distributions are permitted, a separate build closure is required:
+maturin/build-backend versions, Rust toolchain and target, Rust crate graph,
+compiler/linker, build isolation dependencies, build environment and provenance
+must be pinned and reviewed. Build dependencies must not be confused with
+runtime dependencies, and a source build must not be assumed reproducible merely
+because the sdist has a published checksum.
+
+### 19.3 Combined closure disposition
+
+- The narrow candidate graph now includes the root, four core direct packages,
+  the Python 3.12 conditional package, two format checker packages and the
+  checker transitive `six` edge.
+- The observed versions satisfy the surfaced lower-bound constraints, but no
+  package resolver has run and no exact selected set is recorded.
+- The complete allowed artifact inventory (wheel and/or sdist), hashes for
+  every permitted file, independent hash verification, license policy decision,
+  provenance verification and reproducible lock are still outstanding.
+- A wheel-only deployment policy is a possible risk-reduction option, not an
+  adopted project policy. The sdist/build closure remains open until the
+  decision holder explicitly chooses a policy.
+- No dependency declaration, lockfile, download, installation, import,
+  execution or test was performed. No package version is approved.
+- Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+  F17 remains unchanged; PR #102 remains Open / Draft / Unmerged.
+
+Primary references:
+- jsonschema 4.26.0 release metadata and provenance:
+  https://pypi.org/project/jsonschema/4.26.0/
+- rpds-py 0.30.0 release artifacts:
+  https://pypi.org/project/rpds-py/0.30.0/
+- referencing 0.37.0 dependency metadata:
+  https://referencing.readthedocs.io/en/stable/changes/
+- jsonschema core dependency declaration:
+  https://github.com/python-jsonschema/jsonschema/blob/v4.26.0/pyproject.toml
+- PyPI statistics metadata corroborating jsonschema required and optional
+  dependency names:
+  https://pypistats.org/packages/jsonschema
+- PyPI statistics metadata corroborating rfc3339-validator -> six:
+  https://pypistats.org/packages/rfc3339-validator
+
+All PyPI/third-party checksums remain publisher- or third-party-displayed
+references until independently recomputed from artifact bytes. Third-party lock
+files are corroboration only and are not adopted as this repository's lock.

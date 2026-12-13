@@ -253,3 +253,27 @@ APPROVED**. No package was downloaded, installed, imported, executed or tested.
 This round does not authorize dependency-file changes, lockfile creation,
 installation, validator implementation, or changes to F17. Any future decision
 must identify the exact revised addendum and worksheet revisions.
+
+
+## 13. Round-eleven merged candidate closure and build policy boundary — 2026-12-13
+
+The worksheet §19 joins the observed jsonschema core graph with the narrow
+`date-time` and `uri` checker graph. The observed candidates are mutually
+consistent with the surfaced lower-bound requirements, including the
+Python 3.12 conditional `typing-extensions` edge and
+`rfc3339-validator -> six`.
+
+This is a manually reconciled graph, not a resolver result. Exact package
+selection, marker evaluation by a pinned resolver, all permitted artifact hashes,
+independent hash verification, license-policy acceptance, provenance verification
+and reproducible locking remain open.
+
+PyPI lists CPython 3.12 Windows wheels for `rpds-py 0.30.0` on x86-64,
+ARM64 and win32. A wheel-only policy could keep maturin/Rust build tooling out
+of the deployed runtime closure, but it is not adopted. If sdists remain allowed,
+the separate build dependency and toolchain closure must be reviewed and pinned.
+
+Candidate remains **PROPOSED / NOT APPROVED**. No package versions are selected.
+No dependency file, lockfile, download, installation, import, execution or test
+is authorized or performed. This addendum does not grant implementation
+authorization or change F17.
