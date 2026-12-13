@@ -249,3 +249,12 @@ Repository-visible evidence: no GitHub Releases were listed, the Actions artifac
 This is not proof that no migration was distributed or applied outside the inspected repository surfaces. Supported Host/package distribution history and deployed SQLite database populations remain unknown. Therefore the deployment-planning default is F11 Option 3 (mixed/unknown population), not an assertion that a mixed fleet exists. F11 Option 1 is not established.
 
 No database was accessed, and no migration/test/build/release operation was performed. No technical approval or implementation authorization is granted.
+
+
+## 2Q. C05-F13 — Database population / Host admission / capability matrix
+
+The project owner records completion of `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
+
+The audit maps P0–P7 to process/service admission, maintenance diagnostics, optional legacy history, TaskRevision exact reads, predicate RO-UoW, business writes, migration/import and recovery. Every Host restart begins in non-serving STARTING; no Application Service, Repository, TaskRevision RO-UoW or business write capability is exposed until complete schema/ledger/source/provenance/integrity preflight and postchecks pass.
+
+Recommended C1 default remains: P1/P2 deferred legacy populations deny exact reads, predicate verification and all business writes, including fresh task intake; no legacy fallback. P3/P4 require digest/profile/version and active graph/event/projection provenance review before admission. P5 requires explicit HostVersion/schema compatibility. P6/P7 fail closed. These are owner-review recommendations, not technical approvals or implementation authorization.
