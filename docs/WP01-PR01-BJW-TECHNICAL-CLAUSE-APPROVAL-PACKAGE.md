@@ -324,3 +324,19 @@ This document is a decision package only. It does not approve any technical clau
 - [TaskRevision Digest Envelope Reconciliation](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASK-REVISION-DIGEST-ENVELOPE-CONTRACT-RECONCILIATION.md)
 - [TaskRevision Exact Read Reconciliation](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASKREVISION-EXACT-READ-CONTRACT-RECONCILIATION.md)
 - [TaskRevision Durable Persistence Audit](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASKREVISION-DURABLE-PERSISTENCE-BOUNDARY-AUDIT.md)
+
+
+## 6F. C05-F07 — M2.9.2 Path C migration impact decision request
+
+Impact analysis: `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`.
+
+Joint M2.9.2 Schema/Migration and TR-DIGEST owner disposition is required:
+- F07-A: confirm whether Path C remains the safe disposition, or provide an evidence-backed alternative that does not invent historical provenance.
+- F07-B: choose/define snapshot-only deferral, a separately versioned legacy-import contract, a proven historical profile mapping, or another fully specified alternative.
+- F07-C: define the distinction between a fresh database's verified empty import and a legacy database whose import is deferred; specify durable ledger/state representation.
+- F07-D: resolve active task/revision FK behavior, target conflict mapping, v5 task.received event and task_state_projection behavior when no TaskRevision is imported.
+- F07-E: define Host startup/read/write behavior while legacy source data is preserved but not active; explicitly address fresh submissions and compatibility views.
+- F07-F: specify later import versioning, source inventory, row eligibility, exact provenance, all-or-nothing rollback, retry/idempotency, reconciliation and acceptance tests.
+- F07-G: preserve immutable migration/checksum governance; identify any required forward migration and obtain separate authorization before implementation.
+
+The analysis does not amend M2.9.2 or select an option on behalf of the technical owner. Project-owner adoption of the F06 safety boundary is not represented as personal approval by `bjw`. No migration/test/implementation is authorized.
