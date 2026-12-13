@@ -199,3 +199,12 @@ Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MAT
 F13 maps P0–P7 to Host process/service admission, diagnostics, optional history view, TaskRevision exact read, predicate RO-UoW, business writes, migration and recovery. Every restart begins non-serving in STARTING; no service/UoW/write is admitted before full classification and postchecks. P1/P2 deferred populations deny active reads and all business writes under recommended C1; P3/P4 require provenance and event/projection reconciliation; P5 requires explicit HostVersion compatibility; P6/P7 fail closed.
 
 No database was accessed and no implementation/test/migration was performed. Owner approval and independent review remain outstanding.
+
+
+## 13. C05-F14 — Historical TaskRevision trust audit
+
+Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+F14 distinguishes legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate TaskRevision envelope `task_digest`, and Audit Event `event_hash`. It records that v5 `task.received` migration events establish migration provenance only, not original receipt/request history. P4 requires complete AUTH-31.2.6 ledger proof; projections remain derived and Launch Event uniqueness excludes all five projections under AUTH-31.2.8.
+
+No historical database was accessed or classified. No digest was recomputed/backfilled; no migration, test, restore or implementation was performed. P3/P4 admission remains blocked pending owner-approved mapping and evidence.
