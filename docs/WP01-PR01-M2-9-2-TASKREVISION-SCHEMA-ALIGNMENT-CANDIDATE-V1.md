@@ -1,0 +1,156 @@
+# WP01 PR01 — M2.9.2 TaskRevision Schema Alignment Candidate v1
+
+- Status: **DESIGN ALIGNMENT CANDIDATE — NOT AN OWNER-APPROVED SCHEMA REVISION**
+- Date: 2026-12-13
+- Repository: `junctioner/local_agent`
+- PR: #102
+- Intended decision holder: M2.9.2 Schema / Migration role (`bjw`, per project-owner role allocation)
+- Inputs: TR-DIGEST candidate v1; TR-READ exact-revision Port candidate v1
+- Independent review: **NOT COMPLETED**
+- DDL / migration implementation: **NOT AUTHORIZED**
+
+## 1. Purpose and boundary
+
+This document checks whether the existing M2.9.2 `task_revisions` design can persist the proposed TaskRevision digest and exact-read representation without silently changing established identity or migration semantics.
+
+It is a candidate reconciliation only. Neither input candidate has yet been approved by the assigned technical decision holder or independently reviewed. Therefore this document does not amend M2.9.2, approve a schema change, or authorize DDL/migrations.
+
+## 2. Controlling existing schema
+
+M2.9.2 §4.3 currently defines:
+
+```sql
+CREATE TABLE task_revisions (
+    task_id                 TEXT NOT NULL,
+    request_revision        INTEGER NOT NULL CHECK (request_revision > 0),
+    task_digest             TEXT NOT NULL CHECK (length(task_digest) = 64),
+    canonical_payload_json  TEXT NOT NULL,
+    schema_version          TEXT NOT NULL,
+    source_type             TEXT NOT NULL CHECK (
+        source_type IN ('extension_request', 'host_import', 'legacy_migration')
+    ),
+    created_at_utc          TEXT NOT NULL,
+    PRIMARY KEY (task_id, request_revision),
+    UNIQUE (task_id, task_digest),
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+        DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+```
+
+Existing invariants include immutable revisions (no UPDATE/DELETE), new content creates a new revision, and `task_digest` binds the canonicalization version. The database length check alone does not enforce lowercase hexadecimal characters or prove that the digest was correctly computed.
+
+## 3. Candidate field-by-field alignment
+
+| Existing field / rule | Candidate interpretation | Disposition |
+|---|---|---|
+| `task_id` | Task aggregate identity; not part of the proposed content-and-contract digest envelope | RETAIN |
+| `request_revision` | Positive immutable revision ordinal; part of composite primary key; not part of proposed digest envelope | RETAIN |
+| `task_digest` | 64-character lowercase hex SHA-256 of the approved version-bound JCS envelope | RETAIN COLUMN; application-level format and recomputation validation required |
+| `canonical_payload_json` | Exact RFC 8785/JCS canonical payload JSON text; parse and re-canonicalize must reproduce the stored UTF-8 bytes exactly | RETAIN COLUMN; storage round-trip proof required |
+| `schema_version` | Candidate composite value `task-schema/1.0+rfc8785/1` | RETAIN COLUMN; grammar and value require owner approval |
+| `source_type` | Existing controlled source classification | RETAIN; not part of digest envelope |
+| `created_at_utc` | Existing creation metadata | RETAIN; not part of digest envelope |
+| Composite primary key | `(task_id, request_revision)` | RETAIN |
+| Unique `(task_id, task_digest)` | Within a task, equal content-and-contract digest remains a duplicate-content identity | RETAIN, subject to owner confirmation of intended idempotency semantics |
+| No UPDATE/DELETE | Existing revision rows are immutable | RETAIN |
+
+No additional digest column is proposed in this candidate. The candidate uses the existing `task_digest` column for the version-bound TaskRevision digest. PR01-D's historical payload digest remains a distinct legacy/compatibility concept and must not be silently copied into or substituted for this field.
+
+## 4. Digest and schema-version consistency
+
+If and only if TR-DIGEST candidate v1 is approved without modification:
+
+- Task Protocol schema version: `task-schema/1.0`;
+- canonicalization profile: `rfc8785/1`;
+- persisted composite `schema_version`: `task-schema/1.0+rfc8785/1`;
+- digest profile: `clea-task-revision-jcs-sha256-v1`;
+- `task_digest`: lowercase 64-character hexadecimal SHA-256 result over the exact candidate envelope bytes.
+
+The stored `schema_version` must be sufficient to select the exact supported Task Protocol and canonicalization contract; it must not be interpreted using the current Host default. The digest profile identifier is included in the proposed envelope but is not separately persisted by the current schema. Therefore the owner must decide whether the composite `schema_version` grammar is the authoritative selector for the digest profile mapping or whether an additional persisted field is required. This candidate does not silently assume those identifiers are interchangeable.
+
+A version mapping must be deterministic and one-to-one for each supported contract. Unknown or ambiguous mappings fail closed.
+
+## 5. Canonical payload storage requirements
+
+The existing `TEXT NOT NULL` column can represent the canonical JSON document, but the SQL type declaration alone does not prove byte-exact round-trip behavior.
+
+The adapter/storage contract must establish:
+
+1. The application writes the exact UTF-8-decoded JCS serialization as the stored text value.
+2. A read returns text that re-encodes to exactly the same UTF-8 bytes.
+3. No normalization, pretty-printing, key reordering, newline insertion, or lossy conversion occurs between canonicalization and persistence.
+4. A read-side verifier parses strictly and recomputes JCS; if the recomputed bytes differ from the stored text's UTF-8 bytes, the revision is rejected rather than repaired.
+5. Malformed UTF-8 at the storage boundary, invalid JSON, duplicate keys, unsupported numeric values, and non-canonical payload text fail closed.
+6. The adapter proves these behaviors with integration tests after implementation is separately authorized.
+
+No database encoding assumption substitutes for this adapter evidence.
+
+## 6. Exact-read compatibility
+
+The TR-READ candidate proposes returning all existing M2.9.2 fields as one immutable read representation:
+
+- `task_id`;
+- `request_revision`;
+- `task_digest`;
+- `canonical_payload_json`;
+- `schema_version`;
+- `source_type`;
+- `created_at_utc`.
+
+The query must use the exact composite key. The returned identity must match the requested identity. A complete-snapshot absence may be represented as `None`; adapter failures, corrupt rows, unsupported versions, or incomplete reads must not be collapsed into absence.
+
+The reader must be enlisted in the active RO-UoW and use its connection/snapshot. This does not establish that the current Host implements the table or reader.
+
+## 7. Uniqueness and revision semantics
+
+The existing `UNIQUE(task_id, task_digest)` constraint means a task cannot have two revision rows with the same digest. Under the candidate envelope, digest identity is content plus contract version, not row identity.
+
+Consequences requiring owner confirmation:
+
+1. Re-submitting identical canonical payload under the same Task Protocol and canonicalization/digest profile yields the same digest and is treated as duplicate content for that task.
+2. The same logical payload under a different contract/profile version yields a different digest if that version difference is included in the approved envelope.
+3. A changed payload yields a different digest under the same contract, subject to SHA-256 collision-resistance assumptions.
+4. The schema does not permit storing two distinct revision ordinals for the same task with the same digest. This is consistent with the candidate's content-based duplicate interpretation but must be confirmed against the authoritative revision/idempotency rules.
+5. `task_id` and `request_revision` remain the authoritative row identity even though they are not digest inputs.
+
+No change to the unique constraint is recommended until the owner confirms whether the intended domain permits identical content to be recorded as multiple distinct revisions.
+
+## 8. Historical data and migration constraints
+
+1. Existing PR01-D payload digests retain their original meaning: SHA-256 over JCS canonical payload bytes.
+2. Existing `payload_sha256` values in the legacy Host TaskStore must not be re-labelled as the new TaskRevision envelope digest.
+3. Legacy task, conflict and result facts remain preserved; unverified result reports are not promoted to verified results.
+4. Historical rows without authoritative schema/profile metadata must not be assigned `clea-task-revision-jcs-sha256-v1` by inference.
+5. No historical digest rewrite or silent backfill is permitted.
+6. Any historical transformation requires a separately specified mapping, source inventory, backup, migration ledger, row/content reconciliation, and fail-closed handling.
+7. Existing immutable migration files/checksums are not edited; any future schema change is a new forward migration after separate authorization.
+
+## 9. Candidate schema decisions required from owner
+
+| Decision | Candidate recommendation | Status |
+|---|---|---|
+| Retain composite PK `(task_id, request_revision)` | Yes | Project-owner position adopted; owner clause decision/review pending |
+| Retain current seven persisted fields | Yes | Owner decision required |
+| Use `task_digest` for new version-bound digest | Yes, if digest profile is approved | Owner decision required |
+| Use `task-schema/1.0+rfc8785/1` as composite schema_version | Yes, if grammar is approved | Owner decision required |
+| Persist digest profile separately | Not in candidate v1; decide whether composite version mapping is sufficient | OPEN |
+| Retain `UNIQUE(task_id, task_digest)` | Yes, if content-based duplicate semantics are confirmed | OWNER DECISION REQUIRED |
+| Enforce lowercase hex and digest recomputation | Application/domain/adapter contract; SQL check may be considered only in a separately reviewed schema revision | OPEN |
+| Preserve canonical JSON byte round-trip | Mandatory adapter invariant | SEMANTIC REQUIREMENT; EVIDENCE PENDING |
+| Preserve historical digests and records | Yes; no silent reinterpretation | Project-owner position adopted; procedure/review pending |
+
+## 10. Dependencies and exit criteria
+
+This alignment cannot be approved until:
+1. TR-DIGEST owner approves or revises the exact envelope, digest profile and version mapping.
+2. TR-READ owner approves or revises the exact read representation and outcome semantics.
+3. M2.9.2 owner confirms field mapping, version grammar, uniqueness semantics, and historical migration disposition.
+4. Independent review examines all three exact contract revisions together.
+
+Exit criterion: a clause-level M2.9.2 reconciliation references exact approved revisions and explains every field, constraint, version mapping, read requirement, and migration consequence without unresolved assumptions.
+
+## 11. Explicit non-authorization
+
+This document does not amend M2.9.2, alter DDL, add columns, change constraints, create migrations, modify runtime code or adapters, generate golden vectors, execute tests/CI, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
