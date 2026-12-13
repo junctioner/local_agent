@@ -151,16 +151,21 @@ be separated from the deterministic result payload.
 
 - Prefer the Python standard library for JSON parsing and CLI behavior.
 - A maintained JSON Schema Draft 2020-12 validator will be required for a future
-  implementation, but no package or version is selected by this specification.
-- Dependency selection is a separate decision prerequisite. Before any dependency
-  declaration or installation is proposed, a decision addendum must name the exact
-  package, exact version, supported Python range, format-checking behavior, license
-  and supply-chain rationale.
+  implementation. The candidate is documented in
+  `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md`:
+  `jsonschema[format-nongpl]==4.26.0`, with upstream Python requirement `>=3.10` and
+  the repository's current Python baseline of `3.12`.
+- The candidate is PROPOSED / NOT APPROVED. The addendum is a decision request, not
+  project approval. A real attributable decision and a complete transitive hash lock
+  plus license/provenance inventory are prerequisites before any dependency file,
+  download or installation can be authorized.
 - This specification does not itself authorize creating `requirements-validator.txt`
   or any other dependency/lock file, nor installing packages.
 - No runtime dependency may perform network access.
 - Dependency lock and supported Python versions must follow repository policy.
 - No package installation or environment modification is authorized by this proposal.
+- The dependency decision addendum is a separate normative input and must be reviewed
+  together with this specification before implementation authorization.
 
 ## 7. Required test coverage before acceptance
 
