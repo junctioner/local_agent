@@ -295,3 +295,14 @@ Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DE
 F15 establishes that C1 cannot merely skip v2 TaskRevision inserts while continuing to create active Task anchors, conflicts, v5 task.received events or projections. The candidate preserves legacy snapshots and defers the entire active graph; separates schema migration ledger from source disposition; requires positive distinction between fresh no-source and legacy-present deferred; and keeps Host non-serving for TaskRevision reads, predicate RO-UoW and business writes under the safest default.
 
 No physical representation/DDL/migration ID/SQL is selected. Owner approval and independent review remain open; no implementation/migration/test was performed.
+
+
+### C05-F16 — Technical approval and independent-review evidence intake
+
+**Status:** INTAKE PACKAGE PREPARED; NO NEW APPROVAL/REVIEW EVIDENCE RECEIVED.
+
+Package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
+
+F16 consolidates exact clause decision IDs, role-holder response requirements, reviewer appointment/acceptance/conflict requirements and exact-revision review report requirements. It preserves the existing project-owner accepted role-evidence rule and authorship limitation. It does not claim a fresh direct response from `bjw`.
+
+**Remaining:** collect attributable technical decisions for TR-DIGEST, WP01 Canonicalization, M2.9.2 and M2.9.3/TR-READ; obtain Event/Projection owner decisions where applicable; appoint and obtain acceptance from a qualified independent reviewer distinct from `bjw` and material authors; review frozen exact revisions; only then consider a separate implementation authorization. No reviewer was contacted or appointed; no technical approval or implementation authorization was granted.
