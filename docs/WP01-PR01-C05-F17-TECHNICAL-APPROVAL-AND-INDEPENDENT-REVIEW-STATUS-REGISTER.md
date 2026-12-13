@@ -137,3 +137,38 @@ F17 authorizes documentation/status tracking only. It does not authorize:
 - PR merge/closure, Draft-state change, reviewer request, or branch deletion.
 
 `execution_enabled=false` remains in force. All Executors and the Production Credential Issuer remain disabled.
+
+
+---
+
+## 9. Live verification addendum — 2026-12-13
+
+F17 was rechecked against live GitHub data after the earlier baseline recorded above. The live PR metadata and branch reference now agree on:
+
+- PR #102: **Open / Draft / Unmerged**.
+- Current branch HEAD: `bef3e0b5a99f5e7e3a8f4037c97cb6aa39789eac`.
+- Requested individual reviewers: none.
+- Requested team reviewers: none.
+- Formal PR reviews: **0**.
+- Inline review comments: **0**.
+- PR issue comments: **2**. The two inspected comments are the existing role-acceptance evidence (`issuecomment-7665516829`) and the Host Launch Adapter evidence request (`issuecomment-7626960081`). Neither is a clause-scoped TaskRevision technical approval; no response to the Host evidence request is present in the inspected discussion.
+
+The current branch document blob identities for the primary candidate set are:
+
+| Document | Blob SHA |
+|---|---|
+| `docs/WP01-PR01-TR-DIGEST-BYTE-EXACT-CANDIDATE-V1.md` | `88a176f81fe3d5a308ca980030c919a84b3da715` |
+| `docs/WP01-PR01-TR-READ-EXACT-REVISION-PORT-CANDIDATE-V1.md` | `03a79e773bd3e79b834eca1602d3391b71e966a9` |
+| `docs/WP01-PR01-M2-9-2-TASKREVISION-SCHEMA-ALIGNMENT-CANDIDATE-V1.md` | `1b3128824546ad79b3fd9d2280403f5fef03527a` |
+| `docs/WP01-PR01-C05-F01-PERSISTED-DIGEST-PROFILE-MAPPING-DECISION.md` | `3f67b2f330d82ab53636a50a27dc3ab0bcba8d4e` |
+| `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md` | `92bc8a24de6e2e193bd7ff28a3db6d6cb1ae7d16` |
+| `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md` | `dbc5fd75f62f37560b829eb5655ae5a8b76c291b` |
+| `docs/WP01-PR01-C05-F04-READ-OUTCOME-AND-ERROR-TAXONOMY-MAPPING-DECISION.md` | `b454caf571de6af072c4a7cbc31f6c085b3f8d43` |
+| `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md` | `7c64484a9b01381f1908328636f6526efec2425c` |
+| `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md` | `ff091c0cbd2ef995ce1ff1c804f5cbd82ec63203` |
+| `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md` | `ad19fae1fea088eb92a3e062e1a311fc7247c701` |
+| `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md` | `7834f2768782bd87ef544f49b27a29ae4b4ac870` |
+
+The role-acceptance comment remains accepted for workflow bookkeeping under the project's prior rule, with its authorship/source caveat. No technical decision, reviewer appointment/acceptance, or independent review was found. The reviewer gate and all clause-approval gates therefore remain open.
+
+**Revision handling:** the earlier F17 baseline HEAD `42ba718f05c8b3a46b806b9bc6ca1fa0aedf6373` is historical. For any review starting now, use current HEAD `bef3e0b5a99f5e7e3a8f4037c97cb6aa39789eac` and the blob SHAs listed above. If any listed blob changes, refreeze and review the changed revision.
