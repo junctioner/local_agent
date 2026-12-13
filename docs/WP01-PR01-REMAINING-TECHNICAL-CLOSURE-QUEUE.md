@@ -316,3 +316,17 @@ The operational status register is maintained in
 F17 rechecked PR #102 discussion and review evidence. The existing role-acceptance comment remains accepted for workflow bookkeeping with its author/source limitation; it is not a technical approval. No clause-scoped technical approval, independent reviewer appointment/acceptance, or independent review report was found. The M2.9.6 Event, Projection, Host release/deployment, Recovery and taxonomy authorities remain unestablished by the current `bjw` role allocation and must not be inferred.
 
 **Current exit state:** technical approvals OPEN; independent reviewer NOT APPOINTED; independent review NOT PERFORMED; TaskRevision implementation authorization NOT GRANTED. Continue with the F17 sequence: freeze exact revisions, collect role-scoped decisions, establish missing authorities, appoint and obtain acceptance from an eligible independent reviewer, then review the frozen revisions. No implementation, tests, migration, external contact, PR merge, or Draft-state transition is authorized.
+
+
+
+### C05-F17 — Live technical approval / independent-review status register (refreshed)
+
+**Status:** LIVE GITHUB RECHECK COMPLETE; ALL CLAUSE APPROVALS OPEN; REVIEWER NOT APPOINTED; INDEPENDENT REVIEW NOT PERFORMED.
+
+Register: `docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`.
+
+The live recheck confirms PR #102 remains Open/Draft/Unmerged, with no requested reviewers/team reviewers, zero formal reviews and zero inline review comments. The two issue comments inspected are the previously accepted role-acceptance evidence (authored by `junctioner`, accepted for workflow bookkeeping with source limitation) and a Host Launch Adapter evidence request; neither supplies clause-scoped TaskRevision technical approval. Current reviewed candidate blob SHAs and the exact current PR baseline are recorded in F17 §9.
+
+**Phase Four exit remains NOT MET:** TR-DIGEST, WP01 Canonicalization, M2.9.2 and TR-READ/M2.9.3 technical decisions remain outstanding; Event, Projection, Host release/deployment, Recovery, taxonomy and SQLite adapter authorities must be established where applicable; an eligible independent reviewer must be appointed and accept; the reviewer must then issue an exact-revision report. Implementation authorization remains NOT GRANTED.
+
+**Fastest valid next action:** collect clause-scoped decisions from the already designated `bjw` roles in parallel with the project owner's appointment of the missing domain authorities and an eligible independent reviewer. No such decisions or appointments are fabricated by this register. No external contact, code, migration, test, PR merge or Draft-state transition was performed.
