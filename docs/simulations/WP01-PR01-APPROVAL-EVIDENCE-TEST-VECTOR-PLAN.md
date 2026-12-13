@@ -22,6 +22,9 @@
 | NEG-REVIEWER-01 | Invalid | Reject |
 | NEG-DIGEST-01 | Invalid | Reject |
 | NEG-LIVE-GATE-01 | Valid shape | Reject: identity is not verified |
+| NEG-REAL-SIM-SOURCE-01 | Invalid | Reject: REAL evidence cannot cite a simulation fixture |
+| NEG-REVIEW-CONSISTENCY-01 | Valid shape | Reject: FAIL finding conflicts with overall PASS |
+| NEG-AUTH-EXPIRY-NULL-01 | Invalid | Reject: authorization expiry must be a non-null date-time |
 
 The four positive vectors are positive only for structural shape. They are deliberately
 not positive approvals. The last vector is a boundary case proving that schema shape
@@ -42,6 +45,9 @@ A future validator implementation must:
 7. Reject stale document digests, malformed commit identifiers, incomplete review
    findings, and implementation authorizations without explicit scope boundaries.
 8. Emit deterministic machine-readable findings without modifying F17 automatically.
+9. Reject a REAL-labelled record whose source kind is simulation_fixture, even when its identity flag is true.
+10. Enforce review-result consistency: FAIL forbids PASS/PASS_WITH_FINDINGS; NOT_VERIFIED forbids PASS; BLOCKER forbids PASS/PASS_WITH_FINDINGS.
+11. Require a non-null expires_at date-time for implementation-authorization records.
 
 ## 3. Failure handling
 
