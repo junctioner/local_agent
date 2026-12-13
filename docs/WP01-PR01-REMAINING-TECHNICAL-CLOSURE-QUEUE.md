@@ -1,0 +1,113 @@
+# WP01 PR01 — Remaining Technical Closure Queue
+
+- Status: **DESIGN CLOSURE IN PROGRESS — NO IMPLEMENTATION AUTHORIZATION**
+- Date: 2026-12-13
+- PR: #102
+- Decision baseline: project-owner adoption record at commit `165ab063252f96bfa1b74eeb6c349c4225a8b236`
+- Safety: `execution_enabled=false`; all Executors disabled; Production Credential Issuer disabled
+
+## 1. Purpose
+
+This queue converts the adopted project-owner positions and the controlling design evidence into the remaining ordered closure work. It deliberately does not invent the missing TaskRevision digest bytes, Protocol signatures, taxonomy identifiers, or named reviewer.
+
+## 2. Ordered closure queue
+
+### C-01 — TR-DIGEST byte-exact normative contract
+
+**Owner role:** TR-DIGEST (assigned to `bjw` by project-owner direction).
+
+Required owner-authored contract content:
+
+1. Digest profile identifier and version, including its grammar and compatibility rules.
+2. Exact Task Protocol schema-version value and exact canonicalization-profile value carried by the contract.
+3. Complete envelope field set, types, nullability, and field order.
+4. Exact serialization algorithm and its version.
+5. Exact character encoding and treatment of invalid/unrepresentable input.
+6. Exact framing of every field, including length width, byte order, and whether lengths count bytes or characters.
+7. Exact domain-separation bytes, if any; otherwise an explicit statement that none are used.
+8. Exact hash algorithm and the complete byte sequence supplied to it.
+9. Exact digest output encoding, casing, and persisted representation.
+10. Compatibility and rejection behavior for unknown schema/profile/digest versions.
+11. Historical PR01-D payload-digest verification rule, kept distinct from the new TaskRevision digest.
+12. At least one fully worked illustrative byte trace, to be converted into normative golden vectors only after approval.
+
+**Non-negotiable consistency rules already adopted:** the TaskRevision digest binds both Task Protocol schema version and canonicalization profile/version; `rfc8785/1` remains the existing PR01-D profile identifier; `canonical-json/1` is not presumed to be its alias; Audit Event hash framing is not authority for this domain.
+
+**Exit criterion:** one immutable document revision specifies every byte from envelope input through digest output, with no unresolved “implementation-defined” or inferred behavior. DIG-04, DIG-05 and DIG-06 remain OPEN until then.
+
+### C-02 — TR-READ exact revision Protocol and outcome contract
+
+**Owner role:** M2.9.3 / TR-READ (assigned to `bjw` by project-owner direction).
+
+Required owner-authored contract content:
+
+1. Exact Protocol name and method signature.
+2. Exact request identity `(task_id, request_revision)`.
+3. Immutable return type and required fields, including canonical payload, `task_digest`, and persisted `schema_version`.
+4. Binding-fact relationship and resolution rules.
+5. Explicit enlistment in the active RO-UoW snapshot/connection.
+6. Exact outcome mapping for absent revision, identity contradiction, unsupported version, incomplete read, and invalidated/unavailable snapshot, using the repository's authoritative taxonomy.
+7. Explicit prohibition on current-revision, projection, or newer-revision substitution.
+
+**Exit criterion:** owner-authored exact-read contract plus traceable mapping to existing authoritative outcome definitions.
+
+### C-03 — M2.9.2 field-level schema alignment
+
+**Owner role:** M2.9.2 Schema / Migration (assigned to `bjw` by project-owner direction).
+
+Required reconciliation:
+
+1. Confirm the exact persisted fields needed to reproduce and verify the approved TaskRevision digest.
+2. Confirm `schema_version` grammar and its relationship to the canonicalization profile/version.
+3. Confirm immutable composite identity `(task_id, request_revision)`.
+4. Confirm legacy payload/result/conflict preservation and no silent digest reinterpretation.
+5. Confirm migration backup, ledger, reconciliation, and fail-closed requirements.
+
+**Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
+
+### C-04 — Independent reviewer appointment and review
+
+**Appointing authority:** Project Owner.
+
+The reviewer must be a named person other than `bjw` and other than the author of the material being reviewed. Repository contribution, PR participation, admin status, or account naming alone is not sufficient evidence of independence or appointment.
+
+Required review scope:
+- adopted CAN/SCH/READ positions;
+- complete TR-DIGEST byte-level contract;
+- exact TR-READ Protocol and outcome taxonomy;
+- schema/migration alignment and historical compatibility;
+- cross-domain digest separation.
+
+**Exit criterion:** reviewer appointment is recorded with source/authority; reviewer issues a reasoned `APPROVE`, `REJECT`, or `NEEDS REVISION` against exact commit and document revisions.
+
+## 3. Execution order and dependencies
+
+1. Complete C-01 and C-02 owner-authored contracts.
+2. Complete C-03 schema alignment against those contracts.
+3. Appoint the independent reviewer and conduct C-04 review against the exact resulting revisions.
+4. Resolve every review finding and repeat review as needed.
+5. Only after all contract and review gates close may a separate implementation-readiness assessment be prepared.
+6. TaskRevision implementation still requires a distinct, explicit implementation authorization.
+
+The independent reviewer may be appointed while C-01 through C-03 are in progress; review cannot be completed until the relevant exact revisions exist.
+
+## 4. Current gate snapshot
+
+| Gate | Status |
+|---|---|
+| Project-owner adoption of recommended CAN positions | RECORDED |
+| Project-owner adoption of recommended SCH positions | RECORDED; field-level alignment pending |
+| Project-owner adoption of recommended READ positions | RECORDED; exact Protocol/taxonomy pending |
+| Project-owner adoption of TR-DIGEST principles | RECORDED |
+| DIG-04 / DIG-05 / DIG-06 byte-exact contract | OPEN |
+| C-02 exact-read Protocol/outcome contract | OPEN |
+| C-03 schema alignment | OPEN |
+| Independent reviewer appointment | NOT APPOINTED |
+| Independent review | NOT COMPLETED |
+| TaskRevision implementation authorization | NOT AUTHORIZED |
+
+## 5. Explicit non-authorization
+
+This queue is a planning and governance record only. It does not approve a digest formula, create golden vectors, modify source code, schemas, migrations, APIs, Ports, Repositories, UoW adapters or storage, run CI as an acceptance gate, request reviewers, contact external people, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
