@@ -436,3 +436,19 @@ Required owner decisions:
 - F13-H: independent reviewer reviews F11–F13 as one joined package.
 
 No runtime mode, field, API, lock, ReasonCode or implementation is added by this audit.
+
+
+## 6M. C05-F14 — Historical TaskRevision trust closure
+
+Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+Required owner closure:
+- F14-A: TR-DIGEST owner approves exact TaskRevision envelope, canonical bytes, digest profile and historical mapping eligibility;
+- F14-B: M2.9.2 owner reconciles v2 import with C-03/F06 Path C and defines source-to-target row eligibility/all-or-nothing semantics;
+- F14-C: M2.9.2/M2.9.6 owners approve v5 migration-origin task.received semantics and task/revision/digest binding;
+- F14-D: M2.9.6 owner supplies complete event ledger/hash/transaction/profile validation contract and evidence;
+- F14-E: Projection owner preserves AUTH-31.2.8 authority/source-alignment boundary; Launch Event uniqueness remains projection-independent;
+- F14-F: M2.9.3 owner supplies real SQLite adapter/RO-UoW same-snapshot and exact-read evidence;
+- F14-G: independent reviewer reviews the joined historical trust package.
+
+No P3/P4 admission, historical digest backfill, migration or implementation authorization is granted.
