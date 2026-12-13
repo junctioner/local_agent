@@ -208,3 +208,39 @@ This record update authorizes documentation/status tracking only. It does not au
 - Repository record: this F17 section, committed to the PR #102 head branch.
 - PR #102 remains Open / Draft / Unmerged at the time of this update.
 - This section records the project-owner instruction only; it does not create missing third-party evidence.
+
+
+## 12. Blocking-gate escalation and live evidence recheck — 2026-12-13
+
+Following the project owner's instruction to force execution of Phase Four, a live recheck and formal escalation were performed.
+
+### 12.1 Live evidence observed before escalation
+
+- PR #102 was Open / Draft / Unmerged at HEAD `f7e34db52c5bc9c49f8a5fd1125a7330d33f2383`.
+- Requested individual reviewers: none; requested team reviewers: none.
+- Formal PR reviews: none.
+- The conversation contains the prior role-acceptance comment and formal clause-approval/reviewer-intake request. No attributable clause-scoped technical decision response to that request was present in the retrieved comments.
+- No independent reviewer nomination, appointment, explicit acceptance, or review report was evidenced.
+- The role-acceptance comment authored by `junctioner` remains limited to workflow bookkeeping under the previously recorded project-owner rule; it is not a clause approval and is not authored by the `bjw` GitHub account.
+
+### 12.2 Escalation action
+
+A blocking-gate escalation was posted to the PR conversation: [issuecomment-7666872629](https://github.com/junctioner/local_agent/pull/102#issuecomment-7666872629).
+
+It requires:
+1. Attributable, clause-scoped decisions from the designated `bjw` role holders for the applicable F16-TRD, F16-SCH and F16-READ decision IDs, tied to exact reviewed revisions.
+2. Project-owner nomination and appointment of an eligible independent reviewer, plus the candidate's explicit acceptance and independence/competence evidence.
+3. An attributable independent review report against the final frozen revisions.
+
+The escalation is a request and audit action; it does not compel or impersonate any person and is not itself evidence of a response.
+
+### 12.3 Gate result
+
+- Technical clause approvals: **OPEN / PENDING EVIDENCE**.
+- Independent reviewer: **NOT APPOINTED**.
+- Independent review: **NOT PERFORMED**.
+- TaskRevision implementation authorization: **NOT GRANTED**.
+
+### 12.4 Safety boundary
+
+PR #102 remains Draft and unmerged. This escalation authorizes documentation and governance tracking only. It does not authorize implementation, code/schema/SQL/migration changes, database operations, test execution, Executor activation, production credential issuance, or PR state transition. `execution_enabled=false`; all Executors and the Production Credential Issuer remain disabled.
