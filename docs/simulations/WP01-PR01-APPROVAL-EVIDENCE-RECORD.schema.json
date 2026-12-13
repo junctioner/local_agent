@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json",
+  "title": "WP01 PR01 Approval and Independent Review Evidence Record",
+  "description": "Machine-readable structure for evidence intake. Schema validity is not proof of identity, authority, independence, authenticity, approval, or implementation authorization.",
+  "oneOf": [
+    { "$ref": "#/$defs/technicalDecision" },
+    { "$ref": "#/$defs/reviewerAppointment" },
+    { "$ref": "#/$defs/independentReview" },
+    { "$ref": "#/$defs/implementationAuthorization" }
+  ],
+  "$defs": {
+    "evidenceBase": {
+      "type": "object",
+      "required": ["record_type", "evidence_class", "record_id", "subject", "source", "attribution", "recorded_at"],
+      "properties": {
+        "record_type": { "type": "string" },
+        "evidence_class": { "enum": ["REAL", "SIMULATED"] },
+        "record_id": { "type": "string", "minLength": 1 },
+        "subject": {
+          "type": "object",
+          "required": ["repository", "pull_request", "branch", "commit_sha", "document_path", "document_sha256", "scope"],
+          "properties": {
+            "repository": { "const": "junctioner/local_agent" },
+            "pull_request": { "const": 102 },
+            "branch": { "type": "string", "minLength": 1 },
+            "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "document_path": { "type": "string", "minLength": 1 },
+            "document_sha256": { "type": "string", "pattern": "^[0-9a-f]{40,64}$" },
+            "scope": { "type": "string", "minLength": 1 },
+            "sections": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+          },
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "object",
+          "required": ["kind", "url"],
+          "properties": {
+            "kind": { "enum": ["github_review", "github_issue_comment", "signed_document", "approved_identity_provider", "simulation_fixture", "other"] },
+            "url": { "type": "string", "format": "uri" },
+            "content_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          },
+          "additionalProperties": false
+        },
+        "attribution": {
+          "type": "object",
+          "required": ["person_name", "github_login", "role", "authority_basis", "identity_verified"],
+          "properties": {
+            "person_name": { "type": "string", "minLength": 1 },
+            "github_login": { "type": "string", "minLength": 1 },
+            "role": { "type": "string", "minLength": 1 },
+            "authority_basis": { "type": "string", "minLength": 1 },
+            "identity_verified": { "type": "boolean" },
+            "verification_reference": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "recorded_at": { "type": "string", "format": "date-time" },
+        "limitations": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "technicalDecision": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        {
+          "properties": {
+            "record_type": { "const": "technical_decision" },
+            "decision_id": { "type": "string", "pattern": "^F16-[A-Z]+-[0-9]{2}$" },
+            "disposition": { "enum": ["APPROVE", "REJECT", "APPROVE_WITH_LIMITATIONS", "NEEDS_REVISION"] },
+            "normative_text": { "type": "string", "minLength": 1 },
+            "rationale": { "type": "string", "minLength": 1 },
+            "supersedes": { "type": ["string", "null"] }
+          },
+          "required": ["decision_id", "disposition", "normative_text", "rationale", "supersedes"]
+        }
+      ]
+    },
+    "reviewerAppointment": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        {
+          "properties": {
+            "record_type": { "const": "reviewer_appointment" },
+            "appointment_authority": { "type": "string", "minLength": 1 },
+            "reviewer_acceptance_source": { "type": "string", "format": "uri" },
+            "competence_statement": { "type": "string", "minLength": 1 },
+            "independence_statement": { "type": "string", "minLength": 1 },
+            "conflict_disclosure": { "type": "string", "minLength": 1 },
+            "reviewer_is_material_author": { "const": false },
+            "reviewer_is_bjw": { "const": false }
+          },
+          "required": ["appointment_authority", "reviewer_acceptance_source", "competence_statement", "independence_statement", "conflict_disclosure", "reviewer_is_material_author", "reviewer_is_bjw"]
+        }
+      ]
+    },
+    "independentReview": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        {
+          "properties": {
+            "record_type": { "const": "independent_review" },
+            "reviewer_appointment_record_id": { "type": "string", "minLength": 1 },
+            "reviewed_decision_ids": { "type": "array", "minItems": 1, "items": { "type": "string" }, "uniqueItems": true },
+            "findings": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["finding_id", "severity", "result", "rationale"], "properties": { "finding_id": { "type": "string" }, "severity": { "enum": ["BLOCKER", "MAJOR", "MINOR", "OBSERVATION"] }, "result": { "enum": ["PASS", "FAIL", "NOT_VERIFIED"] }, "rationale": { "type": "string", "minLength": 1 } }, "additionalProperties": false } },
+            "overall_result": { "enum": ["PASS", "PASS_WITH_FINDINGS", "FAIL", "INCOMPLETE"] }
+          },
+          "required": ["reviewer_appointment_record_id", "reviewed_decision_ids", "findings", "overall_result"]
+        }
+      ]
+    },
+    "implementationAuthorization": {
+      "allOf": [
+        { "$ref": "#/$defs/evidenceBase" },
+        {
+          "properties": {
+            "record_type": { "const": "implementation_authorization" },
+            "authorizing_person": { "type": "string", "minLength": 1 },
+            "authorized_paths": { "type": "array", "minItems": 1, "items": { "type": "string" }, "uniqueItems": true },
+            "permitted_actions": { "type": "array", "minItems": 1, "items": { "type": "string" }, "uniqueItems": true },
+            "excluded_actions": { "type": "array", "items": { "type": "string" } },
+            "test_scope": { "type": "array", "items": { "type": "string" } },
+            "expires_at": { "type": ["string", "null"], "format": "date-time" },
+            "revocation_rule": { "type": "string", "minLength": 1 }
+          },
+          "required": ["authorizing_person", "authorized_paths", "permitted_actions", "excluded_actions", "test_scope", "expires_at", "revocation_rule"]
+        }
+      ]
+    }
+  }
+}
