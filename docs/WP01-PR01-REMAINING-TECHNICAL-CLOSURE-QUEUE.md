@@ -356,3 +356,18 @@ The live recheck captured PR #102's review metadata and comments at that time. T
 **Current project status:** technical design is being closed by the project owner. Remaining dependencies are concrete design facts and evidence, not role appointments or independent-review signatures. Implementation remains a separate authorization boundary.
 
 **Historical next action:** superseded. Follow the current technical closure queue and F18 design dependencies instead. No external contact, code, migration, test, PR merge or Draft-state transition was performed.
+
+
+### C05-F20 — Migration lineage and compatibility-bootstrap contract
+
+**Status:** LINEAGE DESIGN PROPOSAL RECORDED; MIGRATION STRATEGY NOT IMPLEMENTATION-READY.
+
+Design: `docs/WP01-PR01-C05-F20-MIGRATION-LINEAGE-AND-COMPATIBILITY-BOOTSTRAP-CONTRACT.md`.
+
+**Recommended direction:** preserve original v1–v6 migration artifacts and checksums as their existing lineage; define a separate immutable lineage manifest, per-database lineage state, per-artifact application ledger, and independently versioned compatibility bootstrap. Do not skip or fabricate v2. A v1-only database may enter a C1 lineage only after exact v1 baseline verification and a bootstrap contract that prevents older/unaware runners from executing pending v2.
+
+**Population rules:** pristine/no-source may enter a fresh lineage after positive empty-state proof; legacy-present/no-target-migration may be bootstrapped to deferred after inventory; v1-only remains blocked until bootstrap and runner fencing exist; v2/v5/v6-applied databases retain their original lineage and cannot be silently reclassified as deferred; unknown, mixed, partial or contradictory states fail closed.
+
+**Path recommendation:** Path A (revise v2/v5) is not selected because global non-publication is not proven. Path B (immutable artifacts plus a new lineage) is the recommended design direction but is not implementation-ready. The second ledger alone is insufficient: old-runner compatibility fencing, ledger precedence, baseline fingerprints, bootstrap recovery, and database ownership remain open.
+
+**Next technical work:** define the exact runner compatibility handshake/fencing and bootstrap recovery contract; then reconcile the complete lineage design with M2.9.2 and the actual migration runner contract. External artifact-distribution history and deployed database populations remain unknown. No code, DDL, migration, database access, backup, restore or tests were performed.
