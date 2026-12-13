@@ -69,9 +69,9 @@ A requested reviewer, PR participant, repository administrator, or commit author
 
 ## 5. Gate status
 
-Until role acceptance and identity evidence are recorded, applicable clause decisions are explicitly made by the designated role holder, independently reviewed, and tied to exact revisions:
+Role acceptance is recorded by project-owner direction, and the user has clarified that `bjw` and `junctioner` are the same person. Applicable technical clause decisions must still be made explicitly by the designated role holder, independently reviewed, and tied to exact revisions:
 
-- Role acceptance: **RECORDED BY PROJECT-OWNER DIRECTION; source and authorship limitation documented**
+- Role acceptance: **RECORDED BY PROJECT-OWNER DIRECTION; `junctioner` = `bjw` per user/project-owner clarification**
 - Technical clause approvals: **OPEN**
 - Independent reviewer appointment: **OPEN**
 - Independent review records: **OPEN**
