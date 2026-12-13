@@ -36,8 +36,9 @@ If approved without modification, permission would be limited to creating:
 6. `tests/approval_evidence_validator/test_cli.py`
 7. `requirements-validator.txt` (repository-root dependency declaration; exact pinned package only)
 
-The existing schema, fixtures, test plan and implementation specification are inputs.
-This request does not authorize modifying them. The only proposed dependency file is
+The existing schema, fixtures, test plan and implementation specification are immutable inputs.
+This request does not authorize modifying them. The exact normative input revisions
+that an authorizer must review are bound in §8. The only proposed dependency file is
 `requirements-validator.txt`; no lockfile, CI, packaging or other dependency path is
 included. Any additional path requires a new explicit decision before work on that path.
 
@@ -49,7 +50,7 @@ Only the following actions would be permitted:
 - Implement deterministic offline semantic checks defined in the implementation
   specification.
 - Implement the documented CLI and exit codes.
-- Add unit tests for the exact existing eight synthetic vectors and required edge cases.
+- Add unit tests for all eleven committed synthetic vectors and required edge cases.
 - Run the scoped local unit tests in an isolated development environment.
 - Report test commands, environment, dependency versions and actual results.
 
@@ -109,7 +110,7 @@ the authorizing role holder specifies a shorter period.
 
 Authorization is revoked or must be re-confirmed if:
 
-- the implementation specification or input schema materially changes;
+- any normative input document listed in §8 changes (including its blob SHA);
 - requested file scope, dependency, runtime or test scope changes;
 - a security or data-integrity issue is found;
 - the authorizing person withdraws or supersedes the decision;
@@ -127,6 +128,9 @@ The authorizing role holder must complete every applicable field:
 - Role and authority basis:
 - Exact branch and commit reviewed:
 - Implementation specification path and blob SHA:
+- Schema path and blob SHA:
+- Test-vector JSON path and blob SHA:
+- Test-vector plan path and blob SHA:
 - Authorized paths (must be enumerated):
 - Permitted actions:
 - Excluded actions:
@@ -142,7 +146,22 @@ A decision must be attributable to the actual authorized role holder. Do not fil
 fields using a project-owner assumption, another person's account, a synthetic identity,
 or a simulated approval.
 
-## 9. Current status and effect
+## 9. Normative input revision lock
+
+The decision must bind to all four exact input revisions below. The Git blob SHA is
+recorded as the immutable content identifier; the authorizer must verify the branch
+and commit context as well. If any listed file changes, this request is stale and
+implementation/testing must not begin until the decision is re-confirmed against the
+new exact revisions.
+
+| Normative input | Path | Required blob SHA |
+|---|---|---|
+| JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
+| Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `b061d481dd3c9dbf40d8e6dbc0440328e41c9ca3` |
+| Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `083c74ebc1b43669d6cb2ae7b05651fbc05effba` |
+| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `97865382f9981bce58079c09ffd4ff458f0bfa74` |
+
+## 10. Current status and effect
 
 - Request status: **AWAITING ATTRIBUTABLE AUTHORIZATION**
 - Validator implementation: **NOT STARTED**
