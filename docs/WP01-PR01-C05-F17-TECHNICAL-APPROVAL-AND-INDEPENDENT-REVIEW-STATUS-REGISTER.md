@@ -244,3 +244,62 @@ The escalation is a request and audit action; it does not compel or impersonate 
 ### 12.4 Safety boundary
 
 PR #102 remains Draft and unmerged. This escalation authorizes documentation and governance tracking only. It does not authorize implementation, code/schema/SQL/migration changes, database operations, test execution, Executor activation, production credential issuance, or PR state transition. `execution_enabled=false`; all Executors and the Production Credential Issuer remain disabled.
+
+
+## 13. Live PR01 evidence checkpoint — 2026-12-14
+
+A fresh read-only verification was performed against PR #102 after the Round 37 documentation-only audit.
+
+### 13.1 Exact repository state
+
+- PR: `https://github.com/junctioner/local_agent/pull/102`
+- State at verification: **Open / Draft / Unmerged**.
+- Base branch: `main`; observed base SHA: `08041cda1e66096d86e663041de68c12fd2fb941`.
+- Observed head before this register update: `c8dfddf8e5a15ffc3769dce0f47058fcff5ff337`.
+- Latest preceding governance checkpoint: Round 37, issue comment `7674457781`.
+- Formal PR reviews: **0**.
+- Inline review threads: **0**.
+- Requested individual/team reviewers: **none**.
+- Issue-comment count returned by the all-pages fetch: **59**.
+
+### 13.2 Candidate revision pin verification
+
+The following current blob SHAs were re-fetched at the observed pre-update HEAD and match the revision pins already recorded in §9:
+
+| Candidate | Current blob SHA | Result |
+|---|---|---|
+| TR-DIGEST | `88a176f81fe3d5a308ca980030c919a84b3da715` | MATCH |
+| TR-READ | `03a79e773bd3e79b834eca1602d3391b71e966a9` | MATCH |
+| M2.9.2 TaskRevision schema alignment | `1b3128824546ad79b3fd9d2280403f5fef03527a` | MATCH |
+| C05-F01 | `3f67b2f330d82ab53636a50a27dc3ab0bcba8d4e` | MATCH |
+| C05-F02 | `92bc8a24de6e2e193bd7ff28a3db6d6cb1ae7d16` | MATCH |
+| C05-F03 | `dbc5fd75f62f37560b829eb5655ae5a8b76c291b` | MATCH |
+| C05-F04 | `b454caf571de6af072c4a7cbc31f6c085b3f8d43` | MATCH |
+| C05-F05 | `7c64484a9b01381f1908328636f6526efec2425c` | MATCH |
+| C05-F14 | `ff091c0cbd2ef995ce1ff1c804f5cbd82ec63203` | MATCH |
+| C05-F15 | `ad19fae1fea088eb92a3e062e1a311fc7247c701` | MATCH |
+| C05-F16 | `7834f2768782bd87ef544f49b27a29ae4b4ac870` | MATCH |
+
+This confirms the listed candidate document revisions have not changed since the §9 pin set. It does not constitute approval of their contents.
+
+### 13.3 Discussion and approval evidence result
+
+The latest discussion checkpoint is Round 37. It records that D27-01..D27-14 remain OPEN / PROPOSED; the fourteen forms are not signable; item-level dependencies are not established; and the signing package is not ready to freeze.
+
+The live formal-review surfaces remain empty. No attributable clause-scoped technical approval, independent-reviewer appointment/acceptance, or independent review report was evidenced in this verification.
+
+### 13.4 Gate disposition
+
+- bjw role acceptance: retain only the previously documented workflow-bookkeeping scope and authorship caveat.
+- Technical clause approvals: **OPEN / PENDING EVIDENCE**.
+- Missing domain authorities: **NOT ESTABLISHED**.
+- Independent reviewer: **NOT APPOINTED**.
+- Independent review: **NOT PERFORMED**.
+- TaskRevision implementation authorization: **NOT GRANTED**.
+- PR #102: retain **Open / Draft / Unmerged**.
+
+### 13.5 Next valid action
+
+The next action is controlled intake of real, attributable evidence—not another speculative template round. The authorized project owner must provide/verify the applicable authority-chain evidence and appoint/obtain acceptance from a qualified independent reviewer; designated technical owners must submit clause-scoped decisions bound to the pinned revisions. Only then can the package be frozen and independently reviewed.
+
+This checkpoint is a documentation/status update only. It does not create or imply any third-party identity, authority, approval, appointment, acceptance, review result, or implementation grant. No code/schema/SQL/migration changes, database operations, tests/CI, Executor activation, production credential issuance, PR merge, or Draft-state transition is authorized. `execution_enabled=false` remains in force.
