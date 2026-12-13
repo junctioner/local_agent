@@ -229,3 +229,12 @@ The project owner records completion of `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE
 Key conditional finding: Host startup admission must not expose transport/application services or RO-UoW factories until M2.9.2 preflight, schema/ledger/checksum/user_version validation and legacy source-inventory/state reconciliation have completed. Migration, import and restore transitions should occur only after service admission is stopped and all active UoWs are drained/closed. Under the recommended but unapproved C1 path, deferred mode rejects TaskRevision-dependent verification and, as the safest default, all business writes. Restart and restore must re-run complete preflight; mismatches fail closed.
 
 This is a project-owner audit recommendation, not technical-owner approval or adapter evidence. The durable state representation, Host lifecycle, cross-process exclusivity, SQLite snapshot mechanism and outcome mapping remain open. No implementation, migration or test is authorized.
+
+
+## 2O. C05-F11 — Migration-state persistence and transition semantics audit
+
+The project owner records completion of `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANTICS-AUDIT.md`.
+
+Key finding: schema migration progress and legacy-source import disposition are separate facts. `schema_migrations` remains authoritative only for committed schema migrations; `PRAGMA user_version` remains a mirror and cannot encode import status. The current M2.9.2 v1/v2/v5 sequence still describes legacy import and task.received projections, which conflicts with C1 snapshot-only deferral unless an owner-approved migration-plan revision resolves it. The v1-committed/v2-deferred interval and fresh no-source empty-import path require explicit durable semantics.
+
+The exact state representation, migration artifact publication/application inventory, v1/v2/v5 revision strategy, transition atomicity and Host maintenance behavior remain open. This is not technical approval of C1 and authorizes no DDL, migration, test or implementation.
