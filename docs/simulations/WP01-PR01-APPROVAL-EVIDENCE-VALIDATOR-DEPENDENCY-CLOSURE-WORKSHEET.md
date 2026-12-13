@@ -1743,3 +1743,155 @@ no limits have been exercised, no benchmark or test has been run, no DNS lookup 
 network request has occurred, and no artifact has been downloaded or hashed.
 No operational, network, acquisition, archive-inspection, verification, installation,
 test or implementation authority is granted.
+
+
+## 27. Round-nineteen evidence-bundle format and reproducibility — 2026-12-13
+
+> **PROPOSED FORMAT — NOT APPROVED; NO EVIDENCE WAS ACQUIRED OR SEALED**
+
+This section proposes a portable, inspectable evidence-bundle contract for a future
+collector/verifier. It does not create a bundle, certify any package, or authorize
+network access, downloads, hashing, verification, installation, tests or code.
+
+### 27.1 Bundle layout
+
+A bundle is a directory or archive with a versioned root manifest and content-addressed
+objects. The logical layout is:
+
+```text
+evidence-bundle-v1/
+  manifest.json
+  objects/sha256/ab/<64-lowercase-hex-digest>
+  records/requests/<request-id>.json
+  records/responses/<request-id>-<attempt>.json
+  attestations/<package>/<version>/<artifact-id>.json
+  logs/events.jsonl
+  checksums.sha256
+  seal.json                 # optional detached envelope; absent unless authorized
+```
+
+The manifest is the authoritative inventory of logical records and object references;
+filesystem enumeration alone is not. Paths are relative, normalized, case-collision
+checked, and must not contain absolute roots, dot-dot segments, alternate separators,
+reserved device names, symlinks, hardlinks, or path traversal. The collector must not
+extract package archives. Raw response bodies and artifact bytes are immutable objects;
+metadata records refer to them by SHA-256 and exact byte length. Identical bytes may be
+stored once and referenced by multiple logical records.
+
+### 27.2 Required manifest envelope
+
+Proposed required fields:
+
+- `bundle_format`: fixed format identifier and major/minor version;
+- `run_id`: unique opaque run identifier, not a person identifier;
+- `evidence_class`: exactly `REAL` or `SYNTHETIC`;
+- `created_at`: UTC RFC 3339 timestamp with explicit offset;
+- `collector`: source revision/build digest and declared policy revision/digest;
+- `environment`: OS, architecture, Python/runtime version, locale and relevant tool versions;
+- `inputs`: package normalized name, version, target tags, index identity and requested artifact policy;
+- `objects`: logical object ID, relative path, media type, byte length and SHA-256;
+- `requests`: sanitized URL, method, attempt ordinal, start/end timestamps, status and allowlisted response metadata;
+- `attestations`: subject name/digest, predicate/type, issuer identity, retrieval object reference and verification state;
+- `outcomes`: per-package/per-artifact state, reason code and completeness classification;
+- `limitations`: omitted evidence, unsupported checks, policy exceptions and unresolved dependencies.
+
+Credentials, authorization headers, cookies, query parameters containing secrets,
+local usernames, home-directory paths and unrelated environment variables must never
+be serialized. Preserve the exact source URL only when it is public and policy-approved;
+otherwise store a redacted display URL plus a separately controlled, access-restricted
+source reference. Response headers are allowlisted; never persist Set-Cookie or
+credential-bearing headers.
+
+### 27.3 Raw bytes, canonical metadata and digest domains
+
+Raw source bytes MUST be preserved byte-for-byte. Do not parse and reserialize a raw
+HTTP body and then claim it is the original response. Record its SHA-256 over the exact
+stored bytes and its exact byte length. A parsed/normalized interpretation, if needed,
+is a separate derived object linked to the raw object and explicitly labeled as derived.
+
+For deterministic manifest hashing, propose UTF-8 JSON canonicalization using RFC 8785
+(JSON Canonicalization Scheme, JCS), subject to explicit project approval and a pinned,
+reviewed implementation. Reject duplicate object keys before canonicalization; reject
+NaN/Infinity and values outside the selected JSON/I-JSON constraints. Do not silently
+coerce timestamps, numbers, Unicode, or strings. The manifest digest is
+`SHA-256(JCS(manifest.json))`; object digests are `SHA-256(raw object bytes)`.
+
+The checksum inventory is generated from the manifest's object list in a stable,
+lexicographic path order and uses lowercase hexadecimal SHA-256. The inventory does
+not include itself. The manifest does not include its own digest. A detached seal
+records the manifest digest and inventory digest, signer identity/key identifier,
+signature algorithm, signing time and signature bytes; it must be absent unless a
+separately approved signing identity, key custody, algorithm and signing procedure
+exist. An unsigned bundle is explicitly `UNSEALED`, not authenticated. Git blob IDs
+(SHA-1 in this repository) are source-control object identifiers and MUST NOT be
+substituted for SHA-256 evidence digests.
+
+### 27.4 Reproducibility contract
+
+Reproducibility is defined at three distinct levels:
+
+1. **Object integrity:** identical raw bytes produce identical SHA-256 and byte length.
+2. **Manifest determinism:** identical manifest inputs, object digests and normalized
+   metadata produce identical JCS bytes and manifest digest. Volatile timestamps,
+   run IDs, host-specific paths and nondeterministic ordering are excluded from any
+   separately defined comparison projection, not falsified or overwritten in the raw
+   acquisition record.
+3. **Acquisition comparability:** separate runs may legitimately differ because
+   timestamps, repository state, index metadata, attestations or artifacts changed.
+   A stable comparison projection may compare package identity, selected artifact,
+   object digests, provenance subject and policy revision; it MUST retain each run's
+   original manifest and MUST NOT call different runs byte-for-byte reproducible.
+
+Record the exact canonicalization profile/version, manifest schema digest, collector
+revision, policy digest, target platform tags and all selection inputs. A future
+verifier must be able to recompute every object digest, verify byte lengths, rebuild
+the checksum inventory, canonicalize the manifest, recompute its digest and report
+which checks were actually performed. Reproduction of an acquisition additionally
+requires equivalent external source state and is not guaranteed by a deterministic
+manifest format.
+
+### 27.5 Completeness and state semantics
+
+Proposed bundle states: `PLANNED`, `ACQUIRING`, `INCOMPLETE`, `COMPLETE_UNSEALED`,
+`SEALED`, `INTEGRITY_FAILED`, `POLICY_REJECTED`. A bundle is never `COMPLETE` merely
+because a manifest exists. Completeness requires every required package/artifact row
+and required provenance lookup to have a terminal, explicit outcome; missing evidence
+is represented as a reason-coded absence, not omitted. A 404/410 remains a
+ time-bounded `NO_ATTESTATION_OBSERVED` observation for that exact endpoint and time.
+
+Only an independently authorized verifier may assign a verification result, and it
+must distinguish `NOT_CHECKED`, `CHECKED_PASS`, `CHECKED_FAIL` and `NOT_APPLICABLE` per
+check. Collector self-report is not independent verification. A checksum match proves
+byte consistency against the stated digest, not publisher identity, provenance truth,
+license compliance or package safety. A signature on a seal proves only what the
+approved signing identity and signed statement establish; it does not automatically
+prove the truth of every source assertion.
+
+### 27.6 Proposed acceptance cases
+
+- Reordered manifest object keys canonicalize to identical bytes; semantically changed
+  values do not.
+- Duplicate JSON keys, invalid UTF-8, NaN/Infinity and unsupported numeric forms fail
+  closed before a manifest digest is accepted.
+- One-byte object mutation, truncation, path substitution and missing object are detected.
+- Duplicate content is stored once while all logical references remain intact.
+- Symlink, hardlink, traversal, case-collision and reserved-name inputs are rejected.
+- Raw HTTP response bytes remain byte-identical to the captured object; derived JSON
+  never replaces the raw record.
+- Secrets in URLs/headers/environment are redacted or rejected before persistence.
+- Manifest/checksum self-reference is impossible; detached seal references exact digests.
+- Unsigned bundle remains `COMPLETE_UNSEALED`, never `SEALED` or authenticated.
+- Synthetic bundle cannot be relabeled REAL or mixed into a REAL authoritative bundle.
+- Missing required provenance is represented explicitly and prevents completeness.
+- Independent verifier reports each performed check and never inherits collector claims.
+
+These are proposed test cases only; no tests or verifier were run.
+
+### 27.7 Round-nineteen disposition
+
+Bundle format, JCS profile, field set, path rules, redaction policy, signing model,
+completeness semantics, comparison projection and acceptance cases all remain
+**PROPOSED / NOT APPROVED**. No bundle was generated; no raw response or artifact was
+acquired; no digest, signature, verifier or test was produced or executed. This section
+grants no acquisition, network, storage, signing, verification, installation or
+implementation authority.

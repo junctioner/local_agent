@@ -525,3 +525,39 @@ No approval is inferred from this recommendation. A valid decision must identify
 this exact addendum revision, disposition for each decision item, authority,
 timestamp and attributable identity. No network request, download, installation,
 test, implementation or F17 status change is authorized by this request.
+
+
+## 21. Round-nineteen evidence-bundle decision request — 2026-12-13
+
+Worksheet §27 proposes a versioned evidence-bundle layout, manifest envelope,
+content-addressed raw objects, SHA-256 digest domains, RFC 8785 JCS canonicalization,
+detached optional sealing, reproducibility levels, completeness states and acceptance
+cases. An attributable decision holder must explicitly decide:
+
+1. Whether the proposed bundle layout and manifest schema are accepted, and which
+   format version/schema digest becomes normative.
+2. Whether RFC 8785 JCS is the approved canonicalization profile, including the exact
+   implementation/version, duplicate-key rejection and numeric/I-JSON constraints.
+3. Which fields are mandatory, which source URLs/headers may be retained, and the
+   approved redaction/privacy policy and custody boundary.
+4. Whether SHA-256 object digests and the stated manifest/inventory digest construction
+   are accepted; confirm Git SHA-1 identifiers are not evidence digests.
+5. Whether detached signatures are required, optional or prohibited, and if enabled,
+   the authorized signer, key custody, algorithm, certificate/identity validation,
+   rotation, revocation and timestamp policy.
+6. Which completeness state and verification authority are permitted to label a bundle
+   complete, verified or sealed; specify independent verifier appointment and evidence.
+7. Whether REAL and SYNTHETIC bundles must be physically separated and how synthetic
+   fixtures are prevented from entering authoritative evidence sets.
+8. Retention, immutable storage, access control, transfer/export, deletion approval and
+   incident response requirements for raw evidence and manifests.
+
+Recommended default: preserve raw bytes, use SHA-256 for content integrity, use JCS
+only after approving a pinned implementation, keep seals detached and absent by default,
+separate REAL and SYNTHETIC bundles, and never equate integrity with authenticity or
+independent verification. These are recommendations, not decisions.
+
+A valid disposition must identify this exact addendum revision, decision authority,
+attributable identity, timestamp and each item disposition. No approval is inferred.
+No bundle creation, canonicalization execution, digesting, signature operation, storage
+provisioning, network acquisition, verifier implementation or test is authorized.

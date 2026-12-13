@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `4170042a2e8b40e34a036c7455f6a5ee2d7df657` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `3e1c7903c6c61d038f19adb48935b98a04c280b8` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `fd3a9a96d2e476247a9f33bc33458d6a948e0116` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `782173a3dd5bc1b911412c9df0d6c14ed4f42640` |
 
 ## 10. Current status and effect
 
@@ -290,3 +290,17 @@ This revision remains design-only: no limit was exercised or benchmarked, no
 network/DNS/API request was made, no artifact was downloaded or hashed, and no
 test, verifier, installation or implementation was performed. No execution or
 implementation authority is granted.
+
+
+## 20. Round-nineteen evidence-bundle format revision — 2026-12-13
+
+Worksheet §27 now proposes the evidence-bundle layout, manifest fields, raw-byte and
+canonical metadata digest rules, JCS profile, detached-seal boundary, reproducibility
+levels, completeness states and acceptance cases. Addendum §21 records the decisions
+required from an attributable decision holder.
+
+The §9 worksheet and addendum pins are refreshed to the exact blob revisions in this
+commit. This remains design-only: no bundle was created, no raw evidence or artifact
+was acquired, no digest or signature was generated, and no canonicalizer, verifier or
+test was executed. No acquisition, network, storage, signing, verification, installation
+or implementation authority is granted.
