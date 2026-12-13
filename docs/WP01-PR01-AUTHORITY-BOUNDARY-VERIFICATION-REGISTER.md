@@ -240,3 +240,47 @@ Until those inputs exist, the register remains an evidence-intake record only. N
 ### 11.4 Safety and PR controls reaffirmed
 
 No external person was contacted, no response was fabricated, and no role or decision was attributed to `bjw`. No code, schema, SQL, migration, database, dependency, test, runtime, CI, credential, or execution setting was changed. `execution_enabled=false`; Executors and Production Credential Issuer remain disabled. PR #102 remains Open / Draft / Unmerged.
+
+
+## 12. Role-acceptance rule reconciliation and approval-package baseline check — 2026-12-13
+
+A cross-check of the existing C05-F16 intake, the original role-acceptance comment, the project-owner governance decision, and the four-role allocation decision identified a distinction that must remain explicit.
+
+### 12.1 Role acceptance — current workflow rule
+
+- The project-owner-approved workflow records role acceptance through PR comment [#7665516829](https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829).
+- That comment was authored by `junctioner`, not the `bjw` GitHub account. It expressly asserts authority to speak for the designated `bjw` account/person, but GitHub authorship alone does not independently authenticate that assertion.
+- The later C05-F16 intake (blob `7834f2768782bd87ef544f49b27a29ae4b4ac870`) expressly classifies the existing role acceptance as **RECORDED WITH AUTHORSHIP LIMITATION** and states that fresh direct `bjw` confirmation is **SUPPLEMENTARY ONLY UNDER THE CURRENT PROJECT-OWNER RULE**.
+- Accordingly, under the currently recorded project workflow, role acceptance is **RECORDED WITH SOURCE/AUTHORSHIP LIMITATION**. A fresh `bjw`-authored confirmation is not an additional blocking prerequisite unless the project owner changes the adopted evidence rule or a governing instrument requires it.
+- This does not upgrade the comment into direct `bjw` authorship, independently authenticated identity, or proof of external organizational authority.
+
+This clarification supersedes any implication in earlier intake wording that a fresh direct `bjw` confirmation is necessarily required before technical decisions can be collected. The historical observation that no `bjw`-authored PR comment exists remains factually correct.
+
+### 12.2 Technical approval remains a separate open gate
+
+The role-acceptance workflow does not approve any technical clause. The C05-F16 intake and the `bjw` technical clause package remain decision requests, not completed approvals. Required clause-scoped responses must still be attributable to the applicable role holder, identify the decision ID, exact normative rule, source revision, evidence, limitations and rationale. Cross-domain decisions require each applicable role's separate concurrence.
+
+### 12.3 Frozen approval-package source baseline — static check
+
+The current branch copies of the six controlling source documents were fetched and their blob SHAs compared with the six SHAs listed in `docs/WP01-PR01-BJW-TECHNICAL-CLAUSE-APPROVAL-PACKAGE.md` (package blob `00bb5f32810cc1fed6943db62a611a26b8c2cd5c`).
+
+| Source | Current blob SHA | Package baseline |
+|---|---|---|
+| `docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md` | `31440375e405d1468b1ae852e7fb210ad26b4f09` | MATCH |
+| `docs/M2.9.3-HOST-LAYERING-AND-INTERFACE-CONTRACTS.md` | `609df3545d13d8a7520f126a952f880d0e1c11e8` | MATCH |
+| `docs/M2.10.6-WP01-SHARED-CONTRACTS-AND-BASE-TYPES-DESIGN.md` | `ef965a3053b50f062cbfd4bbd32dc37ca159f9c7` | MATCH |
+| `docs/WP01-PR01-D-TASK-REVISION-DIGEST-ENVELOPE-CONTRACT-RECONCILIATION.md` | `672487d9c99d499503f52610b57d664db31f2560` | MATCH |
+| `docs/WP01-PR01-D-TASKREVISION-EXACT-READ-CONTRACT-RECONCILIATION.md` | `0e1fc17bea5e07cf4e434dd13882d65020f30774` | MATCH |
+| `docs/WP01-PR01-D-TASKREVISION-DURABLE-PERSISTENCE-BOUNDARY-AUDIT.md` | `2f4f53df213031c4183516db9abe23eee0f59e97` | MATCH |
+
+All six source blob SHAs match the package baseline at this check. The approval package itself is a decision aid; this consistency check does not freeze the entire F16 decision inventory, approve any clause, or constitute independent review. F16's current blob is `7834f2768782bd87ef544f49b27a29ae4b4ac870`.
+
+### 12.4 Updated gate disposition
+
+- Role allocation: RECORDED.
+- Role acceptance under the currently adopted project-owner workflow rule: **RECORDED WITH SOURCE/AUTHORSHIP LIMITATION**; fresh direct `bjw` confirmation is supplementary, not a current blocking prerequisite.
+- Clause-scoped technical approvals: OPEN / NOT PROVIDED.
+- Independent reviewer: NOT APPOINTED.
+- Independent review: NOT PERFORMED.
+- Validator and TaskRevision implementation authorization: NOT GRANTED.
+- No external person was contacted, and no response or approval was created. No implementation, dependency, test, runtime, credential or execution change was made.
