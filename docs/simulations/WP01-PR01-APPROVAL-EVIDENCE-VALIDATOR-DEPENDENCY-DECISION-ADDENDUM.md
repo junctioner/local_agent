@@ -277,3 +277,62 @@ Candidate remains **PROPOSED / NOT APPROVED**. No package versions are selected.
 No dependency file, lockfile, download, installation, import, execution or test
 is authorized or performed. This addendum does not grant implementation
 authorization or change F17.
+
+
+## 14. Round-twelve license and artifact-policy decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT APPROVED / NOT AN INSTALL AUTHORIZATION**
+
+The current schema-scoped candidate remains:
+- `jsonschema==4.26.0`;
+- separately pinned `rfc3339-validator`;
+- separately pinned `rfc3986-validator`;
+- all resolved transitive dependencies, including `six` if retained by
+  the selected checker release.
+
+### 14.1 Decisions requested from the attributable decision holder
+
+| Decision item | Recommended disposition | Status |
+|---|---|---|
+| Dependency scope | Keep the narrow schema-scoped candidate; do not select the broad `format-nongpl` extra by default. | RECOMMENDED / NOT APPROVED |
+| Optional MPL-2.0 `fqdn` branch | Exclude unless a required format is added and separately justified. | RECOMMENDED / NOT APPROVED |
+| `rfc3987-syntax` | Exclude from the current `uri` checker path; revisit only if an IRI requirement is added. | RECOMMENDED / NOT APPROVED |
+| License policy | Require exact-release SPDX/license-file inventory, notice preservation plan, and written project compatibility disposition before lock approval. | OPEN |
+| Distribution facts | Record intended internal/external distribution forms and whether packages are bundled or redistributed. | OPEN |
+| `rpds-py` artifacts | Prefer verified wheels only for the declared Windows CPython 3.12 architecture/ABI matrix; no silent sdist fallback. | RECOMMENDED / NOT ADOPTED |
+| No matching wheel | Stop and seek a new decision; do not compile from source automatically. | RECOMMENDED / NOT ADOPTED |
+| Source-build path | If later needed, require a separate maturin/Rust/Cargo/compiler/build-isolation closure, hashes and review. | REQUIRED BEFORE ANY SOURCE BUILD |
+
+### 14.2 License treatment
+
+The known candidate set includes permissive MIT, BSD-3-Clause and ISC licenses,
+plus PSF-2.0 for the conditional `typing-extensions` candidate. These still
+require preservation of the applicable notices and exact license texts.
+BSD-3-Clause includes a non-endorsement condition. MPL-2.0 is present in an
+optional broad-extra branch (`fqdn`) and is not needed for the current narrow
+candidate; if ever included, its file-level source and notice obligations
+must be reviewed against the actual distribution and modification facts.
+
+The upstream source/license evidence and official license texts are research
+inputs only. No legal or project-policy compatibility determination is made
+here. The authorized decision holder must supply the product distribution
+model and applicable written license policy, or route the question to qualified
+counsel where appropriate.
+
+### 14.3 Required preconditions before any dependency lock/install request
+
+1. Attributable decision on this exact addendum revision and explicit license
+   policy disposition.
+2. Exact resolver and environment/platform matrix; complete resolved runtime graph.
+3. Exact artifact filenames and SHA-256 values for every permitted artifact,
+   independently verified against downloaded bytes in a controlled environment.
+4. Verified provenance/attestation status, source index, publisher and
+   release/license files for every package.
+5. Explicit wheel-only policy and fail-closed behavior for `rpds-py`, or a
+   separately audited source-build closure.
+6. Complete third-party notice/license bundle and reproducibility procedure.
+7. Revised implementation authorization request listing dependency/lock paths
+   and any permitted download/install actions.
+
+Until all applicable items are satisfied, no dependency file, lockfile,
+download, install, import, execution, test or implementation is authorized.

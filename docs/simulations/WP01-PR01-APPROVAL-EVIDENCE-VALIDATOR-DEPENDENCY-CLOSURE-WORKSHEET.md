@@ -918,3 +918,114 @@ Primary references:
 All PyPI/third-party checksums remain publisher- or third-party-displayed
 references until independently recomputed from artifact bytes. Third-party lock
 files are corroboration only and are not adopted as this repository's lock.
+
+
+## 20. Round-twelve license compatibility and supply-chain policy review — 2026-12-13
+
+> **RESEARCH ONLY — NO LICENSE APPROVAL, DEPENDENCY APPROVAL, OR INSTALL AUTHORIZATION**
+
+### 20.1 Scope correction: evaluate the schema-scoped candidate first
+
+The schema uses only `date-time` and `uri`. The narrow candidate remains
+`jsonschema==4.26.0` plus separately selected `rfc3339-validator` and
+`rfc3986-validator`, with the observed `six` edge retained where required.
+The broad `format-nongpl` extra is not the preferred candidate. Its packages
+are not automatically part of the narrow candidate closure.
+
+In particular, the optional `fqdn` package (observed MPL-2.0) and
+`rfc3987-syntax` (not needed for the schema's current `uri` check path) should
+remain outside the narrow closure unless a separately documented format
+requirement justifies them. The same exclusion applies to optional-only
+`idna`, `isoduration`, `jsonpointer`, `uri-template`, and `webcolors`
+until a required schema format actually uses them.
+
+### 20.2 Observed license inventory and review status
+
+The following is a package-metadata/source review summary from prior rounds,
+not a legal conclusion and not a project policy approval. Exact release
+artifacts and license texts must be bound to the eventual resolved versions.
+
+| Candidate package / observed version | Observed license | Scope in narrow candidate | Review note |
+|---|---|---|---|
+| jsonschema 4.26.0 | MIT | Root | Preserve copyright and license notices in distributions. |
+| attrs 26.1.0 | MIT | Core transitive candidate | Preserve notices; observed version only. |
+| jsonschema-specifications 2025.9.1 | MIT | Core transitive candidate | Preserve notices; observed version only. |
+| referencing 0.37.0 | MIT | Core transitive candidate | Preserve notices; observed version only. |
+| rpds-py 0.30.0 | MIT | Core transitive candidate | Preserve notices; native/source build policy is a separate issue. |
+| rfc3339-validator 0.1.4 | MIT | Required format checker candidate | Older release; source/provenance and compatibility review remain open. |
+| rfc3986-validator 0.1.1 | MIT | Required format checker candidate | Older release; source/provenance and compatibility review remain open. |
+| six 1.17.0 | MIT | Transitive candidate via rfc3339-validator | Preserve notices; observed version only. |
+| typing-extensions 4.16.0 | PSF-2.0 | Conditional core candidate for Python 3.12 | Preserve the applicable PSF license notice; exact release remains an observed candidate. |
+| fqdn (observed 1.6.0) | MPL-2.0 | Optional broad-extra only | Excluded from the narrow candidate; if ever included, assess source/notice obligations, especially modifications. |
+| idna (observed 3.22) | BSD-3-Clause | Optional broad-extra only | Preserve notices and disclaimer; non-endorsement condition applies. |
+| isoduration (observed 20.11.0) | ISC | Optional broad-extra only | Preserve copyright and permission notice. |
+| jsonpointer (observed 3.12) | BSD-3-Clause | Optional broad-extra only | Preserve notices and disclaimer; non-endorsement condition applies. |
+| rfc3987-syntax (observed 1.1.0) | Upstream source indicates MIT; PyPI classifier discrepancy previously noted | Not needed for current `uri` path | Exclude unless needed; resolve metadata discrepancy before any future inclusion. |
+| uri-template (observed 1.3.0) | MIT (prior metadata observation) | Optional broad-extra only | Reconfirm exact release license file before selection. |
+| webcolors (observed 25.10.0) | BSD-3-Clause | Optional broad-extra only | Preserve notices and disclaimer; non-endorsement condition applies. |
+| arrow / python-dateutil / tzdata / lark | Mixed; exact release evidence must be checked if selected | Not in narrow graph | These arise only through optional broad-extra branches reviewed earlier; do not carry them into the narrow graph without need. |
+
+The observed MIT, BSD-3-Clause, ISC, MPL-2.0 and PSF-2.0 identifiers are
+not, by themselves, a project-specific compatibility decision. The inventory
+must be refreshed against the exact selected release metadata and license
+files before distribution.
+
+### 20.3 Practical notice obligations and policy questions
+
+For permissive licenses such as MIT, BSD-3-Clause and ISC, the distribution
+process should preserve the applicable copyright, license and disclaimer
+notices. BSD-3-Clause additionally includes a non-endorsement condition.
+PSF-2.0 must be handled using its own license text and notices rather than
+being silently normalized to MIT.
+
+MPL-2.0 has file-level copyleft conditions for covered source files. If a
+future dependency set includes MPL-covered code and the project distributes
+modified covered source or executable forms, the relevant source-availability,
+notice and recipient-information conditions require a specific review.
+The current narrow candidate avoids the known MPL-2.0 `fqdn` branch.
+
+Before any dependency approval, the authorized project decision holder should
+answer:
+1. Is the intended product distributed externally, internally only, or both?
+2. Will third-party packages be redistributed as wheels, bundled application
+   files, source archives, or more than one form?
+3. Must the repository include a consolidated third-party notices directory
+   and per-package license texts?
+4. Are any license families prohibited by written project policy?
+5. Who is authorized to accept exceptions or resolve ambiguous/multiple
+   license metadata?
+
+This worksheet does not supply those answers. Commercial use alone does not
+settle the compliance analysis; distribution model, modifications, notices,
+and the exact license terms matter. Obtain qualified legal review where the
+project's distribution or modification facts require it.
+
+### 20.4 `rpds-py`: wheel-only versus source-distribution policy
+
+| Policy | Benefits | Risks / obligations | Research disposition |
+|---|---|---|---|
+| Verified wheel-only | For CPython 3.12, PyPI lists Windows x86-64, ARM64 and win32 wheels for observed 0.30.0; avoids building the Rust extension locally when a compatible wheel is available. | Must fail closed when no exact compatible wheel exists; still verify artifact hash, provenance/attestation, publisher and platform tag. A wheel does not eliminate native-binary review. | **Preferred proposal** for a bounded Windows CPython 3.12 target, not adopted. |
+| Allow sdist / source build | Supports platforms without a published compatible wheel and permits controlled local builds. | Adds maturin, Rust toolchain, Cargo registry/crate graph, compiler/linker, build isolation, build backend versions, and reproducibility/provenance review. | Not preferred for the initial bounded target; requires a separate complete build-closure audit and authorization. |
+| Fallback to another package/version | May avoid a missing wheel or unacceptable build path. | Requires a fresh compatibility, behavior, license, provenance and security comparison; no substitute is pre-approved. | Defer until a concrete platform gap is identified. |
+
+A wheel-only policy must specify the exact supported interpreter ABI and
+architecture matrix. It must not silently fall back to an sdist. If no
+compatible, hash-verified wheel is available, installation must stop and
+request a new decision. PyPI's published hash and provenance indicator are
+not independent local hash verification or a completed attestation validation.
+
+### 20.5 Round-twelve disposition
+
+- Narrow candidate remains **PROPOSED / NOT APPROVED**.
+- License inventory is materially improved but remains **PROVISIONAL** and
+  requires exact selected-release license-file review and project policy disposition.
+- The broad extra's MPL-2.0 and other optional license branches are not required
+  by the current schema-scoped candidate and should not be included by default.
+- Verified wheel-only for the declared Windows CPython 3.12 matrix is the
+  recommended policy proposal for `rpds-py`; it is **NOT ADOPTED**.
+- Full resolver output, exact compatible versions, every permitted artifact
+  hash, independent hash checks, provenance validation, complete notice bundle,
+  license policy approval and reproducible lock remain outstanding.
+- No artifact was downloaded, installed, imported, executed or tested.
+- No dependency file, lockfile, package metadata, runtime code or CI was changed.
+- Implementation remains **NOT AUTHORIZED / NOT STARTED**; F17 remains unchanged.

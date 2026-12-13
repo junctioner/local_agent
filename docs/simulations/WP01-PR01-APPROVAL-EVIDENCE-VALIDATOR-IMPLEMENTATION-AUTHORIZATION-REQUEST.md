@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `75b5d16c7915229e69b377331c5ffc0345b64540` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `b8bd80f29944c82a269d96514a70b26a5eb42e29` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ADDENDUM_SHA_PLACEHOLDER` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `WORKSHEET_SHA_PLACEHOLDER` |
 
 ## 10. Current status and effect
 
@@ -201,3 +201,21 @@ resolver-generated closure. No exact pins, lockfile, dependency declaration,
 download, installation or test is authorized by this update. This request
 remains **AWAITING ATTRIBUTABLE AUTHORIZATION**; implementation remains
 **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 12. Round-twelve license and artifact-policy revision — 2026-12-13
+
+The dependency closure worksheet now contains the Round 12 provisional
+license inventory, the narrow-versus-broad-extra scope distinction, and a
+wheel-only versus sdist policy comparison for `rpds-py`. The addendum now
+records the decisions that an attributable decision holder must make.
+
+The §9 normative input lock is refreshed below. The worksheet and addendum
+remain research/decision-request documents, not approvals or install
+authorizations.
+
+No dependency version was selected, no lockfile or dependency declaration
+was created, and no artifact was downloaded, installed, imported, executed
+or tested. The implementation request remains **AWAITING ATTRIBUTABLE
+AUTHORIZATION**; validator implementation remains **NOT AUTHORIZED / NOT
+STARTED**.
