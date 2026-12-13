@@ -101,3 +101,25 @@ fixture passes or fails a real Draft 2020-12 validator, including format asserti
 
 This report is a static design review, not formal independent review, technical
 approval, or implementation authorization.
+
+
+## 6. DR4-01 remediation follow-up
+
+The authorization package has been narrowed instead of selecting a dependency without
+a project decision:
+
+- The six proposed source/test paths remain the only paths in the request.
+- `requirements-validator.txt`, all dependency/lock/packaging files, dependency
+  selection, download and installation are explicitly excluded.
+- The implementation specification now states that no package/version is selected;
+  a separate decision addendum must identify exact package, version, supported Python
+  range, format-checking behavior, license and supply-chain rationale.
+- The authorization request's implementation-spec revision lock was refreshed to
+  `a6546a810e64414ea0b1f9e4c44962c0b1fc250f`.
+- The authorization request remains AWAITING ATTRIBUTABLE AUTHORIZATION and does not
+  permit code or test execution. Before any implementation/test work that requires a
+  third-party validator, a dependency decision and revised authorization request are
+  still required.
+
+This resolves the scope ambiguity in DR4-01 at the documentation level. It does not
+approve a dependency, prove runtime compatibility, or authorize installation.
