@@ -172,3 +172,67 @@ External cross-check references:
 
 These external records may change or represent different project environments.
 They are not normative inputs and must not be used as this repository's lockfile.
+
+
+## 10. Round-two core dependency metadata review — 2026-12-13
+
+This round inspects the four core direct dependencies and selected release metadata
+for dependency edges. The exact package versions below are **observed release
+examples only**, not selected or resolved versions for this repository. No package
+artifact was downloaded, installed, or locally hash-verified.
+
+### 10.1 Observed package evidence
+
+| Package | Observed release evidence | Python/platform observation | License/provenance observation | Closure disposition |
+|---|---|---|---|---|
+| `attrs` | PyPI release `26.1.0`; wheel SHA-256 `c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309`; sdist SHA-256 `d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32`. Exact tag `26.1.0/pyproject.toml` declares `dependencies=[]`. | Release metadata says Python >=3.9 and lists Python 3.12; wheel is `py3-none-any`. | MIT; PyPI reports provenance for both files. Attestation was not independently verified here. | Observed metadata only. Version not selected; wheel hash not independently verified. Development/build dependency groups are not runtime dependencies. |
+| `jsonschema-specifications` | PyPI release `2025.9.1`; wheel SHA-256 `98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe`; sdist SHA-256 `b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d`. Exact tag `v2025.9.1/pyproject.toml` declares `referencing>=0.31.0`. | Python >=3.9; classifiers include 3.12; wheel is `py3-none-any`. | MIT; PyPI reports provenance for both files. | Adds an explicit `referencing` dependency edge; version not selected and artifact hashes not independently verified. |
+| `referencing` | PyPI release `0.37.0`; wheel SHA-256 `381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231`; sdist SHA-256 `44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8`. Exact tag `v0.37.0/pyproject.toml` declares `attrs>=22.2.0`, `rpds-py>=0.7.0`, and `typing-extensions>=4.4.0; python_version<'3.13'`. | Python >=3.10; classifiers include 3.12; wheel is `py3-none-any`. | MIT; PyPI reports provenance for both files. | Reveals a conditional runtime edge to `typing-extensions` on Python 3.12, plus attrs/rpds edges. Version not selected. |
+| `rpds-py` | PyPI release `0.30.0` page lists CPython 3.12 Windows x86-64 wheel `rpds_py-0.30.0-cp312-cp312-win_amd64.whl`. | A compatible wheel exists for CPython 3.12 / Windows x86-64 for this observed release. This does not establish availability for every Windows architecture or interpreter ABI. | The reviewed page excerpt did not establish the license expression or the specific Windows wheel hash in this pass. | Platform evidence only. Version, license, wheel hash, transitive/native build requirements and provenance verification remain open. |
+
+### 10.2 Newly identified dependency edge
+
+For the observed `referencing 0.37.0` release, the marker
+`python_version<'3.13'` applies to Python 3.12. Therefore
+`typing-extensions>=4.4.0` must be included in the candidate closure if this
+release is selected. This is a conditional dependency, not an optional extra.
+The selected version and its own metadata, license, artifacts, hashes and
+provenance remain unresolved.
+
+The `jsonschema-specifications 2025.9.1` observed release also depends on
+`referencing>=0.31.0`. This independently confirms that `referencing` is
+reachable through the core dependency graph, not merely an unrelated package
+listed by another project's lockfile.
+
+### 10.3 Exact release-source identifiers
+
+The following upstream source blobs were retrieved through GitHub for this pass:
+
+| Source | Tag/ref | Blob SHA |
+|---|---|---|
+| `python-jsonschema/jsonschema-specifications/pyproject.toml` | `v2025.9.1` | `184f815fd3a7520b62a8c7177294570e6a76cc89` |
+| `python-jsonschema/referencing/pyproject.toml` | `v0.37.0` | `48a09af1670ff404ac4f8fe7d996980fff86d391` |
+| `python-attrs/attrs/pyproject.toml` | `26.1.0` | `a4f255ac0875af76e4edb43a75bd6ac7d1f3f59a` |
+
+The release-specific declarations above are distinguished from PyPI's observed
+release artifact metadata. Build-system requirements and development dependency
+groups in upstream `pyproject.toml` are not runtime dependencies unless the
+selected installation path requires source builds; source-build requirements
+must be reviewed separately.
+
+### 10.4 Round-two disposition
+
+- Core package metadata has been partially cross-checked against exact upstream
+  release tags and PyPI release records.
+- `typing-extensions` has been added to the dependency graph as a conditional
+  Python 3.12 runtime dependency when the observed `referencing 0.37.0` line is
+  used.
+- No exact versions have been selected for this repository. Observed releases
+  are not a resolver output and are not proposed as a lock.
+- `rpds-py` still requires Windows wheel hash, license, source/provenance and
+  native build review.
+- The format-extra dependency subtree (nine packages) remains unreviewed.
+- Full transitive closure, all permitted artifact hashes, license/provenance
+  inventory, and reproducible lock remain incomplete.
+- Candidate remains **PROPOSED / NOT APPROVED**. No dependency files, lockfiles,
+  downloads, installs, imports, executions or tests are authorized or performed.
