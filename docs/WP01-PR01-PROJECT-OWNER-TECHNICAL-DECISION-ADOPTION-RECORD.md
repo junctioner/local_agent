@@ -267,3 +267,12 @@ The project-owner records completion of `docs/WP01-PR01-C05-F14-HISTORICAL-TASKR
 F14 distinguishes legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate version-bound TaskRevision `task_digest`, and Audit Event `event_hash`. It concludes that P3/P4 migration status alone does not establish TaskRevision trust. The v5 migration-origin `task.received` event records migration provenance, not original receipt time/request identity. P4 additionally requires complete same-snapshot event-prefix, transaction-group, hash-profile and head validation. Projections remain derived; AUTH-31.2.8 excludes all five projections from the currently admitted Launch Event uniqueness read set.
 
 Historical profile provenance, row-level reconciliation, event/adapter evidence, technical owner approvals and independent review remain open. P3/P4 normal business admission and TaskRevision implementation/migration authorization remain NOT APPROVED / NOT GRANTED.
+
+
+## 2S. C05-F15 — C1 deferred-import M2.9.2 migration delta candidate
+
+The project-owner records completion of `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md` as an author-side design candidate only.
+
+F15 explains why C1 cannot be implemented by skipping v2 task inserts while retaining active Task anchors, conflicts, v5 events or projections: existing NOT NULL and deferred composite FK invariants require a complete authoritative TaskRevision graph. The candidate preserves legacy source snapshots and defers all active Task/TaskRevision/conflict/event/projection creation; separates schema migration ledger from source disposition; distinguishes verified fresh from legacy-present deferred; and requires non-serving Host admission until owner-approved import mapping/contract and postchecks.
+
+No physical representation, DDL, migration number or SQL is selected. M2.9.2/M2.9.3/M2.9.6/Host release/recovery owner decisions and independent review remain open. No implementation or migration authorization is granted.
