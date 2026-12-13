@@ -781,3 +781,12 @@ Worksheet §44 cross-checks the actual §35 defect register and §36 disposition
 Audit result: D27-01..D27-14 are each **PARTIAL**, each requires **SOURCE_TEXT_REQUIRED**, and each is **NOT_SIGNABLE** on the present packet. No category-level material contradiction was confirmed. D27-08 needs clarification that T owns/authors the technical specification while A supplies accountable approval; “A + T” must not blur those distinct functions. Before signatures, attach verbatim source text, exact revision, explicit dependency IDs/rationale, and a common frozen package manifest/digest.
 
 This is a documentation-only consistency audit, not a decision or approval. All D27 findings remain OPEN / PROPOSED; technical approval remains OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.
+
+
+## 39. Round-thirty-seven dependency-graph and signing-package audit — 2026-12-13
+
+Worksheet §45 indexes the §35.2 source wording and §36.2 proposed resolutions for all fourteen D27 findings, and preserves the only source-supported dependency structure: the ordered resolution groups G1 (D27-01..04) → G2 (D27-05..09) → G3 (D27-10..11) → G4 (D27-12..14) → G5 (formal schema/conformance proposal).
+
+The source does not define item-level predecessor edges, intra-group order or concurrency. Therefore the item-level graph is **NOT ASSESSABLE — EDGE DATA INCOMPLETE**; no technical dependencies have been invented. The group chain itself contains no cycle. The signing-package checklist is **NOT READY TO FREEZE**: approved item edges, completed A-02 decisions, verified A-01 authority, T/R appointments, independent review, custody evidence, common manifest/digest and TA-01 are absent.
+
+No package digest was calculated. Git blob SHAs remain document revision identifiers only. D27 remains OPEN / PROPOSED; technical approval OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged. Documentation-only audit; no implementation, tests, dependency operations or status transition.

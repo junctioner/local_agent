@@ -3869,3 +3869,128 @@ Status meanings:
 - F17: **UNCHANGED**.
 
 This audit is not a formal technical approval or an independent review. It does not close any D27 finding, authorize schema/validator implementation, dependency operations, tests, evidence acquisition, network access, status transitions or PR state changes.
+
+
+## 45. Round-thirty-seven dependency graph and signing-package closure audit — 2026-12-13
+
+> DOCUMENTATION-ONLY GRAPH AND PACKAGE AUDIT — NO DEPENDENCY IS FORMALLY APPROVED; NO SIGNATURE PACKAGE IS FROZEN
+
+### 45.1 Source authority and graph method
+
+The only normative source for this static crosswalk is the D27 defect register in §35.2 and the recommended four-group ordering in §36.3. §36.3 defines *ordered resolution groups*, not an item-level predecessor list. Accordingly, this audit does not turn plausible technical relationships into asserted dependencies. It records only group precedence as source-supported, and labels all finer edges **NOT ESTABLISHED** pending attributable A/T determination.
+
+Group allocation, copied from the §36.3 sequence:
+- G1: D27-01..D27-04 — foundational record semantics, time model, evidence-class closure and identifier namespace.
+- G2: D27-05..D27-09 — presence semantics, timestamp semantics, event history, digest references and check aggregation.
+- G3: D27-10..D27-11 — seal/trust and URI/acquisition boundary.
+- G4: D27-12..D27-14 — path, registry and resource-limit policies.
+- G5: formal schema proposal and conformance plan, permitted only after attributable decisions.
+
+### 45.2 Source-verbatim finding and proposed-resolution index
+
+The following source phrases and safe interim rules are transcribed from §35.2. The proposed resolutions are the corresponding §36.2 recommendations. They are indexed here to make the signature packet's source locator explicit; they are not approvals.
+
+| Finding | Exact §35.2 ambiguity / failure mode | §35.2 required resolution / safe interim rule |
+|---|---|---|
+| D27-01 | outcome.state, check_result and bundle_state can all appear to express PASS/FAIL or completion | Give each a disjoint domain: check_result = one check execution result; outcome.state = evidence acquisition/subject outcome; bundle state = lifecycle projection from transition history. No field may be copied or inferred from another without a named aggregation rule. |
+| D27-02 | A PASS check may coexist with a later integrity failure, revocation or policy rejection | Reports are immutable snapshots at evaluated_at; current status is a projection over ordered events and applicable later observations. Never overwrite historical PASS; current status may be FAIL/REVOKED/SUPERSEDED under a pinned policy. Define precedence and trusted-time semantics. |
+| D27-03 | REAL/SYNTHETIC classification could be bypassed through references, derived objects, cross-bundle links or embedded source material | Define transitive evidence-class closure across every referenced object/event/report/manifest. Until approved, prohibit cross-class references and classify all generated fixtures SYNTHETIC. REAL records must not contain synthetic provenance. |
+| D27-04 | Identifier uniqueness scopes differ (within array, bundle, issuer, repository or globally) | Define a namespace tuple and scope for each ID type; reject duplicate IDs within the declared scope. Never assume globally unique from a regex. |
+| D27-05 | Missing, null, empty and unknown may be conflated | Missing required = invalid; null = invalid unless explicitly permitted; empty collection = known none; unknown/unobserved = explicit status with provenance; not evaluated = NOT_RUN. |
+| D27-06 | Timestamp lexical values, offsets, clock skew and effective-vs-observed time are unclear | Separate occurred_at, observed_at, effective_at, evaluated_at, signed_at; require explicit offset; preserve lexical input; compare instants only under pinned time policy. An untrusted timestamp never proves trusted time. |
+| D27-07 | Transition events lack a fully defined genesis/predecessor and concurrency model | Require genesis event, monotonically increasing sequence or predecessor digest, and compare-and-swap append semantics; reject forks, gaps, duplicate sequence and rollback. Exact mechanism remains a decision. |
+| D27-08 | manifest_ref/schema_ref/policy_ref digest representation is not explicit | Use typed digest references carrying algorithm, digest and immutable subject identity; pin canonicalization profile for manifest digest. Bare string digest must not ambiguously identify different byte domains. |
+| D27-09 | NOT_APPLICABLE, NOT_RUN, INCOMPLETE, warning and mandatory-check aggregation can conflict | Pin per-check applicability reason, mandatory semantics and aggregation truth table. A mandatory NOT_RUN cannot yield PASS; non-mandatory NOT_RUN must remain visible. |
+| D27-10 | A seal can be valid for old bytes but misrepresented as current after manifest change or revocation | Seal binds exact immutable subject digest and canonicalization profile. Any new manifest means new bundle revision/identity; later revocation is an appended observation, not mutation of seal. Current trust requires a separate policy evaluation. |
+| D27-11 | URI and source reference validation may accidentally trigger network access or allow unsafe schemes | JSON Schema format validation is syntax-only. External acquisition requires a separate explicit policy gate, HTTPS allowlist, DNS/IP/redirect controls and independent acquisition authorization. No dereference during validation. |
+| D27-12 | Path strings may have platform-specific aliases, Unicode normalization, case-fold collisions, symlink/hardlink escape or encoded separators | Adopt a canonical path grammar and collision policy; reject ambiguous encodings; runtime uses descriptor-relative no-follow operations and verifies containment. JSON Schema pattern is not filesystem proof. |
+| D27-13 | Outcome and observation enum vocabularies are open-ended but schema may freeze them accidentally | Version registries and unknown-code policy; unknown mandatory semantics fail closed, unknown descriptive observations may be preserved but cannot grant PASS. |
+| D27-14 | maxLength counts characters, not UTF-8 bytes; nested objects can exceed resource limits | Enforce byte-size, depth, count and aggregate quotas in parser/runtime before expensive validation; schema limits are additional only. |
+
+### 45.3 Source-supported group precedence graph
+
+```mermaid
+flowchart LR
+  G1["G1: D27-01..04"] --> G2["G2: D27-05..09"]
+  G2 --> G3["G3: D27-10..11"]
+  G3 --> G4["G4: D27-12..14"]
+  G4 --> G5["G5: formal schema proposal + conformance plan"]
+```
+
+Interpretation: arrows express the ordering of resolution groups in §36.3. They do **not** mean every member of one group is a direct technical prerequisite of every member of the next group. The source does not specify intra-group ordering, direct item-to-item edges, edge rationales for each pair, or whether any item may be resolved concurrently. Those details are **NOT ESTABLISHED**.
+
+### 45.4 Fourteen-item dependency and signature index
+
+| Finding | Severity | §36 authority class | Group | Source-supported predecessor statement | Item-level dependency status |
+|---|---|---|---|---|---|
+| D27-01 | BLOCKER | A + T | G1 | G1→G2 group precedence only; no item-level predecessor is stated. |
+| D27-02 | BLOCKER | A | G1 | G1→G2 group precedence only; no item-level predecessor is stated. |
+| D27-03 | BLOCKER | A | G1 | G1→G2 group precedence only; no item-level predecessor is stated. |
+| D27-04 | BLOCKER | A + T | G1 | G1→G2 group precedence only; no item-level predecessor is stated. |
+| D27-05 | HIGH | A + T | G2 | G1 before G2; exact item prerequisites not enumerated. |
+| D27-06 | HIGH | A + T | G2 | G1 before G2; exact item prerequisites not enumerated. |
+| D27-07 | HIGH | A + T | G2 | G1 before G2; exact item prerequisites not enumerated. |
+| D27-08 | HIGH | T, with A approval | G2 | G1 before G2; exact item prerequisites not enumerated. T authors technical proposal; A approves normative policy. |
+| D27-09 | HIGH | A + T | G2 | G1 before G2; exact item prerequisites not enumerated. |
+| D27-10 | HIGH | A | G3 | G1–G2 before G3; exact D27 item edges not enumerated. |
+| D27-11 | HIGH | A + T | G3 | G1–G2 before G3; exact D27 item edges not enumerated. |
+| D27-12 | MEDIUM | T + A approval | G4 | G1–G3 before G4; exact D27 item edges not enumerated. |
+| D27-13 | MEDIUM | A + T | G4 | G1–G3 before G4; exact D27 item edges not enumerated. |
+| D27-14 | MEDIUM | A + T | G4 | G1–G3 before G4; exact D27 item edges not enumerated. |
+
+No item-level predecessor IDs are entered into A-02 forms in this round. Doing so would exceed the granularity of the source. A/T must decide and document, for each proposed edge: predecessor ID, whether it is a hard prerequisite or advisory relationship, rationale, required evidence/output, acceptance condition, and whether parallel resolution is allowed.
+
+### 45.5 Graph integrity findings
+
+- **Group graph:** the four group transitions plus G4→G5 form a simple ordered chain; no cycle exists in that group-level representation.
+- **Item graph:** cannot be certified acyclic because the source does not provide item-level edges. “No cycle found” would be an unsupported conclusion; result is **NOT ASSESSABLE — EDGE DATA INCOMPLETE**.
+- **Missing edges:** not treated as zero dependencies. All intra-group and exact cross-group item edges remain unresolved unless explicitly stated by an attributable decision.
+- **Role consistency:** D27-08 is T-owned technical drafting with A accountable approval; D27-12 is technical path specification with A approval of the platform/threat-model policy. Neither role substitutes for the other.
+- **Concurrency:** §36.3 gives group sequence but does not define within-group concurrency or conflict resolution. Do not infer parallel sign-off.
+- **Cycle prevention:** before adopting an item graph, require unique node IDs, explicit edge direction, edge type, rationale, source citation, owner and change history; validate DAG mechanically only after a complete, authoritative edge set exists. This round did not run a graph checker or tests.
+
+### 45.6 Signing-package manifest readiness index
+
+This is a *manifest checklist*, not a frozen package manifest, package digest, evidence seal or approval packet. The current Git blob SHAs identify repository document revisions only.
+
+| Package component | Required content | Current repository evidence | Readiness |
+|---|---|---|---|
+| P-01 Source register | §35.2 verbatim finding, severity and exact worksheet revision | Source text indexed in §45.2; worksheet revision must be frozen in the eventual package | PARTIAL |
+| P-02 Decision basis | §36.2 recommended disposition, authority class and proposed acceptance criterion per finding | §36.2 matrix exists; recommendations remain unapproved | PRESENT — PROPOSED ONLY |
+| P-03 Dependency register | A/T-approved item-level predecessor IDs, edge types and rationale | §36.3 group order only; item edges absent | NOT PROVIDED |
+| P-04 Individual decisions | Fourteen completed A-02 records with disposition, rationale, conditions and attributable signature | Fourteen blank forms in §40/§43 | BLANK |
+| P-05 Decision-holder authority | Verified A-01 identity, authority instrument and delegation chain | Blank A-01; no evidence received | NOT PROVIDED |
+| P-06 Technical owner | T-01 appointment, competence, scope and acceptance | Blank T-01; no appointment | NOT PROVIDED |
+| P-07 Independent reviewer | R-01 appointment, qualifications, independence/conflicts and acceptance | Blank R-01; no appointment | NOT PROVIDED |
+| P-08 Independent review | R-02 report bound to the exact package digest | No report; review not performed | NOT PERFORMED |
+| P-09 Formal technical approval | TA-01 decision bound to the same frozen package and review | Blank TA-01; pending evidence | NOT PROVIDED |
+| P-10 Evidence custody | C-01 receipts, byte digests, provenance, custody and verification | Blank C-01; no evidence objects received | NOT PROVIDED |
+| P-11 Package freeze | Complete manifest, immutable package digest, signer and verifier binding | No package manifest or package digest exists | NOT CREATED |
+| P-12 Implementation grant | Separate IA-01 with operator, exact paths/actions, dependencies, tests, time and revocation | Blank IA-01 | NOT GRANTED |
+
+### 45.7 Freeze and signature-readiness gate
+
+The package is **NOT READY TO FREEZE**. Before a real signing package can be assembled:
+1. A/T must approve the item-level dependency register, including edge type, rationale, prerequisite output and concurrency rules.
+2. The packet custodian must assemble verbatim §35 source excerpts, §36 recommendations, the approved dependency register, and one A-02 form per finding.
+3. The source revisions and every attachment must be listed in a complete manifest; the package digest must be computed over a defined canonical byte representation by the authorized custodian.
+4. A-01 identity/authority verification must be completed before accepting A-02 decisions; T-01 and R-01 appointment/acceptance remain separate.
+5. Only after the same package digest is reviewed and all findings are dispositioned may TA-01 be considered. IA-01 remains a separate subsequent grant.
+
+No package digest is calculated here. Git blob SHA-1 values are not substituted for package digests, evidence digests or signer authentication.
+
+### 45.8 Round-thirty-seven conclusion
+
+- Source-supported group order: G1→G2→G3→G4→G5.
+- Complete item-level dependency graph: **NOT ESTABLISHED**.
+- Group-level cycle: none in the ordered chain.
+- Item-level DAG/cycle audit: **NOT ASSESSABLE — EDGE DATA INCOMPLETE**.
+- Fourteen source phrases and §36 proposed-resolution references indexed: 14/14.
+- A/T decision required to establish item-level edges and within-group concurrency.
+- Signing package: **NOT READY TO FREEZE**; no package digest or evidence seal exists.
+- Formal technical approval: **OPEN / PENDING EVIDENCE**.
+- Independent reviewer: **NOT APPOINTED**; review **NOT PERFORMED**.
+- Implementation authorization: **NOT GRANTED**.
+- F17: **UNCHANGED**.
+
+This round does not approve any D27 item, establish binding dependencies, close a finding, appoint a role, collect or verify evidence, freeze a signing package, authorize implementation/testing/dependency operations, or change PR/F17 status.

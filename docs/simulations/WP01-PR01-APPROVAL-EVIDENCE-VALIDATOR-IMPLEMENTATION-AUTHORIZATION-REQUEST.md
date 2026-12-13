@@ -159,8 +159,8 @@ or a simulated approval.
 The decision must bind to all six exact normative input revisions below. The Git blob SHA is
 recorded as the immutable content identifier; the authorizer must verify the branch
 and commit context as well. If any listed file changes, this request is stale and
-implementation/testing must not begin until the decision is re-confirmed against the
-new exact revisions.
+implementation/testing must not begin until the decision is re-confirmed against
+the new exact revisions.
 
 | Normative input | Path | Required blob SHA |
 |---|---|---|
@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ecb3268c0625d4f63c2631660b4ab8063d9cbd9d` |
-| Dependency closure worksheet (research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `6a01d970bb1934bb3d93e1e2e9bddf0b4d1ffabc` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `c4eb2d553b60fe3e09ad93c1bbfb9431b1780bba` |
+| Dependency closure worksheet (research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `07ce82bd2f9000d7d61fa4898056acff75cb459c` |
 
 ## 10. Current status and effect
 
@@ -436,3 +436,10 @@ Any future implementation request must be re-evaluated against the exact frozen 
 Worksheet §44 and dependency addendum §38 record the D27-01..D27-14 source-traceability audit. The audit found all fourteen forms present, with category-level severity/authority/acceptance alignment, but all fourteen remain PARTIAL, require verbatim source text and explicit dependency references, and are NOT SIGNABLE. D27-08 role wording requires clarification between T technical authorship and A accountable approval.
 
 The §9 worksheet and addendum pins are refreshed to the exact blobs in this commit. This update is documentation-only. It does not complete an approval packet, approve a dependency, authorize installation, create a lockfile, authorize validator code or tests, or change any governance gate. Technical approval remains pending evidence; reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.
+
+
+## 38. Round-thirty-seven dependency and package-readiness revision — 2026-12-13
+
+Worksheet §45 and dependency addendum §39 record the source-supported group order and signing-package audit. The §36.3 group chain is G1→G2→G3→G4→G5; item-level predecessor edges, intra-group ordering and concurrency are not specified by the source and remain unestablished pending A/T decisions. The item-level graph is therefore not assessable for cycles. The signing package is not ready to freeze; no package digest or evidence seal exists.
+
+The §9 worksheet/addendum pins are refreshed to the exact blobs in this commit. This documentation-only revision does not establish binding dependencies, approve any D27 finding, create or freeze an approval package, authorize code/tests/dependency operations, or change governance status. Technical approval remains pending evidence; reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.
