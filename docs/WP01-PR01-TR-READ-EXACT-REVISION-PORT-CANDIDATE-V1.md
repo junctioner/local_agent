@@ -1,16 +1,16 @@
 # WP01 PR01 — TR-READ Exact TaskRevision Port Candidate v1
 
-- Status: **DECISION-READY INTERFACE CANDIDATE — NOT AN OWNER-AUTHORED CONTRACT; NOT APPROVED**
+- Status: **PROJECT-OWNER DESIGN BASELINE — EXACT-READ CONTRACT ADOPTED; IMPLEMENTATION NOT AUTHORIZED**
 - Date: 2026-12-13
 - Repository: `junctioner/local_agent`
 - PR: #102
-- Intended decision holder: M2.9.3 / TR-READ role (`bjw`, per project-owner role allocation)
-- Independent review: **NOT COMPLETED**
+- Design decision: project-owner adopts the minimal exact-revision read contract below
+- Architecture source: M2.9.3 §7.1 and AUTH-31.2.7
 - Implementation: **NOT AUTHORIZED**
 
 ## 1. Purpose and authority boundary
 
-This document proposes the smallest read-only capability that closes the identified exact TaskRevision read-port gap. It is a candidate for the assigned M2.9.3 owner to accept or revise. It does not claim that `bjw` authored or approved the interface.
+This document records the project-owner's selected exact-revision read contract. It is a design decision, not a claim of separate role approval or independent review.
 
 The candidate preserves the existing M2.9.3 architecture:
 - read-only and writable repositories remain separate;
@@ -26,8 +26,8 @@ The candidate preserves the existing M2.9.3 architecture:
 2. M2.9.3 currently exposes `TaskReadRepository.get(task_id) -> TaskRecord | None` but no exact revision reader.
 3. AUTH-31.2.7 requires the exact immutable revision and required binding facts to be resolved in the same stable RO-UoW snapshot.
 4. The semantic contract prohibits substituting `TaskRecord.current_revision`, a projection, or a newer revision for the requested revision.
-5. The exact Protocol name/signature and outcome taxonomy were deliberately left to an owner-authored M2.9.3 contract revision.
-6. The TR-DIGEST contract remains independently open; this reader returns stored digest/version facts but does not define or approve their computation.
+5. The concrete exact-revision Protocol is not present in the current M2.9.3 read-only inventory and is specified by this PR01 design baseline.
+6. The TR-DIGEST design baseline defines the complete version tuple selected by `schema_version`; this reader returns stored digest/version facts but does not compute or repair them.
 
 ## 3. Proposed domain read representation
 
@@ -51,7 +51,7 @@ Requirements:
 - `canonical_payload_json` is the stored canonical payload text, not a reconstructed payload from a TaskRecord or projection.
 - `task_digest` and `schema_version` are returned together with the exact revision they describe.
 - `source_type` and `created_at_utc` are included because they are existing M2.9.2 persisted fields; they are not digest inputs by virtue of appearing here.
-- The returned value is immutable and detached from mutable SQLite row/dict objects.
+- The returned value is immutable and detached from mutable SQLite row/dict objects. It is a snapshot value, not a live ORM/SQLite object.
 - No new binding digest, policy field, or relationship is introduced by this candidate.
 
 If the authoritative TaskRevision domain type already exists under another name, the owner should reuse it rather than create a duplicate type.
@@ -77,7 +77,7 @@ Semantics:
 2. The lookup predicate is exactly `task_id = requested_task_id AND request_revision = requested_request_revision`.
 3. The method must not query by `task_id` alone and then return `current_revision`.
 4. `None` means only: the exact key was not present in a successfully completed read against the active, valid snapshot.
-5. A contradictory row identity, unsupported stored contract version, corrupt/non-canonical stored payload, or incomplete read is not represented as `None`.
+5. A contradictory row identity, unsupported stored contract version, corrupt/non-canonical stored payload, or incomplete read is not represented as `None`; it raises a typed read failure which is mapped at the Application boundary.
 6. The method is read-only and has no add/update/delete/commit methods.
 7. No fallback to a newer revision, current revision, projection, legacy task row, or cached object is permitted.
 
@@ -109,7 +109,7 @@ This is an additive internal Port only. It does not add a Native Messaging messa
 6. UoW exit closes/cleans up under the existing M2.9.3 lifecycle rules and must not swallow exceptions.
 7. The concrete SQLite adapter must provide integration evidence that concurrent commits do not cause mixed-snapshot reads across enlisted repositories.
 
-The precise SQLite statement used to establish the read snapshot must be defined by the owning RO-UoW snapshot contract and adapter, not invented by this Port proposal.
+The precise SQLite statement used to establish the read snapshot is governed by AUTH-31.2.7 and the concrete adapter contract; this Port does not open or establish a second snapshot.
 
 ## 6. Binding facts and aggregate relationships
 
@@ -123,20 +123,20 @@ The exact revision read is necessary but does not itself authorize inventing or 
 
 ## 7. Outcome and error semantics
 
-This candidate intentionally does not mint new global error-code names. The owner must map these semantic outcomes to the existing authoritative error taxonomy and document the exact stable codes/messages at the Application boundary.
+This contract does not mint new Native Messaging error codes. Repository-level failures are typed internal failures; the Application boundary maps them to the existing stable Host error envelope (`code`, safe `message`, `retryable`) using the authoritative error catalogue. Raw SQLite exceptions, paths, SQL, payload text and stack traces never cross the boundary.
 
 | Semantic condition | Required behavior |
 |---|---|
 | Exact key exists and row identity matches | Return immutable `TaskRevisionReadRecord`. |
 | Exact key absent in a complete, valid snapshot | Return `None`; caller may classify this as valid absence according to the predicate. |
-| Returned row identity contradicts requested key | Fail closed as integrity/identity contradiction; never return the row as a match. |
-| Stored schema/digest profile unsupported | Fail closed as unsupported contract/version; never use current Host defaults. |
-| Stored payload is malformed or violates its persisted canonical representation | Fail closed as invalid/corrupt persisted revision; do not repair it during read. |
-| SQLite/adapter error, interrupted page/read, or incomplete result | Propagate as a mapped read failure; never convert to `None`. |
-| Snapshot unavailable or invalidated | Abort the read operation; never mix a replacement snapshot into the same result. |
-| UoW closed before result consumption | Treat as lifecycle misuse; do not lazily fetch after close. |
+| Returned row identity contradicts requested key | Raise typed internal integrity failure; never return the row as a match. |
+| Stored schema/digest profile unsupported | Raise typed internal unsupported-contract failure; never use current Host defaults. |
+| Stored payload is malformed or violates its persisted canonical representation | Raise typed internal corrupt-record failure; do not repair it during read. |
+| SQLite/adapter error, interrupted read, or incomplete result | Raise typed internal unavailable/incomplete-read failure; never convert to `None`. |
+| Snapshot unavailable or invalidated | Raise typed internal snapshot-invalid failure; abort the attempt and never mix a replacement snapshot into the same result. |
+| UoW closed before result consumption | Raise typed internal lifecycle failure; do not lazily fetch after close. |
 
-The exact distinction between “unsupported version” and “corrupt persisted record,” and the exact public/internal error identifiers, must follow the existing Domain/Application error catalogue. This document does not invent those identifiers.
+The semantic categories above are normative. Their stable Host error-code mapping must reuse the existing error catalogue; if that catalogue has no suitable code, record the gap before implementation rather than silently collapsing distinct failures. Valid absence is the only condition represented by `None`.
 
 ## 8. Application usage sketch
 
@@ -179,33 +179,32 @@ The future adapter acceptance package should prove:
 
 These are future acceptance requirements, not tests run by this document.
 
-## 10. Owner decisions required
+## 10. Adopted project design decisions
 
 | Decision | Candidate proposal | Status |
 |---|---|---|
-| Port name | `TaskRevisionReadRepository` | OWNER DECISION REQUIRED |
-| Method | `get_revision(task_id, request_revision)` | OWNER DECISION REQUIRED |
-| Return type | Immutable view containing all existing M2.9.2 revision fields | OWNER DECISION REQUIRED |
-| Missing semantics | `None` only for valid absence in a complete active snapshot | OWNER DECISION REQUIRED |
-| RO-UoW property | `task_revisions` | OWNER DECISION REQUIRED |
+| Port name | `TaskRevisionReadRepository` | PROJECT DESIGN BASELINE ADOPTED |
+| Method | `get_revision(task_id, request_revision)` | PROJECT DESIGN BASELINE ADOPTED |
+| Return type | Immutable view containing all seven existing M2.9.2 revision fields | PROJECT DESIGN BASELINE ADOPTED |
+| Missing semantics | `None` only for valid absence in a complete active snapshot | PROJECT DESIGN BASELINE ADOPTED |
+| RO-UoW property | `task_revisions` | PROJECT DESIGN BASELINE ADOPTED |
 | Same-connection/snapshot rule | Mandatory; no independent connection/cache | SEMANTICALLY ADOPTED; ADAPTER CONTRACT PENDING |
 | Binding facts | Existing authoritative readers/relationships only | SEMANTICALLY ADOPTED; EXACT READER MAPPING PENDING |
-| Error mapping | Existing authoritative taxonomy; no new names invented here | OWNER DECISION REQUIRED |
+| Error mapping | Typed internal failures mapped through existing Host error catalogue; no new transport codes | PROJECT DESIGN BASELINE ADOPTED; catalogue mapping check remains |
 
-The assigned M2.9.3 owner must accept/revise each item against this exact document revision and identify the controlling source section. The project-owner adoption of general READ principles is not a substitute for this owner-authored concrete Protocol decision.
+The selected interface is an additive internal read-only Port. It does not expose write capabilities or add a Native Messaging operation.
 
-## 11. Dependencies and gate status
+## 11. Dependencies and implementation boundary
 
-- TR-DIGEST byte-exact candidate: separate document; still requires owner decision and independent review.
+- TR-DIGEST: project design baseline recorded; exact envelope and version selector must be used consistently.
 - TR-READ semantic rule: established by AUTH-31.2.7.
-- TR-READ concrete Protocol/signature: candidate supplied here; owner decision pending.
+- TR-READ concrete Protocol/signature: project design baseline adopted in this document.
 - RO-UoW snapshot lifecycle and adapter proof: existing broader AUTH-31.2.4 / AUTH-31.2.5 gaps remain separately applicable.
 - Schema alignment: must be reconciled against the final approved digest and read contracts.
-- Independent reviewer: not appointed.
 - TaskRevision implementation authorization: not granted.
 
 ## 12. Explicit non-authorization
 
-This candidate does not modify runtime code, Domain types, Ports, Repository implementations, SQLite schema, migrations, APIs, UoW adapters, or storage. It does not claim durable TaskRevision persistence exists. It does not run tests/CI, create digest golden vectors, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
+This design baseline does not modify runtime code, Domain types, Ports, Repository implementations, SQLite schema, migrations, APIs, UoW adapters, or storage. It does not claim durable TaskRevision persistence exists. It does not run tests/CI, create digest golden vectors, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
