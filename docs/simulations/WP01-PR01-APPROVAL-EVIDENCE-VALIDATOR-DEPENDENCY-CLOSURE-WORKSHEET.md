@@ -358,3 +358,72 @@ Other observed direct-package license expressions include BSD-3-Clause (`idna`, 
 - Exact version resolution, marker evaluation for Python 3.12 on Windows, all transitive package metadata, all permitted artifact hashes, license notices, provenance verification, and lock reproducibility remain incomplete.
 - This worksheet remains research only. No dependency versions are selected, no lockfile is created, and no download/install/import/execute/test is authorized or performed.
 - Candidate remains **PROPOSED / NOT APPROVED**; dependency closure remains **INCOMPLETE / NOT RESOLVED**; validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 13. Round-five transitive-edge, wheel-integrity-metadata and provenance review — 2026-12-13
+
+This round used publicly displayed PyPI release metadata/pages and supplementary package-index records. No package archive was downloaded, no wheel METADATA was extracted locally, and no hash was independently recomputed. Therefore every checksum below is a **publisher-displayed PyPI SHA-256 observation**, not a locally verified digest or a lockfile entry.
+
+### 13.1 Newly confirmed/strengthened dependency edges
+
+| Parent / candidate release | Observed edge or disposition | Evidence quality / remaining limitation |
+|---|---|---|
+| `rfc3339-validator 0.1.4` | Runtime edge to `six` | PyPI Stats and piwheels both report `six`; exact wheel METADATA was not extracted locally. |
+| `arrow 1.4.0` | Runtime edges include `python-dateutil` and `tzdata`; public package metadata reports `backports-zoneinfo` in the dependency set | A third-party lock corroborates `python-dateutil>=2.7.0` and `tzdata` marker `python_version >= "3.9"`. Exact release-tag METADATA and marker for `backports-zoneinfo` still require primary-source inspection. For Python 3.12, `tzdata` is in scope under that marker; do not infer that `backports-zoneinfo` is in scope without verifying its marker. |
+| `python-dateutil 2.9.0.post0` | No additional runtime edge is asserted in this round | Exact wheel METADATA not inspected; do not infer a dependency-free package. |
+| `uri-template 1.3.0` | PyPI Stats shows optional development/tooling extras; no required runtime edge surfaced in that summary | Exact wheel METADATA still needs inspection; optional extras are not runtime closure unless explicitly selected. |
+| `rfc3986-validator 0.1.1` | PyPI page reports no required dependencies; piwheels independently reports none | Python requirement is `>=2.7` excluding Python 3.0–3.4, but published classifiers stop at Python 3.8. Python 3.12 compatibility is not established by a classifier; package is pure Python, but still requires explicit compatibility review/testing before selection. |
+
+The `isoduration -> arrow` and `rfc3987-syntax -> lark` branches remain as previously identified. Their exact selected versions, all nested dependency edges, marker evaluation and artifact evidence remain unresolved.
+
+### 13.2 Public release metadata snapshots and displayed wheel hashes
+
+| Candidate release (observed only; not selected) | License / Python metadata snapshot | PyPI wheel SHA-256 | Provenance |
+|---|---|---|---|
+| `rfc3339-validator 0.1.4` | MIT; `Requires-Python >=2.7` excluding 3.0–3.4; classifiers only through 3.8 | `24f6ec1eda14ef823da9e36ec7113124b39c04d50a4d3d3a3c2859577e7791fa` | None shown |
+| `rfc3986-validator 0.1.1` | MIT; `Requires-Python >=2.7` excluding 3.0–3.4; classifiers only through 3.8 | `2f235c432ef459970b4306369336b9d5dbdda31b510ca1e327636e01f528bfa9` | None shown |
+| `uri-template 1.3.0` | MIT; published as universal Python 3 wheel; prior page metadata reports Python >=3.7 | `a44a133ea12d44a0c0f06d7d42a52d71282e77e2f937d8abd5655b8d56fc1363` | None shown |
+| `six 1.17.0` | MIT; supports Python 2.7 and 3.3+ | `4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274` | None shown |
+| `arrow 1.4.0` | Apache-2.0; Python >=3.8; classifiers include 3.12 | `749f0769958ebdc79c173ff0b0670d59051a535fa26e8eba02953dc19eb43205` | None shown |
+| `python-dateutil 2.9.0.post0` | Dual Apache-2.0 / BSD-3-Clause; classifiers include 3.12 | `a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427` | None shown |
+| `tzdata 2025.3` | Apache-2.0; universal Python wheel | `06a47e5700f3081aab02b2e513160914ff0694bce9947d6b76ebd6bf57cfc5d1` | Full PyPI provenance shown |
+| `fqdn 1.6.0` | MPL-2.0; universal Python 3 wheel | `6c793c312ccfa29981e1135b3ef5e1277ebe639731a6b0f7350d90e96e63f0b4` | Full PyPI provenance shown |
+
+The `fqdn` MPL-2.0 license remains a policy decision point. A PyPI provenance attestation establishes publisher/build identity for the listed artifact, not that the project has accepted its license or audited its code. `tzdata` has a PyPI publish attestation for its displayed wheel, but its exact compatibility/selection in the complete graph still depends on resolver output and markers.
+
+### 13.3 Key round-five conclusions
+
+1. The `rfc3339-validator -> six` edge is now corroborated by two package-index views. Both candidate releases remain old, with classifiers ending at Python 3.8; this is a compatibility-review flag, not proof of incompatibility.
+2. The `arrow` branch adds at least `python-dateutil` and `tzdata`. A public third-party lock records the `tzdata` marker for Python >=3.9, but is corroborative only and is not adopted as this repository's lock or authoritative dependency selection.
+3. Displayed hashes now exist for several previously unresolved wheels. They are still not a complete artifact allowlist: other package artifacts, sdist-vs-wheel policy, platform-specific wheels, all transitive packages, and local digest verification remain open.
+4. Provenance is uneven. PyPI shows attestations for the observed `fqdn` and `tzdata` releases; it shows no provenance for the observed `six`, `arrow`, `python-dateutil`, `uri-template`, `rfc3339-validator`, and `rfc3986-validator` releases.
+5. No version in this table is selected for the proposed dependency graph. No complete Python 3.12 / Windows resolver run, exact METADATA extraction, transitive closure, license notice review, provenance verification, or reproducible-lock check has been performed.
+
+### 13.4 Round-five evidence references
+
+- PyPI rfc3339-validator 0.1.4: https://pypi.org/project/rfc3339-validator/0.1.4/
+- PyPI rfc3986-validator 0.1.1: https://pypi.org/project/rfc3986-validator/0.1.1/
+- PyPI uri-template 1.3.0: https://pypi.org/project/uri-template/1.3.0/
+- PyPI six 1.17.0: https://pypi.org/project/six/1.17.0/
+- PyPI arrow 1.4.0: https://pypi.org/project/arrow/1.4.0/
+- PyPI python-dateutil 2.9.0.post0: https://pypi.org/project/python-dateutil/2.9.0.post0/
+- PyPI tzdata 2025.3: https://pypi.org/project/tzdata/2025.3/
+- PyPI fqdn 1.6.0: https://pypi.org/project/fqdn/1.6.0/
+- Supplementary rfc3339-validator dependency listing: https://www.piwheels.org/project/rfc3339-validator/
+- Supplementary rfc3986-validator dependency listing: https://www.piwheels.org/project/rfc3986-validator/
+- Supplementary arrow dependency listing: https://www.piwheels.org/project/arrow/
+- Supplementary third-party arrow lock metadata (corroboration only): https://gitea.onecluster.org/OneTeam/NaliiaDev/src/branch/main/poetry.lock
+
+### 13.5 Round-five disposition
+
+- Additional dependency edges: partially corroborated; exact release METADATA extraction remains outstanding.
+- Candidate exact versions: NOT SELECTED.
+- Python 3.12 / Windows complete resolution: NOT PERFORMED.
+- Complete transitive closure: INCOMPLETE.
+- Wheel hashes: some publisher-displayed hashes catalogued; none independently verified in this workflow.
+- Provenance: mixed and incomplete.
+- License audit: INCOMPLETE; `fqdn` MPL-2.0 requires explicit policy disposition.
+- Lockfile: NOT CREATED.
+- Download/install/import/execute/test: NOT AUTHORIZED / NOT PERFORMED.
+- Candidate `jsonschema[format-nongpl]==4.26.0`: **PROPOSED / NOT APPROVED**.
+- Validator implementation: **NOT AUTHORIZED / NOT STARTED**.
