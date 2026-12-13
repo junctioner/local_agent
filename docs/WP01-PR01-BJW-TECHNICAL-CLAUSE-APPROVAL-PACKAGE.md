@@ -419,3 +419,20 @@ Owner evidence still required:
 - F12-F: independent review before implementation authorization.
 
 Current planning default: F11 Option 3 / unknown population. Do not claim no deployment, do not select Option 1, and do not run unresolved v2 import behavior.
+
+
+## 6L. C05-F13 — Host admission and capability matrix owner closure
+
+Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
+
+Required owner decisions:
+- F13-A: approve the P0–P7 evidence-to-admission mapping and exact preflight order;
+- F13-B: M2.9.3/Host owner approves no-service/no-RO-UoW admission before complete classification;
+- F13-C: approve C1 deferred restrictions: no TaskRevision exact reads, predicate RO-UoW, business writes or fresh task intake absent a separately approved isolation contract;
+- F13-D: TR-DIGEST/M2.9.2 owners define P3/P4 historical digest/profile/schema provenance acceptance and remediation;
+- F13-E: Host release owner defines HostVersion/schema compatibility for P5 and newer-than-Host rejection;
+- F13-F: migration/recovery owners define quiescence, cross-process exclusivity, backup, atomicity and restore gates;
+- F13-G: taxonomy owner maps unavailable/blocked outcomes to existing dispositions;
+- F13-H: independent reviewer reviews F11–F13 as one joined package.
+
+No runtime mode, field, API, lock, ReasonCode or implementation is added by this audit.
