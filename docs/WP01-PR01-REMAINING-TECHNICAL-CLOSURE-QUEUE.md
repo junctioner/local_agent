@@ -260,17 +260,10 @@ Required: Host/package distribution history, exact immutable migration artifact 
 **Planning disposition:** F11 Option 3 / unknown population is the conservative default because deployed database evidence is unavailable. Option 1 is not established. No database was accessed; no migration, test, build or release operation was performed.
 
 
-### C05-F14 — Path C1 deferred-import state and Host admission design
+### C05-F14 — Superseded working filename
 
-**Status:** PROJECT-OWNER TECHNICAL DESIGN BASELINE RECORDED.
+The initial working draft was renamed to the canonical C05-F18 design document. No separate F14 artifact is maintained.
 
-Design: `docs/WP01-PR01-C05-F14-PATH-C1-DEFERRED-IMPORT-STATE-AND-HOST-ADMISSION-DESIGN.md`.
-
-**Decision:** adopt Path C/C1 snapshot-only deferral. Keep deferred legacy rows outside active tasks/revisions/conflicts/events/projections; persist source disposition separately from the schema migration ledger; distinguish `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED`, and `LEGACY_IMPORT_COMPLETED`; derive Host admission only after full startup preflight; block all business writes and TaskRevision-dependent reads while deferred; require a separate all-or-nothing forward import contract.
-
-F18 also specifies immutable migration artifact compatibility classes, quiescent Host lifecycle, backup/restore reconciliation, source inventory identity, and later import acceptance criteria.
-
-**Remaining technical work:** reconcile the logical state model with M2.9.2 physical schema and migration sequence; define the versioned byte-exact source-inventory manifest; map blocked/maintenance outcomes to existing error identifiers; establish actual deployed database population and supported Host process topology. No code, DDL, migration or database operation was performed.
 
 ### C05-F13 — Database population / Host admission / capability matrix audit
 
@@ -338,6 +331,19 @@ Design: `docs/WP01-PR01-C05-F18-PATH-C1-DEFERRED-IMPORT-STATE-AND-HOST-ADMISSION
 **Decision:** adopt Path C/C1 snapshot-only deferral. Keep deferred legacy rows outside active tasks/revisions/conflicts/events/projections; persist source disposition separately from the schema migration ledger; distinguish `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED`, and `LEGACY_IMPORT_COMPLETED`; derive Host admission only after full startup preflight; block all business writes and TaskRevision-dependent reads while deferred; require a separate all-or-nothing forward import contract.
 
 **Remaining technical work:** reconcile the logical state model with M2.9.2 physical schema and migration sequence; define the versioned byte-exact source-inventory manifest; map blocked/maintenance outcomes to existing error identifiers; establish actual deployed database population and supported Host process topology. No code, DDL, migration or database operation was performed.
+
+
+### C05-F19 — Path C1 physical state schema and migration-chain compatibility
+
+**Status:** PHYSICAL RELATION DESIGN PROPOSED; MIGRATION-CHAIN STRATEGY OPEN / BLOCKING.
+
+Design: `docs/WP01-PR01-C05-F19-PATH-C1-PHYSICAL-STATE-SCHEMA-AND-MIGRATION-CHAIN-COMPATIBILITY.md`.
+
+F19 specifies the logical SQLite relations for immutable source inventories, one current disposition per installation, and append-only disposition transitions. It defines constraints, transaction ordering, immutability, backup binding, and the installation identity FK issue.
+
+**Critical finding:** the current contiguous migration chain requires v2, whose defined semantics import legacy tasks into the active graph. Path C1 requires those rows to remain deferred and inactive. A new v7 cannot bridge a missing v2. The design therefore separates a conditional pre-publication v2 revision (only if global non-publication is proven) from an immutable-artifact compatibility lineage (which still needs explicit design). F12 does not prove global non-publication or deployed database state.
+
+**Next technical work:** define the migration lineage/compatibility bootstrap and its ledger rules, then reconcile v1–v6 behavior. Do not assign a migration number or modify M2.9.2 until that conflict is resolved. No code, DDL, migration, database access or tests were performed.
 
 ### C05-F17 — Live technical approval / independent-review status register (refreshed)
 
