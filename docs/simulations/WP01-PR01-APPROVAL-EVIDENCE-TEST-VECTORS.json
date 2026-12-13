@@ -387,6 +387,161 @@
         "rationale": "Synthetic rationale for schema-shape testing.",
         "supersedes": null
       }
+    },
+    {
+      "case_id": "NEG-REAL-SIM-SOURCE-01",
+      "expect": "SCHEMA_INVALID",
+      "purpose": "REAL evidence class with simulation_fixture source is structurally contradictory and must fail schema validation even if identity_verified is asserted true.",
+      "record": {
+        "evidence_class": "REAL",
+        "record_id": "SIM-GATE-REJECT-SOURCE-001",
+        "subject": {
+          "repository": "junctioner/local_agent",
+          "pull_request": 102,
+          "branch": "design/wp01-pr01-e-auth-08-authorization-schema-closure",
+          "commit_sha": "0000000000000000000000000000000000000000",
+          "document_path": "docs/simulations/SYNTHETIC-SUBJECT.md",
+          "document_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "scope": "Synthetic fixture scope only",
+          "sections": [
+            "SIM-SECTION-1"
+          ]
+        },
+        "source": {
+          "kind": "simulation_fixture",
+          "url": "https://example.invalid/simulation/source",
+          "content_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "attribution": {
+          "person_name": "Synthetic Role Holder",
+          "github_login": "synthetic-role-holder",
+          "role": "SIMULATED_ROLE_ONLY",
+          "authority_basis": "No authority; fixture placeholder",
+          "identity_verified": true
+        },
+        "recorded_at": "2026-12-13T00:00:00Z",
+        "limitations": [
+          "SIMULATION ONLY",
+          "NOT REAL APPROVAL OR REVIEW",
+          "NO IMPLEMENTATION AUTHORIZATION"
+        ],
+        "record_type": "technical_decision",
+        "decision_id": "F16-TRD-01",
+        "disposition": "APPROVE_WITH_LIMITATIONS",
+        "normative_text": "Synthetic sample decision text only.",
+        "rationale": "Synthetic rationale for schema-shape testing.",
+        "supersedes": null
+      }
+    },
+    {
+      "case_id": "NEG-REVIEW-CONSISTENCY-01",
+      "expect": "SCHEMA_VALID_SEMANTIC_REJECT",
+      "purpose": "A FAIL finding combined with overall PASS must be rejected by offline semantic consistency rules.",
+      "record": {
+        "evidence_class": "SIMULATED",
+        "record_id": "SIM-REVIEW-CONFLICT-001",
+        "subject": {
+          "repository": "junctioner/local_agent",
+          "pull_request": 102,
+          "branch": "design/wp01-pr01-e-auth-08-authorization-schema-closure",
+          "commit_sha": "0000000000000000000000000000000000000000",
+          "document_path": "docs/simulations/SYNTHETIC-SUBJECT.md",
+          "document_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "scope": "Synthetic fixture scope only",
+          "sections": [
+            "SIM-SECTION-1"
+          ]
+        },
+        "source": {
+          "kind": "simulation_fixture",
+          "url": "https://example.invalid/simulation/source",
+          "content_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "attribution": {
+          "person_name": "Synthetic Role Holder",
+          "github_login": "synthetic-role-holder",
+          "role": "SIMULATED_ROLE_ONLY",
+          "authority_basis": "No authority; fixture placeholder",
+          "identity_verified": false
+        },
+        "recorded_at": "2026-12-13T00:00:00Z",
+        "limitations": [
+          "SIMULATION ONLY",
+          "NOT REAL APPROVAL OR REVIEW",
+          "NO IMPLEMENTATION AUTHORIZATION"
+        ],
+        "record_type": "independent_review",
+        "reviewer_appointment_record_id": "SIM-RECORD-002",
+        "reviewed_decision_ids": [
+          "F16-TRD-01"
+        ],
+        "findings": [
+          {
+            "finding_id": "SIM-FINDING-001",
+            "severity": "MAJOR",
+            "result": "FAIL",
+            "rationale": "Synthetic finding; no real review occurred."
+          }
+        ],
+        "overall_result": "PASS"
+      }
+    },
+    {
+      "case_id": "NEG-AUTH-EXPIRY-NULL-01",
+      "expect": "SCHEMA_INVALID",
+      "purpose": "Implementation authorization requires a non-null expiry date-time.",
+      "record": {
+        "evidence_class": "SIMULATED",
+        "record_id": "SIM-AUTH-NULL-EXPIRY-001",
+        "subject": {
+          "repository": "junctioner/local_agent",
+          "pull_request": 102,
+          "branch": "design/wp01-pr01-e-auth-08-authorization-schema-closure",
+          "commit_sha": "0000000000000000000000000000000000000000",
+          "document_path": "docs/simulations/SYNTHETIC-SUBJECT.md",
+          "document_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "scope": "Synthetic fixture scope only",
+          "sections": [
+            "SIM-SECTION-1"
+          ]
+        },
+        "source": {
+          "kind": "simulation_fixture",
+          "url": "https://example.invalid/simulation/source",
+          "content_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        "attribution": {
+          "person_name": "Synthetic Role Holder",
+          "github_login": "synthetic-role-holder",
+          "role": "SIMULATED_ROLE_ONLY",
+          "authority_basis": "No authority; fixture placeholder",
+          "identity_verified": false
+        },
+        "recorded_at": "2026-12-13T00:00:00Z",
+        "limitations": [
+          "SIMULATION ONLY",
+          "NOT REAL APPROVAL OR REVIEW",
+          "NO IMPLEMENTATION AUTHORIZATION"
+        ],
+        "record_type": "implementation_authorization",
+        "authorizing_person": "Synthetic Authorizer",
+        "authorized_paths": [
+          "src/synthetic/example.py"
+        ],
+        "permitted_actions": [
+          "SIMULATED_READ_ONLY_ANALYSIS"
+        ],
+        "excluded_actions": [
+          "ALL_REAL_IMPLEMENTATION",
+          "DATABASE_MUTATION",
+          "PRODUCTION_EXECUTION"
+        ],
+        "test_scope": [
+          "Synthetic schema fixture checks only"
+        ],
+        "expires_at": null,
+        "revocation_rule": "Synthetic fixture expires automatically; no real permission."
+      }
     }
   ]
 }
