@@ -65,6 +65,17 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F04 — Read outcome and error taxonomy mapping
+
+**Project-owner disposition:** semantic mapping adopted; exact Application error identifiers and owner-authored mapping remain OPEN.
+
+Decision record: `docs/WP01-PR01-C05-F04-READ-OUTCOME-AND-ERROR-TAXONOMY-MAPPING-DECISION.md`.
+
+Preserve valid absence, operation-level MISSING/INCOMPLETE/UNAVAILABLE/UNVERIFIABLE/INVALID_ASSOCIATION, and M2.9.6 FAIL versus UNVERIFIABLE. A persisted contradiction is FAIL only when positively established; inability to obtain or interpret required proof remains UNVERIFIABLE/UNAVAILABLE/INCOMPLETE. Do not reuse event-scoped ReasonCodes for infrastructure read failures or invent new identifiers.
+
+**Remaining work:** M2.9.3 owner maps outcomes to existing Domain/Application errors (or submits a separately approved owner-scoped contract); M2.9.6 confirms ledger mapping; Predicate/Evidence owner confirms predicate mapping; retry eligibility is defined separately. No implementation authorized.
+
+
 ### C05-F03 — TaskRevision binding read-set boundary
 
 **Project-owner disposition:** NO-INVENTION BOUNDARY ADOPTED; complete owner-defined binding map remains OPEN.
