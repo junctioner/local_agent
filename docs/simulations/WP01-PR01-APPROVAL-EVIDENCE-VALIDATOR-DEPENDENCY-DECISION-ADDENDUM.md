@@ -696,3 +696,14 @@ An attributable decision holder must decide:
 Recommended direction: immutable manifest plus append-only lifecycle events and immutable check reports; derive bundle state from validated event history; keep cryptographic, filesystem and external trust checks outside JSON Schema. Recommendations only.
 
 No formal schema, implementation, test, dependency or execution is authorized by this request.
+
+
+## 28. Round-twenty-six field contract decision request — 2026-12-13
+
+Worksheet §34 proposes scalar conventions and field contracts for the immutable manifest, object descriptors, attempt/transition events, check reports, seal envelopes and revocation/supersession observations. It distinguishes JSON Schema-local constraints from semantic/runtime checks.
+
+An attributable decision holder must decide the eleven blockers in §34.9, and specifically approve/revise: identifier syntax and uniqueness scopes; exact subject/outcome/observation/limitation/role enums; event envelope design; requiredness/nullability; URI/media-type policy; digest/canonicalization; time and revocation rules; seal/trust profile; evidence-class closure; quotas; schema identity/versioning/format assertions.
+
+Recommended default: reject unknown fields; disallow null unless explicitly specified; preserve empty-array semantics; use explicit unknown states; never coerce or mutate input; keep filesystem, digest, state-machine, time, trust and signature checks outside JSON Schema. Recommendations only.
+
+No formal schema artifact or implementation is approved by this request.

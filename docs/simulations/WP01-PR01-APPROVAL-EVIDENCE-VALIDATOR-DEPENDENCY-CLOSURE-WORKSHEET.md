@@ -2634,3 +2634,113 @@ Before a formal schema artifact is created, the decision holder must settle: (a)
 ### 33.7 Round-twenty-five disposition
 
 This is a design outline only. No `.schema.json` or fixture file was created, no JSON Schema validator was run, and no code, dependency, test, bundle, seal or live approval record was created or changed. All object shapes and sample values are illustrative and non-authoritative.
+
+
+## 34. Round-twenty-six field dictionary and type-constraint review — 2026-12-13
+
+> FIELD CONTRACT REVIEW — PROPOSED / NOT APPROVED; NOT A SCHEMA FILE
+
+This section turns the Round 22–25 outline into a reviewable field contract. Names and constraints below are candidate normative vocabulary only; the decision holder must approve them before a formal schema is authored. `REQUIRED`, `OPTIONAL` and `CONDITIONAL` describe this proposal, not an approved contract.
+
+### 34.1 Common scalar conventions
+
+| Type | Proposed constraint | Notes |
+|---|---|---|
+| Identifier | ASCII string, 1–128 chars, `^[A-Za-z0-9][A-Za-z0-9._:-]*$` | Case-sensitive; no trim, casefold or Unicode normalization |
+| SHA-256 | 64 lowercase hexadecimal chars | Digest algorithm must be explicit in field semantics; never confuse Git object IDs with evidence digests |
+| UTC timestamp | RFC 3339 date-time with explicit `Z` or numeric offset | Preserve original lexical value; trusted-time policy and skew tolerance are separate decisions |
+| Media type | ASCII `type/subtype`, 1–127 chars | Parameter policy and registry validation remain to be decided |
+| Relative object path | `/` separators, no absolute path, empty segment, `.` or `..`, backslash, drive prefix or encoded traversal | Runtime must enforce canonicalization and root containment; regex alone is insufficient |
+| Reason code | ASCII identifier, 1–64 chars | Controlled registry, unknown-code handling to be decided |
+| URI/reference | Absolute URI string under an explicit scheme allowlist | No implicit network fetch; URI format assertion requires registered checker and fail-closed initialization |
+| Count/length | Non-negative integer; bounded by separately approved quotas | JSON Schema max values do not replace runtime byte/aggregate quotas |
+| Boolean | JSON boolean only | No string or numeric coercion |
+
+### 34.2 Immutable manifest fields
+
+| Field | Proposed type | Requiredness | Constraint / semantic rule |
+|---|---|---|---|
+| schema_version | string | REQUIRED | Exact schema version identifier; no implicit compatibility fallback |
+| bundle_id | Identifier | REQUIRED | Globally unique within the defined issuer namespace; namespace still needs approval |
+| evidence_class | enum `REAL`, `SYNTHETIC` | REQUIRED | One class per bundle; transitive reference mixing prohibited unless explicitly approved |
+| created_at | timestamp | REQUIRED | Manifest creation time, not proof of trusted time |
+| collector | object | REQUIRED | `actor_ref`, `software_ref`; both typed references |
+| environment | object | REQUIRED | Explicitly allowlisted descriptive fields; no secrets or unrestricted environment dump |
+| subjects | array of subject descriptors | REQUIRED | Proposed min 1; unique `subject_id`; exact descriptor fields need decision |
+| objects | array of object descriptors | REQUIRED | Empty only when known to contain no objects; required roles/gaps separately represented |
+| observations | array | REQUIRED | Empty means none recorded, not unknown; unique observation IDs |
+| outcomes | array | REQUIRED | Proposed min 1; outcome enum unresolved; unique outcome IDs |
+| limitations | array | REQUIRED | Empty means none known; each limitation has code and description |
+
+### 34.3 Object descriptor fields
+
+| Field | Proposed type | Requiredness | Constraint / semantic rule |
+|---|---|---|---|
+| object_id | Identifier | REQUIRED | Unique within bundle |
+| path | relative object path | REQUIRED | Canonical, unique, bundle-root contained |
+| media_type | media type | REQUIRED | Syntactic type/subtype; registry policy separate |
+| byte_length | non-negative integer | REQUIRED | Must equal exact stored byte count; maximum enforced at runtime |
+| sha256 | SHA-256 | REQUIRED | Must match exact raw object bytes |
+| role | controlled string/enum | REQUIRED | Role vocabulary and extensibility policy unresolved |
+| derived_from | array of object IDs | REQUIRED | Empty means no known parent; every reference resolves exactly once; graph acyclic |
+
+### 34.4 Attempt and transition event fields
+
+Attempt-start candidate fields: `event_id`, `event_type=attempt_started`, `bundle_id`, `attempt_id`, `occurred_at`, `actor_ref`, `policy_ref`, `manifest_ref`. Stop/completion events additionally require terminal disposition, reason codes and referenced check report. Attempt IDs are unique per bundle; event IDs unique within the event authority namespace.
+
+Transition candidate fields: `event_id`, `event_type=bundle_transition`, `bundle_id`, `from_state`, `to_state`, `attempt_id` when applicable, `occurred_at`, `actor_ref`, `reason_codes`, `policy_ref`, `evidence_refs`, and `predecessor_event_ref` or an equivalent sequence/CAS token. A transition must have exactly one valid predecessor; genesis is separately defined. Allowed transitions and terminal-state rules are in §31.
+
+### 34.5 Check report fields
+
+| Field | Proposed type | Requiredness | Constraint / semantic rule |
+|---|---|---|---|
+| check_report_id | Identifier | REQUIRED | Unique per report |
+| bundle_id | Identifier | REQUIRED | References exactly one bundle |
+| manifest_ref | SHA-256/digest reference | REQUIRED | Identifies frozen manifest bytes and canonicalization profile |
+| validator_ref | immutable software/build reference | REQUIRED | Identifies exact validator build |
+| schema_ref | immutable schema digest reference | REQUIRED | Identifies exact schema revision |
+| policy_ref | immutable policy digest reference | REQUIRED | Identifies exact policy revision |
+| evaluated_at | timestamp | REQUIRED | Evaluation time, not source observation time |
+| checks | array | REQUIRED | At least one check; unique check_id |
+| check_id | Identifier | REQUIRED | Unique within report |
+| check_kind | controlled string/enum | REQUIRED | Registry and versioning unresolved |
+| mandatory | boolean | REQUIRED | Determines aggregation under pinned policy |
+| check_result | enum `PASS`, `FAIL`, `INCOMPLETE`, `NOT_RUN`, `NOT_APPLICABLE` | REQUIRED | `NOT_APPLICABLE` requires explicit policy reason |
+| finding_refs | array of references | REQUIRED | Every reference resolves; empty means no findings |
+
+### 34.6 Seal and exceptional-evidence fields
+
+Seal envelope candidate: `seal_id`, `bundle_id`, `manifest_digest`, `canonicalization_profile`, `signature_algorithm`, `key_id`, `signer_ref`, `signed_at`, `signature_object_ref`, `trust_policy_ref`, `verification_report_ref`. Private key material is prohibited. Required algorithms, key custody, trust roots and signed-subject encoding remain unapproved.
+
+Revocation/supersession observation candidate: `observation_id`, `kind`, `subject_ref`, `issuer_ref`, `effective_at` when known, `observed_at`, `reason_code`, `source_ref`, `authenticity_result`, and `supersedes_ref` or `revokes_ref` as applicable. Missing, unknown and unverified values must not be represented by invented defaults or empty strings.
+
+### 34.7 Requiredness, nullability and unknowns
+
+- Default: fields are required unless explicitly designated optional/conditional in the approved dictionary.
+- Null is disallowed by default. Inapplicable conditional fields are omitted, not null.
+- Empty arrays mean known none; they never stand for not collected, unknown or not evaluated.
+- Unknown values use explicit status/observation records; do not invent a sentinel string in a typed value field.
+- JSON Schema `default` is annotation only; validators must not mutate input or fill fields.
+- Unknown properties are rejected at each normative object boundary after composition is complete.
+
+### 34.8 Constraints requiring non-schema validation
+
+JSON Schema can check local type, requiredness, enum, simple bounds, patterns, array uniqueness and selected local conditionals. Separate semantic/runtime checks are required for: unique IDs across arrays; reference resolution; path canonicalization/root containment; byte length and digest; derived_from acyclicity; event ordering/predecessor/CAS; transition permissions; state aggregation; trusted time/expiry/revocation; evidence-class closure; cryptographic signature and trust; concurrency/anti-rollback; privacy/redaction and quota enforcement.
+
+### 34.9 Decision blockers before formal schema authoring
+
+1. Identifier namespace and global-vs-bundle uniqueness scopes.
+2. Exact subject, observation, outcome, limitation and role dictionaries.
+3. Whether event records use one discriminated envelope or separate schema resources.
+4. Exact attempt terminal statuses, transition genesis/predecessor and CAS semantics.
+5. Digest reference encoding and canonicalization profile for manifest bytes.
+6. URI schemes, media-type parameters and reason-code registry policy.
+7. Trusted timestamp source, skew, expiry and revocation semantics.
+8. Seal algorithms, key/trust policy and signed subject definition.
+9. REAL/SYNTHETIC cross-reference closure and whether cross-bundle lineage is allowed.
+10. Approved maximum sizes/counts and operational quotas.
+11. Schema `$id`, ownership, versioning, compatibility and format assertion policy.
+
+### 34.10 Round-twenty-six disposition
+
+This is a proposed field dictionary only. It does not create or approve a formal schema. No JSON Schema artifact, fixture, code, test, dependency installation, evidence acquisition, seal or verification was created or run. No live approval, review or authorization status changed.
