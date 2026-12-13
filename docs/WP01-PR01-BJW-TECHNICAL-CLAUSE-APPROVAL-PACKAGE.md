@@ -157,6 +157,32 @@ Decision record: `bjw` must supply the concrete Protocol name/signature and exac
 
 **Hard stop:** no digest formula, prefix, delimiter, field order, framing, alias or golden vector is approved by this package. The owner must provide the exact bytes and version mapping before DIG-04 through DIG-06 can close.
 
+## 6A. C05-F01 — Persisted digest-profile selector decision request
+
+The project owner has adopted a recommended proposal, recorded at `docs/WP01-PR01-C05-F01-PERSISTED-DIGEST-PROFILE-MAPPING-DECISION.md`. This does not constitute `bjw` approval.
+
+Proposed persisted `TaskRevision.schema_version` value:
+
+```text
+task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1
+```
+
+The three components are, in order:
+1. Task Protocol schema version: `task-schema/1.0`;
+2. canonicalization profile/version: `rfc8785/1`;
+3. TaskRevision digest profile/version: `clea-task-revision-jcs-sha256-v1`.
+
+The recommendation retains the existing `schema_version` column and does not add a separate digest-profile column. The persisted selector must resolve through a strict one-to-one registry and must exactly agree with all three corresponding envelope members. Unknown, partial, ambiguous, or legacy-unmapped values fail closed; no current-default fallback or inferred historical mapping is permitted.
+
+**Requested technical-role disposition:**
+- F01-A: approve/reject the three-component ContractVersion design.
+- F01-B: approve/reject the exact v1 value above.
+- F01-C: approve/reject the exact three-component grammar and strict registry rules.
+- F01-D: approve/reject retaining the existing column without adding a digest-profile column.
+- F01-E: approve/reject fail-closed treatment of legacy/two-component values absent a separately approved historical mapping.
+
+A response must identify the exact approved grammar, tuple, registry mapping, and compatibility behavior. A general statement of agreement is insufficient. Until an attributable technical-role decision and independent review exist, DIG-06 and the persisted-profile selector remain technically open.
+
 ## 7. Cross-domain closure checklist
 
 Before the four decision sheets can be considered mutually consistent, confirm:
