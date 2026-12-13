@@ -208,3 +208,12 @@ No tests, migrations, database reads, restores or runtime operations were perfor
 This audit does not approve Path C/C1, amend M2.9.2/M2.9.3/AUTH-31.2.4/AUTH-31.2.7, define a new physical state table/column/enum/token/lease/generation field, select a SQLite pragma/isolation/lock/retry mechanism, change Host APIs or Protocol signatures, implement service admission or a migration lock, modify code/schema/DDL/migration/API/Ports/Repository/UoW/storage/runtime, run tests or migrations, access/restore/modify a database, appoint/contact an independent reviewer, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 10. C05-F13 — Host admission matrix integration
+
+Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
+
+F13 converts the P0–P7 evidence classes into Host capability gates. It reinforces F10's requirement that every restart begins in non-serving STARTING and no service/UoW is exposed before full preflight, source-state reconciliation and postchecks. P1/P2 deferred populations deny TaskRevision reads, predicate verification and all business writes under recommended C1; P3/P4 require digest/profile/version and event/projection provenance; P5 requires explicit HostVersion compatibility; P6/P7 remain blocked.
+
+This is a design audit only. It adds no fields, runtime states, APIs, locks, migrations or error identifiers; no tests or runtime operations were performed.
