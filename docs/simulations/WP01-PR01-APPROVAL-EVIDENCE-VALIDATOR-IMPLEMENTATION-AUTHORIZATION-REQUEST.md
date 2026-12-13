@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ee0f59c7ea6e98b7881f3a3a815790129a595470` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `2b732f85728d55f20ac1ca9c2657691c701ea560` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `bbca797a1840d6175435d4178d2ba7ae0240b625` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `3e04a98744afcdcbdb819182f16a42ede8d62fd1` |
 
 ## 10. Current status and effect
 
@@ -262,3 +262,17 @@ The §9 normative input revision lock is refreshed to the exact current workshee
 The dependency closure worksheet now specifies exact PyPI release JSON and per-file Integrity API endpoint templates for the nine research candidates, deterministic wheel selection, raw-response preservation, quarantine/download controls, independent digest comparison, verifier constraints, evidence-bundle layout and failure states. The decision addendum records the execution authorization requirements.
 
 The §9 normative input revision lock is refreshed to the exact current worksheet and addendum blobs. This remains design-only: no API was queried, no network acquisition occurred, no artifact was downloaded or hashed, and no verifier was run. No acquisition, network, verification, installation, test or implementation authority is granted.
+
+## 18. Round-seventeen collector architecture revision — 2026-12-13
+
+The dependency closure worksheet now records a proposed separated collector
+architecture, strict host/redirect/DNS/TLS controls, bounded HTTP and parsing,
+quarantine storage, threat model, evidence state machine and security-test design.
+The addendum records the decisions required from an attributable technical
+decision holder.
+
+The §9 revision lock is refreshed to the exact worksheet and addendum blobs in
+this commit. This remains design-only: no collector was implemented, no DNS
+lookup or network request was made, no PyPI API or artifact was retrieved, no
+digest was computed, and no test or verifier was run. No network, acquisition,
+installation, test, archive-inspection or implementation authority is granted.

@@ -448,3 +448,48 @@ The PyPI JSON API is useful for release-file discovery, but its documentation wa
 ### 18.3 Authorization still required
 
 Before execution, obtain an attributable authorization specifying exact projects/versions/files, target matrix, approved HTTPS hosts and redirect policy, download permission, evidence destination/retention, verifier version and bootstrap method, allowed commands, primary verifier and independent reviewer. This runbook itself authorizes none of these actions.
+
+## 19. Round-seventeen collector security architecture decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT APPROVED, NOT IMPLEMENTATION AUTHORIZATION, NOT NETWORK AUTHORIZATION**
+
+### 19.1 Decisions requested
+
+An attributable technical decision holder is asked to decide, against the exact
+worksheet revision pinned in the implementation request:
+
+1. Whether to adopt the four-stage separation (offline planner, bounded network
+   metadata fetcher, separately authorized artifact fetcher, offline verifier)
+   and an independent reviewer outside the collector trust boundary.
+2. Whether to adopt the exact HTTPS host allowlist, GET-only/no-credentials policy,
+   redirect-deny default, and per-hop validation if redirects are later allowed.
+3. Whether the acquisition environment must enforce DNS-to-connection pinning,
+   public-address checks and network-layer egress denial for private/internal/
+   metadata destinations.
+4. Whether to require verified TLS chain and hostname, bounded time/bytes/retries,
+   strict response parsing, no extraction in the collector and quarantine-only writes.
+5. Which concrete operational values to approve: connect/read/total deadlines,
+   metadata/provenance/artifact byte caps, redirect hop cap, retry budget,
+   concurrency/rate limit, disk quota, retention period and evidence-root location.
+6. Whether to require deterministic local-fixture security tests before any
+   acquisition authorization is considered.
+
+### 19.2 Recommended default disposition
+
+Adopt the restrictive controls in worksheet §25 as the design baseline, with
+redirects denied by default and no ambient credentials/proxies. Do not approve
+production use until the exact numeric resource limits, network isolation mechanism,
+collector implementation digest and independent verification process are specified.
+
+### 19.3 Explicit exclusions
+
+This decision request does not authorize implementation, dependency resolution,
+network access, DNS queries, PyPI API requests, artifact downloads, hashing,
+archive inspection, verifier execution, installation, tests, CI changes, changes
+to F17, or any runtime/production operation. A future execution request must bind
+the exact collector build, policy digest, approved hosts, target packages/files,
+limits, output directory, permitted commands, primary operator and independent
+reviewer.
+
+No response or informal preference is treated as approval. Any approval must be
+attributable to the authorized role holder and identify this exact addendum revision.

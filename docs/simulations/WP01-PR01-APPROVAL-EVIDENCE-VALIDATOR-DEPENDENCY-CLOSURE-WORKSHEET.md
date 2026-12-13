@@ -1415,3 +1415,210 @@ This is a proposed evidence layout, not a directory created in the repository. A
 - No directory, collector, script, lockfile or dependency declaration was created.
 - No verifier was installed or run; no source/license inspection or independent review occurred.
 - This runbook grants no network, acquisition, verification, installation, test or implementation authority.
+
+## 25. Round-seventeen evidence collector architecture and security boundary — 2026-12-13
+
+> **ARCHITECTURE PROPOSAL — NOT IMPLEMENTED, NOT APPROVED, NOT A NETWORK OR ACQUISITION AUTHORIZATION**
+
+### 25.1 Component separation and trust zones
+
+The proposed collector is a bounded evidence-acquisition utility, not a package manager,
+resolver, installer, verifier or validator. Keep the following stages separate:
+
+1. **Request planner (offline):** accepts only an approved, immutable manifest of
+   project, version, exact filenames, expected target tags, source hosts, size limits,
+   policy revision and run identifier. Reject free-form URLs and arbitrary user URL
+   input. The planner does not access the network.
+2. **Metadata fetcher (network):** performs read-only HTTPS GET requests to retrieve
+   the approved PyPI release JSON and per-file Integrity API responses. It stores
+   bounded raw response bytes and retrieval metadata; it does not decide trust.
+3. **Artifact fetcher (network, separately authorized):** retrieves only the exact
+   artifact URL selected by the approved manifest and metadata-selection rules.
+   It writes bytes to quarantine and computes a local digest while streaming. It
+   does not extract, import or execute the artifact.
+4. **Offline verifier (separate process/environment):** consumes sealed evidence
+   and applies pinned policy/tool inputs. It must not silently fetch missing evidence.
+5. **Independent reviewer:** receives the immutable evidence manifest and verifies
+   the exact retained bytes, digests, provenance and policy decision independently.
+
+Network-enabled stages must not share writable state or executable search paths with
+the verifier. No stage may invoke a shell, package installer, resolver, Python import
+of candidate package contents, build backend, or project runtime.
+
+### 25.2 Network destination policy
+
+Proposed default allowlist is exact DNS host equality, lowercase ASCII after
+normalization, with HTTPS and TCP port 443 only:
+
+- `pypi.org` — release JSON and Integrity API.
+- `files.pythonhosted.org` — only if an approved artifact URL explicitly requires
+  this host for the exact selected distribution file.
+
+No wildcard, suffix match, substring match, arbitrary port, IP-literal URL, userinfo,
+fragment, alternate scheme, or caller-supplied host is permitted. The allowlist is
+not a general-purpose browsing capability. Do not add hosts merely because a response
+redirects to them; any additional host requires a documented decision and a revised
+authorization.
+
+**Redirect policy:** default DENY. Treat every 3xx response as a distinct policy event.
+If a later approved workflow requires a redirect, disable automatic redirect handling,
+parse and validate each Location independently, require HTTPS/443 and exact allowlist
+membership, cap hops (proposed maximum: 2), prohibit HTTPS-to-HTTP downgrade, and
+strip all credentials/cookies/authorization headers. Cross-host redirects require
+explicit host authorization before the request is sent. Never forward a signed query
+string or authorization header to a different host.
+
+**DNS/connection policy:** resolve each approved hostname through the designated
+resolver, record the answers and resolution time, reject loopback, private, link-local,
+multicast, unspecified, reserved, IPv4-mapped prohibited, and other non-global
+destinations, and ensure the actual socket connects to a validated address while
+preserving the approved hostname for TLS SNI, Host and certificate hostname checks.
+Do not validate one DNS answer and then allow the HTTP client to perform an
+uncontrolled second lookup. Revalidate on each new connection and redirect. If the
+selected HTTP stack cannot bind a connection to the validated address while retaining
+TLS hostname validation, the network operation must fail closed or be isolated behind
+an egress proxy that enforces the same policy. DNS answers alone are not a substitute
+for network egress controls.
+
+The acquisition environment should deny access to internal networks and metadata
+services at the network layer as defense in depth. Proxy environment variables must
+not silently redirect traffic; either disable ambient proxy discovery or require an
+explicit, separately approved proxy with equivalent destination enforcement.
+
+### 25.3 TLS, HTTP and request semantics
+
+- Use the platform trust store and certificate-chain plus hostname verification.
+  In Python, the design baseline is a correctly configured client TLS context
+  equivalent to `ssl.create_default_context()`; never disable verification.
+- GET only; no POST/PUT/PATCH/DELETE, cookies, client certificates, credentials,
+  API tokens or authenticated sessions.
+- Send a fixed, minimal User-Agent identifying the approved collector build.
+  Accept only expected response media types; reject unexpected content encodings
+  and malformed or ambiguous Content-Length/Transfer-Encoding combinations.
+- Set explicit connect, read-idle and total wall-clock deadlines. Proposed initial
+  policy values must be reviewed and approved before implementation; do not inherit
+  unbounded library defaults.
+- Bound response bytes while streaming, including decompressed bytes. Metadata and
+  provenance responses have small independent caps; artifact size has a separately
+  approved per-file cap. Reject an over-limit response before it consumes unbounded
+  memory or disk.
+- Retry only transient network failures and 429/selected 5xx responses, with a
+  bounded attempt count, exponential backoff, jitter and Retry-After handling.
+  Do not retry policy failures, invalid TLS, host violations, digest mismatch,
+  malformed JSON or identity-policy failures.
+- Record UTC start/end times, request URL (redacting sensitive query values),
+  status, selected response headers, byte count, response SHA-256, redirect chain
+  (if explicitly allowed), DNS observations and collector build/policy identifiers.
+  Never log credentials, cookies, signed URL secrets or environment values.
+
+Python's standard URL client has redirect-handling behavior that must be explicitly
+controlled; its defaults are not an allowlist policy. TLS client verification must
+include hostname checking, not certificate validation alone. See §25.8 references.
+
+### 25.4 Input and metadata validation
+
+- Construct API endpoints from validated normalized project/version/filename fields;
+  do not accept a complete URL from an untrusted manifest field.
+- Encode each path segment independently using strict UTF-8 percent-encoding.
+  Reject control characters, path separators in project/version/filename tokens,
+  dot-segment traversal, NUL, malformed Unicode and unexpected normalization.
+- Parse JSON with strict UTF-8; reject duplicate object keys, non-finite numeric
+  values, excessive nesting, oversized strings and trailing data.
+- Validate required fields and types, then cross-check project name, version,
+  filename, file type, yanked state, URL host, declared digest and provenance subject.
+  A successful HTTP status or valid JSON syntax is not evidence of artifact trust.
+- Do not treat API-provided URLs as authority to fetch. Reconstruct/validate the
+  expected endpoint and compare the returned URL's scheme, host, path and filename
+  with the approved request manifest.
+
+### 25.5 Quarantine storage and evidence integrity
+
+- Use a dedicated evidence root outside the repository and outside public Git.
+  No user profile, application data or production-data directory is in scope.
+- Create a unique run directory with restrictive permissions. Refuse symlinks,
+  reparse points, path traversal, pre-existing target files and overwrite attempts.
+- Stream each object to a newly created temporary file in the same filesystem;
+  enforce byte limits, compute SHA-256 incrementally, flush and atomically rename
+  only after successful completion. Preserve failed partial downloads only under
+  an explicitly marked quarantine-failure name, or securely discard them according
+  to the approved retention policy.
+- Store raw response bytes unchanged alongside a canonical manifest. The manifest
+  records original byte digest and length, source, timestamp, collector version,
+  policy digest and relationship to the exact artifact. Canonicalization applies
+  only to derived manifests; never rewrite raw source evidence.
+- Make sealed evidence read-only after finalization. A manifest digest must cover
+  the complete inventory; any later change invalidates the seal and requires a new
+  run identifier. Do not place secrets in the manifest.
+- The collector must not extract archives. Any later archive inspection is a
+  separate, offline, resource-limited stage after independently verified digest
+  equality. It must reject absolute paths, traversal, symlinks/hardlinks and
+  special files, and enforce entry-count, nesting, expanded-size and compression
+  ratio limits.
+
+### 25.6 Threat model and required controls
+
+| Threat | Required mitigation / fail-closed outcome |
+|---|---|
+| SSRF via crafted metadata URL | Construct URLs from approved fields; exact host allowlist; no arbitrary URL input |
+| Redirect to internal or unapproved host | Redirects denied by default; validate every hop before connection |
+| DNS rebinding / TOCTOU | Validate and pin actual connection address; preserve TLS hostname; egress deny rules |
+| TLS interception or hostname mismatch | Verified TLS chain and hostname; hard failure |
+| Malicious or oversized response | Streaming byte caps, deadlines, bounded decompression, strict parser |
+| Path traversal / symlink overwrite | Segment validation, no-follow creation, exclusive create, atomic rename |
+| Archive bomb / hostile archive paths | No extraction in collector; separate isolated bounded inspection |
+| Artifact substitution | Exact filename, independent local SHA-256, index digest and attestation subject comparison |
+| Compromised collector or policy | Pinned build/policy digest, reproducible records, independent re-hash and review |
+| Log leakage | Minimal headers, query redaction, no credentials/cookies, restricted log access |
+| Resource exhaustion / retry storm | Per-host concurrency/rate limits, total deadlines, bounded retries and disk quota |
+
+### 25.7 Proposed state machine and observability
+
+Each evidence object has its own state; do not collapse package/version status into one
+boolean:
+
+`PLANNED -> REQUESTED -> CAPTURED -> STRUCTURALLY_VALIDATED -> SEALED`
+
+Any transition may instead terminate as `REJECTED_POLICY`, `FAILED_PERMANENT`,
+`RETRYABLE_INCOMPLETE` or `QUARANTINED`. A missing provenance response is
+`NO_ATTESTATION_OBSERVED` with timestamp and endpoint context, not a permanent
+global assertion. A 429/5xx or timeout is incomplete, not a negative trust result.
+Digest mismatch, host violation, TLS failure, malformed response or identity mismatch
+must never be auto-retried into success or promoted by a later unrelated successful
+request.
+
+Every transition records the run ID, object ID, prior/new state, UTC timestamp,
+reason code, evidence digest (if present), collector/policy revision and actor.
+There is no automatic transition from evidence capture to VERIFIED, APPROVED,
+INSTALLED or IMPLEMENTATION_AUTHORIZED.
+
+### 25.8 Verification and test design (not executed)
+
+Before any implementation proposal can be accepted, the design requires tests for:
+- exact host matching, case normalization, deceptive suffixes, IP literals,
+  userinfo, alternate ports/schemes and malformed URLs;
+- redirect denial, hop limits, downgrade, cross-host redirects and credential stripping;
+- private/loopback/link-local/multicast/reserved and IPv4-mapped IPv6 answers,
+  DNS answer changes and connection pinning;
+- TLS untrusted/expired/wrong-host certificates;
+- timeout, 429, 5xx, truncated body, invalid content type, oversized compressed and
+  uncompressed bodies, malformed JSON and duplicate keys;
+- encoded traversal, control characters, Unicode edge cases, symlinks/reparse points,
+  overwrite attempts, disk-full and interrupted atomic writes;
+- digest mismatch, metadata/attestation subject disagreement, replayed evidence,
+  modified sealed files and manifest inventory mismatch;
+- archive path traversal, link entries, entry-count and expansion limits in the
+  later isolated inspection stage.
+
+Tests must use local deterministic fixtures or a controlled mock transport. They
+must not contact PyPI, download packages, install dependencies, access credentials
+or mutate F17. No tests are authorized or performed by this worksheet.
+
+### 25.9 Round-seventeen disposition
+
+- Collector architecture: **PROPOSED / NOT APPROVED**.
+- Host, redirect, DNS, TLS, HTTP and storage policies: **PROPOSED / NOT APPROVED**.
+- Resource-limit values and operational environment: **TO BE DECIDED BEFORE IMPLEMENTATION**.
+- Collector code, network access, API queries, artifact download, hash computation,
+  archive inspection and verifier execution: **NOT AUTHORIZED / NOT PERFORMED**.
+- Independent review and technical approval: **PENDING REAL ATTRIBUTABLE EVIDENCE**.
+- This section is a design artifact only; it grants no authority to access the network.
