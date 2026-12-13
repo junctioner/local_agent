@@ -728,3 +728,96 @@ Primary-source and corroborating references:
   https://github.com/marshmallow-code/apispec/blob/dev/uv.lock
 - Downstream six-removal patch (not upstream release evidence):
   https://patchwork.yoctoproject.org/project/oe-core/patch/20260914214550.376236-1-ross.burton%40arm.com/
+
+
+## 18. Round-ten core dependency artifact, license and provenance review — 2026-12-13
+
+This pass extends the core-only graph identified in §10. It records PyPI-published
+metadata for observed releases and does not resolve the version constraints. Every
+version below is an **OBSERVED CANDIDATE ONLY — NOT SELECTED / NOT APPROVED**.
+No artifact was downloaded or independently hash-verified.
+
+### 18.1 Core package artifact observations
+
+| Distribution | Observed release | Python / artifact fit | License | Published wheel SHA-256 | Provenance |
+|---|---|---|---|---|---|
+| `attrs` | 26.1.0 (2026-03-19) | Python >=3.9; universal `py3-none-any` | MIT | `c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309` | PyPI reports full provenance for wheel and sdist; GitHub Actions publisher identity |
+| `jsonschema-specifications` | 2025.9.1 (2025-09-08) | Python >=3.9; universal `py3-none-any` | MIT | `98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe` | PyPI reports full provenance for wheel and sdist; GitHub Actions publisher identity |
+| `referencing` | 0.37.0 (2025-10-13) | Python >=3.10; universal `py3-none-any` | MIT | `381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231` | PyPI reports full provenance for wheel and sdist; GitHub Actions publisher identity |
+| `rpds-py` | 0.30.0 (2025-11-30) | Python >=3.10; CPython 3.12 Windows x86-64 wheel exists: `cp312-cp312-win_amd64` | MIT | Windows CPython 3.12 x64 wheel: `a090322ca841abd453d43456ac34db46e8b05fd9b3b4ac0c78bcde8b089f959b` | PyPI reports provenance for all 115 release files; wheel attestation identifies GitHub Actions and `crate-py/rpds` |
+| `typing-extensions` | 4.16.0 (2026-07-02) | Python >=3.9; universal `py3-none-any` | PSF-2.0 | `481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8` | PyPI reports full provenance for wheel and sdist; GitHub Actions publisher identity |
+
+The SHA-256 values above are the checksums displayed by PyPI for the named
+artifacts. They have **not** been recomputed from downloaded bytes in this project.
+They are artifact-specific references, not a lockfile and not proof that the
+artifacts were independently verified. A future lock must list every permitted
+artifact hash, not just the wheel shown here.
+
+### 18.2 Dependency edges and Python 3.12 marker evaluation
+
+The exact release-source metadata already identified in §10 establishes:
+
+- `jsonschema-specifications 2025.9.1` requires `referencing>=0.31.0`.
+- `referencing 0.37.0` requires `attrs>=22.2.0` and `rpds-py>=0.7.0`.
+- The same referencing release declares
+  `typing-extensions>=4.4.0; python_version<'3.13'`; this marker is active
+  for the repository's Python 3.12 baseline.
+- The observed `attrs 26.1.0` release's exact upstream `pyproject.toml`
+  declares no runtime dependencies.
+- `rpds-py 0.30.0` is a Rust-backed native extension. Its source-build path
+  uses maturin and a Rust toolchain; the upstream crate manifest identifies
+  Rust crates `rpds 1.2.0`, `archery 1.2.2` and PyO3 `0.27.2`.
+  These are source-build inputs, not evidence of additional Python runtime
+  dependencies when the compatible prebuilt wheel is used.
+
+Consequently, for the *observed* release combination, the core candidate graph
+includes `attrs`, `jsonschema-specifications`, `referencing`,
+`rpds-py`, and conditionally `typing-extensions` on Python 3.12.
+This is a graph illustration only. It is not a resolver result: the root and
+all dependency constraints must still be resolved together, including the
+checker branch described in §17.
+
+### 18.3 Windows / Python 3.12 implications
+
+- A CPython 3.12 Windows x86-64 wheel is published for the observed
+  `rpds-py 0.30.0` release. This materially reduces the need for a local Rust
+  source build on that exact platform/ABI, provided binary-only installation
+  is adopted and the wheel is later verified.
+- The `rpds-py` release is classified as Alpha by PyPI, despite its MIT
+  license and wheel/provenance availability. This is a maintenance/assurance
+  consideration for the decision holder, not evidence of incompatibility.
+- The wheel does not cover every Windows architecture or interpreter ABI.
+  ARM64, 32-bit, free-threaded Python, PyPy, and other targets require separate
+  artifact selection.
+- If source distributions remain permitted, maturin, Rust toolchain, Rust
+  crate versions, build isolation dependencies, compiler/linker availability,
+  and reproducible build provenance must be audited separately. A wheel-only
+  policy would avoid making these source-build tools part of the deployed
+  runtime closure, but would need to be explicitly adopted and enforced.
+
+### 18.4 Round-ten disposition
+
+- Four core direct dependency candidates have artifact/license/provenance
+  observations recorded; `typing-extensions` is included as the active
+  Python 3.12 conditional dependency for the observed referencing release.
+- PyPI reports provenance for all five observed core artifacts/releases above;
+  this is origin evidence, not a security review or independent attestation
+  verification by this project.
+- `rpds-py` has a matching CPython 3.12 Windows x86-64 wheel and a published
+  wheel checksum; local hash verification and runtime compatibility testing
+  have not occurred.
+- The candidate versions remain observations, not a mutually resolved set.
+  The exact full graph, all transitive edges, all permitted artifact hashes,
+  license policy disposition, source-build policy, and reproducible lock remain
+  incomplete.
+- No dependency version is approved or selected. No lockfile, dependency
+  declaration, download, install, import, execution, or test was performed.
+- Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+  F17 is unchanged; PR #102 remains Open / Draft / Unmerged.
+
+Primary release records:
+- PyPI attrs 26.1.0: https://pypi.org/project/attrs/26.1.0/
+- PyPI jsonschema-specifications 2025.9.1: https://pypi.org/project/jsonschema-specifications/2025.9.1/
+- PyPI referencing 0.37.0: https://pypi.org/project/referencing/0.37.0/
+- PyPI rpds-py 0.30.0: https://pypi.org/project/rpds-py/0.30.0/
+- PyPI typing-extensions 4.16.0: https://pypi.org/project/typing-extensions/4.16.0/

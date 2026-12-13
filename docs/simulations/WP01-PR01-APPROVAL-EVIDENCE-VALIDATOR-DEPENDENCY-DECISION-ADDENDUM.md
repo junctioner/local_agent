@@ -222,3 +222,34 @@ still require a complete exact-version resolution, hashes for every permitted
 artifact, license/source review and provenance assessment. No package versions
 are approved by this addendum. No download, installation, lockfile or tests are
 authorized.
+
+
+## 12. Round-ten core dependency findings — 2026-12-13
+
+The dependency closure worksheet now records PyPI artifact, license, provenance
+and Python 3.12/Windows observations for the four core dependency candidates and
+the conditional `typing-extensions` edge. The observed releases are not a
+resolved version set and are not approved pins.
+
+The most material platform finding is that the observed `rpds-py 0.30.0`
+release publishes a CPython 3.12 Windows x86-64 wheel with PyPI provenance and
+a published SHA-256. This may avoid a Rust source build on that specific
+platform if a future policy permits only verified binary wheels. The package is
+still Alpha-classified, and other Windows architectures/ABIs need separate
+review. If source distributions are allowed, the maturin/Rust build chain
+remains an additional supply-chain review scope.
+
+For Python 3.12, the observed `referencing 0.37.0` release's
+`typing-extensions>=4.4.0; python_version<'3.13'` marker is active.
+The observed `typing-extensions 4.16.0` release is PSF-2.0 licensed and
+publishes a universal wheel with provenance.
+
+All PyPI checksums are publisher-displayed references, not independently
+recomputed hashes. The full dependency graph, exact compatible resolution,
+all artifact hashes, license-policy acceptance, source-build policy and
+reproducible lock remain incomplete. Candidate remains **PROPOSED / NOT
+APPROVED**. No package was downloaded, installed, imported, executed or tested.
+
+This round does not authorize dependency-file changes, lockfile creation,
+installation, validator implementation, or changes to F17. Any future decision
+must identify the exact revised addendum and worksheet revisions.

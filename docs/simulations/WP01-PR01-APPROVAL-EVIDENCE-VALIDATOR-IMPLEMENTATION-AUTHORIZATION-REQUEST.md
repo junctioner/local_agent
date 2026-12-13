@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `c66af99296b597510cef4fff6713d54ad8bcb9d5` |
-| Dependency closure worksheet (round-nine checker/transitive dependency audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `c4e624f9b6b93ed4a7577793814f9513d0aaefa4` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `5aec4568a003f5d262b71252a289523748a17816` |
+| Dependency closure worksheet (round-ten core dependency artifact/license/provenance review; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `c4e6c7d10e21fa65129649a15589fb43781d7113` |
 
 ## 10. Current status and effect
 
@@ -185,3 +185,19 @@ new exact revisions.
 Until the completed decision is received, independently checked and recorded, this
 request authorizes documentation work only. It grants no source-code, test-execution,
 dependency-installation, CI, runtime or production permission.
+
+
+## 11. Round-ten dependency evidence revision — 2026-12-13
+
+The dependency closure worksheet and dependency decision addendum have been
+updated with the round-ten core dependency artifact, license, provenance and
+Python 3.12/Windows observations. This request's §9 revision lock has been
+refreshed to the exact new blob SHAs above. The update corrects the prior
+stale addendum reference in §9; it does not imply that the dependency candidate
+has been approved.
+
+The core dependency set remains **PROPOSED / NOT APPROVED** and is not a
+resolver-generated closure. No exact pins, lockfile, dependency declaration,
+download, installation or test is authorized by this update. This request
+remains **AWAITING ATTRIBUTABLE AUTHORIZATION**; implementation remains
+**NOT AUTHORIZED / NOT STARTED**.
