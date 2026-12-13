@@ -166,7 +166,7 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `31610baced4574885ee66beb593903d32188615f` |
-| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ec2ac0c4043eeb606b626f4813fc3967d7d07afd` |\n| Dependency closure worksheet (round-two core review; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `9ab3b84daf4b1d2640586c2b50ba709689e4c66f` |
+| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ec2ac0c4043eeb606b626f4813fc3967d7d07afd` |\n| Dependency closure worksheet (round-three native-wheel and format review; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `c133cdf36b69c2408070a2aeedc9b4ca684454d5` |
 
 ## 10. Current status and effect
 
