@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `70fdca313b9e58b269eae5e9743d14735227d0fe` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `662e12edb370b38f0032af3c1b791a13dbf2970e` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ea9caa89fa0aa2a0082bb1f3469f4df8b22e691b` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `ea5398c042cf941f621ca51acd5cc7dec1902152` |
 
 ## 10. Current status and effect
 
@@ -236,3 +236,13 @@ and no installation or test was performed.
 
 The implementation request remains **AWAITING ATTRIBUTABLE AUTHORIZATION**.
 Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 14. Round-thirteen normative input revision refresh — 2026-12-13
+
+The dependency decision addendum and dependency closure worksheet were revised
+for Round 13. Their exact §9 blob SHA bindings have been refreshed to the new
+content revisions. The revised documents define acceptance criteria only;
+they do not select a resolver version, approve dependency versions, or
+authorize resolver execution, artifact download, hash verification, installation,
+tests, or implementation.
