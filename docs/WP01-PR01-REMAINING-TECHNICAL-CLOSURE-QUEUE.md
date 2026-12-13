@@ -65,6 +65,16 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F03 — TaskRevision binding read-set boundary
+
+**Project-owner disposition:** NO-INVENTION BOUNDARY ADOPTED; complete owner-defined binding map remains OPEN.
+
+Decision record: `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md`.
+
+Do not invent a generic BindingRepository, binding field/table/digest, or inferred relationship. Read the exact immutable TaskRevision by `(task_id, request_revision)`. Additional binding facts are required only when explicitly named by the approved predicate and an authoritative owning contract; each must be resolved through its owner-defined reader in the same RO-UoW snapshot. An undefined required relationship blocks the read as incomplete/unverifiable.
+
+**Remaining work:** M2.9.3 owner to complete the predicate-to-reference/read-capability/association-check map and error taxonomy. C-02 remains open; no implementation authorized.
+
 ### C05-F02 — Digest uniqueness and revision semantics
 
 **Project-owner disposition:** RECOMMENDED SEMANTICS ADOPTED; M2.9.2/M2.9.3 technical-owner clause approval and independent review pending.
@@ -98,7 +108,7 @@ Audit record: `docs/WP01-PR01-C05-AUTHOR-SIDE-CROSS-DOCUMENT-CONSISTENCY-AUDIT.m
 The audit identified:
 1. C05-F01: the project owner has adopted a three-component persisted ContractVersion recommendation; technical-owner approval and independent review remain pending.
 2. Owner confirmation required for content-based digest uniqueness versus repeated revision semantics.
-3. Exact binding-reader composition still required from the M2.9.3 owner.
+3. C05-F03: no-invention boundary adopted by project owner; exact predicate-to-binding reader map still required from M2.9.3 owner.
 4. Exact outcome/error taxonomy mapping still required from the M2.9.3 owner.
 5. Byte-exact SQLite text round-trip remains a future adapter evidence obligation.
 6. Core identity, no-substitution, RO-UoW snapshot, and legacy-digest separation principles are internally consistent at candidate level.
