@@ -9,7 +9,7 @@
 
 ## 1. Purpose and evidence rule
 
-By explicit project-owner direction, the PR #102 comment at https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829 is accepted as the governance record of `bjw`'s acceptance of the four assigned functional roles. The comment was published by GitHub login `junctioner`, not `bjw`; this record therefore reflects the project owner's acceptance of that comment for governance bookkeeping and does not claim direct authorship by `bjw` or independently verify a login-to-person mapping. This acceptance is not technical clause approval or implementation authorization.
+By explicit project-owner direction, the PR #102 comment at https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829 is accepted as the governance record of `bjw`'s acceptance of the four assigned functional roles. The user has clarified that `bjw` and GitHub login `junctioner` refer to the same person. The comment's GitHub author login is therefore consistent with the designated role holder under this user/project-owner identity mapping. This does not claim that GitHub or an independent third party verified the person's civil identity. This acceptance is not technical clause approval or implementation authorization.
 
 A valid response must be authored or explicitly confirmed by the designated role holder and tied to the exact repository revision and scope. Do not infer acceptance from commits, authorship, account activity, repository administration, or PR participation.
 
@@ -27,21 +27,21 @@ Please select one disposition for each role and add any scope limitation.
 Role-holder acknowledgement / accepted evidence record:
 
 - Accepted evidence: https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829
-- GitHub comment author shown by GitHub: `junctioner`
+- GitHub comment author shown by GitHub: `junctioner` (same person as `bjw`, per explicit user/project-owner clarification)
 - Project-owner disposition: ACCEPT the comment as the role-acceptance record; no further direct `bjw` confirmation required for this workflow.
 - Date field in comment: `YYYY-MM-DD` (placeholder, not a completed date).
 - Identity limitation: no independent account-to-person verification is claimed.
 
 Role-holder acknowledgement template (retained for optional supplementary evidence):
 
-- GitHub account / identity being acknowledged:
-- Statement: “I confirm that I control or am authorized to speak for the designated `bjw` account/person for the role scopes I have accepted above.”
+- GitHub account / identity being acknowledged: `junctioner` / `bjw` (same person per explicit user/project-owner clarification)
+- Statement: “I confirm that I am the person designated as `bjw` for the role scopes I have accepted above.”
 - Accepted role(s) and limitations:
 - Date:
 - Exact commit/document revision reviewed:
 - Evidence link or signed/traceable acknowledgement:
 
-If the identity/account mapping cannot be established, record that limitation; do not silently equate a GitHub login with a person.
+Identity/account mapping: user/project-owner clarification states `junctioner` and `bjw` are the same person. Do not describe this as independent civil-identity verification unless a separate verification record is added.
 
 ## 3. Clause-specific technical decision record — separate from role acceptance
 
