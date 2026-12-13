@@ -78,6 +78,19 @@ The project owner adopts the recommended disposition recorded in `docs/WP01-PR01
 
 Attribution: this is a project-owner adoption of the recommended design position. It is **not** a claim that `bjw` personally approved the clause. F01-A through F01-E remain pending technical-owner clause approval and independent review. No schema or implementation work is authorized.
 
+## 2F. C05-F02 — Digest uniqueness and revision semantics
+
+The project owner adopts the recommended disposition recorded in `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`:
+
+- Retain M2.9.2 `UNIQUE(task_id, task_digest)`.
+- Identical canonical payload under the same complete Task Protocol / canonicalization / digest ContractVersion is an idempotent duplicate of the existing immutable revision, not a new revision.
+- A duplicate references the existing revision and does not allocate a new revision, update the immutable row, or advance the current-revision pointer.
+- A changed payload under the same contract, or the same payload under a different approved complete ContractVersion, may create a new immutable revision with a different digest.
+- If a matching digest is accompanied by different payload bytes or contract facts, fail closed as an integrity contradiction; do not classify it as an ordinary duplicate or overwrite either fact.
+- The uniqueness constraint remains scoped to a single task; it does not create global content uniqueness.
+
+Attribution: this is a project-owner adoption of the recommended design position, not a claim that `bjw` personally approved the clause. F02-A through F02-E remain pending M2.9.2/M2.9.3 technical-owner approval and independent review. No DDL or implementation is authorized.
+
 ## 3. Cross-domain invariants adopted
 
 1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
