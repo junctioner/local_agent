@@ -367,3 +367,20 @@ Owner dispositions requested:
 The audit's hard boundary is that a legacy snapshot is not a TaskRevision and cannot satisfy an exact-read request. During deferred import, a forced exact-read miss is not valid `MISSING`; the normal operation should be gated, and any exceptional invocation must map to the approved unavailable/incomplete/unverifiable taxonomy. A valid absence is possible only in a normal fully migrated state after a complete authoritative read.
 
 No technical approval is attributed to `bjw`; no new error IDs or API signatures are proposed. Implementation remains unauthorized.
+
+
+## 6I. C05-F10 — Host maintenance / RO-UoW lifecycle owner disposition
+
+Audit record: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSITION-AUDIT.md`.
+
+Owner dispositions requested:
+- F10-A (M2.9.2): define durable operating-state representation, source-inventory reconciliation, transition/ledger atomicity and mismatch handling.
+- F10-B (M2.9.3 / Host lifecycle): define startup admission order, service exposure boundary, UoW factory gating, drain/close behavior and transition lifecycle.
+- F10-C (SQLite adapter): identify the concrete snapshot establishment mechanism, invalidation semantics and evidence for same-connection enlistment; `query_only` alone is not proof.
+- F10-D (Migration owner): define exclusive migration/import/restore and crash recovery boundaries.
+- F10-E (Host deployment): state supported process topology and prove cross-process migration exclusivity where applicable.
+- F10-F (Outcome taxonomy): map maintenance rejection, blocked startup, snapshot/read/cleanup failure to existing authoritative outcomes without inventing identifiers.
+
+Recommended conservative boundary: no service or RO-UoW admission before preflight and state/source reconciliation; state transitions only while Host is quiesced and all UoWs are closed; revalidate after restart/restore. Under deferred C1, no TaskRevision predicate execution and safest default blocks all business writes.
+
+No technical approval is attributed to `bjw`; no physical state field, token, lock primitive, SQLite mechanism or API signature is selected. Implementation remains unauthorized.
