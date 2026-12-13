@@ -172,3 +172,12 @@ This audit authorizes documentation-only recording. It does not:
 - merge or close PR #102, change its Draft state, or delete branches.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+### C05-F07 — Path C migration design has coupled FK, projection, event and operational consequences
+
+**Finding:** M2.9.2 currently requires `tasks.current_revision` NOT NULL with a deferred composite FK to `task_revisions`; target `task_conflicts` references active tasks; v5 creates task.received events and task-state projections for imported legacy tasks. Therefore Path C cannot be implemented as “skip revision rows but keep task anchors”. A snapshot-only deferral must also define target conflict handling, no-event/no-projection behavior, durable deferred-import state distinct from a fresh empty import, and Host startup/read/write policy.
+
+**Impact analysis:** Recorded in `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`, including C1 snapshot-only deferral, C2 explicit versioned legacy-import contract, C3 proven historical profile mapping, required M2.9.2 revision checklist and future acceptance-test design.
+
+**Disposition:** Author-side analysis complete. No Path C variant is selected as a technical-owner decision; M2.9.2 is not amended. M2.9.2/TR-DIGEST owner disposition, independent review and separate implementation authorization remain open. No tests or migrations were executed.
