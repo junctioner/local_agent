@@ -491,3 +491,60 @@ This round examines the remaining `isoduration -> arrow` and `rfc3987-syntax -> 
 - Lockfile: NOT CREATED.
 - Download/install/import/execute/test: NOT AUTHORIZED / NOT PERFORMED.
 - Candidate remains **PROPOSED / NOT APPROVED**; Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 15. Round-seven primary-source reconciliation and Python 3.12 marker audit — 2026-12-13
+
+### 15.1 `rfc3987-syntax 1.1.0`: license-field conflict narrowed
+
+The upstream GitHub project currently exposes:
+- `pyproject.toml` with `version = "1.1.0"`, `license = "MIT"`, `license-files = ["LICEN[CS]E*"]`, and runtime dependency `lark>=1.2.2`.
+- A repository `LICENSE` file containing the MIT License and copyright notice.
+- A classifier that still says `OSI Approved :: Apache Software License`.
+
+This establishes that the upstream source metadata and checked-in license text both identify MIT, while the classifier is stale/inconsistent. The previous wording “MIT expression vs Apache classifier” should therefore be refined: the source repository gives a coherent MIT declaration and license file, and the classifier appears erroneous. However, the current repository view is `main`, not a verified immutable release tag/commit corresponding to the PyPI 1.1.0 artifacts. The PyPI 1.1.0 wheel and sdist both show **no provenance**. No artifact was downloaded, unpacked, or compared with the repository source.
+
+**Disposition:** project-source license evidence = MIT; metadata classifier = inconsistent; exact release-artifact/source correspondence = NOT VERIFIED; artifact provenance = NOT PRESENT. Do not call the release fully license/provenance cleared until the exact release commit/tag and artifact contents are reconciled. The required dependency `lark>=1.2.2` is confirmed by upstream `pyproject.toml`; the exact release's wheel METADATA has not been extracted locally.
+
+### 15.2 Arrow 1.4.0: Python 3.12 environment markers
+
+A public third-party lock entry for the exact `arrow 1.4.0` wheel records:
+- `python-dateutil>=2.7.0` unconditionally;
+- `backports-zoneinfo==0.2.1 ; python_full_version < '3.9'`;
+- `tzdata ; python_full_version >= '3.9'`.
+
+This corroborates the marker interpretation for Python 3.12: `tzdata` is in scope and `backports-zoneinfo` is not. Arrow's PyPI metadata independently reports Python >=3.8 and classifiers through Python 3.14. However, the lock entry is third-party corroboration, not the authoritative artifact metadata or a locally reproduced resolver result.
+
+The branch can therefore be represented as:
+`isoduration -> arrow -> python-dateutil + tzdata` for Python 3.12, with `backports-zoneinfo` excluded by its marker. Exact selected versions, full transitive metadata and artifact allowlisting remain unresolved.
+
+### 15.3 Provenance and age observations for the branch
+
+- `isoduration 20.11.0` (2020) and `arrow 1.4.0` (2025) show no PyPI provenance for the observed release artifacts.
+- `python-dateutil 2.9.0.post0` (2024) shows no PyPI provenance for the observed wheel/sdist.
+- `tzdata 2025.3` (2025) shows full PyPI provenance, with an attested wheel hash and a GitHub Actions publishing identity.
+- A publisher checksum or a pure-Python universal wheel is not a substitute for provenance, compatibility testing, or independent artifact verification.
+- PyPI pages also show newer releases of `tzdata` and `python-dateutil` in the current 2026 catalog. Those newer releases are not adopted as candidate versions here; selecting them requires checking the exact `Requires-Dist` constraints and compatibility with the parent packages.
+
+### 15.4 Round-seven evidence references
+
+- Upstream rfc3987-syntax source `pyproject.toml`: https://github.com/willynilly/rfc3987-syntax/blob/main/pyproject.toml
+- Upstream rfc3987-syntax `LICENSE`: https://github.com/willynilly/rfc3987-syntax/blob/main/LICENSE
+- PyPI rfc3987-syntax release metadata and provenance: https://pypi.org/project/rfc3987-syntax/
+- Arrow 1.4.0 PyPI metadata, Python classifiers and provenance: https://pypi.org/project/arrow/1.4.0/
+- Third-party exact Arrow 1.4.0 lock entry (corroboration only): https://github.com/jupyter-ai-contrib/jupyter-ai-claude-code/blob/main/pixi.lock
+- isoduration 20.11.0 release metadata: https://pypi.org/project/isoduration/20.11.0/
+- python-dateutil 2.9.0.post0 release metadata: https://pypi.org/project/python-dateutil/2.9.0.post0/
+- tzdata 2025.3 provenance: https://pypi.org/project/tzdata/2025.3/
+
+### 15.5 Round-seven disposition
+
+- `rfc3987-syntax` project-source license: **MIT SUPPORTED BY CURRENT SOURCE**.
+- `rfc3987-syntax` PyPI classifier: **INCONSISTENT / LIKELY STALE**.
+- Exact release source/artifact correspondence: NOT VERIFIED; no provenance on observed 1.1.0 files.
+- `rfc3987-syntax -> lark>=1.2.2`: confirmed in current upstream pyproject; exact artifact METADATA not locally inspected.
+- Arrow Python 3.12 marker interpretation: `tzdata` in scope; `backports-zoneinfo` excluded, based on third-party exact-version lock corroboration; authoritative artifact verification outstanding.
+- Full transitive closure and exact Python 3.12 / Windows resolution: INCOMPLETE / NOT PERFORMED.
+- Artifact downloads, hash recomputation, provenance verification, license legal review and compatibility tests: NOT PERFORMED.
+- No dependency versions selected; no lockfile created; no installation or implementation authorized.
+- Candidate remains **PROPOSED / NOT APPROVED**; Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
