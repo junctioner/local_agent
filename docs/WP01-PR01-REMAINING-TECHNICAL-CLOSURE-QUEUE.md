@@ -65,6 +65,22 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C-05 — Author-side cross-document consistency audit
+
+**Status:** COMPLETE WITH OPEN FINDINGS. This is a preparation-author audit only, not an independent review or technical-owner approval.
+
+Audit record: `docs/WP01-PR01-C05-AUTHOR-SIDE-CROSS-DOCUMENT-CONSISTENCY-AUDIT.md`.
+
+The audit identified:
+1. A blocking ambiguity in how persisted `schema_version` selects the digest profile and canonicalization contract.
+2. Owner confirmation required for content-based digest uniqueness versus repeated revision semantics.
+3. Exact binding-reader composition still required from the M2.9.3 owner.
+4. Exact outcome/error taxonomy mapping still required from the M2.9.3 owner.
+5. Byte-exact SQLite text round-trip remains a future adapter evidence obligation.
+6. Core identity, no-substitution, RO-UoW snapshot, and legacy-digest separation principles are internally consistent at candidate level.
+
+**Exit criterion:** findings are explicitly dispositioned by the relevant technical decision holders; any revised candidate is re-audited by exact blob SHA. C-05 does not close C-01/C-02/C-03 or C-04.
+
 ### C-04 — Independent reviewer appointment and review
 
 **Appointing authority:** Project Owner.
