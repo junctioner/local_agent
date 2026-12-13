@@ -336,3 +336,42 @@ counsel where appropriate.
 
 Until all applicable items are satisfied, no dependency file, lockfile,
 download, install, import, execution, test or implementation is authorized.
+
+
+## 15. Round-thirteen resolver and lock-acceptance decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT APPROVED / NOT AN EXECUTION AUTHORIZATION**
+
+### 15.1 Recommended design for decision
+
+| Item | Recommendation | Status |
+|---|---|---|
+| Resolver | Evaluate uv as the candidate resolver; pin an exact version and binary checksum before use. | RECOMMENDED / NOT APPROVED |
+| Lock scope | Target-specific lock for Windows 11 + CPython 3.12 x86-64 baseline. | RECOMMENDED / NOT APPROVED |
+| Architecture expansion | ARM64 only by separate explicit target-matrix decision; 32-bit excluded from baseline. | RECOMMENDED / NOT APPROVED |
+| Artifact policy | Wheel-only; reject sdist, VCS, editable, local-directory and unreviewed direct-URL inputs. | RECOMMENDED / NOT ADOPTED |
+| Integrity | Exact pins and SHA-256 for every direct/transitive dependency and every permitted wheel. | REQUIRED ACCEPTANCE CRITERION |
+| Reproducibility | Independent second run must yield the same normalized graph and artifact allowlist. | REQUIRED ACCEPTANCE CRITERION |
+| Runtime | Offline; no resolver/index access at runtime. | REQUIRED DESIGN CONSTRAINT |
+
+### 15.2 Decision holder inputs still required
+
+The authorized decision holder must confirm:
+- actual supported Windows architecture(s);
+- whether the lock is for the current local development target only or future deployment targets too;
+- whether uv is acceptable as a separately pinned development/build tool;
+- approved package index and whether any mirror is required;
+- written license policy and distribution/notice facts already requested in §14.
+
+### 15.3 Gate separation
+
+Approval of this resolution design would not approve the candidate package versions,
+create a lockfile, authorize downloading artifacts, or authorize installation.
+A later execution request must separately enumerate resolver acquisition, network
+access, artifact downloads, independent hash calculation, lockfile paths, review
+environment and permitted commands. Installation and validator implementation
+remain separate decisions and require their own attributable authorization.
+
+The full acceptance criteria are in worksheet §21. Until the target matrix,
+resolver and index policy, and license disposition are approved, the candidate
+remains **PROPOSED / NOT APPROVED**.

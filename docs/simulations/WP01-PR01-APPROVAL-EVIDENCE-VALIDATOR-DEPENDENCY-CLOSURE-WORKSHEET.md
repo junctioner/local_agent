@@ -1029,3 +1029,136 @@ not independent local hash verification or a completed attestation validation.
 - No artifact was downloaded, installed, imported, executed or tested.
 - No dependency file, lockfile, package metadata, runtime code or CI was changed.
 - Implementation remains **NOT AUTHORIZED / NOT STARTED**; F17 remains unchanged.
+
+
+## 21. Round-thirteen reproducible resolution and lock acceptance specification — 2026-12-13
+
+> **DESIGN SPECIFICATION — NOT A RESOLUTION, NOT A LOCKFILE, NOT AN APPROVAL**
+
+### 21.1 Candidate resolution-tool approach
+
+A resolver must be selected and version-pinned before any real resolution run.
+The current research candidate is **uv**, because its documented resolver supports
+both platform-specific and universal resolution, and its pip interface can produce
+a requirements lock. This is a tool candidate only; no uv version is selected,
+downloaded, installed, or executed by this round.
+
+For the current bounded deployment target, prefer a **target-specific lock** over
+a universal lock unless the project formally expands its supported environment
+matrix. The lock-generation record must state:
+- resolver name and exact version, binary/source checksum, and acquisition source;
+- exact command line and all environment variables/configuration affecting resolution;
+- Python implementation, exact Python version, ABI, OS release, architecture,
+  and target platform tag;
+- index URL(s), index priority, trusted-host exceptions (default none), and
+  whether prereleases/yanked releases were allowed (default no);
+- input requirement file and its SHA-256, including the narrow root/checker scope;
+- resolution timestamp (UTC), resolver output, warnings, and exit status.
+
+The project must not infer that a lock is universal merely because a resolver can
+produce universal locks. The chosen lock scope and platform matrix must be explicit.
+
+### 21.2 Initial target matrix proposal
+
+| Target ID | OS | Python | Implementation / ABI | Architecture | Status |
+|---|---|---|---|---|---|
+| WIN11-CP312-X64 | Windows 11 | CPython 3.12 (exact patch recorded at run time) | CPython 3.12 ABI | x86-64 / AMD64 | **PROPOSED BASELINE** |
+| WIN11-CP312-ARM64 | Windows 11 on ARM64 | CPython 3.12 | CPython 3.12 ABI | ARM64 | Optional expansion; not assumed |
+| WIN11-CP312-WIN32 | Windows 11 | CPython 3.12 | CPython 3.12 ABI | 32-bit | Excluded from baseline unless explicitly required |
+
+The project must approve the target matrix before resolution. A result for one
+target must not be represented as covering another architecture or ABI. The
+actual deployment machine's architecture must be verified before an installation
+request is prepared.
+
+### 21.3 Resolution and artifact acceptance gates
+
+A candidate lock is acceptable for review only if all of the following are present:
+
+1. **Complete graph:** every direct and transitive runtime requirement is listed
+   with normalized name, exact version, dependency parent/edge, and evaluated
+   environment marker. No unresolved dependency or undeclared package is allowed.
+2. **Deterministic inputs:** resolver version, exact inputs, index configuration,
+   target tags, prerelease/yanked policy, and environment are recorded.
+3. **Artifact allowlist:** each package has exact permitted wheel filename(s),
+   compatibility tags, index URL, SHA-256, file size, and release metadata. A
+   wheel hash is tied to the exact filename and version, not merely the package.
+4. **Independent hash verification:** SHA-256 is recomputed from each artifact
+   byte stream in a controlled review environment and compared with the lock's
+   locally recorded digest. A remote index's hash is a reference, not independent
+   verification.
+5. **Wheel-only enforcement:** installation/export validation must reject sdists,
+   VCS URLs, editable/local directories, direct unreviewed URLs, and implicit
+   source builds. If no allowlisted compatible wheel exists, fail closed.
+6. **Provenance:** record publisher, release project, attestation availability,
+   attestation verification result and verifier identity/tool version. Missing
+   provenance is explicitly recorded as a risk; it is not silently treated as
+   verified.
+7. **License/notice closure:** exact release license files and SPDX identifiers,
+   policy disposition, and required notice bundle are linked to each package.
+8. **Reproducibility:** a second clean resolution using identical pinned inputs
+   must produce the same normalized graph, versions, artifact allowlist and hashes.
+   Any difference is a failed acceptance requiring investigation.
+9. **No runtime network:** the validator itself must not resolve or fetch
+   dependencies or contact package indexes at runtime.
+
+The pip documentation confirms that hash-checking mode requires exact pins and
+hashes for all requirements and dependencies, and documents `--only-binary :all:`
+as a way to disallow source distributions. These are candidate installation
+controls, not evidence that they have been applied to this repository.
+
+### 21.4 Proposed artifact manifest fields
+
+The eventual machine-readable artifact manifest should contain, at minimum:
+
+| Field | Requirement |
+|---|---|
+| package | PEP 503 normalized distribution name |
+| version | Exact version |
+| dependency_path | Direct/transitive parent chain |
+| marker | Original marker and evaluated result per target |
+| filename | Exact wheel filename |
+| tags | Parsed wheel compatibility tags |
+| index_url | Approved index and file URL |
+| sha256 | Independently recomputed digest |
+| size_bytes | Exact artifact size |
+| license | SPDX expression plus license-file references |
+| provenance | Attestation reference and verification status |
+| target_ids | Exact target IDs for which artifact is allowed |
+
+If multiple wheels are permitted for a package, every filename and digest must
+be listed separately. A single package version can have multiple artifact hashes;
+the manifest must not collapse them into an unqualified package-level hash.
+
+### 21.5 Required negative acceptance cases
+
+Before a lock is accepted, the review plan must prove that the gate rejects:
+- an unpinned dependency;
+- a missing hash for any transitive dependency;
+- a hash mismatch;
+- an sdist when wheel-only is required;
+- a wheel with incompatible Python/ABI/platform tags;
+- an unreviewed index or direct URL;
+- a VCS or editable dependency;
+- an unresolved or unsupported environment marker;
+- a package missing license evidence or policy disposition;
+- a package with absent/failed provenance verification when policy requires it;
+- a resolver/tool version mismatch;
+- a second-run graph/hash mismatch.
+
+These are acceptance criteria for a future controlled lock workflow; no test
+has been written or executed in this round.
+
+### 21.6 Round-thirteen disposition
+
+- uv is a **candidate resolver**, not an approved or installed tool.
+- WIN11-CP312-X64 is the proposed baseline; architecture and Python patch level
+  must be confirmed before resolution.
+- A target-specific, wheel-only, all-transitive-hashes lock is the preferred
+  design for the initial Windows baseline.
+- Exact versions, lock format, resolver version, and artifact hashes remain
+  **UNSELECTED / UNRESOLVED**.
+- No resolver run, artifact download, hash computation, install, import, execution,
+  test, dependency file, lockfile or code change occurred.
+- Dependency candidate remains **PROPOSED / NOT APPROVED**; implementation
+  remains **NOT AUTHORIZED / NOT STARTED**.

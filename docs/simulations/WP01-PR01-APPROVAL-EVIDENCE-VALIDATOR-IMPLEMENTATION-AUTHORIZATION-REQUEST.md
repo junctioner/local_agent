@@ -219,3 +219,20 @@ was created, and no artifact was downloaded, installed, imported, executed
 or tested. The implementation request remains **AWAITING ATTRIBUTABLE
 AUTHORIZATION**; validator implementation remains **NOT AUTHORIZED / NOT
 STARTED**.
+
+
+## 13. Round-thirteen lock-design revision — 2026-12-13
+
+The dependency closure worksheet now records a proposed target-specific,
+wheel-only lock workflow, resolver candidate, artifact-manifest fields,
+reproducibility requirements and negative acceptance cases. The decision
+addendum records the corresponding decisions required from an attributable
+decision holder.
+
+The §9 normative input lock is refreshed to bind the exact revised worksheet
+and addendum blobs. This remains design-only: no resolver was run, no artifact
+was downloaded or hashed, no lockfile/dependency declaration was created,
+and no installation or test was performed.
+
+The implementation request remains **AWAITING ATTRIBUTABLE AUTHORIZATION**.
+Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
