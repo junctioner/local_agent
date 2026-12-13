@@ -192,3 +192,18 @@ Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACK
 The package recommends Path C/C1 snapshot-only deferral as the safest interim direction, subject to joint technical-owner approval. It preserves active task/revision invariants and requires no active task/conflict/event/projection graph for deferred history, a durable state distinct from verified empty import, a fail-closed Host maintenance/write gate, and a separately approved later import. Alternatives A, B and C/C1 are compared; F08-01..F08-10 owner decisions and future acceptance criteria are enumerated.
 
 This recommendation does not constitute technical-owner approval or amendment of M2.9.2. No response from `bjw` is inferred. Independent review, tests, migration and implementation remain open/not authorized.
+
+
+### C05-F09 — Deferred legacy history must not be mistaken for exact TaskRevision absence
+
+**Severity:** BLOCKER (conditional on Path C/C1 selection)
+
+**Documents:** C-02 exact-read candidate; TR-READ reconciliation; C05-F03; C05-F04; C05-F07; C05-F08.
+
+**Observation:** C1 keeps deferred legacy tasks outside the active TaskRevision graph. The exact reader is defined over the immutable composite key `(task_id, request_revision)`; legacy Host rows lack authoritative revision/digest-profile provenance. If the Host is in `LEGACY_IMPORT_DEFERRED`, an active exact-read query returning no row cannot be treated as a valid `MISSING` outcome, because the source history is deliberately not represented in the active graph and normal operations should be gated.
+
+**Required boundary:** Never query legacy tables as exact-reader fallback; never synthesize TaskRevisionReadRecord; gate TaskRevision-dependent operations while deferred. A forced reader invocation under deferred or indeterminate state must fail closed as unavailable/incomplete/unverifiable under the existing owner taxonomy, not `MISSING` and not FAIL. A valid absence is available only in a normal fully migrated state after complete authoritative lookup in a valid stable snapshot.
+
+**Open owner work:** M2.9.2 durable deferred state and startup gate; M2.9.3 exact-read admission and same-snapshot semantics; authoritative outcome taxonomy mapping; TR-DIGEST verification boundary; Host read/write and compatibility policy. No new API, field, status or error identifier is introduced.
+
+**State:** AUTHOR-SIDE AUDIT COMPLETE; TECHNICAL OWNER DISPOSITIONS OPEN; IMPLEMENTATION NOT AUTHORIZED.
