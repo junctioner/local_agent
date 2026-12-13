@@ -131,3 +131,44 @@ SHA above identifies the release-specific direct dependency declarations. Third-
 lockfiles found during research may corroborate package metadata or artifact hashes,
 but are not adopted as this repository's resolved dependency graph, compatibility
 selection, license audit, or reproducible lock.
+
+
+## 9. Round-one external evidence cross-check — 2026-12-13
+
+This pass checked the release-specific upstream metadata against PyPI release
+information and independent third-party lockfile snapshots. It is a metadata
+cross-check only; it is not a local dependency resolution or artifact verification.
+
+| Evidence | Observation | Permitted interpretation |
+|---|---|---|
+| PyPI `jsonschema 4.26.0` release page | Identifies 4.26.0 as the latest release in the surfaced PyPI record; declares MIT and Python >=3.10; lists provenance for both sdist and wheel. | Supports the root candidate's published metadata and provenance availability only. |
+| PyPI root wheel | Publishes SHA-256 `d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce`. | Corroborates the recorded upstream checksum; the artifact was not downloaded or independently hashed here. |
+| Google Chromium Crossbench `poetry.lock` snapshot | Records jsonschema 4.26.0, the same root wheel and sdist hashes, the four core constraints, and the `format-nongpl` extra declarations. | Independent corroboration of upstream metadata and root hashes; not this repository's resolution, platform selection, or complete extra-enabled lock. |
+| Third-party `uv.lock` snapshot | Records jsonschema 4.26.0 and jsonschema-specifications 2025.9.1, including hashes for the latter's wheel and sdist; it also records a referencing dependency. | An observed third-party resolution sample only. It does not establish the correct versions for this repository or close all transitive dependencies. |
+| Exact upstream release tag `v4.26.0/pyproject.toml` | Confirms `idna` has no lower bound in this release tag's `format-nongpl` declaration. | The release-tag declaration remains authoritative for this candidate; do not copy a changed constraint from upstream `main` into the 4.26.0 record. |
+
+### Round-one disposition
+
+1. The root release metadata and root artifact hashes have independent
+   corroboration, but no local artifact hash verification has occurred.
+2. The third-party lock snapshots are useful leads for subsequent package-level
+   investigation. They are not adopted as a dependency lock or as evidence that
+   their selected versions are compatible with this repository's Windows/Python
+   3.12 policy.
+3. No evidence in this pass resolves the nine `format-nongpl` package versions,
+   their transitive dependencies, all permitted artifacts, or the full license
+   and provenance inventory.
+4. No lockfile or dependency declaration is created. Candidate remains
+   **PROPOSED / NOT APPROVED**; closure remains **INCOMPLETE / NOT RESOLVED**.
+5. The implementation authorization request must bind to this revised worksheet
+   before any future decision can rely on it.
+
+External cross-check references:
+- PyPI release record: https://pypi.org/project/jsonschema/4.26.0/
+- Chromium Crossbench lock snapshot:
+  https://chromium.googlesource.com/crossbench/+/e8ef493eccddc2e9e968ae3e33714b95b41ff2fc/poetry.lock
+- Third-party uv lock snapshot:
+  https://github.com/riscv/riscv-unified-db/blob/main/uv.lock
+
+These external records may change or represent different project environments.
+They are not normative inputs and must not be used as this repository's lockfile.
