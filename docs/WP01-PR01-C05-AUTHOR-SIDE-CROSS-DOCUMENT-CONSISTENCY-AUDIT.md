@@ -264,3 +264,12 @@ F14 audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJ
 The audit distinguishes legacy Host `payload_sha256`, PR01-D payload digest, candidate TaskRevision envelope `task_digest`, and Audit Event `event_hash`; equal SHA-256 format does not make their semantics interchangeable. It records that v5 migration-origin `task.received` event time/request ID describe migration provenance, not original receipt history. P4 requires complete same-snapshot event-ledger validation. Projections remain derived and cannot substitute for authoritative facts; Launch Event uniqueness excludes all five projections under AUTH-31.2.8.
 
 P3/P4 trust is not established. Historical row provenance, digest profile, source-target reconciliation, event and adapter evidence, owner approvals and independent review remain open.
+
+
+### C05-F15 — C1 deferred-import migration design delta
+
+Audit: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+F15 specifies a candidate M2.9.2 design delta for C1. It identifies the FK/NOT NULL coupling that prevents a partial skip of v2 TaskRevision import and prohibits creating active Task anchors, conflicts, task.received events or projections for deferred legacy rows. It separates schema migration history from source disposition, requires fresh-no-source vs legacy-present-deferred positive classification, and retains non-serving Host admission until approved import mapping and postchecks.
+
+No physical schema, DDL, SQL or migration ID is proposed. This is not an owner-approved M2.9.2 amendment; implementation remains unauthorized.
