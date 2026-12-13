@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 1497fdd70c191b6115d56868cae5b2915bb3b0f2 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | c65bff3ccb1df7fe7e8ebb986254382de523bc88 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | cc8f51675881c482c7bf0043cee0ea0d3d44b6f7 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | e1733ccd473d924cea4d1dd5f28be07b2a03e3f4 |
 
 ## 10. Current status and effect
 
@@ -382,3 +382,10 @@ Documentation-only. No schema, fixtures, code or tests were created/run; no depe
 Worksheet §36 records recommended dispositions, authority classes, approval evidence and acceptance criteria for all fourteen findings; Addendum §30 requests attributable decisions. §9 pins are refreshed to the exact worksheet/addendum blobs in this commit. All findings remain open; no approval or authority is inferred.
 
 Documentation-only. No schema, fixtures, code or tests created/run; no implementation, dependency installation, evidence acquisition, signing, verification or execution authorization granted.
+
+
+## 30. Round-twenty-nine readiness audit record — 2026-12-13
+
+Worksheet §37 records the pre-schema readiness audit: NOT READY for normative schema approval; decision/owner/reviewer evidence remains missing; D27 findings remain open. Addendum §31 records the recommended evidence-first next action. §9 pins are refreshed to the exact worksheet/addendum blobs in this commit.
+
+Documentation-only. No formal schema, fixtures, code, tests, dependencies, evidence acquisition, signing or verification were created or run. No approvals, appointments or implementation permissions are inferred or granted.

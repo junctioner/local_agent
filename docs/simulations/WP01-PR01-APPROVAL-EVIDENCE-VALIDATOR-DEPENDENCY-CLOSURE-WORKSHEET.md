@@ -2862,3 +2862,92 @@ For T-class items, the technical owner records the exact deterministic specifica
 ### 36.5 Current disposition
 
 All fourteen findings remain OPEN / PROPOSED. This matrix is not an approval, appointment, independent review or implementation authorization. No issue is marked accepted or closed. No formal schema, fixtures, code or tests were created/run; no dependency installed, evidence acquired, signed or verified; F17 status is unchanged.
+
+
+## 37. Round-twenty-nine pre-schema readiness and dependency audit — 2026-12-13
+
+> READINESS AUDIT — DOCUMENTARY REVIEW ONLY; NO FORMAL APPROVAL
+
+### 37.1 Executive result
+
+**Formal Schema readiness: NOT READY.** The design has enough material for a structured draft outline and a decision packet, but not enough attributable policy decisions to publish a normative schema or claim conformance. The fourteen D27 findings remain OPEN / PROPOSED. No finding is treated as approved merely because a recommendation and acceptance criterion exist.
+
+### 37.2 Ownership and evidence completeness
+
+| Requirement | Current evidence in this workstream | Audit result |
+|---|---|---|
+| Named accountable decision holder for each A-class decision | No attributable appointment/authority evidence in the reviewed records | NOT EVIDENCED |
+| Technical specification owner acceptance | No attributable acceptance tied to a frozen revision | NOT EVIDENCED |
+| Independent reviewer appointment and acceptance | F17 records reviewer NOT APPOINTED | NOT SATISFIED |
+| Independent review report | F17 records independent review NOT PERFORMED | NOT SATISFIED |
+| Exact decision packet per A-class issue | Round 28 defines required fields, but no signed/attributable decision packets supplied | NOT SATISFIED |
+| Formal technical approval of the exact document revision | F17 records OPEN / PENDING EVIDENCE | NOT SATISFIED |
+| Schema implementation authorization | Existing request remains a request; no attributable approval | NOT GRANTED |
+| Validator implementation authorization | Existing request remains a request; no attributable approval | NOT GRANTED |
+| Dependency/install authorization | Candidate dependencies remain unapproved; no complete approved lock/provenance packet | NOT GRANTED |
+
+No role is assigned to a person by this audit. A GitHub username, commit author field or repository comment is not by itself identity verification, appointment, acceptance or delegated authority.
+
+### 37.3 D27 issue disposition audit
+
+| Finding | Decision dependency | Current status | Can be finalized without accountable decision? |
+|---|---|---|---|
+| D27-01 state-domain separation | Authoritative meanings and derivation ownership | OPEN | No |
+| D27-02 later adverse event vs historical PASS | Retroactivity, effective time, revocation semantics | OPEN | No |
+| D27-03 evidence-class closure | REAL/SYNTHETIC transitive boundary | OPEN | No |
+| D27-04 identifier namespace | Issuer authority and uniqueness scope | OPEN | No |
+| D27-05 missing/null/empty/unknown | Data meaning and optionality policy | OPEN | No |
+| D27-06 timestamp model | Trusted clock, skew and effective-time policy | OPEN | No |
+| D27-07 event ordering/CAS | Authoritative event store and concurrency model | OPEN | No |
+| D27-08 typed digest references | Digest byte domains and canonicalization | OPEN | No |
+| D27-09 result aggregation | Mandatory/applicability truth table | OPEN | No |
+| D27-10 seal and revocation | Trust roots, key custody and revocation effect | OPEN | No |
+| D27-11 URI/network boundary | Approved URI and acquisition policy | OPEN | No |
+| D27-12 canonical path | Supported platform and filesystem threat model | OPEN | Syntax may be drafted; normative runtime guarantee requires approval |
+| D27-13 enum registry | Registry owner and unknown-code policy | OPEN | No |
+| D27-14 quotas | Threat model and operational resource budget | OPEN | Candidate values may be documented; normative limits require approval |
+
+### 37.4 Dependency graph and cycle audit
+
+Recommended acyclic decision order:
+
+1. **Authority foundation:** accountable decision holder, technical owner, independent reviewer (appointment and acceptance separately evidenced).
+2. **Record semantics:** D27-01 through D27-05 (state domains, adverse-event model, class closure, IDs, presence semantics).
+3. **Temporal and event model:** D27-06 and D27-07 (trusted time and append-only ordering/CAS).
+4. **Integrity and policy:** D27-08 through D27-11 (typed digests, aggregation, seals/revocation, URI/acquisition boundary).
+5. **Operational constraints:** D27-12 through D27-14 (path, enum registry, quotas).
+6. **Normative schema draft:** field dictionary, object envelopes, local refs, version identity, parser constraints, and schema/semantic split.
+7. **Conformance package:** positive/negative fixtures and expected diagnostics, followed by separately authorized test execution.
+8. **Technical approval and independent review:** both tied to the exact frozen schema/document digest; reviewer independent of authors and decision holders as policy requires.
+9. **Separate implementation authorization:** exact paths/actions, dependencies, tests, time window, prohibitions and revocation.
+
+No circular dependency is required if decisions are staged in this order. Potential circularity must be avoided by fixing immutable identifiers and digest-domain definitions before event references and seal envelopes are frozen. Schema version identity must not depend on a digest that itself includes the schema version's final digest; use a stable schema identifier/version plus separately computed artifact digest.
+
+### 37.5 Work that can safely proceed now
+
+Allowed as non-normative documentation work:
+- maintain a draft schema outline and unresolved-decision annotations;
+- prepare a blank decision packet template and traceability matrix;
+- design a future conformance-test inventory without executing it;
+- document candidate JSON Schema vocabulary and parser requirements as proposals;
+- refine technical questions and acceptance criteria without closing findings.
+
+Not ready / not authorized:
+- publish or label a normative/approved schema;
+- mark any D27 finding closed or accepted;
+- generate REAL approval evidence or represent synthetic examples as real;
+- create fixtures presented as authoritative evidence;
+- execute schema validation, tests or live-gate checks;
+- install/download dependencies or create lockfiles;
+- implement collector, seal, validator or runtime behavior;
+- change F17, enable execution, merge PR or grant implementation authority.
+
+### 37.6 Minimum evidence packet to exit readiness hold
+
+For each A-class decision: identifiable person; documented authority/delegation; exact issue and exact frozen revision; explicit APPROVE/REJECT/DEFER; rationale and conditions; effective time; attributable signature/source; expiry/revocation terms. For T-class ownership: named technical owner acceptance and exact scope. For R-class: real independent reviewer appointment, acceptance, qualifications, conflict disclosure and independence statement. For final approval/review: reports must cite the same frozen schema/document digest. Implementation authorization remains a separate subsequent packet.
+
+### 37.7 Audit conclusion
+
+The current work is **design-preparation complete enough to assemble a decision packet, but not schema-approval ready**. The critical blockers are governance evidence and unresolved policy semantics, not a lack of additional prose. The next productive step is to assemble the attributable decision packet and obtain actual decisions; continuing to expand speculative schema details would not close the blockers.
+
+No formal schema, fixtures, code or tests were created/run. No dependencies were installed, no evidence acquired or signed, and no approval/review/implementation state changed.
