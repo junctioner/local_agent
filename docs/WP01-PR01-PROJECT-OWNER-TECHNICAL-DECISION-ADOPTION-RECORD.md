@@ -238,3 +238,14 @@ The project owner records completion of `docs/WP01-PR01-C05-F11-MIGRATION-STATE-
 Key finding: schema migration progress and legacy-source import disposition are separate facts. `schema_migrations` remains authoritative only for committed schema migrations; `PRAGMA user_version` remains a mirror and cannot encode import status. The current M2.9.2 v1/v2/v5 sequence still describes legacy import and task.received projections, which conflicts with C1 snapshot-only deferral unless an owner-approved migration-plan revision resolves it. The v1-committed/v2-deferred interval and fresh no-source empty-import path require explicit durable semantics.
 
 The exact state representation, migration artifact publication/application inventory, v1/v2/v5 revision strategy, transition atomicity and Host maintenance behavior remain open. This is not technical approval of C1 and authorizes no DDL, migration, test or implementation.
+
+
+## 2P. C05-F12 — Migration artifact and historical database compatibility inventory
+
+The project owner records completion of `docs/WP01-PR01-C05-F12-MIGRATION-ARTIFACT-RELEASE-AND-HISTORICAL-DATABASE-COMPATIBILITY-INVENTORY.md`.
+
+Repository-visible evidence: no GitHub Releases were listed, the Actions artifact listing returned zero current artifacts, and the inspected branch tree contains M2.9.2/M2.10.7 migration design documents but no WP02 SQLite Migration Runner, migration registry/manifest, v1–v6 migration implementation or SQLite migration tests. The PR remains Open/Draft/Unmerged.
+
+This is not proof that no migration was distributed or applied outside the inspected repository surfaces. Supported Host/package distribution history and deployed SQLite database populations remain unknown. Therefore the deployment-planning default is F11 Option 3 (mixed/unknown population), not an assertion that a mixed fleet exists. F11 Option 1 is not established.
+
+No database was accessed, and no migration/test/build/release operation was performed. No technical approval or implementation authorization is granted.
