@@ -294,3 +294,67 @@ requirement, not an instruction to install or execute packages now.
   installed, imported, executed or tested.
 - Candidate remains **PROPOSED / NOT APPROVED**; dependency closure remains
   **INCOMPLETE / NOT RESOLVED**; implementation remains **NOT AUTHORIZED**.
+
+
+## 12. Round-four format-extra package metadata and dependency-edge review — 2026-12-13
+
+> **Round-four research result — direct package review completed at metadata level; full dependency closure and artifact verification remain incomplete.**
+>
+> Versions below are observed published releases for research. They are not resolver-selected versions for this repository and must not be copied into a lockfile without a controlled Python 3.12 / Windows resolution.
+
+### 12.1 Nine direct dependencies: release metadata snapshot
+
+| Direct package | Observed release | Python compatibility evidence | License evidence | Runtime dependency evidence | Artifact/provenance status |
+|---|---:|---|---|---|---|
+| `fqdn` | 1.6.0 | PyPI Requires-Python excludes obsolete Python 3.0–3.4 and supports 3.12 classifier | MPL-2.0 SPDX expression | PyPI page did not expose a Requires-Dist edge in the reviewed record; absence is not treated as proof of zero dependencies until wheel METADATA is inspected | Universal wheel; SHA-256 `6c793c312ccfa29981e1135b3ef5e1277ebe639731a6b0f7350d90e96e63f0b4`; PyPI provenance reported |
+| `idna` | 3.22 | Python >=3.10; Python 3.12 classifier | BSD-3-Clause | No required runtime dependency shown in the surfaced PyPI release record; confirm from wheel METADATA before closure | Universal wheel; SHA-256 `31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4`; PyPI provenance reported |
+| `isoduration` | 20.11.0 | Python >=3.7 | ISC | `arrow>=0.15.0` | Universal wheel; SHA-256 `b2904c2a4228c3d44f409c8ae8e2370eb21a26f7ac2ec5446df141dde3452042`; no PyPI provenance shown |
+| `jsonpointer` | 3.12 | Python >=3.10; Python 3.12 classifier | BSD-3-Clause | No required runtime dependency shown in surfaced PyPI record; confirm wheel METADATA | Universal wheel; SHA-256 `89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19`; PyPI provenance reported |
+| `rfc3339-validator` | 0.1.4 | Python >=2.7 with obsolete Python exclusions; PyPI classifiers list through 3.8, so explicit Python 3.12 project support is not demonstrated by classifiers | MIT | `six` (corroborated by PyPI download-stat metadata and piwheels dependency listing; exact wheel METADATA still required) | Pure-Python wheel exists; exact SHA-256 and PyPI provenance verification remain open |
+| `rfc3986-validator` | 0.1.1 | Python >=2.7 with obsolete Python exclusions; classifiers list through 3.8, so explicit Python 3.12 project support is not demonstrated by classifiers | MIT | No runtime dependency identified in surfaced PyPI record; confirm exact wheel METADATA | Exact wheel SHA-256 and provenance verification remain open |
+| `rfc3987-syntax` | 1.1.0 | Python >=3.9 | MIT | `lark` runtime dependency; downstream OS package metadata reports `lark>=1.2.2`, to be confirmed against the exact PyPI wheel METADATA | Universal wheel SHA-256 `6c3d97604e4c5ce9f714898e05401a0445a641cfa276432b0a648c80856f6a3f`; PyPI page reports no Trusted Publishing provenance |
+| `uri-template` | 1.3.0 | Python >=3.7; classifiers surfaced through 3.11, so explicit 3.12 classifier evidence is absent | MIT | No required runtime dependency identified in surfaced release metadata; confirm exact wheel METADATA | Universal wheel exists; exact SHA-256 and provenance verification remain open; PyPI page reports no provenance |
+| `webcolors` | 25.10.0 | Python >=3.10; Python 3.12 classifier and official documentation support 3.12 | BSD-3-Clause | PyPI metadata intelligence reports zero required runtime dependencies for this release | Universal wheel SHA-256 `032c727334856fc0b968f63daa252a1ac93d33db2f5267756623c210e57a4f1d`; no provenance reported for the release files |
+
+### 12.2 Newly visible transitive dependency branches
+
+The following are dependency edges, not a complete pinned closure:
+
+1. `isoduration 20.11.0 -> arrow>=0.15.0`. The observed `arrow 1.4.0` release declares runtime dependencies including `python-dateutil` and `tzdata` (with conditional/backport compatibility branches visible in package metadata). The complete Python 3.12 marker evaluation and the transitive edges of `python-dateutil`, `six`, and `tzdata` remain to be resolved from exact release METADATA.
+2. `rfc3339-validator 0.1.4 -> six`. `six` is therefore part of the candidate closure if this validator release is selected. Its exact version, hash, license evidence, and artifact provenance remain unresolved.
+3. `rfc3987-syntax 1.1.0 -> lark`. Lark's exact version constraint must be read from the published wheel METADATA; a downstream ports record reports `lark>=1.2.2`. The observed `lark 1.3.1` release publishes a universal wheel, but its exact hash and provenance are not yet verified against the selected resolver graph.
+4. The other six packages have no additional required runtime edge established by the reviewed public records in this pass. This is an evidence gap, not a claim that all six are dependency-free. Their exact wheel `METADATA` records must be inspected before closure can be declared.
+
+### 12.3 License and policy finding
+
+The `format-nongpl` extra does **not** mean that every package is permissively licensed under a narrow MIT/BSD/Apache-only policy. In particular, the observed `fqdn 1.6.0` release declares **MPL-2.0**, a file-level weak-copyleft license. The project has not supplied a license policy that states whether MPL-2.0 is acceptable. This requires an explicit policy disposition; do not silently treat the extra name as a license approval.
+
+Other observed direct-package license expressions include BSD-3-Clause (`idna`, `jsonpointer`, `webcolors`), MIT (`rfc3339-validator`, `rfc3986-validator`, `rfc3987-syntax`, `uri-template`), and ISC (`isoduration`). The `arrow` transitive branch reports Apache-2.0 in its surfaced PyPI metadata. These are release metadata observations, not a completed legal review of every distribution file, bundled notice, or source-build input.
+
+### 12.4 Round-four evidence references
+
+- PyPI fqdn 1.6.0: https://pypi.org/project/fqdn/1.6.0/
+- PyPI idna 3.22: https://pypi.org/project/idna/3.22/
+- PyPI isoduration 20.11.0: https://pypi.org/project/isoduration/20.11.0/
+- PyPI jsonpointer 3.12: https://pypi.org/project/jsonpointer/3.12/
+- PyPI rfc3339-validator: https://pypi.org/project/rfc3339-validator/
+- PyPI rfc3986-validator: https://pypi.org/project/rfc3986-validator/
+- PyPI rfc3987-syntax 1.1.0: https://pypi.org/project/rfc3987-syntax/
+- PyPI uri-template 1.3.0: https://pypi.org/project/uri-template/1.3.0/
+- PyPI webcolors 25.10.0: https://pypi.org/project/webcolors/25.10.0/
+- PyPI arrow 1.4.0: https://pypi.org/project/arrow/1.4.0/
+- PyPI lark 1.3.1: https://pypi.org/project/lark/1.3.1/
+- Python packaging core metadata (Requires-Dist and environment markers): https://packaging.python.org/en/latest/specifications/core-metadata/
+- Supplementary dependency corroboration for `rfc3339-validator -> six`: https://www.piwheels.org/project/rfc3339-validator/
+- Supplementary dependency corroboration for `rfc3987-syntax -> lark`: https://daemonports.org/www/py-rfc3987-syntax/
+- Supplementary dependency corroboration for `isoduration -> arrow`: https://daemonports.org/midnightbsd/devel/py-isoduration/
+
+### 12.5 Round-four disposition
+
+- All nine direct extra packages now have an observed release, compatibility/licensing snapshot, and an initial runtime-edge disposition.
+- Three additional transitive branches are now explicit: `arrow` (+ its runtime dependencies), `six`, and `lark`.
+- The MPL-2.0 declaration for `fqdn` requires an explicit project license-policy decision.
+- Direct wheel metadata has not been downloaded and inspected locally; several exact wheel hashes and provenance records remain missing.
+- Exact version resolution, marker evaluation for Python 3.12 on Windows, all transitive package metadata, all permitted artifact hashes, license notices, provenance verification, and lock reproducibility remain incomplete.
+- This worksheet remains research only. No dependency versions are selected, no lockfile is created, and no download/install/import/execute/test is authorized or performed.
+- Candidate remains **PROPOSED / NOT APPROVED**; dependency closure remains **INCOMPLETE / NOT RESOLVED**; validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
