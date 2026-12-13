@@ -117,6 +117,18 @@ The project owner adopts the semantic disposition matrix in `docs/WP01-PR01-C05-
 Attribution: project-owner semantic adoption only; not a claim that `bjw` personally approved the technical clause. No identifiers, exception types, ReasonCodes, statuses, retry policy, or implementation are authorized.
 
 
+## 2J. C05-F06 — Historical TaskStore migration boundary
+
+The project owner adopts the safety boundary in `docs/WP01-PR01-C05-F06-HISTORICAL-TASK-DATA-AND-LEGACY-DIGEST-MIGRATION-BOUNDARY-DECISION.md`:
+
+- Preserve legacy task, conflict, and result facts in read-only legacy snapshots; do not relabel `payload_sha256` as the version-bound TaskRevision `task_digest`.
+- Do not infer historical Task Protocol schema, canonicalization profile, digest profile, or composite `schema_version` when the source rows lack authoritative metadata.
+- Do not silently re-canonicalize or rewrite historical payload text, use placeholder digests, skip unmappable rows, or promote legacy result reports into normative verified results.
+- The current M2.9.2 v1/v2 plan to create revision 1 is blocked until TR-DIGEST and M2.9.2 owners resolve the non-NULL digest/version mapping conflict. Safe default recommended: defer TaskRevision import (Path C) until a proven legacy mapping or explicit legacy-import contract is approved.
+- Keep migration preflight, verified Online Backup, atomic v1/v2 transactions, whole-v2 rollback on any invalid/unmappable row, ledger idempotency, source/target reconciliation, and post-migration integrity checks.
+
+Attribution: project-owner safety boundary only. M2.9.2/TR-DIGEST technical approval, independent review, and migration implementation authorization remain outstanding. No migration was executed.
+
 ## 2I. C05-F05 — SQLite TEXT byte-round-trip acceptance criteria
 
 The project owner adopts the acceptance criteria in `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`:
