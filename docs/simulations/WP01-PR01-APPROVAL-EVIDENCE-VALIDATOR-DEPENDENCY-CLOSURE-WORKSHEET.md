@@ -548,3 +548,94 @@ The branch can therefore be represented as:
 - Artifact downloads, hash recomputation, provenance verification, license legal review and compatibility tests: NOT PERFORMED.
 - No dependency versions selected; no lockfile created; no installation or implementation authorized.
 - Candidate remains **PROPOSED / NOT APPROVED**; Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 16. Round-eight schema-driven format dependency minimization — 2026-12-13
+
+### 16.1 Actual schema format inventory
+
+The current schema blob `f365561a13e45326bfd81b6c1f58a019f8975d53`
+was inspected directly. Its complete `format` keyword inventory is:
+
+| Format | Schema locations | Required checker behavior |
+|---|---|---|
+| `uri` | `$defs.evidenceBase.properties.source.properties.url`; `$defs.reviewerAppointment.properties.reviewer_acceptance_source` | Reject malformed URI strings |
+| `date-time` | `$defs.evidenceBase.properties.recorded_at`; `$defs.implementationAuthorization.properties.expires_at` | Reject malformed RFC 3339 date-time strings |
+
+No other `format` value occurs in this schema. The validator specification's required
+format set (`date-time`, `uri`) therefore matches the actual schema inventory.
+
+### 16.2 Exact v4.26.0 checker implementation
+
+The exact upstream tag `v4.26.0` source file
+`python-jsonschema/jsonschema/jsonschema/_format.py` was retrieved
+(blob SHA `5efda86e6fda76fb7a9c226299eb6b843f40d4c0`).
+
+Its import/registration logic establishes:
+
+- `date-time` is registered only when `rfc3339_validator` imports successfully;
+  the checker calls `validate_rfc3339`.
+- `uri` is registered through this precedence:
+  1. If `rfc3987` imports, it is used for URI parsing.
+  2. Otherwise, if `rfc3986_validator` imports, `validate_rfc3986(..., rule="URI")`
+     is registered.
+  3. If neither dependency imports, no `uri` checker is registered.
+- `rfc3987_syntax` is used by this source for `iri` and `iri-reference`, not
+  as the fallback implementation for `uri`.
+- `FormatChecker.check` returns without error for an unknown/unregistered format.
+  Therefore a missing optional checker dependency silently disables that format check.
+
+The source confirms that the current schema's two format checks do not require the
+other seven direct packages in the `format-nongpl` extra. For this schema's exact
+format set, the narrow checker dependency inputs are `rfc3339-validator` and
+`rfc3986-validator`, alongside the core `jsonschema` dependency graph.
+This is a dependency-input reduction finding, not a resolved version selection.
+
+### 16.3 Narrow candidate and fail-closed requirements
+
+A narrower candidate for project decision is:
+
+- Core: `jsonschema==4.26.0` (without the broad format extra).
+- Explicit checker dependencies: exact, separately pinned versions of
+  `rfc3339-validator` and `rfc3986-validator`.
+- Transitive dependencies, including any dependency of `rfc3339-validator`,
+  must be fully enumerated and reviewed.
+- `rfc3987-syntax` is not required for the current `uri` format path when
+  `rfc3986-validator` is present; it is not proposed in the narrow candidate.
+- The broad `jsonschema[format-nongpl]==4.26.0` candidate remains a documented
+  fallback only, not the preferred scope.
+
+Any implementation must instantiate a checker limited to the required formats and
+fail initialization unless both `date-time` and `uri` are actually registered.
+It must also include negative tests proving invalid values are rejected and that
+removing either checker dependency causes startup failure, not silent acceptance.
+This check must be performed before validating records. The exact API and test
+design remain subject to separate implementation review; no code is authorized here.
+
+### 16.4 Round-eight disposition
+
+- Actual schema format inventory: **2 formats / 4 schema locations**.
+- Exact upstream checker mapping: **SOURCE-VERIFIED** for v4.26.0.
+- Broad extra packages not needed for current schema formats: **7 of 9 direct
+  extra entries are outside the required checker set**; the two relevant packages
+  are `rfc3339-validator` and `rfc3986-validator`.
+- Narrow candidate: **PROPOSED FOR DECISION / NOT APPROVED**.
+- Exact versions, full transitive closure, hashes, licenses, provenance and
+  Python 3.12/Windows artifact compatibility: **UNRESOLVED**.
+- No dependency resolution, download, installation, import, execution, tests or
+  lockfile creation performed.
+- Implementation remains **NOT AUTHORIZED / NOT STARTED**.
+- F17 unchanged; PR #102 remains Open / Draft / Unmerged.
+
+Primary-source references:
+- Exact release source:
+  https://github.com/python-jsonschema/jsonschema/blob/v4.26.0/jsonschema/_format.py
+- Versioned format-validation documentation:
+  https://python-jsonschema.readthedocs.io/en/stable/validate/
+- Exact release metadata:
+  https://github.com/python-jsonschema/jsonschema/blob/v4.26.0/pyproject.toml
+
+The documentation's general table describes `uri` as requiring `rfc3987` or
+`rfc3986-validator`; the exact v4.26.0 source resolves the branch precedence.
+The actual checker behavior must be validated against the pinned environment during
+a separately authorized implementation. This worksheet remains research, not a lock.

@@ -81,8 +81,10 @@ This request does not authorize:
 Proposed implementation constraints:
 
 - Python standard library for CLI and JSON handling.
-- The proposed candidate is `jsonschema[format-nongpl]==4.26.0`, as described in the
-  dependency decision addendum; it is NOT APPROVED by this request.
+- The current preferred candidate is `jsonschema==4.26.0` plus separately pinned
+  `rfc3339-validator` and `rfc3986-validator`, as described in the dependency decision
+  addendum; it is PROPOSED / NOT APPROVED. The broad `format-nongpl` extra remains a
+  fallback candidate only.
 - Format checking for `date-time` and `uri` remains a required behavior.
 - No runtime network dependency.
 - No dependency declaration or installation is permitted under this request.
@@ -165,9 +167,9 @@ new exact revisions.
 | JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
-| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `31610baced4574885ee66beb593903d32188615f` |
-| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `ec2ac0c4043eeb606b626f4813fc3967d7d07afd` |
-| Dependency closure worksheet (round-seven primary-source reconciliation and Python 3.12 marker audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `05c310d8e3ac88fc32840c650e0fc781a722919d` |
+| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `c66af99296b597510cef4fff6713d54ad8bcb9d5` |
+| Dependency closure worksheet (round-eight schema-scoped format audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `4797dbd094195aab2ed46229d64367cc697f1f90` |
 
 ## 10. Current status and effect
 

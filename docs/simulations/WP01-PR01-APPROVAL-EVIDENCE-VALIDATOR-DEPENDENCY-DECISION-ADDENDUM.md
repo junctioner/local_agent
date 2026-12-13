@@ -154,3 +154,40 @@ transitive dependency graph, select exact versions for the full closure, verify
 artifact hashes, audit package licenses/provenance, or authorize a lockfile or
 installation. The worksheet remains **INCOMPLETE / NOT A LOCKFILE** and the
 dependency candidate remains **PROPOSED / NOT APPROVED**.
+
+
+## 10. Round-eight schema-scoped alternative — 2026-12-13
+
+The actual schema was inspected at blob
+`f365561a13e45326bfd81b6c1f58a019f8975d53`. It uses only `uri` and
+`date-time` (two occurrences each). The exact v4.26.0
+`jsonschema/_format.py` source (blob
+`5efda86e6fda76fb7a9c226299eb6b843f40d4c0`) shows that:
+
+- `date-time` registration depends on `rfc3339-validator`;
+- `uri` uses `rfc3987` if importable, otherwise `rfc3986-validator`;
+- `rfc3987-syntax` registers `iri` and `iri-reference`, not `uri`;
+- an absent checker is silently treated as valid by `FormatChecker`.
+
+Accordingly, the preferred narrower candidate for a future attributable decision is:
+
+- `jsonschema==4.26.0` (core only, no broad extra);
+- separately pinned `rfc3339-validator`;
+- separately pinned `rfc3986-validator`;
+- complete transitive hash/license/provenance closure for all three roots.
+
+This is **PROPOSED / NOT APPROVED**. No exact checker versions have been selected.
+The `rfc3339-validator` transitive edge(s), including `six` if retained by the
+selected release, and all platform-compatible artifacts must be resolved and reviewed.
+The broad `jsonschema[format-nongpl]==4.26.0` remains a fallback candidate but
+is not preferred for the current schema's narrower format set.
+
+The future implementation must explicitly require both `date-time` and `uri`
+checkers to be registered and fail closed if either is absent. It must not assume
+that constructing a `FormatChecker` proves the optional checkers loaded.
+
+This revision changes the candidate proposal only. It does not approve any package,
+dependency declaration, lockfile, download, installation, test, or implementation.
+The dependency closure worksheet records the detailed source findings and remains
+incomplete. Any eventual approval must bind the exact revised addendum and worksheet
+blobs and be followed by a separately revised implementation authorization request.

@@ -151,10 +151,13 @@ be separated from the deterministic result payload.
 
 - Prefer the Python standard library for JSON parsing and CLI behavior.
 - A maintained JSON Schema Draft 2020-12 validator will be required for a future
-  implementation. The candidate is documented in
-  `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md`:
-  `jsonschema[format-nongpl]==4.26.0`, with upstream Python requirement `>=3.10` and
-  the repository's current Python baseline of `3.12`.
+  implementation. The dependency decision addendum now compares the broad
+  `jsonschema[format-nongpl]==4.26.0` candidate with a narrower, schema-scoped
+  candidate: `jsonschema==4.26.0` plus separately pinned
+  `rfc3339-validator` and `rfc3986-validator`. The narrower candidate is
+  **PROPOSED / NOT APPROVED**; no exact checker versions or complete transitive
+  closure have been selected. The root package declares Python `>=3.10`; the
+  repository baseline is `3.12`.
 - The candidate is PROPOSED / NOT APPROVED. The addendum is a decision request, not
   project approval. A real attributable decision and a complete transitive hash lock
   plus license/provenance inventory are prerequisites before any dependency file,
