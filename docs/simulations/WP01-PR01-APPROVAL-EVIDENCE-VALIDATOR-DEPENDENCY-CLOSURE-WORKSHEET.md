@@ -3615,3 +3615,185 @@ Use only these intake states: NOT RECEIVED, RECEIVED_UNVERIFIED, UNDER_VERIFICAT
 ### 42.5 Round 34 outcome
 
 A controlled public index and role-specific intake contract are now documented. No real evidence has been received, no person or authority has been verified, no signature has been validated, and no formal decision or appointment has been created. D27-01..14 remain OPEN / PROPOSED; technical approval remains OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.
+
+## 43. Round-thirty-five role-specific submission forms — 2026-12-13
+
+> BLANK CONTROLLED TEMPLATES — NOT SIGNED, NOT VERIFIED, NOT AN APPROVAL OR APPOINTMENT
+
+### 43.1 Form A-01 — decision-holder identity and authority attestation
+
+- Intake ID:
+- Person's full legal name (restricted record reference; do not publish identity documents):
+- Organization / legal entity:
+- Role claimed:
+- Authority instrument ID and issuer:
+- Issuer identity and authority verification reference:
+- Delegation chain, each link and effective dates:
+- Exact authority scope covering D27 decisions:
+- Explicit exclusions / reserved matters:
+- Effective-from / expiry:
+- Revocation or suspension lookup method:
+- Independent verifier, method, date/time and result:
+- Conflict-of-interest declaration:
+- Evidence object IDs and restricted-store locations:
+- Person's attestation and signature reference:
+- Decision: NOT SUBMITTED / ACCEPTED FOR VERIFICATION / REJECTED / QUARANTINED:
+- Verifier's name, authority, date/time and rationale:
+
+Acceptance rule: the claimant cannot be the sole verifier of their own identity or authority. Repository authorship, account ownership, issue comments and informal instructions are not authority evidence.
+
+### 43.2 Form A-02 — one decision record per D27 finding
+
+Create fourteen separate copies, one each for D27-01 through D27-14. Do not combine decisions.
+
+- Decision record ID:
+- D27 finding ID:
+- Exact source finding text and source revision:
+- Dependency finding IDs and rationale for dependency order:
+- Decision holder identity / authority record ID:
+- Decision: APPROVE / REJECT / DEFER:
+- Rationale and supporting evidence object IDs:
+- Conditions, exceptions and residual risks:
+- Exact frozen package manifest ID and digest:
+- Effective timestamp and time zone:
+- Expiry timestamp / review trigger:
+- Revocation and supersession authority / method:
+- Signature / attributable decision-source reference:
+- Signature verification policy, verifier, time and result:
+- Decision holder declaration:
+- Independent records verifier and result:
+
+Blank decision fields mean no decision. An APPROVE disposition must not be entered unless the holder's authority and the exact finding scope have been verified.
+
+### 43.3 Form T-01 — technical owner appointment and acceptance
+
+- Appointee full name / restricted identity reference:
+- Appointing authority and instrument ID:
+- Technical competence basis / relevant experience evidence:
+- Assigned technical subject and exact deliverables:
+- Source documents and frozen revision IDs:
+- Acceptance criteria and boundaries:
+- Decisions T may make:
+- Decisions reserved to A / formal technical approver:
+- Explicitly excluded implementation or operational authority:
+- Conflict-of-interest declaration:
+- Effective date / expiry / revocation process:
+- Appointee response: ACCEPT / DECLINE:
+- Acceptance signature and attributable verification reference:
+- Appointment verifier / result:
+
+Technical ownership does not imply policy approval, reviewer appointment, implementation authority or permission to alter scope.
+
+### 43.4 Form R-01 — independent reviewer appointment and acceptance
+
+- Reviewer full name / restricted identity reference:
+- Appointing authority and instrument ID:
+- Qualifications and relevant review experience:
+- Independence rationale:
+- Relationship/conflict declarations covering author, bjw, A, T, implementer, sponsor and beneficiary:
+- Conflict assessment and disposition by appointing authority:
+- Exact review scope and exclusions:
+- Frozen package manifest ID and digest:
+- Access method and confidentiality requirements:
+- Review deadline / effective period:
+- Reviewer response: ACCEPT / DECLINE:
+- Reviewer signature and attributable verification reference:
+- Appointment and acceptance verifier / result:
+
+Reviewer must be a real qualified person, must not be an author or implementer, must not be bjw, and must not review their own decisions or work. The assistant cannot fill this role.
+
+### 43.5 Form R-02 — independent review report
+
+- Review report ID:
+- Reviewer and verified appointment ID:
+- Exact package manifest ID and digest reviewed:
+- Review start/end timestamps:
+- Review method, criteria and tools:
+- Artifacts and evidence objects examined:
+- Findings by D27 ID: PASS / FINDING / NOT REVIEWED, with rationale:
+- Source-to-decision traceability results:
+- Authority, signature, digest and custody checks performed:
+- Conflicts and independence reaffirmation:
+- Limitations, unavailable evidence and assumptions:
+- Required remediation and severity:
+- Overall recommendation: ACCEPT / ACCEPT WITH FINDINGS / REJECT / UNABLE TO CONCLUDE:
+- Reviewer signature / attributable report source:
+- Verification reference:
+
+A review report is advisory evidence. It is not the formal technical approval and does not grant implementation permission.
+
+### 43.6 Form TA-01 — formal technical approval
+
+- Decision-maker identity and verified authority record:
+- Technical owner acceptance record ID:
+- Independent reviewer appointment and report IDs:
+- D27 decision record IDs and unresolved findings:
+- Exact frozen package manifest ID and digest:
+- Decision: APPROVE / REJECT / DEFER:
+- Approved technical scope and explicit exclusions:
+- Conditions, limitations and required follow-up:
+- Rationale:
+- Effective timestamp / expiry:
+- Revocation and supersession authority / method:
+- Signature / attributable source:
+- Signature verification policy, verifier, timestamp and result:
+
+Approval is invalid for this workflow if it is not attributable to a verified authorized role and bound to the exact reviewed package revision. Approval does not authorize implementation.
+
+### 43.7 Form IA-01 — separate implementation authorization
+
+- Grant ID:
+- Grantor identity and verified authority:
+- Named operator(s):
+- Prerequisite formal technical approval ID and exact digest:
+- Independent review report ID and exact digest:
+- Exact allowed repository paths:
+- Exact permitted commands/actions:
+- Dependencies and exact versions / hashes / source / license review:
+- Environment and isolation requirements:
+- Data access and network boundaries:
+- Explicitly prohibited paths/actions:
+- Tests permitted and test data boundary:
+- Start time / expiry:
+- Stop conditions:
+- Revocation authority and notification method:
+- Rollback / cleanup procedure:
+- Operator acceptance:
+- Grantor signature and verification reference:
+
+No generic “continue”, prior commit, PR comment or technical approval may substitute for this separate grant. Any scope or input revision change requires reauthorization.
+
+### 43.8 Form C-01 — evidence object and custody receipt
+
+- Evidence object ID / intake ID:
+- Provider / issuer and verified authority reference:
+- Source system and collection method:
+- Collector and receiving custodian:
+- Received timestamp / channel:
+- Original filename, byte length and media type:
+- Digest algorithm and digest recomputed over received bytes:
+- Sender-claimed digest (if any), separately labeled:
+- Signature validation policy, verifier, time and result:
+- Custody transfers, access log and storage location:
+- Redaction performed, by whom and under which policy:
+- Retention period / disposal authority:
+- Integrity or custody incident:
+- Intake disposition: ACCEPTED FOR REVIEW / REJECTED / QUARANTINED:
+- Custodian and verifier signatures / attributable references:
+
+Identity documents, private keys, tokens, unredacted signatures and restricted originals must remain in an approved restricted evidence system, not the public repository.
+
+### 43.9 Submission packaging and sign-off sequence
+
+1. Packet custodian assigns intake IDs and freezes a manifest before soliciting signatures.
+2. A-01 is verified before A-02 decisions are accepted.
+3. T-01 is separately appointed and accepted.
+4. R-01 is appointed by an authorized independent appointing authority and accepted before review access.
+5. R-02 is completed against the same frozen manifest digest.
+6. TA-01 is decided only after prerequisite evidence and review are available.
+7. IA-01 is separately granted only after the technical approval and all required gates pass.
+8. C-01 records custody and verification for every evidence object; all state changes are append-only.
+
+### 43.10 Round 35 outcome
+
+These forms make the evidence requests actionable but remain blank. They do not create identities, authority, appointments, decisions, signatures, evidence or permissions. D27-01..14 remain OPEN / PROPOSED; technical approval OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.

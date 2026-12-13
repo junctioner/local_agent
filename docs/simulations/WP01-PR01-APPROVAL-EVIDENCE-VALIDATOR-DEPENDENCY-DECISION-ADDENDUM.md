@@ -767,3 +767,9 @@ Outcome: D27-01..14 remain OPEN / PROPOSED; formal schema approval NOT READY; te
 Worksheet §42 defines a redacted public index, role-specific evidence intake contracts for authority, D27 decisions, technical owner, reviewer appointment, independent review, formal approval, implementation grant and custody verification. It distinguishes Git blob SHA-1 revision references from evidence-object digests and package seals. Mandatory missing, conflicting, expired or unverifiable fields result in quarantine or rejection; no downstream gate advances.
 
 This is an intake procedure template only. No evidence, identity, authority, signature, appointment, approval or review was received or verified. D27-01..14 remain OPEN / PROPOSED; formal technical approval pending evidence; independent reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.
+
+## 37. Round-thirty-five role-specific submission forms
+
+Worksheet §43 provides blank, separately attributable forms for: A identity/authority (A-01); fourteen individual D27 dispositions (A-02); technical owner appointment and acceptance (T-01); independent reviewer appointment and acceptance (R-01); independent review report (R-02); formal technical approval (TA-01); separate implementation authorization (IA-01); and evidence custody receipt (C-01). It defines a strict submission sequence and restricted handling for sensitive originals.
+
+All forms remain blank. No real identity, authority, appointment, decision, signature, evidence, review or grant is asserted. D27-01..14 remain OPEN / PROPOSED; formal technical approval pending evidence; reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.

@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 73afdf105ad7f66bb8d1d217fc905b4c21dd42c8 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 2e5a6eb2a4311a993a9ab04c191918bc5a7985fb |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | d742e320e2720aa7a991fd4372e68ff1ec3f1b46 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 1db0e4506edc574c0aefecd63d976c23f7a9fb24 |
 
 ## 10. Current status and effect
 
@@ -424,3 +424,9 @@ Documentation-only. No actual evidence, identity, signature, appointment, approv
 Worksheet §42 defines the controlled intake manifest and role-specific minimum evidence requirements. Any eventual implementation grant must remain separately attributable, bounded to exact paths/actions/dependencies/environment/tests/time and bound to the then-current frozen revisions. Receipt of this request or supporting evidence does not grant implementation permission.
 
 Documentation-only. No identity, authority, appointment, signature, approval, review, dependency approval, implementation or test permission is created.
+
+## 36. Round-thirty-five role-specific submission form record — 2026-12-13
+
+Worksheet §43 supplies blank role-specific forms A-01, A-02 (fourteen separate records), T-01, R-01, R-02, TA-01, IA-01 and C-01. The forms distinguish identity/authority, technical ownership, independent review, formal approval and implementation permission. No form completion or signature creates permission without independent attribution and verification.
+
+Any future implementation request must be re-evaluated against the exact frozen package and the separately approved dependency scope. This record grants no implementation, dependency, test or execution authority.
