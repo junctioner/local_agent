@@ -117,6 +117,19 @@ The project owner adopts the semantic disposition matrix in `docs/WP01-PR01-C05-
 Attribution: project-owner semantic adoption only; not a claim that `bjw` personally approved the technical clause. No identifiers, exception types, ReasonCodes, statuses, retry policy, or implementation are authorized.
 
 
+## 2I. C05-F05 — SQLite TEXT byte-round-trip acceptance criteria
+
+The project owner adopts the acceptance criteria in `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`:
+
+- The invariant is exact equality between canonical UTF-8 bytes supplied at the persistence boundary and strict UTF-8 encoding of the text returned by the supported TaskRevision adapter.
+- SQLite `TEXT` declaration alone is not proof. SQLite's on-disk database encoding may be UTF-8 or UTF-16; raw `CAST(... AS BLOB)` bytes are not a universal substitute for the application-level UTF-8 comparison.
+- Require TEXT storage class, strict UTF-8 boundary handling, and no Unicode normalization, parse/reserialize, pretty-printing, newline conversion, BOM changes, trimming, or lossy substitution.
+- Future authorized evidence must cover same-connection read, close/reopen, read-only read, and approved isolated backup/restore paths, with vector-level byte captures and adapter/runtime/schema identification.
+- The current Host contains only the legacy TaskStore, not a TaskRevision persistence adapter. No TaskRevision byte-round-trip test has been executed or evidenced.
+
+Attribution: project-owner acceptance criteria only; not a claim that `bjw` personally approved. Database-encoding policy, owner approval, adapter implementation evidence, and independent review remain open. No implementation or test execution is authorized.
+
+
 ## 3. Cross-domain invariants adopted
 
 1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
