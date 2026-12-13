@@ -28,14 +28,10 @@ evidence and accountable human review.
 
 ## 2. Proposed interface
 
-Proposed command:
+Proposed command (single line; shell-neutral):
 
 ```text
-python -m approval_evidence_validator validate
-  --schema <schema.json>
-  --vectors <vectors.json>
-  [--records <directory>]
-  [--format text|json]
+python -m approval_evidence_validator validate --schema <schema.json> --vectors <vectors.json> [--records <directory>] [--format text|json]
 ```
 
 - `--schema` and `--vectors` are required for the fixture-validation mode.
@@ -69,7 +65,9 @@ python -m approval_evidence_validator validate
 The validator can safely enforce only deterministic local invariants, including:
 
 - `SIMULATED` records are always ineligible for live-gate credit.
+- A `REAL` record whose `source.kind` is `simulation_fixture` is structurally invalid; this contradiction is rejected regardless of the identity flag.
 - `identity_verified=false` is never eligible for live-gate credit.
+- Review finding consistency is checked separately from schema shape: any `FAIL` finding prohibits `overall_result=PASS` and `PASS_WITH_FINDINGS`; any `NOT_VERIFIED` finding prohibits unqualified `PASS`; any `BLOCKER` finding prohibits both positive overall results. These checks do not establish review authenticity.
 - The reviewer self-declaration flags must both be false; this is only a necessary
   condition, not proof of independence.
 - Review records must reference a supplied appointment record ID if the caller
@@ -128,7 +126,8 @@ be separated from the deterministic result payload.
 
 - Prefer the Python standard library for JSON parsing and CLI behavior.
 - A maintained JSON Schema Draft 2020-12 validator is required; select and pin the
-  exact package/version only in the separately authorized implementation change.
+  exact package/version in the authorized `requirements-validator.txt` file.
+- The proposed dependency declaration path is exactly `requirements-validator.txt` at repository root; adding or changing any other dependency/lock file requires separate authorization.
 - No runtime dependency may perform network access.
 - Dependency lock and supported Python versions must follow repository policy.
 - No package installation or environment modification is authorized by this proposal.
@@ -138,17 +137,20 @@ be separated from the deterministic result payload.
 A future authorized implementation must test:
 
 1. Schema parses and validates as Draft 2020-12.
-2. All eight committed vectors produce their documented schema/live-gate outcomes.
+2. All eleven committed vectors produce their documented schema, semantic and live-gate outcomes.
 3. Duplicate JSON keys are rejected.
 4. Unknown record properties are rejected by the composed schema.
 5. Invalid date-time and URI formats are rejected when format checking is enabled.
 6. Every simulated record is denied live-gate credit.
 7. A `REAL` label with unverified identity is denied live-gate credit.
-8. Missing reviewer appointment and unresolved decision references are not treated as
+8. A `REAL` record using `simulation_fixture` as its source is rejected even if its identity flag is true.
+9. Contradictory review findings and overall results are rejected by semantic consistency checks.
+10. Missing/null implementation-authorization expiry is rejected by schema validation.
+11. Missing reviewer appointment and unresolved decision references are not treated as
    successful review.
-9. Malformed, stale and mismatched subject digests fail closed.
-10. CLI exit codes and JSON output are deterministic.
-11. Read-only behavior: no writes to F17, repository files, Git metadata, databases,
+12. Malformed, stale and mismatched subject digests fail closed.
+13. CLI exit codes and JSON output are deterministic.
+14. Read-only behavior: no writes to F17, repository files, Git metadata, databases,
     or remote services.
 
 ## 8. Explicit exclusions
