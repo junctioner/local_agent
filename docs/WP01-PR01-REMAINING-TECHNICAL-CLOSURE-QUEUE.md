@@ -268,13 +268,13 @@ Design: `docs/WP01-PR01-C05-F14-PATH-C1-DEFERRED-IMPORT-STATE-AND-HOST-ADMISSION
 
 **Decision:** adopt Path C/C1 snapshot-only deferral. Keep deferred legacy rows outside active tasks/revisions/conflicts/events/projections; persist source disposition separately from the schema migration ledger; distinguish `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED`, and `LEGACY_IMPORT_COMPLETED`; derive Host admission only after full startup preflight; block all business writes and TaskRevision-dependent reads while deferred; require a separate all-or-nothing forward import contract.
 
-F14 also specifies immutable migration artifact compatibility classes, quiescent Host lifecycle, backup/restore reconciliation, source inventory identity, and later import acceptance criteria.
+F18 also specifies immutable migration artifact compatibility classes, quiescent Host lifecycle, backup/restore reconciliation, source inventory identity, and later import acceptance criteria.
 
 **Remaining technical work:** reconcile the logical state model with M2.9.2 physical schema and migration sequence; define the versioned byte-exact source-inventory manifest; map blocked/maintenance outcomes to existing error identifiers; establish actual deployed database population and supported Host process topology. No code, DDL, migration or database operation was performed.
 
 ### C05-F13 — Database population / Host admission / capability matrix audit
 
-**Status:** AUTHOR-SIDE MATRIX COMPLETE; OWNER CONTRACT AND DEPLOYED EVIDENCE REQUIRED.
+**Status:** MATRIX DESIGN COMPLETE; DEPLOYED DATABASE EVIDENCE REMAINS UNKNOWN.
 
 Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
 
@@ -282,61 +282,71 @@ The matrix maps P0–P7 to Host admission, diagnostics, optional historical read
 
 Recommended default: P1/P2 deferred populations deny TaskRevision exact reads, predicate verification, business writes and fresh task intake; P3/P4 require authoritative digest/profile/version and graph/event/projection provenance; P5 requires explicit HostVersion/schema compatibility; P6/P7 fail closed. No legacy fallback may satisfy exact reads.
 
-No database was accessed and no tests/migrations/runtime operations were performed. Technical owner approval and independent review remain open.
+No database was accessed and no tests/migrations/runtime operations were performed. This is a technical evidence limitation, not an approval gate.
 
 
 ### C05-F14 — Historical TaskRevision digest/event/projection trust audit
 
-**Status:** AUTHOR-SIDE TRUST AUDIT COMPLETE; HISTORICAL TRUST NOT ESTABLISHED.
+**Status:** TRUST AUDIT COMPLETE; HISTORICAL TRUST NOT ESTABLISHED.
 
 Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
 
 F14 distinguishes four domains: legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate version-bound TaskRevision `task_digest`, and M2.9.6 Audit Event `event_hash`. They are not interchangeable. The v5 migration-origin `task.received` event records migration time/request provenance, not original receipt time or original request identity. P4 requires complete same-snapshot event-prefix, transaction-group, hash-profile and head validation. Projections are derived, not authoritative; AUTH-31.2.8 excludes all five projections from the current Launch Event uniqueness read set.
 
-P3/P4 exact reads, predicate verification and business writes remain blocked pending historical mapping, row-level evidence, event/adapter evidence, technical owner approvals and independent review. No database was accessed and no digest recomputation/migration/test was performed.
+P3/P4 exact reads, predicate verification and business writes remain blocked pending historical mapping, row-level evidence, and event/adapter evidence. These are evidence requirements, not approval or reviewer gates. No database was accessed and no digest recomputation/migration/test was performed.
 
 
 ### C05-F15 — C1 deferred-import M2.9.2 migration delta candidate
 
-**Status:** AUTHOR-SIDE DESIGN DELTA COMPLETE; NOT AN OWNER-APPROVED M2.9.2 REVISION.
+**Status:** DESIGN DELTA RECORDED; F18 DEFINES THE PROJECT-OWNER PATH C1 BASELINE.
 
 Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
 
 F15 establishes that C1 cannot merely skip v2 TaskRevision inserts while continuing to create active Task anchors, conflicts, v5 task.received events or projections. The candidate preserves legacy snapshots and defers the entire active graph; separates schema migration ledger from source disposition; requires positive distinction between fresh no-source and legacy-present deferred; and keeps Host non-serving for TaskRevision reads, predicate RO-UoW and business writes under the safest default.
 
-No physical representation/DDL/migration ID/SQL is selected. Owner approval and independent review remain open; no implementation/migration/test was performed.
+No physical DDL/migration ID/SQL is selected. The logical source-disposition and Host admission design is specified in F18; physical schema reconciliation remains open. No implementation/migration/test was performed.
 
 
 ### C05-F16 — Technical approval and independent-review evidence intake
 
-**Status:** INTAKE PACKAGE PREPARED; NO NEW APPROVAL/REVIEW EVIDENCE RECEIVED.
+**Status:** HISTORICAL WORKFLOW RECORD; NOT A PROJECT COMPLETION GATE.
 
 Package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
 
 F16 consolidates exact clause decision IDs, role-holder response requirements, reviewer appointment/acceptance/conflict requirements and exact-revision review report requirements. It preserves the existing project-owner accepted role-evidence rule and authorship limitation. It does not claim a fresh direct response from `bjw`.
 
-**Remaining:** collect attributable technical decisions for TR-DIGEST, WP01 Canonicalization, M2.9.2 and M2.9.3/TR-READ; obtain Event/Projection owner decisions where applicable; appoint and obtain acceptance from a qualified independent reviewer distinct from `bjw` and material authors; review frozen exact revisions; only then consider a separate implementation authorization. No reviewer was contacted or appointed; no technical approval or implementation authorization was granted.
+**Disposition:** retained only as historical evidence of the earlier multi-role workflow. Its approval, authority and reviewer requirements are not prerequisites under the current single-project-owner model. Technical gaps are tracked directly in the current design queue; no fictional approvals are asserted.
 
 
-## 3. Current technical approval and independent review gate
+## 3. Historical approval / independent-review workflow records (non-gating)
 
-The operational status register is maintained in
-`docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`.
+The historical workflow status register is retained at
+`docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`. It is not a current project gate.
 
-F17 rechecked PR #102 discussion and review evidence. The existing role-acceptance comment remains accepted for workflow bookkeeping with its author/source limitation; it is not a technical approval. No clause-scoped technical approval, independent reviewer appointment/acceptance, or independent review report was found. The M2.9.6 Event, Projection, Host release/deployment, Recovery and taxonomy authorities remain unestablished by the current `bjw` role allocation and must not be inferred.
+F17 records the state of the former multi-role workflow at the time of its check. Its missing role approvals and reviewer appointment are historical facts only. They do not block the single-owner technical design. Missing source contracts, deployment facts, and adapter evidence remain genuine technical dependencies and must be handled without invention.
 
-**Current exit state:** technical approvals OPEN; independent reviewer NOT APPOINTED; independent review NOT PERFORMED; TaskRevision implementation authorization NOT GRANTED. Continue with the F17 sequence: freeze exact revisions, collect role-scoped decisions, establish missing authorities, appoint and obtain acceptance from an eligible independent reviewer, then review the frozen revisions. No implementation, tests, migration, external contact, PR merge, or Draft-state transition is authorized.
+**Current disposition:** the F17 approval/review sequence is retired as a project gate. TaskRevision implementation remains a separate phase and is not authorized by this design work. Continue by resolving the technical dependencies listed under F18 and the design queue.
 
 
+
+### C05-F18 — Path C1 deferred-import state and Host admission design
+
+**Status:** PROJECT-OWNER TECHNICAL DESIGN BASELINE RECORDED.
+
+Design: `docs/WP01-PR01-C05-F18-PATH-C1-DEFERRED-IMPORT-STATE-AND-HOST-ADMISSION-DESIGN.md`.
+
+**Decision:** adopt Path C/C1 snapshot-only deferral. Keep deferred legacy rows outside active tasks/revisions/conflicts/events/projections; persist source disposition separately from the schema migration ledger; distinguish `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED`, and `LEGACY_IMPORT_COMPLETED`; derive Host admission only after full startup preflight; block all business writes and TaskRevision-dependent reads while deferred; require a separate all-or-nothing forward import contract.
+
+**Remaining technical work:** reconcile the logical state model with M2.9.2 physical schema and migration sequence; define the versioned byte-exact source-inventory manifest; map blocked/maintenance outcomes to existing error identifiers; establish actual deployed database population and supported Host process topology. No code, DDL, migration or database operation was performed.
 
 ### C05-F17 — Live technical approval / independent-review status register (refreshed)
 
-**Status:** LIVE GITHUB RECHECK COMPLETE; ALL CLAUSE APPROVALS OPEN; REVIEWER NOT APPOINTED; INDEPENDENT REVIEW NOT PERFORMED.
+**Status:** HISTORICAL WORKFLOW SNAPSHOT; NON-GATING.
 
 Register: `docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`.
 
-The live recheck confirms PR #102 remains Open/Draft/Unmerged, with no requested reviewers/team reviewers, zero formal reviews and zero inline review comments. The two issue comments inspected are the previously accepted role-acceptance evidence (authored by `junctioner`, accepted for workflow bookkeeping with source limitation) and a Host Launch Adapter evidence request; neither supplies clause-scoped TaskRevision technical approval. Current reviewed candidate blob SHAs and the exact current PR baseline are recorded in F17 §9.
+The live recheck captured PR #102's review metadata and comments at that time. Those facts are retained for traceability only and do not create a requirement to solicit approvals or reviewers.
 
-**Phase Four exit remains NOT MET:** TR-DIGEST, WP01 Canonicalization, M2.9.2 and TR-READ/M2.9.3 technical decisions remain outstanding; Event, Projection, Host release/deployment, Recovery, taxonomy and SQLite adapter authorities must be established where applicable; an eligible independent reviewer must be appointed and accept; the reviewer must then issue an exact-revision report. Implementation authorization remains NOT GRANTED.
+**Current project status:** technical design is being closed by the project owner. Remaining dependencies are concrete design facts and evidence, not role appointments or independent-review signatures. Implementation remains a separate authorization boundary.
 
-**Fastest valid next action:** collect clause-scoped decisions from the already designated `bjw` roles in parallel with the project owner's appointment of the missing domain authorities and an eligible independent reviewer. No such decisions or appointments are fabricated by this register. No external contact, code, migration, test, PR merge or Draft-state transition was performed.
+**Historical next action:** superseded. Follow the current technical closure queue and F18 design dependencies instead. No external contact, code, migration, test, PR merge or Draft-state transition was performed.
