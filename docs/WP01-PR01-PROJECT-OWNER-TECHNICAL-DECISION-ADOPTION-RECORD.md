@@ -189,3 +189,16 @@ This record does not authorize implementation or modification of runtime code, s
 - [bjw role acceptance and clause approval intake](WP01-PR01-BJW-ROLE-ACCEPTANCE-AND-CLAUSE-APPROVAL-INTAKE.md)
 - [bjw technical clause approval package](WP01-PR01-BJW-TECHNICAL-CLAUSE-APPROVAL-PACKAGE.md)
 - [Governance module owner, clause approval and independent review decision](WP01-PR01-GOVERNANCE-MODULE-OWNER-CLAUSE-APPROVAL-INDEPENDENT-REVIEW-DECISION.md)
+
+
+## 2K. C05-F07 — M2.9.2 Path C migration impact analysis
+
+The project owner records completion of the author-side impact analysis in `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`.
+
+Key findings:
+- M2.9.2 `tasks.current_revision` is NOT NULL and has a deferred FK to `task_revisions`; therefore Path C cannot insert active task anchors without corresponding authoritative revisions.
+- Target `task_conflicts` also references active tasks, and M2.9.2 v5 creates task.received events and task-state projections for imported tasks. These structures must be treated consistently with any deferred task import.
+- A fresh database with no legacy source (verified empty import) must be distinguished from an installation with legacy rows whose import is deliberately deferred.
+- A snapshot-only Path C requires an explicit durable deferred-import state and Host startup/write policy; the existing migration ledger fields alone do not automatically define those semantics.
+
+This is an impact record, not selection of C05-F07 options C1/C2/C3 and not an amendment to M2.9.2. The project-owner F06 safety boundary remains in force. M2.9.2/TR-DIGEST technical-owner decision, independent review, and implementation authorization remain open. No migration or test was executed.
