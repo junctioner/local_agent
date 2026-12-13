@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `fd3a9a96d2e476247a9f33bc33458d6a948e0116` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `782173a3dd5bc1b911412c9df0d6c14ed4f42640` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `f18da1ec965ddd3dbad064e6e0d3a5a8bf57039c` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `b67a1016ea1094ba9af3eded185baac28506279d` |
 
 ## 10. Current status and effect
 
@@ -304,3 +304,17 @@ commit. This remains design-only: no bundle was created, no raw evidence or arti
 was acquired, no digest or signature was generated, and no canonicalizer, verifier or
 test was executed. No acquisition, network, storage, signing, verification, installation
 or implementation authority is granted.
+
+
+## 21. Round-twenty manifest/interface revision — 2026-12-13
+
+Worksheet §28 now defines a proposed manifest field contract, semantic invariants,
+read-only validator input/output interface, report envelope, stable error/exit-code
+registry, layered validation boundaries and acceptance matrix. Addendum §22 records
+the decisions required from an attributable decision holder.
+
+The §9 pins are refreshed to the exact worksheet and addendum blobs in this commit.
+This remains design-only: no manifest schema or validator code was created, no bundle
+was processed, no dependency was installed, and no test, hash, signature or verification
+was performed. No implementation, installation, execution, network, acquisition or
+governance authority is granted.

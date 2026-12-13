@@ -561,3 +561,35 @@ A valid disposition must identify this exact addendum revision, decision authori
 attributable identity, timestamp and each item disposition. No approval is inferred.
 No bundle creation, canonicalization execution, digesting, signature operation, storage
 provisioning, network acquisition, verifier implementation or test is authorized.
+
+
+## 22. Round-twenty manifest and validator interface decision request — 2026-12-13
+
+Worksheet §28 proposes the evidence manifest envelope, object and observation records,
+cross-record invariants, a read-only validator interface, report format, error/exit
+codes, layered validation claims and acceptance matrix. The decision holder is asked
+to disposition the following independently:
+
+1. Manifest schema version, required fields, closed-object policy, nullable/omitted
+   semantics and exact schema digest once drafted.
+2. Object/observation/outcome field definitions, ID uniqueness, path normalization,
+   symlink/hardlink handling and treatment of undeclared files.
+3. Semantic invariants and the authority permitted to assert completeness, PASS and
+   SEALED states.
+4. Validator input boundary, read-only behavior, output destination and deterministic
+   report requirements.
+5. Error-code registry, exit-code values, severity mapping and warning/failure policy.
+6. Validation layer boundaries, especially which cryptographic and provenance checks
+   are out of scope absent separately approved trust roots and authority.
+7. Acceptance matrix and the person authorized to implement/run tests against synthetic
+   fixtures after a separate authorization.
+
+Recommended default: keep the existing approval-event schema separate; reject unknown
+manifest fields; fail closed on unsafe paths, integrity mismatches and REAL/SYNTHETIC
+mixing; make validator strictly offline and read-only; and distinguish structural
+validity from byte integrity, authenticity, provenance and formal approval.
+These are recommendations only.
+
+No schema release, implementation, dependency installation, test, bundle acquisition,
+cryptographic verification or governance state change is approved by this request.
+A valid decision must be attributable and bind to this exact addendum revision.

@@ -1895,3 +1895,173 @@ completeness semantics, comparison projection and acceptance cases all remain
 acquired; no digest, signature, verifier or test was produced or executed. This section
 grants no acquisition, network, storage, signing, verification, installation or
 implementation authority.
+
+
+## 28. Round-twenty manifest schema and validator interface contract — 2026-12-13
+
+> **INTERFACE PROPOSAL — NOT A SCHEMA RELEASE, IMPLEMENTATION OR TEST AUTHORIZATION**
+
+This section refines §27 into a reviewable contract. It deliberately does not create a
+normative JSON Schema file or executable validator until the bundle format, schema
+version, canonicalization profile, dependency policy and implementation scope receive
+attributable approval.
+
+### 28.1 Manifest envelope: required structure
+
+The proposed top-level object uses `additionalProperties: false` (or the Draft
+2020-12 equivalent with correctly composed `unevaluatedProperties: false`) and requires:
+
+| Field | Type / constraint | Meaning |
+|---|---|---|
+| `schema_version` | fixed string, initially `1.0` proposal | Manifest contract version |
+| `bundle_id` | opaque non-empty string | Unique bundle identity; not a person identity |
+| `evidence_class` | `REAL` or `SYNTHETIC` | Evidence trust domain |
+| `created_at` | RFC 3339 date-time | Manifest creation time, UTC recommended |
+| `collector` | closed object | Collector revision, build digest, policy revision/digest |
+| `environment` | closed object | OS, architecture, runtime and target tags; no user-specific paths |
+| `subjects` | non-empty array | Package/version/platform subjects covered by this bundle |
+| `objects` | array of closed object descriptors | Content-addressed raw and derived objects |
+| `observations` | array of closed records | Requests, attempts, responses and provenance observations |
+| `outcomes` | non-empty array | Terminal or explicitly pending status for every required subject/artifact |
+| `limitations` | array of strings/codes | Missing evidence, unsupported checks and policy exceptions |
+
+Object descriptor minimum: `object_id`, `path`, `media_type`, `byte_length`,
+`sha256`, `role` (`raw_response`, `artifact`, `attestation`, `derived_record`,
+`log`), and `derived_from` (empty or unique object IDs). SHA-256 is exactly 64
+lowercase hexadecimal characters; byte length is a non-negative integer; object IDs
+and paths are unique. A path must resolve beneath the bundle root and must not alias
+another path under case-folding or platform normalization.
+
+Observation minimum: `observation_id`, `subject_id`, `kind`, `observed_at`,
+`request_ref`, `response_ref`, `http_status`, `source_ref`, and `result_code`.
+Optional values must be explicitly nullable only where the schema permits; omission
+must not ambiguously mean both “not applicable” and “not collected”. Do not embed raw
+headers, credentials or unrestricted environment dumps in the manifest.
+
+Outcome minimum: `subject_id`, `artifact_id` (nullable only for subject-level results),
+`state`, `required_evidence_complete`, `integrity_check`, `provenance_check`, and
+`reason_codes`. A schema-valid outcome may still be unverified; schema validation
+must never set any check result to PASS merely because a field is present.
+
+### 28.2 Cross-record semantic invariants
+
+JSON Schema handles local shape and basic constraints. A separate offline semantic
+layer is required for:
+
+1. Every object reference resolves to exactly one manifest object; no dangling or
+   duplicate IDs exist.
+2. Every object path is unique after normalization and remains within the bundle root.
+3. Every object has a valid digest syntax and declared byte length; actual byte checks
+   are a distinct verifier operation, not a schema operation.
+4. Every `derived_from` reference exists; cycles are rejected; raw objects cannot be
+   silently replaced by derived representations.
+5. Every required subject/artifact has exactly one terminal outcome per defined
+   outcome key; duplicate or contradictory outcomes fail closed.
+6. `evidence_class=SYNTHETIC` is never accepted as REAL; REAL bundles reject synthetic
+   fixture markers and synthetic-only source kinds.
+7. `SEALED` requires a separately validated detached seal; an absent seal maps only to
+   `COMPLETE_UNSEALED` when all other completeness rules pass.
+8. A claimed `CHECKED_PASS` requires a verifier report reference identifying the
+   verifier build, policy, check, timestamp and evidence inputs. Collector assertions
+   alone cannot satisfy it.
+9. HTTP status, missing provenance and retrieval time are consistent with the stated
+   reason code; a 404/410 observation cannot be generalized beyond its exact query.
+10. All referenced schema, policy, collector and verifier revisions are pinned and
+    internally consistent.
+
+### 28.3 Validator interface: proposed read-only contract
+
+**Input:** one bundle-root path supplied explicitly by the caller; no implicit current
+working directory, environment-variable path expansion, network lookup, credential
+lookup or repository mutation. The validator opens only manifest-declared objects and
+required control files beneath that root, using safe path resolution and read-only
+handles. Symlinks, path escapes, unsupported file types and undeclared files in
+protected namespaces are rejected or reported according to the approved policy.
+
+**Output:** a machine-readable report plus a concise human-readable summary. Proposed
+report envelope:
+
+- `report_version`, `bundle_id`, `manifest_sha256`, `validator_build`,
+  `policy_digest`, `started_at`, `finished_at`;
+- `overall_status`: `PASS`, `PASS_WITH_WARNINGS`, `INCOMPLETE`, `FAIL`, or
+  `NOT_RUN`;
+- `checks[]`: stable `check_id`, `status`, `severity`, `subject_ref`,
+  `object_ref`, `reason_codes[]`, and safe diagnostic text;
+- `counts`: total/pass/warning/fail/not-run counts;
+- `limitations[]`: checks not performed and why.
+
+The validator must be deterministic for identical bundle bytes, validator build,
+policy and declared options, excluding explicitly volatile report timestamps. It must
+not repair, rewrite, delete, re-hash-in-place, normalize or otherwise mutate the bundle.
+It must not perform network calls, resolve URLs, verify live identities, execute
+package code, extract archives, or change governance registers. Report output is a
+separate file/stream selected by the caller and must not be written inside the evidence
+bundle by default.
+
+### 28.4 Stable error and exit-code proposal
+
+| Code | Exit | Meaning | Default severity |
+|---|---:|---|---|
+| `E_INPUT_NOT_FOUND` | 2 | Bundle root or manifest missing | ERROR |
+| `E_MANIFEST_PARSE` | 3 | Invalid UTF-8/JSON, duplicate keys or malformed document | ERROR |
+| `E_SCHEMA_INVALID` | 4 | Manifest violates pinned schema | ERROR |
+| `E_PATH_UNSAFE` | 5 | Traversal, symlink, hardlink, alias or path escape | BLOCKER |
+| `E_OBJECT_MISSING` | 6 | Manifest references absent object | ERROR |
+| `E_OBJECT_SIZE` | 7 | Actual byte length differs | BLOCKER |
+| `E_OBJECT_DIGEST` | 8 | SHA-256 mismatch | BLOCKER |
+| `E_REFERENCE_INVALID` | 9 | Dangling, duplicate or cyclic references | ERROR |
+| `E_STATE_INCONSISTENT` | 10 | Contradictory outcome/completeness/seal claims | ERROR |
+| `E_CLASS_MIXED` | 11 | REAL/SYNTHETIC boundary violation | BLOCKER |
+| `E_POLICY_MISMATCH` | 12 | Schema/policy/collector revision mismatch | ERROR |
+| `E_INTERNAL` | 70 | Unexpected validator failure | ERROR |
+| `E_USAGE` | 64 | Invalid CLI invocation | ERROR |
+
+Exit codes are process outcomes, not substitutes for per-check details. A nonzero
+exit is required for any ERROR/BLOCKER finding. Warning-only results may use zero only
+when all required checks passed and the report clearly retains warnings. Exact mapping
+and precedence require approval; do not collapse integrity failures into warnings.
+
+### 28.5 Validation layers and non-claims
+
+- Layer A — safe input discovery and bounded parse.
+- Layer B — JSON Schema structural validation against a pinned schema digest.
+- Layer C — offline cross-record semantic invariants.
+- Layer D — object byte length and SHA-256 integrity checks.
+- Layer E — detached-seal cryptographic verification, only if an approved trust/key
+  policy and verifier implementation are supplied.
+- Layer F — provenance/signature semantics, only if separately authorized evidence
+  and trust roots are supplied.
+
+A successful Layer A–D result means only that the local bundle is structurally
+consistent and its referenced bytes match its declared digests under the stated
+policy. It does not establish source authenticity, publisher identity, provenance
+truth, license compliance, package safety, technical approval, reviewer independence
+or implementation authorization. Layer E/F cannot be claimed unless actually run with
+approved trust inputs.
+
+### 28.6 Acceptance matrix proposal
+
+| Area | Positive case | Negative case |
+|---|---|---|
+| Parse | Valid UTF-8 manifest | Duplicate keys, invalid UTF-8, NaN/Infinity |
+| Schema | Required fields and enums valid | Unknown fields, invalid digest, invalid date-time |
+| References | All IDs resolve uniquely | Dangling, duplicate, cyclic references |
+| Paths | Normalized in-root regular files | Traversal, symlink, hardlink, case alias |
+| Integrity | Size and digest match bytes | Truncation, one-byte mutation, swapped object |
+| State | Complete and incomplete correctly distinguished | False SEALED/PASS or contradictory terminal states |
+| Evidence class | REAL and SYNTHETIC each isolated | Synthetic relabeled REAL or mixed bundle |
+| Determinism | Same inputs yield same stable report projection | Unstable ordering or hidden environment dependence |
+| Read-only | Bundle unchanged after validation | Any write/delete/repair attempt |
+| Offline | No network dependency | URL resolution or unexpected socket attempt |
+
+These cases are design inputs only; no validator, schema, fixture or test was created
+or executed in this round.
+
+### 28.7 Round-twenty disposition
+
+The manifest schema, semantic invariants, validator interface, report shape, error
+codes, exit mapping and acceptance matrix remain **PROPOSED / NOT APPROVED**. The
+existing approval-evidence event schema is not silently repurposed as a bundle schema.
+No schema file or source code was modified or created; no dependency was installed;
+no bundle was parsed, hashed, sealed or verified; no tests were run. No implementation,
+installation, execution, network, acquisition or governance authority is granted.
