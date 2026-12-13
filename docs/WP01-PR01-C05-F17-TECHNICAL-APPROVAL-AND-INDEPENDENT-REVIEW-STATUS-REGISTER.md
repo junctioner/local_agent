@@ -303,3 +303,12 @@ The live formal-review surfaces remain empty. No attributable clause-scoped tech
 The next action is controlled intake of real, attributable evidence—not another speculative template round. The authorized project owner must provide/verify the applicable authority-chain evidence and appoint/obtain acceptance from a qualified independent reviewer; designated technical owners must submit clause-scoped decisions bound to the pinned revisions. Only then can the package be frozen and independently reviewed.
 
 This checkpoint is a documentation/status update only. It does not create or imply any third-party identity, authority, approval, appointment, acceptance, review result, or implementation grant. No code/schema/SQL/migration changes, database operations, tests/CI, Executor activation, production credential issuance, PR merge, or Draft-state transition is authorized. `execution_enabled=false` remains in force.
+
+
+## 14. Identity mapping clarification — 2026-12-14
+
+The user explicitly clarified that `bjw` and GitHub login `junctioner` refer to the same person. This supersedes wording in earlier checkpoints that could be read as treating them as two different people. The PR #102 role-acceptance comment `issuecomment-7665516829`, authored under `junctioner`, is therefore attributable to the designated `bjw` role holder under this user/project-owner identity mapping.
+
+This clarification resolves the username/person distinction for this workflow. It does not assert that GitHub or an independent third party has verified civil identity. The existing project-owner acceptance of the comment as role-acceptance evidence remains valid; no duplicate role-acceptance submission is required for that gate.
+
+No technical clause decision is thereby approved. F16-TRD, F16-SCH and F16-READ decisions remain open pending explicit clause-scoped dispositions tied to exact revisions. The independent reviewer must be a different person from `bjw`/`junctioner` and from the author of the material under review. Reviewer appointment, independent review, formal technical approval and implementation authorization remain separate unmet gates.
