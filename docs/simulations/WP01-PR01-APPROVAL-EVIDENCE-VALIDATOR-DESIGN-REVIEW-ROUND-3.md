@@ -105,3 +105,33 @@ validation, test execution, or formal independent review.
 
 This report is an internal static design review, not an independent approval or
 independent review appointment. It does not authorize implementation or gate transition.
+
+
+## 6. Documentation remediation follow-up (after initial review)
+
+The following documentation-only corrections were committed after the initial Round 3
+finding report:
+
+- DR3-01: `NEG-LIVE-GATE-01` now uses `source.kind = other` with an
+  `example.invalid` placeholder URL, while retaining `evidence_class = REAL`
+  and `identity_verified = false`. This preserves the schema's REAL /
+  `simulation_fixture` prohibition and makes the intended unverified-identity
+  boundary case structurally plausible. The fixture remains synthetic and is not
+  real evidence. The plan describes this explicitly.
+- DR3-02: the plan now calls the 40-character identifiers Git blob object IDs
+  (SHA-1 repository object format), not SHA-256.
+- The plan's vector revision lock and the authorization request's vector/plan
+  revision locks were refreshed.
+
+Updated Git blob object IDs:
+
+- Test vectors: `378dcee1b758e28c3e3602190b633a04b32e2d62`
+- Test-vector plan: `bee69608b90e733ceaeb56b3652b11e766a3c88c`
+- Authorization request: `cce1df79f56b704d8557b6e63c8d4292a306ed1f`
+
+These edits are a documented remediation, not proof from an executed JSON Schema
+validator. DR3-01 remains pending executable schema validation; the test fixture
+must be run against the pinned Draft 2020-12 schema before this finding can be
+considered technically verified. DR3-02 is corrected in the document text and
+should be confirmed by final read-back. No independent reviewer has closed either
+finding.
