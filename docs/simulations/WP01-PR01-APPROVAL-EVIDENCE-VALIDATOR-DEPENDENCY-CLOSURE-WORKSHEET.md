@@ -2744,3 +2744,72 @@ JSON Schema can check local type, requiredness, enum, simple bounds, patterns, a
 ### 34.10 Round-twenty-six disposition
 
 This is a proposed field dictionary only. It does not create or approve a formal schema. No JSON Schema artifact, fixture, code, test, dependency installation, evidence acquisition, seal or verification was created or run. No live approval, review or authorization status changed.
+
+
+## 35. Round-twenty-seven schema ambiguity and boundary-condition defect review — 2026-12-13
+
+> DESIGN DEFECT REGISTER — PROPOSED / NOT APPROVED; NO FORMAL SCHEMA OR IMPLEMENTATION
+
+This review stress-tests the Round 22–26 vocabulary against ambiguous states, missing evidence, cross-record references and temporal changes. Findings are design defects or unresolved contract choices, not claims that a runtime implementation currently behaves incorrectly.
+
+### 35.1 Severity model
+
+- **BLOCKER**: a formal schema/validator cannot be specified safely until the authority resolves the semantic contract.
+- **HIGH**: a schema could be drafted, but independent semantic rules and negative cases must be specified first.
+- **MEDIUM**: wording or interoperability choice that must be pinned before conformance claims.
+
+### 35.2 Defect register
+
+| ID | Severity | Ambiguity / failure mode | Required resolution / safe interim rule |
+|---|---|---|---|
+| D27-01 | BLOCKER | `outcome.state`, `check_result` and `bundle_state` can all appear to express PASS/FAIL or completion | Give each a disjoint domain: check_result = one check execution result; outcome.state = evidence acquisition/subject outcome; bundle state = lifecycle projection from transition history. No field may be copied or inferred from another without a named aggregation rule. |
+| D27-02 | BLOCKER | A PASS check may coexist with a later integrity failure, revocation or policy rejection | Reports are immutable snapshots at `evaluated_at`; current status is a projection over ordered events and applicable later observations. Never overwrite historical PASS; current status may be FAIL/REVOKED/SUPERSEDED under a pinned policy. Define precedence and trusted-time semantics. |
+| D27-03 | BLOCKER | REAL/SYNTHETIC classification could be bypassed through references, derived objects, cross-bundle links or embedded source material | Define transitive evidence-class closure across every referenced object/event/report/manifest. Until approved, prohibit cross-class references and classify all generated fixtures SYNTHETIC. REAL records must not contain synthetic provenance. |
+| D27-04 | BLOCKER | Identifier uniqueness scopes differ (within array, bundle, issuer, repository or globally) | Define a namespace tuple and scope for each ID type; reject duplicate IDs within the declared scope. Never assume globally unique from a regex. |
+| D27-05 | HIGH | Missing, null, empty and unknown may be conflated | Missing required = invalid; null = invalid unless explicitly permitted; empty collection = known none; unknown/unobserved = explicit status with provenance; not evaluated = NOT_RUN. |
+| D27-06 | HIGH | Timestamp lexical values, offsets, clock skew and effective-vs-observed time are unclear | Separate `occurred_at`, `observed_at`, `effective_at`, `evaluated_at`, `signed_at`; require explicit offset; preserve lexical input; compare instants only under pinned time policy. An untrusted timestamp never proves trusted time. |
+| D27-07 | HIGH | Transition events lack a fully defined genesis/predecessor and concurrency model | Require genesis event, monotonically increasing sequence or predecessor digest, and compare-and-swap append semantics; reject forks, gaps, duplicate sequence and rollback. Exact mechanism remains a decision. |
+| D27-08 | HIGH | `manifest_ref`/`schema_ref`/`policy_ref` digest representation is not explicit | Use typed digest references carrying algorithm, digest and immutable subject identity; pin canonicalization profile for manifest digest. Bare string digest must not ambiguously identify different byte domains. |
+| D27-09 | HIGH | `NOT_APPLICABLE`, `NOT_RUN`, `INCOMPLETE`, warning and mandatory-check aggregation can conflict | Pin per-check applicability reason, mandatory semantics and aggregation truth table. A mandatory NOT_RUN cannot yield PASS; non-mandatory NOT_RUN must remain visible. |
+| D27-10 | HIGH | A seal can be valid for old bytes but misrepresented as current after manifest change or revocation | Seal binds exact immutable subject digest and canonicalization profile. Any new manifest means new bundle revision/identity; later revocation is an appended observation, not mutation of seal. Current trust requires a separate policy evaluation. |
+| D27-11 | HIGH | URI and source reference validation may accidentally trigger network access or allow unsafe schemes | JSON Schema format validation is syntax-only. External acquisition requires a separate explicit policy gate, HTTPS allowlist, DNS/IP/redirect controls and independent acquisition authorization. No dereference during validation. |
+| D27-12 | MEDIUM | Path strings may have platform-specific aliases, Unicode normalization, case-fold collisions, symlink/hardlink escape or encoded separators | Adopt a canonical path grammar and collision policy; reject ambiguous encodings; runtime uses descriptor-relative no-follow operations and verifies containment. JSON Schema pattern is not filesystem proof. |
+| D27-13 | MEDIUM | Outcome and observation enum vocabularies are open-ended but schema may freeze them accidentally | Version registries and unknown-code policy; unknown mandatory semantics fail closed, unknown descriptive observations may be preserved but cannot grant PASS. |
+| D27-14 | MEDIUM | `maxLength` counts characters, not UTF-8 bytes; nested objects can exceed resource limits | Enforce byte-size, depth, count and aggregate quotas in parser/runtime before expensive validation; schema limits are additional only. |
+
+### 35.3 Explicit state separation proposal
+
+- `check_result`: `PASS | FAIL | INCOMPLETE | NOT_RUN | NOT_APPLICABLE`; one validator check at one evaluation point.
+- `outcome.state`: proposed separate acquisition/subject lifecycle domain such as `OBSERVED | NOT_OBSERVED | PARTIAL | CONFLICTING | REVOKED | SUPERSEDED`; exact enum not selected.
+- `bundle_state`: not stored in immutable manifest; derived from append-only lifecycle events under a pinned state-machine version. Candidate states remain those in §23.
+- `current_assessment`: derived from immutable check reports plus subsequent revocation/supersession/trust observations under a named policy and trusted-time basis. It is not an editable field in the original report.
+
+### 35.4 Required cross-record invariants
+
+1. Every reference resolves to exactly one typed subject in the declared namespace; dangling and ambiguous refs fail.
+2. Every event has a unique ID and exactly one predecessor except the single genesis event; forks and rollback fail closed.
+3. A check report identifies exact manifest, schema, validator and policy digests; no floating branch/tag reference.
+4. A PASS assessment requires every mandatory check to be PASS, no unresolved mandatory check, complete required evidence, valid object digests, and any required trust/seal conditions under the pinned policy.
+5. Later adverse observations do not rewrite old reports; they create a new current assessment and preserve prior state history.
+6. Synthetic fixtures and their descendants remain SYNTHETIC; a REAL bundle cannot cite a synthetic object as source evidence.
+7. Empty arrays never mean “not collected”; a collection failure must create a failed/incomplete attempt event.
+8. Path safety, byte length, digest, graph acyclicity, signature validity and trusted-time evaluation require non-schema checks.
+
+### 35.5 Minimum negative-case additions for a future test plan
+
+- A PASS check followed by a later digest mismatch must not leave current assessment PASS.
+- A mandatory check with NOT_RUN must not aggregate to PASS.
+- Cross-class reference REAL → SYNTHETIC and SYNTHETIC → REAL must be rejected unless an explicit, approved exception model exists.
+- Duplicate IDs across two different arrays but within the same declared namespace must fail.
+- Two genesis events, a fork, a sequence gap and a predecessor cycle must fail.
+- A seal over digest A must not validate manifest bytes B.
+- A syntactically valid `file:` or unapproved URI must not cause dereferencing or acquisition.
+- A Unicode/case-fold/path-separator collision must be rejected by the runtime path policy.
+- Missing required field, explicit null, empty list and explicit unknown state must produce distinct outcomes.
+- An untrusted future timestamp must not satisfy expiry or revocation checks.
+
+### 35.6 Disposition and blockers
+
+D27-01 through D27-04 are formal-schema blockers. D27-05 through D27-11 are high-priority semantic contract blockers. D27-12 through D27-14 require explicit runtime-policy treatment before conformance testing. The recommended interim posture is fail-closed, no network dereferencing, immutable historical records, append-only adverse observations, and no REAL/SYNTHETIC mixing.
+
+No formal schema, fixtures, code, tests, validator execution, dependency installation, evidence acquisition or seal was created or performed. No approval, appointment, independent review, F17 state or implementation authorization changed.

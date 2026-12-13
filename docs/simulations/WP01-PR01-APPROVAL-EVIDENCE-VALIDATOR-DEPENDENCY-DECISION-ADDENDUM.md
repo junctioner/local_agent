@@ -707,3 +707,12 @@ An attributable decision holder must decide the eleven blockers in §34.9, and s
 Recommended default: reject unknown fields; disallow null unless explicitly specified; preserve empty-array semantics; use explicit unknown states; never coerce or mutate input; keep filesystem, digest, state-machine, time, trust and signature checks outside JSON Schema. Recommendations only.
 
 No formal schema artifact or implementation is approved by this request.
+
+
+## 29. Round-twenty-seven defect review decision request — 2026-12-13
+
+Worksheet §35 identifies fourteen design ambiguities: four BLOCKER, seven HIGH and three MEDIUM. The critical decisions are disjoint semantics for check_result/outcome.state/bundle_state/current_assessment; immutable historical PASS versus later adverse observations; transitive REAL/SYNTHETIC closure; and identifier namespace/uniqueness scopes.
+
+Recommended interim rules: fail closed; no network dereferencing; immutable reports; append-only adverse observations; no cross-class evidence references; typed digest references; and no PASS when a mandatory check is NOT_RUN or unresolved. These are recommendations only and do not constitute formal approval.
+
+An attributable decision holder must resolve the blockers before a formal schema is authored. This addendum does not approve a schema, implementation, test run or dependency installation.
