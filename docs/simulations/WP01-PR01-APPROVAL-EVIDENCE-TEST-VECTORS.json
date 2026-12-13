@@ -346,7 +346,7 @@
     {
       "case_id": "NEG-LIVE-GATE-01",
       "expect": "SCHEMA_VALID_GATE_REJECT",
-      "purpose": "Shape-valid REAL-labelled record with unverified identity must be rejected by live evidence gate.",
+      "purpose": "Synthetic test-harness record with a schema-valid REAL-labelled candidate, an unverified identity, and an intentionally non-authoritative placeholder source. Must be denied by external verification; this fixture is not real evidence.",
       "record": {
         "evidence_class": "REAL",
         "record_id": "SIM-GATE-REJECT-001",
@@ -363,8 +363,8 @@
           ]
         },
         "source": {
-          "kind": "simulation_fixture",
-          "url": "https://example.invalid/simulation/source",
+          "kind": "other",
+          "url": "https://example.invalid/unverified-evidence-source",
           "content_digest": "0000000000000000000000000000000000000000000000000000000000000000"
         },
         "attribution": {
