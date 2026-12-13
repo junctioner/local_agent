@@ -1,17 +1,17 @@
 # WP01 PR01 — TR-DIGEST Byte-Exact Candidate v1
 
-- Status: **DECISION-READY CANDIDATE — NOT AN OWNER-AUTHORED CONTRACT; NOT APPROVED**
+- Status: **PROJECT-OWNER DESIGN DIRECTION ADOPTED — TECHNICAL BASELINE CANDIDATE; IMPLEMENTATION NOT AUTHORIZED**
 - Date: 2026-12-13
 - Repository: `junctioner/local_agent`
 - PR: #102
 - Intended decision holder: TR-DIGEST role (`bjw`, per project-owner role allocation)
-- Project-owner adoption status: **NOT YET ADOPTED**
+- Project-owner adoption status: **RECOMMENDED DIG-04/05/06 DESIGN DIRECTION ADOPTED FOR THE PROJECT BASELINE**
 - Independent review: **NOT COMPLETED**
 - Implementation: **NOT AUTHORIZED**
 
 ## 1. Purpose and authority boundary
 
-This document supplies a complete candidate for the previously open DIG-04 through DIG-06 decisions. It is a design proposal prepared for the assigned decision holder; it is not represented as authored or approved by `bjw`. It does not amend the adopted project-owner decisions and does not close the digest gate.
+This document records the recommended project design baseline for DIG-04 through DIG-06. It is not represented as authored by `bjw`. The project uses the recommended four-member JCS envelope and exact byte construction below. Implementation and golden-vector execution remain separate work.
 
 The proposal is intentionally based on RFC 8785/JCS, already adopted as the Task Protocol payload canonicalization algorithm, and does not copy the separately governed Audit Event hash framing.
 
@@ -21,13 +21,13 @@ The proposal is intentionally based on RFC 8785/JCS, already adopted as the Task
 |---|---|
 | Task Protocol schema version | `task-schema/1.0` |
 | Canonicalization profile | `rfc8785/1` |
-| Persisted composite `TaskRevision.schema_version` | `task-schema/1.0+rfc8785/1` |
+| Persisted composite `TaskRevision.schema_version` | `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` |
 | TaskRevision digest profile | `clea-task-revision-jcs-sha256-v1` |
 | Hash algorithm | SHA-256 |
 | Envelope serialization | RFC 8785/JCS |
 | Envelope encoding | UTF-8, no BOM |
 
-The composite version value above is a proposed new explicit mapping. It does not claim that the illustrative `canonical-json/1` token is an alias for `rfc8785/1`.
+The persisted `schema_version` is the authoritative, exact selector for the complete three-part contract tuple: Task Protocol schema, canonicalization profile, and TaskRevision digest profile. The plus-delimited value is an opaque registry key; components are not inferred by loose parsing or fallback. `canonical-json/1` is not an alias for `rfc8785/1`.
 
 ## 3. Candidate envelope
 
@@ -82,7 +82,7 @@ The object above is a logical JSON value. The exact hash input is the UTF-8 byte
 ## 5. Version and compatibility rules
 
 1. The profile identifier `clea-task-revision-jcs-sha256-v1` identifies this complete envelope construction, not merely the SHA-256 primitive.
-2. The canonicalization profile `rfc8785/1` is explicit in the envelope and is also represented in the proposed composite `schema_version`.
+2. The canonicalization profile `rfc8785/1` and digest profile `clea-task-revision-jcs-sha256-v1` are explicit in the envelope and both are represented, together with `task-schema/1.0`, by the persisted composite `schema_version` registry key.
 3. A future Task Protocol schema version, canonicalization profile, or envelope rule change must use an explicitly versioned contract. It must not silently change the meaning of this profile.
 4. Unknown or unsupported digest profile, task schema version, or canonicalization version must fail closed; implementations must not fall back to the current Host default.
 5. The old PR01-D digest remains SHA-256 over the JCS canonical payload bytes alone, under its original meaning. It is not reinterpreted as this TaskRevision envelope digest.
@@ -101,9 +101,9 @@ No separate binary domain-separator prefix is used by this candidate. This is a 
 |---|---|---|
 | DIG-04 | Four-member envelope; exact member set as §3; JCS-defined canonical member order | Owner must approve or revise exact fields and exclusion of revision identity/metadata |
 | DIG-05 | RFC 8785/JCS envelope serialization; UTF-8 no BOM; no extra framing; SHA-256 over complete serialized bytes | Owner must approve every byte-construction rule in §4 and the no-prefix/no-suffix choice |
-| DIG-06 | `clea-task-revision-jcs-sha256-v1`; composite schema value `task-schema/1.0+rfc8785/1` | Owner must approve both identifiers and their compatibility semantics |
+| DIG-06 | `clea-task-revision-jcs-sha256-v1`; composite schema value `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` | Adopted project design baseline; exact registry entry must be implemented and tested without fallback |
 
-The assigned decision holder must record an explicit disposition for each item against this document's exact commit. A general approval of the design direction is not sufficient.
+The project-owner design direction is adopted for the project baseline. This records a project decision, not a claim of a separate technical-role signature or independent review.
 
 ## 8. Required validation after approval
 
@@ -130,6 +130,6 @@ These questions are deliberately surfaced rather than silently assumed.
 
 ## 10. Non-authorization
 
-This is a candidate specification only. It does not close DIG-04, DIG-05 or DIG-06; does not authorize golden-vector generation, runtime code changes, schema or migration changes, API/Port/Repository/UoW changes, CI acceptance, Executor activation, production credential issuance, real process execution, PR merge, or changing PR #102 from Draft.
+This is the adopted project design baseline for DIG-04/05/06, but it is not implementation authorization. It does not authorize golden-vector generation, runtime code changes, schema or migration changes, API/Port/Repository/UoW changes, CI acceptance, Executor activation, production credential issuance, real process execution, PR merge, or changing PR #102 from Draft.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
