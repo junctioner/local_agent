@@ -211,3 +211,12 @@ The project owner records preparation of `docs/WP01-PR01-C05-F08-PATH-C-TECHNICA
 **Recommended interim direction:** Path C / C1 snapshot-only deferral, pending joint M2.9.2 Schema/Migration and TR-DIGEST technical-owner approval. Preserve active TaskRevision invariants; do not create active task anchors, target conflicts, task.received events or task-state projections for deferred legacy rows; distinguish a verified fresh empty import from a legacy-present deferred import; require durable deferred state and an explicit Host maintenance/write gate. The safest interim operational default is to block business writes until an approved operating mode exists.
 
 This is a project-owner recommendation, not a technical-owner decision or personal approval by `bjw`. No M2.9.2 amendment, test, migration or implementation is authorized. Independent review and implementation authorization remain open.
+
+
+## 2M. C05-F09 — Path C / TaskRevision exact-read cross-contract audit
+
+The project owner records completion of `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUDIT.md`.
+
+Key conditional finding: if Path C/C1 is approved, legacy snapshot rows must never be used as a fallback source for the active TaskRevision exact reader and must never be fabricated into TaskRevisionReadRecord. During `LEGACY_IMPORT_DEFERRED`, normal TaskRevision-dependent operations should be blocked by the Host gate. If an exact reader is nevertheless invoked, a no-row result cannot be interpreted as valid `MISSING`; it is an unavailable/incomplete/unverifiable condition under the eventual authoritative taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
+
+This is a conditional project-owner audit, not technical approval of C1 and not a new error taxonomy or API. M2.9.2 deferred-state semantics, M2.9.3 exact-read admission contract, taxonomy mapping and Host gate remain open. No implementation or test is authorized.
