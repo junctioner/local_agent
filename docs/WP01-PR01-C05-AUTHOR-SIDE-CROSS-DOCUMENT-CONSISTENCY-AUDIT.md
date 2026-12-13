@@ -207,3 +207,16 @@ This recommendation does not constitute technical-owner approval or amendment of
 **Open owner work:** M2.9.2 durable deferred state and startup gate; M2.9.3 exact-read admission and same-snapshot semantics; authoritative outcome taxonomy mapping; TR-DIGEST verification boundary; Host read/write and compatibility policy. No new API, field, status or error identifier is introduced.
 
 **State:** AUTHOR-SIDE AUDIT COMPLETE; TECHNICAL OWNER DISPOSITIONS OPEN; IMPLEMENTATION NOT AUTHORIZED.
+
+
+### C05-F10 — Host startup admission and RO-UoW lifecycle race boundary
+
+**Severity:** BLOCKER (conditional on Path C/C1 selection and before implementation readiness)
+
+**Observation:** M2.9.2 migration preflight and M2.9.3/AUTH-31.2.7 RO-UoW lifecycle are defined in separate contracts. The current cross-document set does not yet prove that no application service/UoW can be admitted before source inventory and durable migration state are reconciled, nor that a separate-connection mode check cannot race with a migration transition.
+
+**Required recommended boundary:** startup remains non-serving until full preflight and source/state reconciliation pass; migration/import/restore transitions require Host quiescence and all active UoWs closed; no new UoW is admitted during transition; restart/restore repeats preflight; post-commit validation precedes service admission. Under deferred C1, TaskRevision-dependent verification is unavailable and safest default blocks all business writes. Cross-process exclusivity must be defined if multiple Host processes can share the database.
+
+**Open owner work:** M2.9.2 durable state/source reconciliation; M2.9.3 Host admission/drain lifecycle; concrete SQLite snapshot and invalidation semantics; migration/restore serialization and crash recovery; deployment process topology; existing outcome taxonomy mapping. No new state field, token, API, lock primitive or SQLite mechanism is selected.
+
+**State:** AUTHOR-SIDE AUDIT COMPLETE; TECHNICAL OWNER DISPOSITIONS / ADAPTER EVIDENCE OPEN; IMPLEMENTATION NOT AUTHORIZED.
