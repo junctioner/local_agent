@@ -192,3 +192,14 @@ The independent reviewer may be appointed while C-01 through C-03 are in progres
 This queue is a planning and governance record only. It does not approve a digest formula, create golden vectors, modify source code, schemas, migrations, APIs, Ports, Repositories, UoW adapters or storage, run CI as an acceptance gate, request reviewers, contact external people, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+### C05-F07 — M2.9.2 historical migration Path C impact analysis
+
+**Status:** AUTHOR-SIDE IMPACT ANALYSIS COMPLETE; M2.9.2/TR-DIGEST OWNER DECISION OPEN.
+
+Decision/analysis record: `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`.
+
+The analysis confirms that simply omitting TaskRevision rows while inserting active `tasks` anchors violates the existing deferred composite FK; target conflict rows and v5 task.received events/projections also depend on an active task/revision graph. A fresh verified empty import is not equivalent to a legacy-source-present deferred import. A snapshot-only Path C needs explicit durable deferred-state semantics and a Host startup/write gate.
+
+**Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must jointly decide the Path C variant or an evidence-backed alternative, ledger/deferred-state representation, active task/conflict/event/projection behavior, Host operation policy, later import versioning/idempotency, and revised acceptance criteria. M2.9.2 itself has not been amended. No migration, test, or implementation is authorized.
