@@ -1,0 +1,213 @@
+# WP01 PR01 — bjw Technical Clause Approval Package
+
+- Status: **PREPARED FOR CLAUSE-SCOPED DECISIONS — NO TECHNICAL APPROVAL RECORDED**
+- Repository: `junctioner/local_agent`
+- PR: #102
+- Prepared against branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+- Preparation date: 2026-12-13
+- Assigned decision holder: `bjw` (per project-owner direction)
+- Independent reviewer: **NOT APPOINTED**
+- Implementation: **NOT AUTHORIZED**
+- Safety: `execution_enabled=false`; all Executors disabled; Production Credential Issuer disabled
+
+## 1. Purpose and decision protocol
+
+This package converts the existing design and reconciliation evidence into four bounded technical decision sheets. It supplies recommended dispositions and identifies unresolved choices; it does not make decisions on behalf of `bjw`.
+
+For each decision item, `bjw` must record one of `APPROVE`, `REJECT`, or `NEEDS REVISION`, identify the exact clause and source revision, state the selected value or rule, and provide rationale. A general approval of this package is not sufficient where an exact byte sequence, schema rule, migration behavior, or read contract remains unspecified.
+
+Because all four functional roles are assigned to `bjw`, each decision requires a separate independent review by a person other than `bjw` and other than the author of the decision material. No independent reviewer is currently appointed. A technical decision is not closed until its exact revision has been independently reviewed.
+
+## 2. Controlling source baseline
+
+| Source | Blob SHA | Relevant authority / limitation |
+|---|---|---|
+| `docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md` | `31440375e405d1468b1ae852e7fb210ad26b4f09` | Target `task_revisions` composite key `(task_id, request_revision)`, immutable revision rule, version-bound `task_digest`, migration and historical preservation requirements. Design only. |
+| `docs/M2.9.3-HOST-LAYERING-AND-INTERFACE-CONTRACTS.md` | `609df3545d13d8a7520f126a952f880d0e1c11e8` | TaskRevision aggregate and repository/UoW architecture; current read interface alone does not define exact immutable revision lookup. Design only. |
+| `docs/M2.10.6-WP01-SHARED-CONTRACTS-AND-BASE-TYPES-DESIGN.md` | `ef965a3053b50f062cbfd4bbd32dc37ca159f9c7` | RFC 8785/JCS required; `task-schema/1.0+canonical-json/1` is an example ContractVersion, not an approved alias mapping. |
+| `docs/WP01-PR01-D-TASK-REVISION-DIGEST-ENVELOPE-CONTRACT-RECONCILIATION.md` | `672487d9c99d499503f52610b57d664db31f2560` | Version-binding requirement confirmed; exact envelope bytes, framing, domain separation and version mapping remain open. |
+| `docs/WP01-PR01-D-TASKREVISION-EXACT-READ-CONTRACT-RECONCILIATION.md` | `0e1fc17bea5e07cf4e434dd13882d65020f30774` | Exact revision and binding facts must be read in one stable RO-UoW snapshot; concrete Protocol and adapter evidence remain open. |
+| `docs/WP01-PR01-D-TASKREVISION-DURABLE-PERSISTENCE-BOUNDARY-AUDIT.md` | `2f4f53df213031c4183516db9abe23eee0f59e97` | Current Host TaskStore is not durable immutable TaskRevision persistence; no exact-read adapter or migration runner is proven. |
+
+## 3. Decision sheet A — WP01 Canonicalization Profile
+
+**Decision owner role:** WP01 Canonicalization Profile co-approver (`bjw`).
+
+### Established facts
+
+- WP01 shared-contract design requires canonical JSON conforming to RFC 8785/JCS; `json.dumps(sort_keys=True)` is not an acceptable substitute.
+- PR01-D implements JCS canonical payload bytes as UTF-8 and identifies its canonicalization version as `rfc8785/1`.
+- M2.9.3 and M2.10.6 use `task-schema/1.0+canonical-json/1` as an illustrative composite ContractVersion. The reviewed sources do not establish that `canonical-json/1` is an alias for `rfc8785/1`.
+
+### Recommended proposal (not yet approved)
+
+1. Retain RFC 8785/JCS as the canonicalization algorithm for the Task Protocol payload domain.
+2. Retain `rfc8785/1` as the explicit PR01-D canonicalization profile identifier for already implemented behavior.
+3. Do not treat `canonical-json/1` as an alias unless the owner explicitly approves a normative mapping and compatibility rule.
+4. Keep Task, Policy, Evidence, Result and Audit Event digest domains separate; do not copy the Audit Event hash profile into TaskRevision.
+5. Require any future profile change to use a new explicit version and preserve historical verification under the original version.
+
+### Required decisions
+
+| ID | Question | Recommended disposition |
+|---|---|---|
+| CAN-01 | Is RFC 8785/JCS the normative canonicalization algorithm for Task Protocol payloads? | APPROVE |
+| CAN-02 | Is `rfc8785/1` the canonicalization profile identifier for the existing PR01-D behavior? | APPROVE |
+| CAN-03 | Is `canonical-json/1` formally mapped to `rfc8785/1`? | NEEDS EXPLICIT DECISION; default recommendation: do not assume alias |
+| CAN-04 | Must historical values retain their original profile identity and verification semantics? | APPROVE |
+| CAN-05 | Are TaskRevision, Policy, Evidence, Result and Audit Event digest domains kept distinct? | APPROVE |
+
+Decision record: `bjw` must mark each CAN item and provide any exact mapping syntax and compatibility conditions. No version alias is approved by this package.
+
+## 4. Decision sheet B — M2.9.2 Schema / Migration
+
+**Decision owner role:** M2.9.2 Schema / Migration co-approver (`bjw`).
+
+### Established facts
+
+- The target `task_revisions` identity is composite `(task_id, request_revision)`.
+- The target revision stores `task_digest`, `canonical_payload_json`, `schema_version`, `source_type` and `created_at_utc`.
+- Revisions are immutable: changed content creates a new revision; existing revisions are not updated or deleted.
+- The schema design requires the digest to bind the canonicalization version.
+- Migration design requires preservation and reconciliation of legacy task, conflict and result facts; old unverified result reports must not be promoted to verified execution results.
+- The current Host source audit did not find the target durable TaskRevision table, exact-read adapter, UoW adapter or migration runner.
+
+### Recommended proposal (not yet approved)
+
+1. Retain the M2.9.2 composite revision identity and immutability rules.
+2. Treat `schema_version` as the persisted composite contract identifier, but do not finalize its canonicalization component until Decision Sheet A explicitly settles the profile/version mapping.
+3. Preserve legacy rows and original digest meaning; do not reinterpret legacy `payload_sha256` as a version-bound TaskRevision digest.
+4. Require migration pre-backup, row-count/content-digest reconciliation, migration ledger evidence, and fail-closed behavior on mismatch.
+5. Do not create or implement migrations until the exact TaskRevision digest contract and historical transformation rules are approved.
+
+### Required decisions
+
+| ID | Question | Recommended disposition |
+|---|---|---|
+| SCH-01 | Approve `(task_id, request_revision)` as the immutable TaskRevision primary identity? | APPROVE |
+| SCH-02 | Approve the M2.9.2 revision fields and no-update/no-delete invariant? | APPROVE, with digest/version fields finalized jointly with TR-DIGEST and Canonicalization |
+| SCH-03 | Preserve legacy payloads, conflicts and result reports without promoting unverified results? | APPROVE |
+| SCH-04 | Require migration backup, ledger, row/content reconciliation and fail-closed behavior? | APPROVE |
+| SCH-05 | Is any historical digest rewrite/reinterpretation permitted? | REJECT by default; any exception requires a separately specified and approved migration |
+
+Decision record: identify each approved DDL clause and migration rule by exact source path, commit SHA and section. Any deviation from M2.9.2 must be recorded explicitly.
+
+## 5. Decision sheet C — TR-READ / M2.9.3 Exact Revision Read
+
+**Decision owner role:** TR-READ / M2.9.3 owner (`bjw`).
+
+### Established facts
+
+- The authoritative revision identity is `(task_id, request_revision)`.
+- The semantic read requirement prohibits inferring the requested revision from `TaskRecord.current_revision`, a projection, or a newer substitute.
+- Exact TaskRevision and required binding facts must be resolved within one stable read-only Unit of Work snapshot.
+- The current M2.9.3 read surface `TaskReadRepository.get(task_id) -> TaskRecord | None` is insufficient by itself.
+- The exact Protocol name/signature, returned immutable representation, and missing/mismatch/incomplete-read outcome taxonomy remain open.
+
+### Recommended proposal (not yet approved)
+
+1. Add a read-only TaskRevision capability to the existing RO-UoW; do not create a separate connection or snapshot.
+2. Address the requested revision by its exact existing identity `(task_id, request_revision)`.
+3. Return the immutable revision identity together with its canonical payload, `task_digest`, and persisted `schema_version`; validate that returned identity equals the requested identity.
+4. Resolve policy/binding facts through their existing authoritative relationships within the same RO-UoW snapshot; do not duplicate authority in projections.
+5. Distinguish complete-snapshot absence, identity mismatch/contradiction, unsupported version, incomplete read, and unavailable/invalidated snapshot. Exact error names must follow the existing authoritative taxonomy rather than being invented here.
+
+### Required decisions
+
+| ID | Question | Recommended disposition |
+|---|---|---|
+| READ-01 | Is exact `(task_id, request_revision)` lookup mandatory? | APPROVE |
+| READ-02 | Must the exact revision reader be enlisted in the active RO-UoW and use its snapshot/connection? | APPROVE |
+| READ-03 | Must returned revision identity be checked against the requested identity? | APPROVE |
+| READ-04 | Must current_revision/projection/newer-revision substitution be prohibited? | APPROVE |
+| READ-05 | Must absence, mismatch, unsupported version, incomplete read and invalidated snapshot be distinct outcomes? | APPROVE; exact mapping to existing error taxonomy required |
+
+Decision record: `bjw` must supply the concrete Protocol name/signature and exact return/outcome model in an owner-authored contract revision. This package intentionally does not invent those signatures.
+
+## 6. Decision sheet D — TR-DIGEST TaskRevision Envelope
+
+**Decision owner role:** TR-DIGEST / WP01 Canonicalization-Digest owner (`bjw`).
+
+### Established facts
+
+- Persisted `TaskRevision.task_digest` must bind the canonicalization version.
+- The exact envelope profile name/version, field set, field order, framing, domain separator, encoding and bytes passed to SHA-256 are not specified by the reviewed controlling sources.
+- PR01-D currently computes SHA-256 over JCS canonical payload bytes and carries `rfc8785/1` separately on an in-memory TaskRequest. It does not construct or persist a TaskRevision envelope.
+- The Audit Event JCS/hash profile is a separate domain and must not be copied into TaskRevision.
+
+### Recommended proposal (not yet approved)
+
+1. Preserve the existing PR01-D JCS payload digest as a historically meaningful payload digest; do not silently redefine it.
+2. Define a distinct, version-bound TaskRevision digest over an explicitly approved envelope that includes the Task Protocol schema version and canonicalization profile/version.
+3. Specify exact field set, serialization, encoding, framing, domain separation (if any), hash input bytes and output representation in a normative contract before creating golden vectors.
+4. Require the same logical payload under different canonicalization/contract versions to produce the version-sensitive result prescribed by the approved envelope.
+5. Keep TaskRevision digest separate from Policy, Evidence, Result and Audit Event digests.
+
+### Required decisions
+
+| ID | Question | Recommended disposition |
+|---|---|---|
+| DIG-01 | Retain PR01-D digest as the existing JCS payload digest rather than silently reinterpret it? | APPROVE |
+| DIG-02 | Define a distinct version-bound TaskRevision digest? | APPROVE |
+| DIG-03 | Include both Task Protocol schema version and canonicalization profile/version in the normative envelope? | APPROVE |
+| DIG-04 | Approve exact envelope field set and order? | OWNER MUST PROVIDE EXACT SPECIFICATION; OPEN |
+| DIG-05 | Approve exact UTF-8/serialization/framing/domain-separation bytes? | OWNER MUST PROVIDE BYTE-EXACT SPECIFICATION; OPEN |
+| DIG-06 | Approve exact digest profile identifier/version and compatibility mapping? | OWNER MUST PROVIDE; OPEN |
+| DIG-07 | Define historical verification and any migration without rewriting old meaning? | APPROVE PRESERVATION; exact procedure OPEN |
+
+**Hard stop:** no digest formula, prefix, delimiter, field order, framing, alias or golden vector is approved by this package. The owner must provide the exact bytes and version mapping before DIG-04 through DIG-06 can close.
+
+## 7. Cross-domain closure checklist
+
+Before the four decision sheets can be considered mutually consistent, confirm:
+
+- Canonicalization profile/version mapping is identical wherever referenced.
+- `TaskRevision.schema_version` carries the approved Task Protocol and canonicalization contract identity.
+- The TaskRevision digest envelope binds the approved version identity exactly as specified.
+- Schema persistence stores enough information to reproduce and verify the approved digest.
+- Exact-read returns the immutable revision and its digest/version metadata in the same RO-UoW snapshot.
+- Historical PR01-D payload digests retain their original interpretation.
+- Audit Event, Policy, Evidence and Result digest domains remain separate.
+- Independent review is completed against the exact commit and document revisions.
+
+## 8. Response format for `bjw`
+
+For every item, reply using this compact format:
+
+```text
+Decision ID: CAN-01
+Disposition: APPROVE | REJECT | NEEDS REVISION
+Approved value / exact rule:
+Source document and section:
+Rationale:
+Compatibility / migration impact:
+Evidence or test vector reference:
+Date:
+```
+
+For DIG-04 through DIG-06, include the full byte-level specification; a statement such as “use SHA-256” is insufficient.
+
+## 9. Gate status and non-authorization
+
+| Gate | Status |
+|---|---|
+| Role allocation to `bjw` | RECORDED |
+| Role acceptance record | RECORDED BY PROJECT-OWNER DIRECTION; comment author/source limitation documented separately |
+| Canonicalization clause approval | OPEN |
+| M2.9.2 Schema / Migration clause approval | OPEN |
+| TR-READ clause approval | OPEN |
+| TR-DIGEST clause approval | OPEN |
+| Independent reviewer appointment | NOT APPOINTED |
+| Independent review | NOT COMPLETED |
+| TaskRevision implementation authorization | NOT AUTHORIZED |
+
+This document is a decision package only. It does not approve any technical clause, modify source code/schema/migrations/API/Ports/Repository/UoW, create golden vectors, run tests/CI, request reviewers, contact external people, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
+
+## 10. Source links
+
+- [M2.9.2 SQLite Schema and Migrations](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md)
+- [M2.9.3 Host Layering and Interface Contracts](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/M2.9.3-HOST-LAYERING-AND-INTERFACE-CONTRACTS.md)
+- [M2.10.6 WP01 Shared Contracts](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/M2.10.6-WP01-SHARED-CONTRACTS-AND-BASE-TYPES-DESIGN.md)
+- [TaskRevision Digest Envelope Reconciliation](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASK-REVISION-DIGEST-ENVELOPE-CONTRACT-RECONCILIATION.md)
+- [TaskRevision Exact Read Reconciliation](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASKREVISION-EXACT-READ-CONTRACT-RECONCILIATION.md)
+- [TaskRevision Durable Persistence Audit](https://github.com/junctioner/local_agent/blob/design/wp01-pr01-e-auth-08-authorization-schema-closure/docs/WP01-PR01-D-TASKREVISION-DURABLE-PERSISTENCE-BOUNDARY-AUDIT.md)
