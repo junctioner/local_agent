@@ -130,3 +130,25 @@ SIMULATED/REAL boundary.
 - No live source, identity, authority, reviewer appointment or review report was
   authenticated.
 - No formal approval or implementation authorization was inferred.
+
+
+## 6. Remediation follow-up — documentation changes committed
+
+The following documentation-only changes were subsequently committed on the same
+PR branch:
+
+| Finding | Remediation recorded | Current documentation status |
+|---|---|---|
+| DR-01 | Schema conditional rejects `REAL` plus `source.kind=simulation_fixture`; added `NEG-REAL-SIM-SOURCE-01` with identity flag true | Addressed in schema/vector design; executable validation pending |
+| DR-02 | Validator specification and vector plan define cross-field review-result consistency; added `NEG-REVIEW-CONSISTENCY-01` | Addressed in semantic specification; executable validation pending |
+| DR-03 | Schema now requires non-null `expires_at` date-time; added `NEG-AUTH-EXPIRY-NULL-01` | Addressed in schema/vector design; executable validation pending |
+| DR-04 | Authorization request now enumerates `requirements-validator.txt` as the only proposed dependency declaration path | Addressed in request text; still NOT AUTHORIZED |
+| DR-05 | CLI invocation changed to a single-line shell-neutral example | Addressed in implementation specification |
+
+Updated vector set: 11 cases. These are expected outcomes only; neither the schema
+validator nor the vectors have been executed. The remediation does not grant
+implementation or test-execution permission. A fresh technical review of the revised
+schema, vectors, specification and authorization request is still required before any
+authorization decision. The earlier findings are not marked as independently verified
+or closed by this documentation update alone.
+
