@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 41a4fb6bb30db75e992c9f2e2f07da33ea3cf755 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 37c00790504e0e539e7fb6bb240b4d4f0aa3c5d9 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 8d15cc92ba62a5a932613d05eed086ce7b90949d |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 5b02ea22d8a154ad070a1d3429b65ad49e1fefc6 |
 
 ## 10. Current status and effect
 
@@ -403,3 +403,10 @@ No identity was verified, no person appointed/accepted, no approval or independe
 Worksheet §39 records twelve EPA template gaps and determines the current blank forms are not ready for binding approval collection. Addendum §33 requests a controlled template refinement before any real approval packet is collected. §9 pins are refreshed to the exact worksheet/addendum revisions in this commit.
 
 Documentation-only audit. No evidence was submitted, verified or signed; no identity, authority, appointment, approval or review status changed; no implementation permission, schema work, code, test, dependency operation or execution is authorized.
+
+
+## 33. Round-thirty-two decision packet annex record — 2026-12-13
+
+Worksheet §40 adds individual D27 forms, authority chain, owner/reviewer conflict and acceptance records, evidence custody/provenance, attribution verification, immutable package manifest, explicit implementation grant states and a fail-closed gate matrix. Addendum §34 records the scope. §9 pins are refreshed to exact worksheet/addendum blob revisions in this commit.
+
+Documentation-only. No identity or authority verified, no signatures or evidence collected, no appointments, approvals or review recorded, no F17 change, and no implementation, dependency, test or execution authority granted.

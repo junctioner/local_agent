@@ -746,3 +746,10 @@ The recommended next action is for the real accountable authority to complete an
 Worksheet §39 audits the seven template groups and identifies twelve gaps (EPA-01..EPA-12): fourteen individually instantiated D27 records; explicit authority/delegation chain; technical-owner competence and conflict fields; reviewer conflict matrix; approval scope/conditions/supersession; evidence-object provenance and chain of custody; attributable-signature verification; explicit implementation grant state and command-level scope; package-level immutable digest binding; append-only status events; privacy/custody controls; and a consolidated fail-closed acceptance gate.
 
 The current templates are suitable only for preliminary discussion and are NOT READY for binding approval collection without refinement. D27-01..14 remain OPEN / PROPOSED. No identity or authority is verified, no owner/reviewer is appointed or accepted, no independent review is performed, no technical approval is granted and no implementation authorization is granted. EPA findings are audit observations, not formal decisions or policy.
+
+
+## 34. Round-thirty-two operational decision packet annex and gate matrix
+
+Worksheet §40 adds fourteen separately instantiated D27 decision forms; authority/delegation chain fields; technical-owner competence and acceptance; an independent-reviewer relationship/conflict matrix; evidence-object provenance and chain-of-custody records; organization-approved attribution/signature verification fields; immutable package-manifest rules; explicit implementation authorization states and command-level scope; and a consolidated nine-gate fail-closed matrix.
+
+This is a blank template annex, not a decision, evidence packet or policy adoption. D27-01..14 remain OPEN / PROPOSED. No identity, authority or signature was verified; no owner or reviewer appointed/accepted; no independent review or formal technical approval performed; no implementation grant issued. Missing or unverifiable evidence remains NOT PASS. F17 remains unchanged.

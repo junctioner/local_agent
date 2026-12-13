@@ -3126,3 +3126,361 @@ The conceptual separation among accountable decision holder (A), technical owner
 ### 39.6 Required next revision
 
 Before asking people to sign, prepare a revised template annex that instantiates fourteen distinct D27 decision forms, adds evidence-object custody/provenance fields, defines attribution verification as an organization-approved process, strengthens conflict/role-separation attestations, and adds a consolidated fail-closed gate matrix. This is still documentation preparation; it does not authorize collecting sensitive data, contacting people, obtaining signatures, changing F17 or implementing code.
+
+
+## 40. Round-thirty-two operational decision packet annex and fail-closed gate matrix — 2026-12-13
+
+> TEMPLATE ANNEX — NOT EVIDENCE, NOT AN APPOINTMENT, NOT AN APPROVAL, NOT AN IMPLEMENTATION GRANT
+
+### 40.1 Fourteen individually instantiated D27 decision forms
+
+Each form below is independent. Complete one record per finding; do not infer a decision from another row or batch response. The question and acceptance criterion are derived from the current proposed defect register and disposition matrix. They remain recommendations until an attributable authority decides.
+
+### D27-01 — Disjoint state domains
+
+- Severity: BLOCKER
+- Required decision class: A + T
+- Exact decision question: Define check_result, outcome.state, bundle_state and current_assessment as distinct domains; name authoritative producers and versioned derivation/aggregation rules.
+- Proposed acceptance criterion (not approved): No overlapping semantics; one producer and derivation rule per domain.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-02 — Historical PASS versus later adverse evidence
+
+- Severity: BLOCKER
+- Required decision class: A
+- Exact decision question: Define immutable historical reports, effective/observed time, retroactivity, revocation and current-assessment precedence.
+- Proposed acceptance criterion (not approved): Old report bytes remain unchanged; current assessment cites applicable policy and time basis.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-03 — REAL/SYNTHETIC transitive evidence-class closure
+
+- Severity: BLOCKER
+- Required decision class: A
+- Exact decision question: Define traversal scope across every object, event, report, manifest, source and derived_from reference; decide any exception model explicitly.
+- Proposed acceptance criterion (not approved): No unknown or cross-class lineage can yield REAL; all generated examples remain SYNTHETIC.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-04 — Identifier namespace and uniqueness scope
+
+- Severity: BLOCKER
+- Required decision class: A + T
+- Exact decision question: Define issuer authority, record-kind namespace, per-bundle/global scope and collision behavior for each ID family.
+- Proposed acceptance criterion (not approved): Deterministic duplicate detection across arrays and referenced records.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-05 — Missing/null/empty/unknown distinctions
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Approve required-field, nullability, empty-collection, explicit-unknown and NOT_RUN semantics.
+- Proposed acceptance criterion (not approved): Each case has a distinct deterministic result.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-06 — Timestamp and trusted-time semantics
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Approve occurred_at, observed_at, effective_at, evaluated_at and signed_at semantics; offset, skew, trusted clock and expiry rules.
+- Proposed acceptance criterion (not approved): Pinned time policy; no self-asserted timestamp treated as trusted time.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-07 — Event genesis, predecessor and concurrency/CAS
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Choose authoritative log model, genesis rule, sequence/predecessor, concurrent append, fork/gap/replay/rollback and recovery behavior.
+- Proposed acceptance criterion (not approved): Single valid history; forks, gaps and rollback detectable and rejected.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-08 — Typed digest references and canonicalization
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Approve digest algorithm, byte domain, subject identity, canonicalization profile and schema/policy reference semantics.
+- Proposed acceptance criterion (not approved): Every digest identifies algorithm, exact bytes/domain and immutable typed subject.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-09 — Mandatory-check aggregation and NOT_APPLICABLE
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Approve applicability reasons, mandatory flags and complete truth table for PASS/FAIL/INCOMPLETE/NOT_RUN/warnings.
+- Proposed acceptance criterion (not approved): No mandatory unresolved or NOT_RUN check can produce PASS.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-10 — Seal subject versus later revocation
+
+- Severity: HIGH
+- Required decision class: A
+- Exact decision question: Approve immutable seal subject, signature/trust roots/key custody, revocation issuer and current-trust evaluation separation.
+- Proposed acceptance criterion (not approved): Seal always binds exact bytes; later revocation is appended, never rewrites seal.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-11 — URI syntax versus network acquisition
+
+- Severity: HIGH
+- Required decision class: A + T
+- Exact decision question: Approve allowed URI schemes and separate acquisition policy, allowlist, redirect/DNS/TLS controls and independent authorization boundary.
+- Proposed acceptance criterion (not approved): Validation causes zero dereferencing; acquisition requires separate grant.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-12 — Canonical paths and filesystem escape
+
+- Severity: MEDIUM
+- Required decision class: A + T
+- Exact decision question: Approve platform/filesystem threat model, relative path grammar, normalization/case collision and no-follow/root containment requirements.
+- Proposed acceptance criterion (not approved): Adversarial traversal, alias, Unicode and link escape corpus rejected.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-13 — Versioned enum registries and unknown values
+
+- Severity: MEDIUM
+- Required decision class: A + T
+- Exact decision question: Approve registry owner, versioning/compatibility and unknown mandatory/descriptive value policy.
+- Proposed acceptance criterion (not approved): Unknown mandatory semantics fail closed and cannot grant PASS.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### D27-14 — Parser and resource quotas
+
+- Severity: MEDIUM
+- Required decision class: A + T
+- Exact decision question: Approve byte/depth/count/aggregate limits, resource budget, platform envelope and boundary behavior.
+- Proposed acceptance criterion (not approved): Oversize input rejected before expensive processing; limits versioned.
+- Decision holder identity / authority record: [NOT PROVIDED]
+- Decision disposition: [PENDING — APPROVE / REJECT / DEFER]
+- Rationale and risk acceptance: [NOT PROVIDED]
+- Conditions / dependencies / exclusions: [NOT PROVIDED]
+- Frozen worksheet §35/§36 and addendum revision: [commit + blob SHA required]
+- Effective time / expiry / revocation: [NOT PROVIDED]
+- Attributable signature / decision-system evidence reference: [NOT PROVIDED]
+- Evidence verifier / method / timestamp / digest: [NOT PROVIDED]
+
+### 40.2 Authority and delegation chain record
+
+- Decision-maker identity: [NOT PROVIDED — verify through an approved restricted process]
+- Employer / organization / legal entity: [NOT PROVIDED]
+- Role and appointment instrument: [NOT PROVIDED]
+- Authority issuer and issuer identity: [NOT PROVIDED]
+- Delegation chain: [each delegator, instrument, scope and validity; attach controlled references]
+- Evidence that each delegator may sub-delegate: [NOT PROVIDED]
+- Permitted decision classes and exact findings: [NOT PROVIDED]
+- Explicit exclusions / reserved decisions: [NOT PROVIDED]
+- Effective time, expiry, suspension and revocation mechanism: [NOT PROVIDED]
+- Verification outcome, verifier, method and time: [NOT VERIFIED]
+- Restricted source evidence ID and digest: [NOT PROVIDED]
+- Public/repository-safe redacted reference: [NOT PROVIDED]
+
+Acceptance: verify the entire chain from an authoritative issuer to the named decision-maker, including scope and validity at decision time. A username, commit author, email address or self-attestation alone is insufficient.
+
+### 40.3 Technical owner capability, scope and acceptance record
+
+- Person / organizational identity reference: [NOT PROVIDED]
+- Appointment authority and instrument: [NOT PROVIDED]
+- Relevant competence / qualification evidence: [NOT PROVIDED]
+- Exact deliverables and artifacts owned: [NOT PROVIDED]
+- Acceptance criteria and escalation path: [NOT PROVIDED]
+- Permitted technical decisions: [NOT PROVIDED]
+- Explicitly excluded policy approval, independent review and implementation authority: [EXCLUDED unless separately granted]
+- Conflict / competing interest disclosure: [NOT PROVIDED]
+- Acceptance: [PENDING — ACCEPT / DECLINE / ACCEPT WITH CONDITIONS]
+- Conditions, signature/attributable record and effective time: [NOT PROVIDED]
+
+### 40.4 Independent reviewer relationship and conflict matrix
+
+For each named person/organization below, record the relationship and disclose actual, potential and perceived conflicts. Use controlled references for sensitive information.
+
+| Relationship category | Person / organization | Relationship / interest | Conflict assessment | Mitigation / disqualification |
+|---|---|---|---|---|
+| Document author(s) | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Decision holder(s) | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Technical owner(s) | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Implementer(s) / operator(s) | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Sponsor / funding party | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Material beneficiary / vendor | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+| Personal, financial, employment or reporting relationship | [NOT PROVIDED] | [NOT PROVIDED] | [PENDING] | [PENDING] |
+
+Reviewer qualifications: [NOT PROVIDED]. Appointment authority and basis: [NOT PROVIDED]. Scope and frozen revision: [NOT PROVIDED]. Reviewer acceptance: [PENDING]. Reviewer must not be an author, implementer or bjw, and must not review their own work. Appointing authority must document the conflict determination and any mitigation. No reviewer is appointed by this template.
+
+### 40.5 Evidence-object provenance and chain-of-custody record
+
+Create one record per evidence object. Keep sensitive originals in an approved restricted evidence store; do not commit them to this repository.
+
+- Evidence object ID / package revision: [NOT PROVIDED]
+- Evidence class: [PENDING — REAL / SYNTHETIC; never upgrade synthetic material to REAL]
+- Issuer / source identity and authority reference: [NOT PROVIDED]
+- Source system / original location reference: [NOT PROVIDED]
+- Acquisition method / collector identity / tool version: [NOT PROVIDED]
+- Collected at (observed time, offset): [NOT PROVIDED]
+- Issued/effective/signed times, if applicable: [NOT PROVIDED]
+- Original byte length and media type: [NOT PROVIDED]
+- Digest algorithm, exact-byte digest and computation tool/version: [NOT PROVIDED]
+- Signature/attribution verification reference and outcome: [NOT PROVIDED]
+- Custody events: [actor, action, time, prior holder, new holder, integrity check, event reference]
+- Storage classification, access policy and access-log reference: [NOT PROVIDED]
+- Redaction performed, reason, reviewer and redacted-copy digest: [NOT PROVIDED]
+- Retention owner, period, legal hold and authorized deletion process: [NOT PROVIDED]
+- Incident / suspected tampering escalation reference: [NOT PROVIDED]
+
+A digest proves byte identity only relative to the bytes hashed; it does not prove issuer identity, truth, authority, signature validity, provenance or legal admissibility.
+
+### 40.6 Attribution and signature verification protocol record
+
+Do not invent or select a signature standard in this template. The organization must identify its approved decision/records system and signature policy.
+
+- Approved policy / system / procedure: [NOT PROVIDED]
+- Signer identity binding and identity verifier: [NOT PROVIDED]
+- Signer authority verification record: [NOT PROVIDED]
+- Signature method and policy version: [NOT PROVIDED]
+- Signed payload format and exact digest: [NOT PROVIDED]
+- Signature verification tool / version / result: [NOT PROVIDED]
+- Certificate/key identity, validity and revocation status, if applicable: [NOT PROVIDED]
+- Trusted timestamp source and validation result, if required: [NOT PROVIDED]
+- Audit trail / immutable transaction reference: [NOT PROVIDED]
+- Verification actor and time: [NOT PROVIDED]
+
+Acceptance: verify attribution, authority, signed content, integrity and applicable validity/revocation status using the organization's approved process. A typed name, pasted signature image, GitHub username or unverified comment is not sufficient by itself.
+
+### 40.7 Immutable package manifest and revision rule
+
+- Package ID / version: [NOT PROVIDED]
+- Parent package revision: [NOT PROVIDED]
+- Created by / prepared at: [NOT PROVIDED]
+- Target repository / PR / branch: [NOT PROVIDED]
+- Target decision scope: [NOT PROVIDED]
+- Manifest algorithm and canonicalization profile: [NOT PROVIDED — must be approved]
+- Entries: stable evidence ID, exact path/reference, media type, byte length, digest algorithm, digest, evidence class, issuer, parent/related IDs.
+- Package digest and independent verification record: [NOT COMPUTED]
+- Restricted-original store reference and access policy: [NOT PROVIDED]
+
+Any change to a member, metadata, redaction or relationship creates a new package version and digest; never overwrite a signed package in place. Git blob SHA-1 is only a Git object identifier and must not be represented as an evidence SHA-256.
+
+### 40.8 Implementation authorization state and command-level scope
+
+Authorization state must be exactly one of: `NOT REQUESTED`, `PENDING`, `GRANTED`, `DENIED`, `EXPIRED`, `REVOKED`. Current state for this workstream: `NOT GRANTED`.
+
+A GRANTED record is invalid unless it contains all fields below and an attributable approval by the authorized grantor:
+- Grantor identity and verified authority: [NOT PROVIDED]
+- Implementer/operator identity and acceptance: [NOT PROVIDED]
+- Exact approved design revision and digest: [NOT PROVIDED]
+- Allowed repository paths and exact operations: [NOT PROVIDED]
+- Exact commands / invocation arguments / environment: [NOT PROVIDED]
+- Explicit prohibited paths and operations: [NOT PROVIDED]
+- Dependencies, exact versions, transitive hashes, licenses and provenance: [NOT PROVIDED]
+- Network hosts, protocols, data classes and credentials permitted: [NOT PROVIDED]
+- Test scope, fixtures, environments and prohibited production actions: [NOT PROVIDED]
+- Start/end time, execution budget and expiry: [NOT PROVIDED]
+- Stop conditions, rollback and revocation mechanism: [NOT PROVIDED]
+- Approver signature / attributable authorization evidence: [NOT PROVIDED]
+
+Blank, ambiguous, expired or unverifiable authorization means NOT GRANTED. This annex does not change the previously enumerated candidate implementation paths or authorize dependencies, tests, network access or code changes.
+
+### 40.9 Consolidated fail-closed acceptance gate
+
+| Gate | Required evidence | Pass condition | Current status |
+|---|---|---|---|
+| G1 Decision-holder identity/authority | Verified identity and complete delegation chain | In-scope authority valid at decision time | NOT EVIDENCED |
+| G2 Technical owner | Appointment, competence, acceptance, conflict declaration | Exact scope accepted | NOT EVIDENCED |
+| G3 D27 decisions | Fourteen individual records | Each applicable finding has attributable APPROVE/REJECT/DEFER and resolved dependencies | OPEN / PROPOSED |
+| G4 Frozen package | Complete manifest and exact digest | All decisions and attachments bind same immutable revision | NOT SUBMITTED |
+| G5 Independent reviewer | Appointment, acceptance, qualifications, conflict matrix | Qualified and independent person accepted | NOT APPOINTED |
+| G6 Independent review | Report and findings bound to exact digest | Review completed; findings dispositioned by proper authority | NOT PERFORMED |
+| G7 Formal technical approval | Authority, exact revision, scope, conditions, signature verification | Explicit approval of same frozen artifact digest | OPEN / PENDING EVIDENCE |
+| G8 Implementation grant | Separate grant with paths, commands, operator, environment, time and revocation | Explicit verified GRANTED state | NOT GRANTED |
+| G9 F17 / operational controls | Authorized status-change record, if any | Change only through authorized process | UNCHANGED; no change authorized |
+
+No downstream gate can compensate for a failed or missing upstream gate. A gate is PASS only when evidence is complete, attributable, verified, current and bound to the same package revision. Unknown, missing, conflicting, expired or unverifiable evidence is NOT PASS and blocks progression.
+
+### 40.10 Round-thirty-two conclusion
+
+The annex materially improves form specificity and traceability but remains an unfilled template. It does not collect evidence, verify a person, appoint a role, approve a finding, perform independent review, change F17 or authorize implementation. The current readiness state remains NOT READY for formal schema approval and NOT GRANTED for implementation.
