@@ -181,3 +181,14 @@ This audit authorizes documentation-only recording. It does not:
 **Impact analysis:** Recorded in `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PATH-C-IMPACT-ANALYSIS.md`, including C1 snapshot-only deferral, C2 explicit versioned legacy-import contract, C3 proven historical profile mapping, required M2.9.2 revision checklist and future acceptance-test design.
 
 **Disposition:** Author-side analysis complete. No Path C variant is selected as a technical-owner decision; M2.9.2 is not amended. M2.9.2/TR-DIGEST owner disposition, independent review and separate implementation authorization remain open. No tests or migrations were executed.
+
+
+### C05-F08 — Owner decision package prepared; no technical disposition inferred
+
+**Status:** DECISION PACKAGE COMPLETE (author-side); M2.9.2/TR-DIGEST OWNER DECISIONS OPEN.
+
+Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md`.
+
+The package recommends Path C/C1 snapshot-only deferral as the safest interim direction, subject to joint technical-owner approval. It preserves active task/revision invariants and requires no active task/conflict/event/projection graph for deferred history, a durable state distinct from verified empty import, a fail-closed Host maintenance/write gate, and a separately approved later import. Alternatives A, B and C/C1 are compared; F08-01..F08-10 owner decisions and future acceptance criteria are enumerated.
+
+This recommendation does not constitute technical-owner approval or amendment of M2.9.2. No response from `bjw` is inferred. Independent review, tests, migration and implementation remain open/not authorized.
