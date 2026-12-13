@@ -255,3 +255,12 @@ This recommendation does not constitute technical-owner approval or amendment of
 Migration/import/restore requires Host quiescence, all UoWs closed, verified backup, explicit authorization and postchecks. No ordinary request path may run migrations. This audit adds no runtime states, schema fields, APIs, locks or ReasonCodes.
 
 **Status:** AUTHOR-SIDE AUDIT COMPLETE; M2.9.2/M2.9.3/TR-DIGEST/Host release/recovery/taxonomy owner decisions and independent review OPEN.
+
+
+### C05-F14 — Historical TaskRevision trust audit
+
+F14 audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+The audit distinguishes legacy Host `payload_sha256`, PR01-D payload digest, candidate TaskRevision envelope `task_digest`, and Audit Event `event_hash`; equal SHA-256 format does not make their semantics interchangeable. It records that v5 migration-origin `task.received` event time/request ID describe migration provenance, not original receipt history. P4 requires complete same-snapshot event-ledger validation. Projections remain derived and cannot substitute for authoritative facts; Launch Event uniqueness excludes all five projections under AUTH-31.2.8.
+
+P3/P4 trust is not established. Historical row provenance, digest profile, source-target reconciliation, event and adapter evidence, owner approvals and independent review remain open.
