@@ -246,3 +246,9 @@ content revisions. The revised documents define acceptance criteria only;
 they do not select a resolver version, approve dependency versions, or
 authorize resolver execution, artifact download, hash verification, installation,
 tests, or implementation.
+
+## 15. Round-fourteen verification protocol revision — 2026-12-13
+
+The dependency closure worksheet now specifies artifact-level PEP 740/SLSA evidence, package-specific publisher/workflow allowlists, fail-closed outcomes, primary and independent verification roles, evidence retention and verifier bootstrap constraints. The dependency decision addendum records the associated policy decisions and execution preconditions.
+
+The §9 revision lock is refreshed to the exact current worksheet and addendum blob SHAs. This is documentation-only. No artifact or attestation was retrieved, no verifier was installed or executed, no digest was computed, and no independent review was performed. No new execution or implementation authority is granted.

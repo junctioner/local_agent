@@ -1162,3 +1162,98 @@ has been written or executed in this round.
   test, dependency file, lockfile or code change occurred.
 - Dependency candidate remains **PROPOSED / NOT APPROVED**; implementation
   remains **NOT AUTHORIZED / NOT STARTED**.
+
+## 22. Round-fourteen artifact provenance and independent verification protocol — 2026-12-13
+
+> **CONTROL DESIGN — NOT AN ATTESTATION VERIFICATION, NOT A PACKAGE APPROVAL**
+
+### 22.1 Evidence layers and what each one proves
+
+| Evidence layer | Required check | What a pass establishes | What it does not establish |
+|---|---|---|---|
+| Artifact identity | Exact normalized package name, version, filename, target tags, file size and release URL match the approved manifest. | Reviewed bytes are associated with the intended distribution record. | That the package is benign or suitable. |
+| Integrity | Independently compute SHA-256 from downloaded bytes and compare with the index digest and approved manifest. | Local bytes match the selected digest. | Publisher identity or code safety. |
+| Publisher / publish attestation | Cryptographically verify the PyPI PEP 740 attestation, including subject digest, signer identity, OIDC issuer and transparency-log inclusion evidence. | The file is bound to the attested publisher identity and digest under the verification policy. | That the publisher, repository or workflow should be trusted. |
+| Source/build provenance | Where SLSA provenance exists, verify source repository, immutable commit, workflow identity/ref, build platform and subject digest against an allowlist. | The claimed source/build relationship is verifiable. | Reproducible build or absence of malicious source/build steps. |
+| Source review | Compare claimed source commit/tag with upstream release; inspect release changes and build workflow; record reviewer and scope. | Declared source and build configuration were reviewed within a defined scope. | Exhaustive proof of no vulnerabilities or malicious behavior. |
+| License | Inspect exact artifact/release license files and metadata; reconcile SPDX expression, notices and policy. | License evidence is recorded for selected artifact/version. | Legal approval beyond documented project policy. |
+| Independent reproduction / review | A second reviewer independently re-fetches evidence, recomputes digest and verifies attestations against the same written policy. | Evidence checks are reproducible and independently witnessed. | A guarantee that the package is secure. |
+
+PyPI's security model warns that attestations identify origin but do not establish trustworthiness. A valid signature proves access to an identity at build/publish time, not that the identity or its output is benign. The policy must pin acceptable publisher identities and source/workflow constraints; attestation presence alone is never a pass.
+
+### 22.2 Per-artifact evidence bundle
+
+For every allowed wheel, retain:
+1. package name, version, exact filename, target tags, index URL, upload timestamp and file size;
+2. original artifact SHA-256, independently recomputed SHA-256, tool/version and verification timestamp;
+3. PyPI release-file metadata and raw PEP 740 attestation bundle / Integrity API response;
+4. predicate type, subject name/digest, OIDC issuer, certificate identity, repository, workflow path/ref, source commit and transparency-log inclusion proof identifiers;
+5. verification command/tool version, verification policy file digest, trust-root/TUF metadata version where applicable, exit status and redacted log;
+6. SLSA provenance details if present, or explicit NO_ATTESTATION / NO_SLSA_PROVENANCE status with risk disposition;
+7. exact upstream source tag/commit and release workflow evidence;
+8. exact license metadata, license files, copyright notices and policy decision;
+9. reviewer identity, review date, exceptions, unresolved findings and final disposition.
+
+The attestation bundle and raw API response are evidence inputs, not self-authenticating approval records. Bind each to the exact artifact digest and manifest revision.
+
+### 22.3 Identity policy — no wildcard publisher trust
+
+The verification policy must explicitly allow-list, per package: expected PyPI project name; publishing repository owner/name; OIDC issuer; publishing workflow path; allowed source ref or immutable commit constraints; permitted build environment where available; allowed attestation predicate(s); exact subject filename and SHA-256 digest.
+
+Do not accept any publisher merely because it shares a broad organization name. Do not accept arbitrary workflows, branches, tags, forks or OIDC issuers. A source repository URL in package metadata is not proof of provenance.
+
+Where a project has no attestation, record NO_ATTESTATION; do not fabricate a substitute or infer a verified publisher. For the proposed high-assurance baseline, default to REJECT / FAIL CLOSED unless an attributable risk exception is granted.
+
+### 22.4 Verification procedure and independent roles
+
+**Primary verifier**
+1. Acquire the exact allow-listed artifact and provenance bundle from approved HTTPS endpoints.
+2. Hash the artifact before opening, extracting or importing it.
+3. Verify PEP 740 signatures, subject digest, certificate identity, OIDC issuer and transparency-log inclusion.
+4. Compare repository/workflow/ref/commit claims against the package-specific allowlist.
+5. Verify SLSA provenance when available; separately review source and release workflow.
+6. Verify wheel tags and reject any sdist or incompatible artifact.
+7. Inspect license files and complete the package evidence bundle.
+8. Produce a deterministic PASS / FAIL / EXCEPTION / NOT VERIFIED report per control.
+
+**Independent reviewer**
+1. Independently obtains the manifest and evidence bundle; does not rely solely on the primary verifier's conclusion.
+2. Recomputes SHA-256 from retained artifact bytes.
+3. Re-verifies the attestation against the same approved identity policy.
+4. Checks repository, workflow, immutable commit and artifact subject.
+5. Checks license evidence and recorded exceptions.
+6. Records a review result tied to the exact manifest and evidence-bundle digests.
+
+The independent reviewer must be a real, appointed, qualified person with disclosed conflicts and no authorship of the evidence under review. This protocol does not appoint a reviewer or claim a review has occurred.
+
+### 22.5 Tooling constraints and bootstrap risk
+
+PyPI documents pypi-attestations as a way to verify PEP 740 attestations, including checking the publisher repository argument and cryptographically verifying the artifact. This is a candidate verification tool, not an approved project dependency or command authorization.
+
+The verifier itself has a supply chain. Before use, its exact release, interpreter compatibility, transitive dependencies, license, artifact hashes and provenance must undergo the same review. Do not bootstrap a verifier by installing an unpinned package from the same unverified dependency path it is intended to validate. Prefer a separately provisioned, policy-pinned verification environment or reviewed standalone verifier, with its own provenance and integrity evidence.
+
+Verification may require network access to retrieve evidence and transparency metadata. Record allowed HTTPS hosts, timeout/redirect/response-size policy, time source, trust metadata update policy and evidence timestamp. Do not allow the application validator runtime to inherit this network capability.
+
+### 22.6 Fail-closed outcomes
+
+Reject the artifact or hold it in quarantine if any of these occur:
+- digest mismatch, missing digest, wrong filename/subject or ambiguous package identity;
+- invalid signature, missing required transparency inclusion proof, unsupported predicate or unverifiable trust metadata;
+- publisher identity, OIDC issuer, repository, workflow, ref, commit or environment outside the package-specific allowlist;
+- no attestation where policy requires one, unless a separately approved exception applies;
+- incompatible wheel tags, sdist, VCS, editable or unreviewed direct URL;
+- license evidence absent, conflicting or not dispositioned;
+- independent verification cannot reproduce the primary result;
+- evidence bundle is incomplete, altered or cannot be bound to the exact manifest revision.
+
+A failed or unavailable check is not a warning-only pass. Record the exact failure, preserve the artifact in quarantine if retention is permitted, and require a new attributable disposition.
+
+### 22.7 Round-fourteen disposition
+
+- PyPI PEP 740 / SLSA evidence is a source-of-origin control, not a trustworthiness verdict.
+- Package-specific publisher/workflow allowlists and independent verification are proposed mandatory controls.
+- pypi-attestations is a verification-tool candidate only; no tool version or dependency is selected.
+- No attestation was retrieved or verified; no artifact was downloaded, hashed, unpacked, imported, installed or executed.
+- No reviewer was appointed; no independent review was performed.
+- No package, dependency, lockfile, runtime code, CI or policy exception was approved.
+- Implementation remains NOT AUTHORIZED / NOT STARTED.

@@ -375,3 +375,35 @@ remain separate decisions and require their own attributable authorization.
 The full acceptance criteria are in worksheet §21. Until the target matrix,
 resolver and index policy, and license disposition are approved, the candidate
 remains **PROPOSED / NOT APPROVED**.
+
+## 16. Round-fourteen provenance and independent verification decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT APPROVED / NOT A VERIFICATION RESULT**
+
+### 16.1 Recommended policy decisions
+
+| Item | Recommendation | Status |
+|---|---|---|
+| PEP 740 verification | Verify every permitted wheel's attestation against exact subject digest and package-specific publisher identity. | RECOMMENDED / NOT APPROVED |
+| Publisher policy | Allow-list exact repository, OIDC issuer, workflow path and permitted source ref/commit per package. | RECOMMENDED / NOT APPROVED |
+| SLSA provenance | Verify when present; review source/build workflow separately. | RECOMMENDED / NOT APPROVED |
+| Missing attestation | Default reject for proposed high-assurance baseline; exceptions require attributable risk acceptance. | RECOMMENDED / NOT APPROVED |
+| Independent review | Require a second real, appointed reviewer to re-hash and re-verify exact evidence bundle. | REQUIRED CONTROL; NOT PERFORMED |
+| Verification tool | Evaluate pypi-attestations; separately audit its own bootstrap and dependency chain. | CANDIDATE / NOT APPROVED |
+| Evidence retention | Preserve artifact, digest, raw attestation, verification report, policy digest, license evidence and reviewer result. | RECOMMENDED / NOT APPROVED |
+
+### 16.2 Important trust boundary
+
+A valid PyPI attestation is evidence of origin and publisher identity for a specific file digest. It is not proof that the publisher, repository, workflow, source code or resulting package is trustworthy. A separate project policy must decide which identities and workflows are acceptable, and source review remains necessary.
+
+### 16.3 Preconditions before any verification execution
+
+Before any artifact/provenance retrieval or verifier execution, obtain:
+1. attributable approval of the exact package list and package-specific identity allowlist;
+2. approved evidence acquisition hosts, network scope, time source and retention rules;
+3. separately reviewed and pinned verification-tool environment;
+4. explicit artifact quarantine and deletion/retention procedure;
+5. named primary verifier and separately appointed independent reviewer;
+6. precise permitted paths, commands, network access and outputs in a separate execution authorization.
+
+This round only defines the control design. It does not authorize downloading artifacts, retrieving attestations, installing or executing verification tools, or changing project dependency/runtime files.
