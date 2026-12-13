@@ -65,6 +65,15 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F06 — Historical task data and legacy digest migration
+
+**Project-owner disposition:** preserve legacy facts and block any TaskRevision import that cannot populate authoritative digest/version fields. Do not relabel legacy `payload_sha256` as `task_digest`, infer historical profile metadata, re-canonicalize payloads, insert placeholders, skip rows, or promote unverified results.
+
+Decision record: `docs/WP01-PR01-C05-F06-HISTORICAL-TASK-DATA-AND-LEGACY-DIGEST-MIGRATION-BOUNDARY-DECISION.md`.
+
+The existing M2.9.2 v1/v2 plan creates revision 1 from each legacy task, but the legacy schema does not carry authoritative Task Protocol/canonicalization/digest profile metadata. C-03 forbids inferring these values. This is an unresolved contract conflict, not permission to invent a migration value. Safe default is Path C (defer TaskRevision import) until TR-DIGEST and M2.9.2 owners approve a proven legacy mapping, explicit legacy-import contract, or revised migration sequence. Any v2 failure remains whole-transaction rollback; legacy snapshots and verified backup remain preserved. No migration was run or authorized.
+
+
 ### C05-F05 — SQLite TEXT byte-round-trip evidence
 
 **Project-owner disposition:** application-level byte-round-trip acceptance criteria adopted; actual TaskRevision adapter evidence remains OPEN / NOT AVAILABLE.
