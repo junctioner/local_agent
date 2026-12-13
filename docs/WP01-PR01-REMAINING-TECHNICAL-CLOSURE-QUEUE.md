@@ -203,3 +203,14 @@ Decision/analysis record: `docs/WP01-PR01-C05-F07-M2-9-2-HISTORICAL-MIGRATION-PA
 The analysis confirms that simply omitting TaskRevision rows while inserting active `tasks` anchors violates the existing deferred composite FK; target conflict rows and v5 task.received events/projections also depend on an active task/revision graph. A fresh verified empty import is not equivalent to a legacy-source-present deferred import. A snapshot-only Path C needs explicit durable deferred-state semantics and a Host startup/write gate.
 
 **Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must jointly decide the Path C variant or an evidence-backed alternative, ledger/deferred-state representation, active task/conflict/event/projection behavior, Host operation policy, later import versioning/idempotency, and revised acceptance criteria. M2.9.2 itself has not been amended. No migration, test, or implementation is authorized.
+
+
+### C05-F08 — Path C technical decision closure package
+
+**Status:** DECISION PACKAGE COMPLETE; TECHNICAL OWNER DECISIONS OPEN.
+
+Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md`.
+
+**Project-owner recommended interim direction:** Path C / C1 snapshot-only deferral. Keep active TaskRevision invariants; do not create active task/revision/conflict/event/projection records for deferred legacy rows; persist deferred-import state distinctly from a verified empty import; enforce a fail-closed maintenance/write gate; permit later import only through a separately approved mapping/contract and forward migration.
+
+**Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must provide attributable dispositions for F08-01 through F08-10. The package compares Path A, Path B, Path C/C1 and related design options, and defines required M2.9.2 revision scope and future acceptance criteria. This recommendation is not technical approval; M2.9.2 is not amended. Independent review and implementation authorization remain outstanding.
