@@ -65,6 +65,19 @@ The concrete Protocol name/signature, immutable return representation and exact 
 
 **Important:** DIG-04 through DIG-06 are not closed by adopting general recommendations. No formula, prefix, delimiter, field ordering, framing, alias, or golden vector is approved in this record. These must be authored as a complete byte-exact contract before the TaskRevision digest contract can be considered closed.
 
+## 2E. C05-F01 — Persisted digest-profile selector
+
+The project owner adopts the recommended disposition recorded in `docs/WP01-PR01-C05-F01-PERSISTED-DIGEST-PROFILE-MAPPING-DECISION.md`:
+
+- Retain the existing M2.9.2 `schema_version` column; do not add a separate digest-profile column in the current proposal.
+- Use a three-component composite ContractVersion containing Task Protocol schema, canonicalization profile/version, and TaskRevision digest profile/version.
+- Proposed exact v1 value: `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`.
+- Require a strict, case-sensitive, one-to-one registry mapping; the persisted selector and all three envelope identifiers must agree exactly.
+- Unknown, partial, ambiguous, legacy-unmapped, or unsupported values fail closed. No default fallback or inferred historical mapping is allowed.
+- Preserve the original PR01-D payload-digest meaning and all historical values.
+
+Attribution: this is a project-owner adoption of the recommended design position. It is **not** a claim that `bjw` personally approved the clause. F01-A through F01-E remain pending technical-owner clause approval and independent review. No schema or implementation work is authorized.
+
 ## 3. Cross-domain invariants adopted
 
 1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
