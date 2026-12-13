@@ -1,0 +1,154 @@
+# WP01 PR01 — Offline Approval Evidence Validator Implementation Authorization Request
+
+> **REQUEST FOR DECISION — NOT AN AUTHORIZATION**
+>
+> No implementation permission is granted by this document. Blank fields are
+> intentionally blank. A project-owner preference, simulation fixture, unsigned
+> template, or this document's commit is not an approval.
+
+- Request ID: `AUTH-REQUEST-OFFLINE-VALIDATOR-001`
+- Repository: `junctioner/local_agent`
+- PR: #102
+- Requesting scope: local, offline, read-only approval-evidence validator only
+- Related implementation specification:
+  `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md`
+
+## 1. Decision requested
+
+The authorized project/technical decision holder is asked to choose one:
+
+- `APPROVE`
+- `APPROVE_WITH_LIMITATIONS`
+- `REJECT`
+- `NEEDS_REVISION`
+
+No default decision is assumed. No response means **NOT AUTHORIZED**.
+
+## 2. Exact proposed file scope
+
+If approved without modification, permission would be limited to creating:
+
+1. `tools/approval_evidence_validator/__init__.py`
+2. `tools/approval_evidence_validator/__main__.py`
+3. `tools/approval_evidence_validator/validator.py`
+4. `tests/approval_evidence_validator/test_schema_validation.py`
+5. `tests/approval_evidence_validator/test_semantic_gate.py`
+6. `tests/approval_evidence_validator/test_cli.py`
+
+The existing schema, fixtures, test plan and implementation specification are inputs.
+This request does not authorize modifying them. Any additional path requires a new
+explicit decision before work on that path.
+
+## 3. Permitted actions if approved
+
+Only the following actions would be permitted:
+
+- Implement local JSON parsing and JSON Schema Draft 2020-12 validation.
+- Implement deterministic offline semantic checks defined in the implementation
+  specification.
+- Implement the documented CLI and exit codes.
+- Add unit tests for the exact existing eight synthetic vectors and required edge cases.
+- Run the scoped local unit tests in an isolated development environment.
+- Report test commands, environment, dependency versions and actual results.
+
+## 4. Explicitly excluded actions
+
+This request does not authorize:
+
+- Network access, GitHub API calls, browsing, connector use, or credential use by the
+  validator.
+- Fetching, authenticating or interpreting live GitHub identities, comments, reviews,
+  role appointments or signed evidence.
+- Updating F17 or any formal approval/status register.
+- Posting comments, requesting reviewers, changing PR state, marking PR ready, or
+  merging PR #102.
+- Modifying TaskRevision, Host runtime, application business logic, database schemas,
+  SQL, migrations, EventStore, projections, Executors or production credentials.
+- Enabling execution or changing `execution_enabled=false`.
+- CI workflow changes, package publishing, deployment or production use.
+- Installing system-wide dependencies or changing user/system configuration.
+
+## 5. Dependency and runtime constraints
+
+Proposed implementation constraints:
+
+- Python standard library for CLI and JSON handling.
+- One pinned JSON Schema Draft 2020-12 validator dependency, selected and documented
+  in the implementation change.
+- Format checking enabled for `date-time` and `uri`.
+- No runtime network dependency.
+- No dependency installation outside an isolated project environment.
+- Supported Python version must be confirmed against repository policy before coding;
+  it is not assumed by this request.
+
+If a required dependency or runtime constraint cannot be met, stop and request a
+separate decision rather than silently expanding scope.
+
+## 6. Test boundary
+
+If approved, local tests may execute only against synthetic fixtures and temporary
+test files. Tests must not:
+
+- read or write user databases or production data;
+- change F17, other governance records, or live GitHub state;
+- access credentials, network services or external accounts;
+- claim that any real approval, appointment, review or implementation authorization
+  has been verified.
+
+A passing test suite establishes only the behavior of this local validator under the
+tested fixtures. It does not approve any underlying technical clause.
+
+## 7. Expiry and revocation
+
+Proposed authorization expiry: **14 calendar days after attributable approval**, unless
+the authorizing role holder specifies a shorter period.
+
+Authorization is revoked or must be re-confirmed if:
+
+- the implementation specification or input schema materially changes;
+- requested file scope, dependency, runtime or test scope changes;
+- a security or data-integrity issue is found;
+- the authorizing person withdraws or supersedes the decision;
+- the expiry date passes.
+
+Uncommitted work must stop on revocation. No implied extension is allowed.
+
+## 8. Required attributable decision record
+
+The authorizing role holder must complete every applicable field:
+
+- Decision: `APPROVE / APPROVE_WITH_LIMITATIONS / REJECT / NEEDS_REVISION`
+- Person's full name:
+- GitHub login or other verifiable identity:
+- Role and authority basis:
+- Exact branch and commit reviewed:
+- Implementation specification path and blob SHA:
+- Authorized paths (must be enumerated):
+- Permitted actions:
+- Excluded actions:
+- Runtime and dependency constraints:
+- Test scope:
+- Effective date/time (UTC):
+- Expiry date/time (UTC):
+- Revocation rule:
+- Limitations and rationale:
+- Source of decision (attributable GitHub review/comment or approved signed record):
+
+A decision must be attributable to the actual authorized role holder. Do not fill these
+fields using a project-owner assumption, another person's account, a synthetic identity,
+or a simulated approval.
+
+## 9. Current status and effect
+
+- Request status: **AWAITING ATTRIBUTABLE AUTHORIZATION**
+- Validator implementation: **NOT STARTED**
+- Local tests: **NOT RUN**
+- F17 technical approvals: unchanged and pending evidence.
+- Independent reviewer: not appointed.
+- Independent review: not performed.
+- TaskRevision implementation authorization: not granted.
+- PR #102 remains Draft and unmerged.
+
+Until the completed decision is received, independently checked and recorded, this
+request authorizes documentation work only. It grants no source-code, test-execution,
+dependency-installation, CI, runtime or production permission.
