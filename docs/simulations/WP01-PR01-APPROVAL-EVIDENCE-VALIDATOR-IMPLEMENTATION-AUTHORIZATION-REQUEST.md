@@ -169,7 +169,7 @@ new exact revisions.
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
 | Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `c66af99296b597510cef4fff6713d54ad8bcb9d5` |
-| Dependency closure worksheet (round-eight schema-scoped format audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `c4e624f9b6b93ed4a7577793814f9513d0aaefa4` |
+| Dependency closure worksheet (round-nine checker/transitive dependency audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `c4e624f9b6b93ed4a7577793814f9513d0aaefa4` |
 
 ## 10. Current status and effect
 
