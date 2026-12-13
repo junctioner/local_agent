@@ -247,3 +247,16 @@ Audit: `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANT
 **Finding:** Schema migration progress and legacy source import disposition are distinct. `schema_migrations` remains authoritative for schema migrations; `user_version` remains a mirror. Neither alone records no-source/deferred/completed import disposition. M2.9.2's current v1/v2/v5 semantics (snapshot rename, task/conflict import, task.received events/projections) conflict with C1 unless an approved migration-plan revision explicitly resolves them. A v2 ledger row cannot assert both completed import and deferred import.
 
 **Remaining work:** Define a separate durable source-disposition contract; inventory publication/application status of v1/v2/v5; decide how v1-committed/v2-deferred and fresh empty-import states work; define v5 behavior, atomic transitions, retry, Host maintenance, and backup/restore reconciliation. No new state keys/tables or migration changes are made by this audit.
+
+
+### C05-F12 — Migration artifact release and historical database compatibility inventory
+
+**Status:** REPOSITORY-SIDE INVENTORY COMPLETE; DEPLOYED DATABASE POPULATION UNKNOWN.
+
+Audit: `docs/WP01-PR01-C05-F12-MIGRATION-ARTIFACT-RELEASE-AND-HISTORICAL-DATABASE-COMPATIBILITY-INVENTORY.md`.
+
+Observed: no visible GitHub Releases; Actions artifact listing has zero current artifacts; inspected branch contains M2.9.2/M2.10.7 migration design documents but no WP02 Migration Runner, registry/manifest, v1–v6 implementation or SQLite migration tests. This is limited to inspected repository surfaces and does not prove no external package or database migration exists.
+
+Required: Host/package distribution history, exact immutable migration artifact identities/checksums, and read-only per-database inventory. Each database must be classified P0–P7 or remain UNKNOWN. P0 cannot be inferred from absent tables/ledger. Historical TaskStore payload digests must not be relabeled as TaskRevision envelope digests.
+
+**Planning disposition:** F11 Option 3 / unknown population is the conservative default because deployed database evidence is unavailable. Option 1 is not established. No database was accessed; no migration, test, build or release operation was performed.
