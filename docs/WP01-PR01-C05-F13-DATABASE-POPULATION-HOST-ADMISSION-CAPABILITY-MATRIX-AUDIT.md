@@ -246,3 +246,12 @@ No tests, database access, migration, restore, runtime operation or implementati
 This audit does not approve C1 or any P0–P7 database state, add persisted modes/fields/tables, alter M2.9.2/M2.9.3/M2.10.7, create APIs/ports/repositories/locks/generation tokens, define new ReasonCodes, access or classify a deployed database, perform a backup/restore, run SQL/migrations/tests, change Host startup code, accept fresh tasks during deferred mode, re-import historical tasks, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 5. C05-F14 — P3/P4 historical trust gate
+
+F14 audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+F14 specifies that P3/P4 are not automatically trusted by virtue of committed migration versions. It distinguishes legacy payload, PR01-D JCS payload, version-bound TaskRevision envelope and Audit Event hash domains. It clarifies that v5 migration-origin `task.received` events attest migration provenance, not original receipt time/request identity. P4 additionally requires complete AUTH-31.2.6 ledger validation; projections remain derived and Launch Event uniqueness excludes all five projections per AUTH-31.2.8.
+
+No P3/P4 exact-read, predicate or business-write admission is approved by F14. Historical source/profile evidence and technical owner approval remain required.
