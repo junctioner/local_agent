@@ -60,6 +60,8 @@ The audited PR metadata at the stated head was Open / Draft / Unmerged. No indiv
 - **Required disposition:** M2.9.3 owner must identify the authoritative binding references and reader composition for the applicable predicate, or cite the exact existing contract that already defines them. All required reads must remain within the same active RO-UoW snapshot.
 - **State:** OPEN; no new binding schema or relationship inferred.
 
+
+**Subsequent project-owner disposition:** The project owner adopted a no-invention boundary: no generic BindingRepository, new TaskRevision binding field/digest, or inferred relationship is to be introduced. Exact TaskRevision identity remains `(task_id, request_revision)`. Additional binding facts must be explicitly required by the approved predicate and defined by an authoritative owning contract, then read through its owner-defined reader in the same RO-UoW snapshot. The complete predicate-to-reference/read-capability map remains open for M2.9.3 owner disposition. See `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md`. This does not close the technical finding.
 ### C05-F04 — Outcome taxonomy remains a semantic mapping, not a closed interface contract
 
 - **Severity:** MAJOR
