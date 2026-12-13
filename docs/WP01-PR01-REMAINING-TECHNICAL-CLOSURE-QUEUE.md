@@ -214,3 +214,14 @@ Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACK
 **Project-owner recommended interim direction:** Path C / C1 snapshot-only deferral. Keep active TaskRevision invariants; do not create active task/revision/conflict/event/projection records for deferred legacy rows; persist deferred-import state distinctly from a verified empty import; enforce a fail-closed maintenance/write gate; permit later import only through a separately approved mapping/contract and forward migration.
 
 **Remaining work:** M2.9.2 Schema/Migration and TR-DIGEST owners must provide attributable dispositions for F08-01 through F08-10. The package compares Path A, Path B, Path C/C1 and related design options, and defines required M2.9.2 revision scope and future acceptance criteria. This recommendation is not technical approval; M2.9.2 is not amended. Independent review and implementation authorization remain outstanding.
+
+
+### C05-F09 — Path C / TaskRevision exact-read cross-contract audit
+
+**Status:** AUTHOR-SIDE AUDIT COMPLETE; OWNER CONTRACTS OPEN.
+
+Audit: `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUDIT.md`.
+
+**Finding:** Under the recommended but unapproved C1 path, legacy snapshot rows must never be used as a TaskRevision exact-read fallback or fabricated as TaskRevisionReadRecord. During legacy-present/deferred state, normal TaskRevision-dependent operations should be blocked. A forced exact-read miss in that state is not valid `MISSING`; it is unavailable/incomplete/unverifiable under the eventual taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
+
+**Remaining work:** M2.9.2 must define durable deferred state/startup gate; M2.9.3 must define exact-read admission and same-snapshot semantics; taxonomy owner must map outcomes to existing identifiers; TR-DIGEST must define active revision verification; Host owner must define read/write and compatibility boundaries. No error identifiers, API signatures, or implementation are added here.
