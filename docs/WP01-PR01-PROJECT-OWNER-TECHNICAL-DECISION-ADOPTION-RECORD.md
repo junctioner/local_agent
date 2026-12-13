@@ -220,3 +220,12 @@ The project owner records completion of `docs/WP01-PR01-C05-F09-PATH-C-TASKREVIS
 Key conditional finding: if Path C/C1 is approved, legacy snapshot rows must never be used as a fallback source for the active TaskRevision exact reader and must never be fabricated into TaskRevisionReadRecord. During `LEGACY_IMPORT_DEFERRED`, normal TaskRevision-dependent operations should be blocked by the Host gate. If an exact reader is nevertheless invoked, a no-row result cannot be interpreted as valid `MISSING`; it is an unavailable/incomplete/unverifiable condition under the eventual authoritative taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
 
 This is a conditional project-owner audit, not technical approval of C1 and not a new error taxonomy or API. M2.9.2 deferred-state semantics, M2.9.3 exact-read admission contract, taxonomy mapping and Host gate remain open. No implementation or test is authorized.
+
+
+## 2N. C05-F10 — Host maintenance, migration and RO-UoW lifecycle audit
+
+The project owner records completion of `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSITION-AUDIT.md`.
+
+Key conditional finding: Host startup admission must not expose transport/application services or RO-UoW factories until M2.9.2 preflight, schema/ledger/checksum/user_version validation and legacy source-inventory/state reconciliation have completed. Migration, import and restore transitions should occur only after service admission is stopped and all active UoWs are drained/closed. Under the recommended but unapproved C1 path, deferred mode rejects TaskRevision-dependent verification and, as the safest default, all business writes. Restart and restore must re-run complete preflight; mismatches fail closed.
+
+This is a project-owner audit recommendation, not technical-owner approval or adapter evidence. The durable state representation, Host lifecycle, cross-process exclusivity, SQLite snapshot mechanism and outcome mapping remain open. No implementation, migration or test is authorized.
