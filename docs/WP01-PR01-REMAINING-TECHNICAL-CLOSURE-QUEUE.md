@@ -284,3 +284,14 @@ Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTI
 F14 distinguishes four domains: legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate version-bound TaskRevision `task_digest`, and M2.9.6 Audit Event `event_hash`. They are not interchangeable. The v5 migration-origin `task.received` event records migration time/request provenance, not original receipt time or original request identity. P4 requires complete same-snapshot event-prefix, transaction-group, hash-profile and head validation. Projections are derived, not authoritative; AUTH-31.2.8 excludes all five projections from the current Launch Event uniqueness read set.
 
 P3/P4 exact reads, predicate verification and business writes remain blocked pending historical mapping, row-level evidence, event/adapter evidence, technical owner approvals and independent review. No database was accessed and no digest recomputation/migration/test was performed.
+
+
+### C05-F15 — C1 deferred-import M2.9.2 migration delta candidate
+
+**Status:** AUTHOR-SIDE DESIGN DELTA COMPLETE; NOT AN OWNER-APPROVED M2.9.2 REVISION.
+
+Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+F15 establishes that C1 cannot merely skip v2 TaskRevision inserts while continuing to create active Task anchors, conflicts, v5 task.received events or projections. The candidate preserves legacy snapshots and defers the entire active graph; separates schema migration ledger from source disposition; requires positive distinction between fresh no-source and legacy-present deferred; and keeps Host non-serving for TaskRevision reads, predicate RO-UoW and business writes under the safest default.
+
+No physical representation/DDL/migration ID/SQL is selected. Owner approval and independent review remain open; no implementation/migration/test was performed.
