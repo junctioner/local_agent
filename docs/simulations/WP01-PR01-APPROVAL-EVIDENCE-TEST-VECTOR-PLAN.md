@@ -7,9 +7,9 @@
 > implementation authorization is represented.
 
 - Schema: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json`
-- Schema blob SHA-256 (Git blob SHA): `f365561a13e45326bfd81b6c1f58a019f8975d53`
+- Schema Git blob object ID (SHA-1 repository object format): `f365561a13e45326bfd81b6c1f58a019f8975d53`
 - Vectors: `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json`
-- Vectors blob SHA-1: `b061d481dd3c9dbf40d8e6dbc0440328e41c9ca3`
+- Vectors Git blob object ID (SHA-1 repository object format): 378dcee1b758e28c3e3602190b633a04b32e2d62
 - Status: test design complete; executable validation not run
 
 ## 1. Layered expected outcomes
@@ -39,7 +39,11 @@ They are deliberately not positive approvals. The semantic PASS for a synthetic
 positive fixture means only that no contradiction covered by the offline semantic
 rules was detected; the live-gate layer still denies it. NEG-LIVE-GATE-01 is a
 boundary case proving that schema validity, offline semantic eligibility and
-external verification are separate decisions.
+external verification are separate decisions. Its synthetic fixture record uses
+source kind `other` rather than `simulation_fixture`, so it passes the current
+REAL/source schema guard; the placeholder URL and unverified identity still ensure
+that the offline validator cannot treat it as verified real evidence. This is a
+synthetic test fixture only, not a claim that the source is genuine.
 
 ## 2. Layer execution and reporting rules
 
