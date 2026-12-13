@@ -493,3 +493,35 @@ reviewer.
 
 No response or informal preference is treated as approval. Any approval must be
 attributable to the authorized role holder and identify this exact addendum revision.
+
+
+## 20. Round-eighteen operational profile decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT APPROVED / NOT AN EXECUTION AUTHORIZATION**
+
+The worksheet §26 proposes concrete initial limits for request deadlines, response
+and artifact sizes, retries, concurrency, request pacing, manifest count, JSON
+parser limits, evidence quota and retention. These are conservative review starting
+points only; they have not been benchmarked or tested against actual PyPI responses
+or package artifacts.
+
+The authorized technical decision holder is asked to approve, reject or amend each
+numeric value and to identify:
+1. the exact package/file inventory to which the limits apply;
+2. the named evidence custodian and retention disposition;
+3. the approved network isolation and DNS-to-socket enforcement mechanism;
+4. the filesystem access, backup and quota mechanism;
+5. whether metadata-only capture and artifact download require separate grants;
+6. the test operator and appointed independent reviewer.
+
+**Recommendation:** retain zero redirects, GET-only/no-credentials, 5s connect,
+15s read-idle, 60s metadata deadline, 300s artifact deadline, 2 MiB JSON,
+5 MiB provenance, 100 MiB per artifact, at most three attempts, one request per
+host at a time, 1 GiB run quota and 30-day review-based retention as proposed
+defaults, subject to validation against the exact approved scope. Do not loosen
+limits through runtime flags or environment variables.
+
+No approval is inferred from this recommendation. A valid decision must identify
+this exact addendum revision, disposition for each decision item, authority,
+timestamp and attributable identity. No network request, download, installation,
+test, implementation or F17 status change is authorized by this request.

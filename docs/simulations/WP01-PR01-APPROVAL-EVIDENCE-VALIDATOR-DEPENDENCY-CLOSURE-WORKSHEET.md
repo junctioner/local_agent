@@ -1622,3 +1622,124 @@ or mutate F17. No tests are authorized or performed by this worksheet.
   archive inspection and verifier execution: **NOT AUTHORIZED / NOT PERFORMED**.
 - Independent review and technical approval: **PENDING REAL ATTRIBUTABLE EVIDENCE**.
 - This section is a design artifact only; it grants no authority to access the network.
+
+
+## 26. Round-eighteen operational limits and security acceptance criteria — 2026-12-13
+
+> **PROPOSED PROFILE — NOT APPROVED, NOT IMPLEMENTED, NOT AN EXECUTION AUTHORIZATION**
+
+This section converts the architecture in §25 into a concrete, deliberately conservative
+initial profile for review. Values are policy proposals, not claims about observed
+package sizes or service guarantees. Any exception requires an attributable decision
+against this exact revision and must not be introduced through environment defaults.
+
+### 26.1 Proposed initial resource profile
+
+| Control | Proposed limit | Enforcement point | Required failure behavior |
+|---|---:|---|---|
+| Redirects | 0 automatic or manual hops | HTTP transport | Reject every 3xx; record policy failure |
+| Connect timeout | 5 seconds | Per connection | Abort request; transient network outcome |
+| Read-idle timeout | 15 seconds | Streaming read | Abort request; incomplete evidence |
+| Metadata total deadline | 60 seconds | Whole request | Abort and mark incomplete |
+| Artifact total deadline | 300 seconds | Whole request | Abort, retain only marked partial quarantine evidence |
+| Release JSON response | 2 MiB | Compressed and decoded stream | Reject over limit |
+| Integrity/provenance response | 5 MiB | Compressed and decoded stream | Reject over limit |
+| Artifact response | 100 MiB per exact file | Streaming byte counter | Abort before writing beyond cap |
+| Retries | 2 retries after initial attempt | Request scheduler | Maximum 3 attempts per object |
+| Backoff | 1s then 4s plus bounded jitter | Retry scheduler | No unbounded wait; respect smaller Retry-After only within total deadline |
+| Per-host concurrency | 1 active request | Scheduler | Queue; never exceed |
+| Global concurrency | 2 active requests | Scheduler | Queue; never exceed |
+| Request pacing | At least 1 second between starts per host | Scheduler | Delay; do not burst |
+| Redirect chain | Not applicable (zero allowed) | HTTP transport | Any Location is rejected and recorded |
+| Evidence-root quota | 1 GiB per run | Filesystem quota / preflight | Stop before quota exhaustion |
+| Single object count | 64 objects per run | Manifest validator | Reject oversized manifest |
+| Retention | 30 days proposed, then explicit review | Evidence custodian | No automatic deletion before review; no indefinite retention by default |
+| JSON nesting | 32 levels | Strict parser | Reject excessive nesting |
+| JSON string | 256 KiB per string | Strict parser | Reject oversized field |
+| Archive extraction | Disabled in collector | Architecture boundary | No extraction operation exists in collector |
+
+The artifact cap is an upper bound, not a target. The run planner must use a lower
+per-file cap when the approved package/file inventory justifies it. Do not raise a
+limit automatically after a failed request. Retry-After values exceeding the total
+deadline result in incomplete evidence rather than an extended run.
+
+### 26.2 Retry classification
+
+Retryable, subject to the three-attempt cap and total deadline:
+- connection reset, temporary name-resolution failure, connect/read timeout;
+- HTTP 429 and selected 500, 502, 503 or 504 responses;
+- interrupted transfer where the response can safely be restarted from byte zero.
+
+Never retry automatically:
+- invalid certificate, hostname mismatch, prohibited DNS address, host/port/scheme
+  violation, redirect, authentication challenge, malformed URL;
+- 400/401/403/404/410, malformed or oversized JSON, unexpected media type;
+- yanked or mismatched file metadata, filename mismatch, digest mismatch,
+  attestation subject mismatch, invalid identity or policy violation;
+- local path, permission, symlink, quota or manifest-integrity failure.
+
+A retry creates a new attempt record. It must not overwrite or silently complete a
+prior partial record. HTTP 404/410 for provenance can support only a timestamped
+`NO_ATTESTATION_OBSERVED` observation for that exact endpoint/file at that time.
+It is not a permanent absence claim.
+
+### 26.3 Measurable acceptance criteria (design-only)
+
+A future implementation review should require deterministic local tests proving:
+
+1. **Destination controls:** every non-allowlisted hostname, deceptive suffix,
+   userinfo URL, IP literal, non-443 port, non-HTTPS scheme and any 3xx response
+   is rejected before a second connection is attempted.
+2. **Address controls:** loopback, private, link-local, multicast, reserved and
+   prohibited IPv4-mapped IPv6 destinations are rejected; a changed DNS answer
+   cannot cause the transport to connect to an unvalidated address.
+3. **TLS:** untrusted, expired and wrong-host certificates fail; there is no
+   configuration switch that disables certificate or hostname validation.
+4. **Bounded work:** simulated slow connect/read, endless stream, compressed
+   expansion, 2 MiB + 1 byte JSON, 5 MiB + 1 byte provenance, 100 MiB + 1 byte
+   artifact, 65-object manifest and 1 GiB quota exhaustion all terminate within
+   the configured bounds and leave no sealed-success record.
+5. **Retry accounting:** no object exceeds three attempts; only the retryable
+   classes are retried; Retry-After cannot extend the total deadline.
+6. **Storage safety:** existing files, symlinks/reparse points, traversal paths,
+   interrupted writes and disk-full conditions cannot overwrite trusted evidence
+   or produce a sealed manifest.
+7. **Integrity:** a one-byte artifact mutation, mismatched index digest, mismatched
+   provenance subject, modified raw response or changed inventory invalidates
+   sealing and cannot produce VERIFIED.
+8. **State semantics:** 429/5xx/timeouts remain incomplete; provenance 404/410 is
+   time-bounded absence observation; no capture event transitions directly to
+   VERIFIED, APPROVED, INSTALLED or IMPLEMENTATION_AUTHORIZED.
+9. **No side effects:** fixture tests prove no subprocess, shell, package installer,
+   resolver, candidate import, archive extraction, project runtime, production
+   credential or external network request is invoked.
+10. **Reproducibility:** the same fixture bytes, manifest, policy and collector
+    build produce the same canonical evidence manifest and object digests.
+
+Acceptance evidence must include test source revision, fixture digests, exact
+collector/policy digests, test command, environment identity, result and reviewer
+identity. A test report alone is not independent review.
+
+### 26.4 Operational prerequisites and open decisions
+
+Before any implementation authorization can be considered, a decision holder must
+approve or amend each of the following:
+- resource values in §26.1, including whether 100 MiB artifact/1 GiB run quotas
+  are appropriate for the exact approved package inventory;
+- whether retention is 30 days and who is the named evidence custodian;
+- the actual isolation mechanism (host firewall/egress proxy/container or dedicated
+  machine), DNS resolver and proof that the socket uses validated addresses;
+- filesystem, access-control and backup policy for the evidence root;
+- exact collector build, policy digest, manifest, permitted hosts and package/file
+  list;
+- whether any future artifact download is separately authorized from metadata-only
+  capture, and who may perform it;
+- test operator and a genuinely independent reviewer with accepted appointment.
+
+### 26.5 Round-eighteen disposition
+
+All numeric values above are **PROPOSED / NOT APPROVED**. No collector exists,
+no limits have been exercised, no benchmark or test has been run, no DNS lookup or
+network request has occurred, and no artifact has been downloaded or hashed.
+No operational, network, acquisition, archive-inspection, verification, installation,
+test or implementation authority is granted.

@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `bbca797a1840d6175435d4178d2ba7ae0240b625` |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `3e04a98744afcdcbdb819182f16a42ede8d62fd1` |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `4170042a2e8b40e34a036c7455f6a5ee2d7df657` |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `3e1c7903c6c61d038f19adb48935b98a04c280b8` |
 
 ## 10. Current status and effect
 
@@ -276,3 +276,17 @@ this commit. This remains design-only: no collector was implemented, no DNS
 lookup or network request was made, no PyPI API or artifact was retrieved, no
 digest was computed, and no test or verifier was run. No network, acquisition,
 installation, test, archive-inspection or implementation authority is granted.
+
+
+## 19. Round-eighteen operational limits revision — 2026-12-13
+
+Worksheet §26 now proposes measurable initial limits and security acceptance
+criteria for the evidence collector. Addendum §20 records the corresponding
+decisions required, including named evidence custody, retention, network isolation
+and separate metadata/artifact grants.
+
+The §9 pins are refreshed to the exact worksheet and addendum blobs in this commit.
+This revision remains design-only: no limit was exercised or benchmarked, no
+network/DNS/API request was made, no artifact was downloaded or hashed, and no
+test, verifier, installation or implementation was performed. No execution or
+implementation authority is granted.
