@@ -148,3 +148,49 @@ Current gates remain:
 ## 9. Change control
 
 Any later evidence must be appended with its source, exact identity, scope, verification result, and date. Do not overwrite an earlier claim in a way that obscures its history. If authority is revoked, expires, or is superseded, record the event and reassess every dependent approval or authorization. A change to this register is not itself an authority grant.
+
+
+## 10. Prior governance records discovered in the current PR tree — 2026-12-13
+
+A subsequent recursive Git-tree inspection at the register's current PR lineage found the following existing governance records. These must be read together with this register; the initial §6 intake was a first-pass statement based on the evidence then surfaced and is refined by this addendum.
+
+| Existing record | Blob SHA at inspected commit | What it records | What it does not establish |
+|---|---|---|---|
+| `docs/WP01-PR01-D-GOVERNANCE-AUTHORITY-DISCOVERY-AUDIT.md` | `6dc0bbe061ef6f536dd9ec92718bcbb875aa7d38` | Earlier bounded repository-tree audit found no authoritative appointment source in that inspected tree and no named incumbent in the then-inspected records | It does not prove external/private governance sources do not exist; its tree checkpoint predates this register |
+| `docs/WP01-PR01-D-PROJECT-OWNER-GOVERNANCE-AUTHORIZATION-AND-ROLE-APPOINTMENT-DECISION.md` | `5cbe2231e7d06bf3b30dd2b00d47bc48bbce8633` | Records a user instruction selecting governance option A; establishes TR-DIGEST functional role, ratifies TR-READ role-level accountability to M2.9.3 owner, and defines clause-scoped co-approval boundaries | Does not identify all named incumbents, authenticate the user's external organizational appointment, or approve technical clauses |
+| `docs/WP01-PR01-GOVERNANCE-MODULE-OWNER-CLAUSE-APPROVAL-INDEPENDENT-REVIEW-DECISION.md` | `189c48558b9cc7e2bed75ee4d1363ec5393a4404` | Records the user's explicit direction that named module-owner roles point to `bjw`, including TR-READ, TR-DIGEST, M2.9.2 and WP01 Canonicalization; requires separate independent review | Does not prove `bjw` personally accepted each role, authenticate the GitHub identity-to-person mapping, or establish an independent reviewer |
+| `docs/WP01-PR01-PROJECT-OWNER-TECHNICAL-DECISION-ADOPTION-RECORD.md` | `34eeb6a8b05dc1cdc76a47c10adf684b2eadc821` | Records project-owner adoption of several recommended design positions, while leaving byte-exact DIG-04..06 and other clause-level details open | Explicitly is not `bjw`'s personal technical approval and is subject to independent review; does not authorize implementation |
+
+### 10.1 Refined authority conclusions
+
+1. **Project-owner decision within this project workflow:** prior user instructions and the corresponding repository records document role-level governance allocation and project-owner adoption decisions. They are valid records of what was instructed in the project conversation. The repository cannot independently authenticate the user's external corporate/legal authority; that remains outside the evidence available here.
+2. **Functional role allocation:** TR-READ and TR-DIGEST roles and the clause-scoped co-approval model have already been established at the project-record level. The named-incumbent direction to `bjw` is also already recorded. Do not ask the user to repeat these decisions.
+3. **Role-holder acceptance and attributable technical decisions:** still require evidence from the actual role holder under the project's acceptance process. The earlier workflow role-acceptance comment retains its authorship/source limitation. No clause-scoped `bjw)-authored approval is inferred.
+4. **Independent reviewer appointment:** still requires a real person other than `bjw`, an evidenced appointing authority, competence and conflict disclosure, appointment, and explicit acceptance.
+5. **Implementation authorization:** remains a separate gate and has not been granted.
+
+### 10.2 Corrected intake status
+
+| Item | Refined status |
+|---|---|
+| Project-owner role allocation / governance decisions | **RECORDED IN PROJECT WORKFLOW; EXTERNAL AUTHORITY BASIS NOT INDEPENDENTLY AUTHENTICATED** |
+| TR-READ functional accountability | **RECORDED: M2.9.3 OWNER ROLE** |
+| TR-DIGEST functional role | **ESTABLISHED IN PROJECT RECORD** |
+| Named module-owner direction | **RECORDED: `bjw` FOR THE FOUR LISTED ROLES** |
+| Direct role-holder acceptance / identity attribution | **LIMITED / PENDING DIRECT ATTRIBUTABLE EVIDENCE** |
+| Clause-scoped technical approvals | **OPEN / PENDING EVIDENCE** |
+| Unassigned domain authorities | **PENDING; DO NOT INFER** |
+| Reviewer appointment authority and reviewer acceptance | **PENDING / NOT APPOINTED** |
+| Independent review | **NOT PERFORMED** |
+| Validator implementation authorization | **NOT GRANTED** |
+| TaskRevision implementation authorization | **NOT GRANTED** |
+
+### 10.3 Process correction
+
+The next evidence request should not ask the project owner to reselect the already recorded role allocation. It should instead request only the missing evidence:
+- the actual governance instrument or attributable basis that establishes the project-owner's authority, if external authority validation is required;
+- direct, attributable acceptance by `bjw` of the already-recorded role scopes, where required;
+- clause-scoped technical decisions from `bjw` against exact frozen revisions;
+- appointment authority plus a real independent reviewer's nomination, acceptance, competence and independence evidence.
+
+No external person has been contacted by this audit. No response, acceptance, approval, appointment, or review has been created or implied by this addendum.
