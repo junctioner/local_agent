@@ -48,7 +48,7 @@ dependency graph.
 | Core | `referencing` | `>=0.28.4` | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | Core | `rpds-py` | `>=0.25.0` | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | format-nongpl | `fqdn` | No lower bound shown | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
-| format-nongpl | `idna` | `>=0.3` | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
+| format-nongpl | `idna` | No lower bound shown in v4.26.0 tag metadata | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | format-nongpl | `isoduration` | No lower bound shown | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | format-nongpl | `jsonpointer` | `>1.13` | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | format-nongpl | `rfc3339-validator` | No lower bound shown | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
@@ -97,7 +97,7 @@ format check into success.
 
 ## 6. Evidence still missing
 
-- Release-tag-specific dependency metadata for the exact 4.26.0 candidate.
+- Full transitive dependency graph and exact compatible versions.
 - Full transitive dependency graph and exact compatible versions.
 - Per-artifact SHA-256 hashes for the complete closure.
 - Per-package license evidence and policy disposition.
@@ -121,7 +121,7 @@ format check into success.
 ## 8. Research references
 
 - PyPI project/release metadata: https://pypi.org/project/jsonschema/4.26.0/
-- Upstream dependency metadata: https://github.com/python-jsonschema/jsonschema/blob/main/pyproject.toml
+- Upstream v4.26.0 dependency metadata: https://github.com/python-jsonschema/jsonschema/blob/v4.26.0/pyproject.toml (retrieved blob SHA `acc2431214d6521f8bdac88bf9aca9af6684ae71`)
 - Upstream format-validation documentation: https://python-jsonschema.readthedocs.io/en/stable/validate/
 - Upstream changelog: https://github.com/python-jsonschema/jsonschema/blob/main/CHANGELOG.rst
 
