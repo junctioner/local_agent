@@ -716,3 +716,10 @@ Worksheet §35 identifies fourteen design ambiguities: four BLOCKER, seven HIGH 
 Recommended interim rules: fail closed; no network dereferencing; immutable reports; append-only adverse observations; no cross-class evidence references; typed digest references; and no PASS when a mandatory check is NOT_RUN or unresolved. These are recommendations only and do not constitute formal approval.
 
 An attributable decision holder must resolve the blockers before a formal schema is authored. This addendum does not approve a schema, implementation, test run or dependency installation.
+
+
+## 30. Round-twenty-eight disposition matrix and decision packet request — 2026-12-13
+
+Worksheet §36 maps D27-01..D27-14 to recommended dispositions, authority classes (A/T/I/R), required attributable evidence, acceptance criteria and dependency order. Recommended sequence is to resolve semantic domains, evidence-class closure, identifier scope and temporal model before formal schema authoring.
+
+All fourteen findings remain OPEN / PROPOSED. No recommendation is deemed accepted. For A-class decisions, a decision packet must bind the accountable person's identity/authority, exact document revision, explicit disposition, rationale/conditions, effective time and attributable evidence. A repository account/comment alone does not prove real-world identity or delegated authority. Technical specification, implementation authorization and independent review are separate gates.

@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 77bea402aaf0fb4e429291d047c21332c8d35429 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | ea5682b6b8534bf29d4df5e4cbfb8a2a78ff8434 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 1497fdd70c191b6115d56868cae5b2915bb3b0f2 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | c65bff3ccb1df7fe7e8ebb986254382de523bc88 |
 
 ## 10. Current status and effect
 
@@ -375,3 +375,10 @@ Documentation-only. No formal schema, fixture, code or test was created/run; no 
 Worksheet §35 records fourteen schema ambiguity/boundary findings and the minimum future negative-case set; Addendum §29 requests attributable resolution. §9 pins are refreshed to the exact worksheet/addendum blobs in this commit. Findings are proposals, not approved policy.
 
 Documentation-only. No schema, fixtures, code or tests were created/run; no dependency installation, evidence acquisition, signing, validation or execution occurred. No implementation authority is granted.
+
+
+## 29. Round-twenty-eight disposition matrix record — 2026-12-13
+
+Worksheet §36 records recommended dispositions, authority classes, approval evidence and acceptance criteria for all fourteen findings; Addendum §30 requests attributable decisions. §9 pins are refreshed to the exact worksheet/addendum blobs in this commit. All findings remain open; no approval or authority is inferred.
+
+Documentation-only. No schema, fixtures, code or tests created/run; no implementation, dependency installation, evidence acquisition, signing, verification or execution authorization granted.

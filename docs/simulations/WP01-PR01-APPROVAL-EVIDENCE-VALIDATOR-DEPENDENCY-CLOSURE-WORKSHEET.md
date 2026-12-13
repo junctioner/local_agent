@@ -2813,3 +2813,52 @@ This review stress-tests the Round 22–26 vocabulary against ambiguous states, 
 D27-01 through D27-04 are formal-schema blockers. D27-05 through D27-11 are high-priority semantic contract blockers. D27-12 through D27-14 require explicit runtime-policy treatment before conformance testing. The recommended interim posture is fail-closed, no network dereferencing, immutable historical records, append-only adverse observations, and no REAL/SYNTHETIC mixing.
 
 No formal schema, fixtures, code, tests, validator execution, dependency installation, evidence acquisition or seal was created or performed. No approval, appointment, independent review, F17 state or implementation authorization changed.
+
+
+## 36. Round-twenty-eight disposition matrix for D27-01..D27-14 — 2026-12-13
+
+> DISPOSITION MATRIX — RECOMMENDATIONS ONLY; NO FORMAL APPROVAL
+
+### 36.1 Authority classes
+
+- **A — accountable policy/decision holder:** must approve semantic meaning, risk acceptance, authority boundaries, evidence classes, trust policy and lifecycle effects. A technical author cannot decide these by implementation choice.
+- **T — technical specification owner:** may draft syntax, deterministic algorithms, bounds and conformance rules, but the accountable holder must approve the resulting normative contract before it is treated as binding.
+- **I — implementation/operations owner:** may later implement only within a separately granted, path- and action-bounded authorization. This role cannot approve policy or independently review its own work.
+- **R — independent reviewer:** a real, separately appointed and accepting qualified person who did not author the reviewed material. Not appointed; this matrix does not appoint one.
+
+### 36.2 Issue-by-issue disposition matrix
+
+| Finding | Recommended disposition | Decision class | Required approval / acceptance evidence | Proposed acceptance criterion |
+|---|---|---|---|---|
+| D27-01 state domains overlap | Reserve `check_result` for one check; `outcome.state` for acquisition/subject outcome; `bundle_state` as event-derived lifecycle projection; `current_assessment` as policy-derived present assessment | A + T | Attributable policy decision approving four definitions and their transition/aggregation ownership | No field is overloaded; each value has one authoritative producer and a versioned derivation rule |
+| D27-02 later adverse event vs PASS | Preserve immutable historical report; append adverse event; recompute current assessment with explicit effective/observed time | A | Decision on retroactivity, effective-time authority, revocation and historical assessment semantics | Old report bytes remain unchanged; current assessment reflects applicable adverse evidence and cites its policy/time basis |
+| D27-03 evidence-class closure | Prohibit REAL↔SYNTHETIC references and derived lineage mixing; all generated fixtures SYNTHETIC | A | Decision approving transitive closure scope and any exceptional disclosure mechanism | Traversal of all typed references and derived_from edges finds no class crossing; fail closed on unknown reference type |
+| D27-04 identifier uniqueness | Define typed namespace tuple `(issuer_id, record_kind, identifier)` with per-bundle constraints where suitable; avoid claiming global uniqueness without issuer authority | A + T | Decision naming issuer namespace authority and scope for each ID family | Duplicate detection is deterministic across all declared scopes and test vectors cover cross-array duplicates |
+| D27-05 missing/null/empty/unknown | Missing required invalid; null invalid by default; empty means known none; unknown/unobserved explicit status; NOT_RUN means not evaluated | A + T | Approval of semantic distinctions and allowed optional fields | Four cases yield distinct deterministic validation/assessment results |
+| D27-06 timestamps | Keep occurred/observed/effective/evaluated/signed distinct; require explicit offset; compare instants only; no trusted-time inference from self-asserted timestamp | A + T | Decision on trusted clock sources, skew, expiry and time evidence | Time policy is pinned; tests cover offsets, skew, future timestamps, effective vs observed time |
+| D27-07 event ordering/CAS | Single genesis; append sequence + predecessor digest or equivalent CAS; reject forks/gaps/replay/rollback | A + T | Approval of authoritative log store, concurrency model and recovery semantics | Concurrent append yields one valid successor; fork/gap/replay/rollback is detectable and rejected |
+| D27-08 typed digest references | Use `{algorithm, digest, subject_kind, subject_id, canonicalization_profile?}` rather than unqualified digest strings | T, with A approval | Technical schema proposal plus approval of digest domains and canonicalization policy | Every digest reference states algorithm and byte domain; exact subject is resolvable and immutable |
+| D27-09 aggregation | Mandatory NOT_RUN/INCOMPLETE/FAIL prevents PASS; NOT_APPLICABLE requires policy reason; nonmandatory unresolved remains visible | A + T | Approval of complete aggregation truth table and policy versioning | Exhaustive truth table is deterministic; no mandatory unresolved state can yield PASS |
+| D27-10 seal vs later revocation | Seal binds immutable exact digest and canonicalization; revocation is a later event; current trust separately assessed | A | Approval of seal subject, trust roots, algorithms, key custody and revocation effect | Signature verification answers only exact-byte integrity/authenticity under named key; current trust is separately reported |
+| D27-11 URI/network boundary | Schema validates syntax only; validator never dereferences; acquisition is separate, allowlisted and separately authorized | A + T | Approval of URI schemes and acquisition trust/safety policy | Validation produces zero network requests; acquisition requires independent explicit gate |
+| D27-12 canonical path | Restrict canonical relative path grammar; reject ambiguous encoding/collisions; runtime no-follow/root-contained file operations | T + A | Technical path specification and approval of supported platforms/filesystem threat model | Adversarial path corpus rejects traversal, aliases, case/Unicode collisions, symlink/hardlink escape |
+| D27-13 enum registry | Version controlled registries; unknown mandatory semantics fail closed; descriptive unknowns may be preserved but never grant PASS | A + T | Approval of registry owner, compatibility and unknown-code policy | Every enum has versioned owner; unknown mandatory value cannot pass validation/assessment |
+| D27-14 quotas | Parser enforces byte/depth/count/aggregate caps before expensive processing; schema bounds supplementary | A + T | Approval of operational limits, threat model and resource budget | Oversize input rejected before resource exhaustion; limits are versioned and tested at boundaries |
+
+### 36.3 Dependency order
+
+1. Resolve D27-01 through D27-04 first: semantic domains, temporal model, class closure and identifier namespace shape the record model.
+2. Resolve D27-05 through D27-09 next: presence semantics, time, event log, digest references and aggregation depend on the record model.
+3. Resolve D27-10 and D27-11: seal/trust and acquisition boundary depend on immutable identities and digest domains.
+4. Resolve D27-12 through D27-14: path, registry and quota policies can be finalized against the chosen platform/threat model.
+5. Only after attributable decisions are recorded may the technical owner produce a formal schema proposal and negative/positive fixture plan. Implementation and execution remain separately gated.
+
+### 36.4 Recommended decision packet
+
+For each A-class item, the decision packet must identify: decision holder identity and authority basis; exact finding and proposed disposition; exact worksheet/addendum revision; APPROVE / REJECT / DEFER; rationale and conditions; effective timestamp; signature or attributable source evidence; and any expiry/revocation rule. A repository account name or comment alone does not prove a person's real-world identity or delegated authority.
+
+For T-class items, the technical owner records the exact deterministic specification and conformance corpus proposal, then submits it for accountable approval. For I-class work, a separate authorization must name implementer, allowed paths/actions, prohibited paths/actions, test scope, dependencies, time window and revocation mechanism. R-class review requires separate appointment and acceptance evidence.
+
+### 36.5 Current disposition
+
+All fourteen findings remain OPEN / PROPOSED. This matrix is not an approval, appointment, independent review or implementation authorization. No issue is marked accepted or closed. No formal schema, fixtures, code or tests were created/run; no dependency installed, evidence acquired, signed or verified; F17 status is unchanged.
