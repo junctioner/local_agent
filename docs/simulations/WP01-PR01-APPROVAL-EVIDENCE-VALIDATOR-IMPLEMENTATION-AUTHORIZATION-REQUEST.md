@@ -35,11 +35,13 @@ If approved without modification, permission would be limited to creating:
 5. `tests/approval_evidence_validator/test_semantic_gate.py`
 6. `tests/approval_evidence_validator/test_cli.py`
 
-The existing schema, fixtures, test plan and implementation specification are immutable inputs.
-This request does not authorize modifying them. The exact normative input revisions
-that an authorizer must review are bound in §9. No dependency declaration, lockfile,
-packaging file or CI path is in scope. Dependency selection and any dependency-file
-creation require a separate decision and a revised authorization request.
+The existing schema, fixtures, test plan, implementation specification and dependency
+decision addendum are immutable inputs. This request does not authorize modifying them.
+The exact normative input revisions that an authorizer must review are bound in §9.
+No dependency declaration, lockfile, packaging file or CI path is in scope. The
+candidate in the dependency addendum remains PROPOSED / NOT APPROVED; any dependency
+file creation, download or installation requires an attributable decision and a
+revised authorization request.
 
 ## 3. Permitted actions if approved
 
@@ -79,17 +81,18 @@ This request does not authorize:
 Proposed implementation constraints:
 
 - Python standard library for CLI and JSON handling.
-- The exact JSON Schema Draft 2020-12 validator package/version is deliberately
-  unresolved and is not approved by this request.
+- The proposed candidate is `jsonschema[format-nongpl]==4.26.0`, as described in the
+  dependency decision addendum; it is NOT APPROVED by this request.
 - Format checking for `date-time` and `uri` remains a required behavior.
 - No runtime network dependency.
 - No dependency declaration or installation is permitted under this request.
 - Supported Python version must be confirmed against repository policy before coding;
   it is not assumed by this request.
 
-Before implementation begins, a separate dependency decision must name the exact
-package, version, supported Python range, license and supply-chain rationale. That
-decision must be reflected in a revised authorization request before dependency work.
+Before implementation begins, the project must record an attributable decision on
+the dependency addendum and review a complete transitive hash lock and license/provenance
+inventory. The revised authorization request must then specify any permitted dependency
+file path and installation action. This request currently permits neither.
 
 ## 6. Test boundary
 
@@ -133,6 +136,7 @@ The authorizing role holder must complete every applicable field:
 - Schema path and blob SHA:
 - Test-vector JSON path and blob SHA:
 - Test-vector plan path and blob SHA:
+- Dependency decision addendum path and blob SHA:
 - Authorized paths (must be enumerated):
 - Permitted actions:
 - Excluded actions:
@@ -150,7 +154,7 @@ or a simulated approval.
 
 ## 9. Normative input revision lock
 
-The decision must bind to all four exact input revisions below. The Git blob SHA is
+The decision must bind to all five exact normative input revisions below. The Git blob SHA is
 recorded as the immutable content identifier; the authorizer must verify the branch
 and commit context as well. If any listed file changes, this request is stale and
 implementation/testing must not begin until the decision is re-confirmed against the
@@ -161,7 +165,8 @@ new exact revisions.
 | JSON Schema | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-RECORD.schema.json` | `f365561a13e45326bfd81b6c1f58a019f8975d53` |
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
-| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `a6546a810e64414ea0b1f9e4c44962c0b1fc250f` |
+| Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `31610baced4574885ee66beb593903d32188615f` |
+| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `9ef09fec89ba86464d179122765515d60c8a3659` |
 
 ## 10. Current status and effect
 
