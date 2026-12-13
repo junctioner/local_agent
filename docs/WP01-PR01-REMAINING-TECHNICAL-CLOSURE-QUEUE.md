@@ -143,14 +143,13 @@ The exact tuple binds Task Protocol schema, canonicalization profile, and TaskRe
 Audit record: `docs/WP01-PR01-C05-AUTHOR-SIDE-CROSS-DOCUMENT-CONSISTENCY-AUDIT.md`.
 
 The audit identified:
-1. C05-F01: the project owner has adopted a three-component persisted ContractVersion recommendation; technical-owner approval and independent review remain pending.
-2. Owner confirmation required for content-based digest uniqueness versus repeated revision semantics.
-3. C05-F03: no-invention boundary adopted by project owner; exact predicate-to-binding reader map still required from M2.9.3 owner.
-4. Exact outcome/error taxonomy mapping still required from the M2.9.3 owner.
-5. Byte-exact SQLite text round-trip remains a future adapter evidence obligation.
-6. Core identity, no-substitution, RO-UoW snapshot, and legacy-digest separation principles are internally consistent at candidate level.
+1. C05-F01 and F02: project-owner design baseline adopted; implementation must preserve the exact version selector and idempotency semantics.
+2. C05-F03: no-invention boundary adopted; exact predicate-to-binding reader map remains a technical dependency.
+3. Error taxonomy crosswalk to existing identifiers remains to be completed.
+4. SQLite TEXT byte-round-trip and RO-UoW snapshot behavior remain future adapter evidence obligations.
+5. Path C/C1 source-disposition, Host admission, and later-import design is consolidated in F14.
 
-**Exit criterion:** findings are explicitly dispositioned by the relevant technical decision holders; any revised candidate is re-audited by exact blob SHA. C-05 does not close C-01/C-02/C-03 or C-04.
+**Exit criterion:** author-side consistency findings are dispositioned in the technical baseline; C-05 is not an approval or independent-review gate.
 
 ### C-04 — Independent review appointment and review
 
@@ -178,6 +177,10 @@ Independent review is optional engineering assurance, not a blocking project wor
 | DIG-04 / DIG-05 / DIG-06 byte-exact design contract | CLOSED — DESIGN BASELINE RECORDED |
 | C-02 exact-read Protocol/outcome design | CLOSED — DESIGN BASELINE RECORDED |
 | C-03 logical schema alignment | CLOSED — DESIGN BASELINE RECORDED |
+| Path C/C1 deferred-import and Host admission design | RECORDED — F14 |
+| Migration artifact/deployed database compatibility | REPOSITORY INVENTORY RECORDED; DEPLOYED POPULATION UNKNOWN |
+| F14 source-inventory manifest physical format | OPEN TECHNICAL DETAIL |
+| Error-catalogue crosswalk and SQLite adapter proof | OPEN TECHNICAL DEPENDENCIES |
 | Independent reviewer appointment | NOT A PROJECT GATE |
 | Independent review | OPTIONAL ENGINEERING ASSURANCE; NOT A PROJECT GATE |
 | TaskRevision implementation authorization | NOT AUTHORIZED |
@@ -202,46 +205,46 @@ The analysis confirms that simply omitting TaskRevision rows while inserting act
 
 ### C05-F08 — Path C technical decision closure package
 
-**Status:** DESIGN OPTIONS DOCUMENTED; PROJECT TECHNICAL DECISION STILL REQUIRED.
+**Status:** PROJECT-OWNER TECHNICAL DESIGN DECISION RECORDED — PATH C / C1 ADOPTED.
 
 Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md`.
 
-**Project-owner recommended interim direction:** Path C / C1 snapshot-only deferral. Keep active TaskRevision invariants; do not create active task/revision/conflict/event/projection records for deferred legacy rows; persist deferred-import state distinctly from a verified empty import; enforce a fail-closed maintenance/write gate; permit later import only through a separately approved mapping/contract and forward migration.
+**Adopted project technical direction:** Path C / C1 snapshot-only deferral. Keep active TaskRevision invariants; do not create active task/revision/conflict/event/projection records for deferred legacy rows; persist deferred-import state distinctly from a verified empty import; enforce a fail-closed maintenance/write gate; permit later import only through a separately approved mapping/contract and forward migration.
 
-**Remaining work:** evaluate F08-01 through F08-10 as one coherent state-machine design, then record the selected Path C/C1 behavior in the owning design documents. Independent review is not a prerequisite; implementation remains separate.
+**Remaining work:** implement no changes yet. The durable disposition, admission, migration-compatibility and later-import design is consolidated in F14. Reconcile it with M2.9.2 before any implementation phase.
 
 
 ### C05-F09 — Path C / TaskRevision exact-read cross-contract audit
 
-**Status:** CROSS-CONTRACT FINDINGS RECORDED; DESIGN UPDATES REQUIRED.
+**Status:** CORE EXACT-READ / DEFERRED-STATE BOUNDARY ADOPTED; TAXONOMY CROSSWALK REMAINS.
 
 Audit: `docs/WP01-PR01-C05-F09-PATH-C-TASKREVISION-EXACT-READ-CROSS-CONTRACT-AUDIT.md`.
 
 **Finding:** Under the recommended but unapproved C1 path, legacy snapshot rows must never be used as a TaskRevision exact-read fallback or fabricated as TaskRevisionReadRecord. During legacy-present/deferred state, normal TaskRevision-dependent operations should be blocked. A forced exact-read miss in that state is not valid `MISSING`; it is unavailable/incomplete/unverifiable under the eventual taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
 
-**Remaining work:** define durable deferred state/startup gate; exact-read admission and same-snapshot semantics; existing taxonomy mapping; active revision verification; and Host read/write compatibility boundaries. No fabricated TaskRevision records or legacy fallback.
+**Remaining work:** map the adopted blocked/maintenance outcomes to existing error identifiers; preserve the rule that deferred legacy rows never satisfy exact reads and never become valid MISSING results.
 
 
 ### C05-F10 — Host maintenance, migration and RO-UoW lifecycle audit
 
-**Status:** TECHNICAL AUDIT COMPLETE; DESIGN AND FUTURE ADAPTER EVIDENCE REMAIN.
+**Status:** HOST ADMISSION DESIGN RECORDED IN F14; ADAPTER / DEPLOYMENT EVIDENCE REMAINS.
 
 Audit: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSITION-AUDIT.md`.
 
 **Finding:** Startup admission and RO-UoW lifecycle are specified separately, without a complete proof that services cannot become usable before durable migration state and legacy inventory are reconciled. A separate-connection check-then-act can race with state transition. Recommended boundary: no service/UoW admission before full preflight; migration/import/restore only while Host is quiesced and all UoWs are drained/closed; restart/restore repeats full validation; fail closed on mismatch. Deferred C1 rejects TaskRevision-dependent verification; safest default blocks all business writes.
 
-**Remaining work:** M2.9.2 durable state and atomicity; M2.9.3 Host admission/drain lifecycle; SQLite adapter snapshot mechanism and conformance evidence; migration/restore exclusivity and crash recovery; process topology and cross-process exclusivity; existing outcome taxonomy mapping. No new fields, APIs, tokens, lock primitives or SQLite settings are introduced.
+**Remaining work:** reconcile F14 with M2.9.3 and AUTH-31.2.7; identify the concrete SQLite snapshot mechanism and conformance evidence; establish the supported process topology and cross-process exclusivity before implementation.
 
 
 ### C05-F11 — Migration-state persistence and transition semantics audit
 
-**Status:** TECHNICAL AUDIT COMPLETE; DURABLE MIGRATION-STATE DESIGN OPEN.
+**Status:** DURABLE SOURCE-DISPOSITION AND TRANSITION DESIGN RECORDED IN F14; MIGRATION-ARTIFACT COMPATIBILITY REMAINS.
 
 Audit: `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANTICS-AUDIT.md`.
 
 **Finding:** Schema migration progress and legacy source import disposition are distinct. `schema_migrations` remains authoritative for schema migrations; `user_version` remains a mirror. Neither alone records no-source/deferred/completed import disposition. M2.9.2's current v1/v2/v5 semantics (snapshot rename, task/conflict import, task.received events/projections) conflict with C1 unless an approved migration-plan revision explicitly resolves them. A v2 ledger row cannot assert both completed import and deferred import.
 
-**Remaining work:** Define a separate durable source-disposition contract; inventory publication/application status of v1/v2/v5; decide how v1-committed/v2-deferred and fresh empty-import states work; define v5 behavior, atomic transitions, retry, Host maintenance, and backup/restore reconciliation. No new state keys/tables or migration changes are made by this audit.
+**Remaining work:** use the repository artifact inventory (F12) and deployed-database inventory to classify each supported database; reconcile v1/v2/v5 behavior with F14 without mutating applied migrations.
 
 
 ### C05-F12 — Migration artifact release and historical database compatibility inventory
@@ -256,6 +259,18 @@ Required: Host/package distribution history, exact immutable migration artifact 
 
 **Planning disposition:** F11 Option 3 / unknown population is the conservative default because deployed database evidence is unavailable. Option 1 is not established. No database was accessed; no migration, test, build or release operation was performed.
 
+
+### C05-F14 — Path C1 deferred-import state and Host admission design
+
+**Status:** PROJECT-OWNER TECHNICAL DESIGN BASELINE RECORDED.
+
+Design: `docs/WP01-PR01-C05-F14-PATH-C1-DEFERRED-IMPORT-STATE-AND-HOST-ADMISSION-DESIGN.md`.
+
+**Decision:** adopt Path C/C1 snapshot-only deferral. Keep deferred legacy rows outside active tasks/revisions/conflicts/events/projections; persist source disposition separately from the schema migration ledger; distinguish `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED`, and `LEGACY_IMPORT_COMPLETED`; derive Host admission only after full startup preflight; block all business writes and TaskRevision-dependent reads while deferred; require a separate all-or-nothing forward import contract.
+
+F14 also specifies immutable migration artifact compatibility classes, quiescent Host lifecycle, backup/restore reconciliation, source inventory identity, and later import acceptance criteria.
+
+**Remaining technical work:** reconcile the logical state model with M2.9.2 physical schema and migration sequence; define the versioned byte-exact source-inventory manifest; map blocked/maintenance outcomes to existing error identifiers; establish actual deployed database population and supported Host process topology. No code, DDL, migration or database operation was performed.
 
 ### C05-F13 — Database population / Host admission / capability matrix audit
 
