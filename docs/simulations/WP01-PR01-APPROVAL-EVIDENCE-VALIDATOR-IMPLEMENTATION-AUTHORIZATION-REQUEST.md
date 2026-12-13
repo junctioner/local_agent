@@ -154,7 +154,7 @@ or a simulated approval.
 
 ## 9. Normative input revision lock
 
-The decision must bind to all five exact normative input revisions below. The Git blob SHA is
+The decision must bind to all six exact normative input revisions below. The Git blob SHA is
 recorded as the immutable content identifier; the authorizer must verify the branch
 and commit context as well. If any listed file changes, this request is stale and
 implementation/testing must not begin until the decision is re-confirmed against the
@@ -166,7 +166,7 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `31610baced4574885ee66beb593903d32188615f` |
-| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `30c9d89de655af0a7150563f416e33fd4ebdc325` |
+| Dependency decision addendum (proposed; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | `04929df23c2f6f898b7710b35a41286ad83e7d65` |\n| Dependency closure worksheet (incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | `WORKSHEET_BLOB_SHA_PENDING_READBACK` |
 
 ## 10. Current status and effect
 
