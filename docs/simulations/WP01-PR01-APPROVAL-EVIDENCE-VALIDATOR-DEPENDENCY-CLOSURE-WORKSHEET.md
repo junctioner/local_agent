@@ -2951,3 +2951,128 @@ For each A-class decision: identifiable person; documented authority/delegation;
 The current work is **design-preparation complete enough to assemble a decision packet, but not schema-approval ready**. The critical blockers are governance evidence and unresolved policy semantics, not a lack of additional prose. The next productive step is to assemble the attributable decision packet and obtain actual decisions; continuing to expand speculative schema details would not close the blockers.
 
 No formal schema, fixtures, code or tests were created/run. No dependencies were installed, no evidence acquired or signed, and no approval/review/implementation state changed.
+
+
+## 38. Round-thirty formal decision evidence package templates — 2026-12-13
+
+> FILLABLE TEMPLATES — NOT COMPLETED RECORDS, NOT APPROVALS, NOT APPOINTMENTS
+
+These templates are designed for completion by the actual accountable people. Blank fields are intentionally blank. A template, example, repository comment or account handle does not prove identity, authority, acceptance, signature or approval. Store sensitive identity evidence in an approved restricted system; do not commit identity documents, personal contact details, private signatures, credentials or confidential HR material to this public/repository workflow. Commit only a redacted reference and verification outcome where policy permits.
+
+### 38.1 Decision-holder identity and authority attestation
+
+- Record ID: `[to be assigned]`
+- Person's legal/organizational identity: `[completed by authorized verifier; do not put sensitive ID data in this repository]`
+- Organization / role: `[blank]`
+- Authority basis: `[delegation, charter, policy or appointment reference]`
+- Scope of authority: `[which decisions and repositories/documents are covered]`
+- Validity period / expiry: `[blank]`
+- Conflict or limitation: `[blank]`
+- Identity verification method and verifier: `[restricted evidence reference]`
+- Evidence reference and digest: `[redacted reference + SHA-256 of approved evidence artifact]`
+- Attestation: `I confirm that the person identified in the restricted evidence is the person authorized for the scope stated above.`
+- Verifier identity / role / signature or attributable approval: `[blank]`
+- Verified at (explicit offset): `[blank]`
+- Status: `NOT SUBMITTED / PENDING / VERIFIED / REJECTED / EXPIRED / REVOKED`
+
+Acceptance: authority is explicit, in-scope, current, attributable and independently verifiable; account name alone is insufficient.
+
+### 38.2 Technical owner appointment and acceptance
+
+- Appointment record ID: `[blank]`
+- Appointing authority and authority-evidence reference: `[blank]`
+- Technical owner identity and organizational role: `[blank]`
+- Assigned scope: `[exact documents / schema domains / deliverables]`
+- Exclusions: `[approval authority, independent review of own work, implementation unless separately authorized]`
+- Start/end/effective time: `[blank]`
+- Owner acceptance: `ACCEPT / DECLINE / ACCEPT WITH CONDITIONS`
+- Conditions / capacity / conflict disclosure: `[blank]`
+- Owner attributable signature/approval source: `[blank]`
+- Accepted at: `[blank]`
+
+Acceptance: appointment and acceptance are separate, attributable records; neither implies technical approval or implementation permission.
+
+### 38.3 D27-01..D27-14 accountable decision sheet
+
+Complete one row per finding. Do not batch-approve unspecified items.
+
+| Field | Required entry |
+|---|---|
+| Finding ID | `D27-xx` |
+| Decision holder | Identity + authority record reference |
+| Exact proposal | Exact worksheet §36 disposition and any revision |
+| Frozen revision | Worksheet/addendum commit and blob SHA(s) |
+| Disposition | `APPROVE / REJECT / DEFER` |
+| Rationale | Reasoned basis, including risk accepted/rejected |
+| Conditions | Testable conditions, exclusions and dependencies |
+| Effective / expiry | Explicit-offset timestamp and expiry or `NO EXPIRY` rationale |
+| Revocation/supersession | Trigger and authoritative source |
+| Attribution | Signature or verifiable decision-system record reference |
+| Verification | Verifier, method, time and evidence digest |
+
+Finding-specific decision IDs: D27-01 through D27-14. Each requires an explicit disposition; silence, generic “LGTM”, emoji reaction, automated account activity or a comment without authority evidence is not approval.
+
+### 38.4 Independent reviewer appointment, acceptance and conflict declaration
+
+- Reviewer identity and qualification evidence reference: `[blank]`
+- Appointing authority and authority reference: `[blank]`
+- Independence basis: `[not author, not implementer, no conflicting decision interest]`
+- Conflict disclosure: `[blank; include actual/potential/perceived conflicts and mitigation]`
+- Review scope and exclusions: `[exact frozen artifacts and criteria]`
+- Appointment effective/expiry: `[blank]`
+- Reviewer acceptance: `ACCEPT / DECLINE / ACCEPT WITH CONDITIONS`
+- Reviewer signature / attributable record: `[blank]`
+- Qualification/independence verification by: `[blank]`
+
+Acceptance: reviewer is a real qualified person, separately appointed and accepting. The assistant, document author, implementer or a self-declared role cannot satisfy independent review.
+
+### 38.5 Formal technical approval record
+
+- Approval record ID: `[blank]`
+- Approving authority + verified authority reference: `[blank]`
+- Exact artifact name, version, commit and blob digest: `[blank]`
+- Scope of approval: `[exact schema/spec and included/excluded paths]`
+- Decision: `APPROVE / REJECT / DEFER`
+- Preconditions / exceptions: `[blank]`
+- Evidence reviewed: `[decision records, technical review, conformance plan and exact digests]`
+- Effective time / expiry / revocation: `[blank]`
+- Approver signature / attributable decision record: `[blank]`
+- Verification record: `[blank]`
+
+Approval applies only to the exact frozen revision. Any content change requires impact analysis and, if material, renewed approval and review.
+
+### 38.6 Revision and digest manifest
+
+| Artifact | Path | Version/commit | Blob SHA-1 (Git identity only) | Evidence SHA-256 (if independently computed) |
+|---|---|---|---|---|
+| Worksheet | `[path]` | `[commit]` | `[sha]` | `[sha256 or NOT COMPUTED]` |
+| Decision addendum | `[path]` | `[commit]` | `[sha]` | `[sha256 or NOT COMPUTED]` |
+| Schema proposal (future) | `[path]` | `[commit]` | `[sha]` | `[sha256 or NOT COMPUTED]` |
+| Conformance plan (future) | `[path]` | `[commit]` | `[sha]` | `[sha256 or NOT COMPUTED]` |
+
+Git blob SHA-1 is a repository object identifier, not a cryptographic evidence digest or signer identity. Do not label it SHA-256.
+
+### 38.7 Implementation authorization request template (separate gate)
+
+- Authorization ID / authority holder: `[blank]`
+- Implementer identity and acceptance: `[blank]`
+- Exact approved design/spec revision: `[commit + digest]`
+- Allowed paths and permitted operations: `[enumerate exact files/actions]`
+- Prohibited paths/actions: `[explicit list]`
+- Dependencies: `[exact versions, full transitive hashes, provenance/license review and installation scope]`
+- Test commands and permitted environments: `[exact]`
+- Network/data/credential boundaries: `[exact]`
+- Start/end time, budget and expiry: `[exact]`
+- Rollback/stop and revocation mechanism: `[exact]`
+- Approver signature / attributable authorization evidence: `[blank]`
+- Acceptance by implementer: `[blank]`
+
+No implementation may start until this request is separately approved and verified. Technical approval of a document is not implementation authorization.
+
+### 38.8 Evidence handling and status vocabulary
+
+Allowed status values: `NOT SUBMITTED`, `PENDING VERIFICATION`, `VERIFIED`, `REJECTED`, `EXPIRED`, `REVOKED`, `SUPERSEDED`. Status changes require attributable events and evidence references. Never silently replace an earlier decision; append a superseding/revocation record and preserve history. Use `NOT EVIDENCED` when the reviewer has not been provided sufficient evidence; do not infer `REJECTED` from absence.
+
+### 38.9 Current workstream status
+
+All templates above are blank and unexecuted. No person is appointed or accepted by inclusion in this document. No identity or authority is verified. No D27 decision is approved. No independent reviewer is appointed, no independent review is performed, and no implementation permission is granted. The package is a preparation aid only.

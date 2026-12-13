@@ -730,3 +730,12 @@ All fourteen findings remain OPEN / PROPOSED. No recommendation is deemed accept
 Worksheet §37 concludes formal Schema readiness is NOT READY. Design preparation is sufficient to assemble a decision packet, but D27-01..D27-14 remain OPEN / PROPOSED and no attributable decision packets, technical-owner acceptance, reviewer appointment/acceptance, independent review report or implementation authorization are evidenced in the reviewed records.
 
 The recommended next action is not further speculative schema drafting: assemble the decision packet for the accountable decision holder and obtain attributable decisions on the policy blockers. The acyclic dependency order and permitted documentation-only work are recorded in §37. This is an audit conclusion, not a formal approval or closure of any finding.
+
+
+## 32. Round-thirty decision evidence package — completion and authority requirements
+
+Worksheet §38 supplies blank templates for: (1) decision-holder identity/authority attestation; (2) technical owner appointment and acceptance; (3) fourteen individually attributable D27 decisions; (4) independent reviewer appointment, acceptance and conflict declaration; (5) exact-revision technical approval; (6) revision/digest manifest; and (7) separately bounded implementation authorization.
+
+These are blank templates, not records of actual persons or decisions. Sensitive identity evidence must remain in an approved restricted system; repository copies should contain only permitted redacted references and verifiable evidence digests. A repository handle/comment is not proof of legal identity, delegated authority or signature. No appointment, approval, review or implementation authorization is inferred.
+
+The recommended next action is for the real accountable authority to complete and sign the relevant records, then have evidence independently verified before any status transition.
