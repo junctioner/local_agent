@@ -26,8 +26,8 @@
 | NEG-REVIEW-CONSISTENCY-01 | Valid shape | Reject: FAIL finding conflicts with overall PASS |
 | NEG-AUTH-EXPIRY-NULL-01 | Invalid | Reject: authorization expiry must be a non-null date-time |
 
-The four positive vectors are positive only for structural shape. They are deliberately
-not positive approvals. The last vector is a boundary case proving that schema shape
+The four POS vectors are positive only for structural shape. They are deliberately
+not positive approvals. NEG-LIVE-GATE-01 is a boundary case proving that schema shape
 validity and live evidence acceptance are separate decisions.
 
 ## 2. Required future executable checks
