@@ -260,3 +260,16 @@ Observed: no visible GitHub Releases; Actions artifact listing has zero current 
 Required: Host/package distribution history, exact immutable migration artifact identities/checksums, and read-only per-database inventory. Each database must be classified P0–P7 or remain UNKNOWN. P0 cannot be inferred from absent tables/ledger. Historical TaskStore payload digests must not be relabeled as TaskRevision envelope digests.
 
 **Planning disposition:** F11 Option 3 / unknown population is the conservative default because deployed database evidence is unavailable. Option 1 is not established. No database was accessed; no migration, test, build or release operation was performed.
+
+
+### C05-F13 — Database population / Host admission / capability matrix audit
+
+**Status:** AUTHOR-SIDE MATRIX COMPLETE; OWNER CONTRACT AND DEPLOYED EVIDENCE REQUIRED.
+
+Audit: `docs/WP01-PR01-C05-F13-DATABASE-POPULATION-HOST-ADMISSION-CAPABILITY-MATRIX-AUDIT.md`.
+
+The matrix maps P0–P7 to Host admission, diagnostics, optional historical read-only view, TaskRevision exact read, predicate RO-UoW, business writes, migration/import and recovery. Every process restart begins in non-serving `STARTING`; no Application Service/Repository/RO-UoW/business write is exposed before full schema/ledger/source/provenance/integrity classification and postchecks.
+
+Recommended default: P1/P2 deferred populations deny TaskRevision exact reads, predicate verification, business writes and fresh task intake; P3/P4 require authoritative digest/profile/version and graph/event/projection provenance; P5 requires explicit HostVersion/schema compatibility; P6/P7 fail closed. No legacy fallback may satisfy exact reads.
+
+No database was accessed and no tests/migrations/runtime operations were performed. Technical owner approval and independent review remain open.
