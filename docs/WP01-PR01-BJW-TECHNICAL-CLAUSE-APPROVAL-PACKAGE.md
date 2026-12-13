@@ -183,6 +183,26 @@ The recommendation retains the existing `schema_version` column and does not add
 
 A response must identify the exact approved grammar, tuple, registry mapping, and compatibility behavior. A general statement of agreement is insufficient. Until an attributable technical-role decision and independent review exist, DIG-06 and the persisted-profile selector remain technically open.
 
+## 6B. C05-F02 — Digest uniqueness and revision semantics decision request
+
+The project owner has adopted the recommended project-level semantics recorded at `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`. This is not represented as `bjw` approval.
+
+Proposed disposition:
+- Retain M2.9.2 `UNIQUE(task_id, task_digest)`.
+- Identical canonical payload under the same complete ContractVersion is an idempotent duplicate of the existing immutable revision; do not allocate a new revision or mutate the existing row.
+- Changed payload or changed approved ContractVersion may create a distinct revision with a different digest.
+- A matching digest with different payload bytes or contract facts is an integrity contradiction and must fail closed, not be treated as a normal duplicate.
+- Uniqueness remains scoped to one task.
+
+**Requested technical-role disposition:**
+- F02-A: approve/reject retention of `UNIQUE(task_id, task_digest)`.
+- F02-B: approve/reject same-content/same-contract duplicate semantics.
+- F02-C: approve/reject returning the existing immutable revision without allocating a new revision or mutating it.
+- F02-D: approve/reject fail-closed handling when digest matches but payload/version facts differ.
+- F02-E: approve/reject treating a changed approved ContractVersion as digest-significant.
+
+The M2.9.2 and M2.9.3 decision holders must explicitly disposition these items. The project-owner adoption is not a substitute for their clause approval or independent review.
+
 ## 7. Cross-domain closure checklist
 
 Before the four decision sheets can be considered mutually consistent, confirm:
