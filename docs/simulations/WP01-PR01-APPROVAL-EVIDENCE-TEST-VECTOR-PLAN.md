@@ -76,7 +76,7 @@ A future validator implementation must:
 4. Reject any simulated record for all live approval, appointment, review and
    authorization projections.
 5. Reject `REAL` records unless source, identity, role authority, scope, frozen
-   revision, and all required dependency evidence are independently verified.
+   revision, and all required supporting-evidence references and cross-record decision/appointment dependencies are independently verified.
 6. Verify that a reviewer is not bjw and is not an author of the reviewed materials.
 7. Reject stale document digests, malformed commit identifiers, incomplete review
    findings, and implementation authorizations without explicit scope boundaries.
