@@ -3484,3 +3484,82 @@ No downstream gate can compensate for a failed or missing upstream gate. A gate 
 ### 40.10 Round-thirty-two conclusion
 
 The annex materially improves form specificity and traceability but remains an unfilled template. It does not collect evidence, verify a person, appoint a role, approve a finding, perform independent review, change F17 or authorize implementation. The current readiness state remains NOT READY for formal schema approval and NOT GRANTED for implementation.
+
+
+## 41. Round-thirty-three final structural audit and handoff index — 2026-12-13
+
+> DOCUMENTATION-ONLY AUDIT — NOT A FORMAL APPROVAL, INDEPENDENT REVIEW OR IMPLEMENTATION AUTHORIZATION
+
+### 41.1 D27 traceability audit
+
+The fourteen separately addressable forms in §40.1 are present exactly once for D27-01 through D27-14. Their issue titles, severity and authority classes align with the proposed D27 register/disposition matrix in §§35–36 at the category level. Each form includes a decision question, proposed acceptance criterion, decision disposition, rationale, conditions, revision binding, effective/expiry/revocation and attribution fields.
+
+Limit: the forms restate concise decision questions rather than embedding the full source finding text and all dependency edges. Before a decision holder signs, the packet preparer must attach the exact source text and dependency references from the frozen §35/§36 revisions. The forms remain blank; no disposition is recorded. Result: **FORM COUNT PASS; SOURCE-VERBATIM / DEPENDENCY ATTACHMENT REQUIRED**.
+
+### 41.2 A/T/I/R responsibility separation
+
+| Role | Permitted responsibility in this workflow | Must not be inferred from | Required evidence | Current state |
+|---|---|---|---|---|
+| A — accountable decision holder | Decide policy/semantic questions assigned to A; approve/reject/defer exact findings within verified authority | Repository ownership, username, commit authorship or informal preference | Identity + complete authority/delegation chain + exact decision record | NOT VERIFIED / NO DECISIONS |
+| T — technical specification owner | Own technical definition, assess feasibility, accept exact deliverables and identify technical risks | Authorship alone or A's policy approval | Appointment, competence basis, scope, acceptance and conflicts | NOT APPOINTED/ACCEPTED |
+| I — implementation/operator authority | Separately authorize and perform explicitly bounded implementation/operations | Technical approval, reviewer report, or a general “continue” request | Separate grant, named operator, exact paths/commands/environment/dependencies/tests/time/stop conditions | NOT GRANTED |
+| R — independent reviewer | Independently assess the exact frozen artifact and report findings | Self-review, author role, implementer role or assistant-generated audit | Appointment by authorized person, qualifications, accepted scope, conflict assessment, report bound to same digest | NOT APPOINTED; REVIEW NOT PERFORMED |
+
+Separation rule: A policy decision does not appoint T, I or R; T acceptance does not approve policy; R reports but does not grant implementation authority; I cannot approve its own work as independent review. One person may not occupy incompatible roles for the same decision/review. The reviewer must not be an author or bjw. The assistant is not an eligible independent reviewer. No role status changes in this round.
+
+### 41.3 Nine-gate bypass audit
+
+Reviewed G1–G9 in §40.9 for explicit required evidence and fail-closed semantics. The matrix states missing, unknown, conflicting, expired or unverifiable evidence is NOT PASS and downstream gates cannot compensate for upstream failure. It also separates formal technical approval (G7) from implementation grant (G8), and protects F17 through G9.
+
+Residual control needed before operational use: gate transitions must be recorded in an append-only, attributable event log with exact package digest, prior event reference, actor authority, observed/effective time and reason. The current worksheet defines the required control but does not implement or independently test a gate engine. Result: **DOCUMENTED FAIL-CLOSED INTENT; ENFORCEMENT NOT IMPLEMENTED OR TESTED**.
+
+### 41.4 Evidence package revision, signature and revocation audit
+
+The §40.5–§40.7 fields cover per-object byte digests, source, issuer, custody, redaction, package membership and package-level revisioning. §40.6 defers signature method selection to an organization-approved policy rather than inventing a standard. §40.8 defines explicit grant states and fail-closed defaults. Revocation and supersession are named but require an authoritative event source and verified issuer/authority before they can be relied on.
+
+Residual gaps: no approved signature policy/system has been identified; no trusted timestamp authority or key/certificate policy has been selected; no actual immutable package digest exists; no controlled evidence store or retention owner has been identified. A digest alone does not authenticate a signer or prove truth. Result: **STRUCTURE DOCUMENTED; OPERATIONAL TRUST ROOTS AND EVIDENCE ABSENT**.
+
+### 41.5 Handoff package index and completion order
+
+Recommended delivery order for real accountable participants:
+
+1. **Packet custodian / preparer** — create a new package ID and frozen revision manifest; attach exact §35/§36 source excerpts, the current §40 forms, and the matching addendum/request revisions. Do not place identity documents, private signatures, tokens or restricted originals in the public repository.
+2. **Accountable authority (A)** — provide identity and delegation-chain evidence through the organization's approved restricted process; verify scope; complete each applicable D27 form separately as APPROVE, REJECT or DEFER with reasons and conditions.
+3. **Technical owner (T)** — obtain a real appointment; provide competence and conflict disclosures; explicitly accept or decline the exact technical deliverables and frozen revision.
+4. **Independent appointing authority** — select a qualified person independent of authors, decision holders and implementers; document conflict review and appointment. The reviewer must separately accept the exact frozen revision.
+5. **Independent reviewer (R)** — perform the review outside the authorship/implementation chain; issue a report tied to the same package digest; do not self-approve or authorize implementation.
+6. **Authorized technical decision holder** — review all applicable D27 dispositions, technical-owner acceptance and independent report; issue formal approval/rejection/deferment tied to the same frozen artifact digest, with conditions and expiry.
+7. **Implementation grantor (I authority)** — only after prior gates are satisfied, issue a separate bounded implementation grant. Reissue the request if any path, command, dependency, test, environment or revision changes.
+8. **Packet custodian** — verify attribution, signatures, object hashes, package digest, custody and status-event sequence; preserve a redacted repository-safe index and restricted originals in the approved store.
+
+This order is a process recommendation, not an appointment or authorization. Participants must use their organization's actual authority and evidence systems.
+
+### 41.6 Delivery index
+
+| Item | Artifact / evidence | Owner to supply | Repository handling | State |
+|---|---|---|---|---|
+| P-01 | Frozen decision package manifest and exact document digests | Packet custodian | Redacted index only | NOT CREATED |
+| P-02 | Identity and authority/delegation chain | A / issuer | Restricted original; controlled reference in repo | NOT PROVIDED |
+| P-03 | Fourteen individual D27 decision records and supporting evidence | A | Redacted records/references only | BLANK TEMPLATES |
+| P-04 | Technical owner appointment, qualifications and acceptance | Appointing authority / T | Restricted evidence as needed; redacted reference | NOT PROVIDED |
+| P-05 | Independent reviewer appointment, acceptance and conflict determination | Independent appointing authority / R | Redacted reference | NOT PROVIDED |
+| P-06 | Independent review report tied to package digest | R | Approved report or controlled reference | NOT PERFORMED |
+| P-07 | Formal technical approval bound to same digest | Authorized decision holder | Redacted attributable record/reference | PENDING EVIDENCE |
+| P-08 | Separate implementation authorization with exact scope | I authority / operator | Request and attributable grant reference | NOT GRANTED |
+| P-09 | Evidence-object manifest, custody and verification records | Packet custodian / verifiers | No restricted originals in public repo | NOT PROVIDED |
+| P-10 | Append-only gate/status event history | Authorized records custodian | Repository-safe event references | NOT ESTABLISHED |
+
+### 41.7 Final structural audit outcome
+
+- D27-01..14 separate form count: PASS (14/14 present).
+- Exact source-text and dependency attachment: REQUIRED BEFORE SIGNATURE.
+- A/T/I/R conceptual role separation: PASS AS DOCUMENTED; real appointments/authority absent.
+- Nine-gate fail-closed matrix: PRESENT; enforcement not implemented or tested.
+- Package digest / signature / custody structure: PRESENT AS TEMPLATE; no actual trust roots or evidence.
+- Handoff sequence and delivery index: PRESENT.
+- Formal schema approval readiness: **NOT READY**.
+- Independent review: **NOT PERFORMED**.
+- Implementation authorization: **NOT GRANTED**.
+- F17: **UNCHANGED**.
+
+This audit does not close any D27 finding, change a status register, create evidence, appoint anyone, approve a technical clause or authorize implementation. Any further progress requiring real identity, authority, acceptance, signature or review must be performed by the named real participants through the approved organizational process.

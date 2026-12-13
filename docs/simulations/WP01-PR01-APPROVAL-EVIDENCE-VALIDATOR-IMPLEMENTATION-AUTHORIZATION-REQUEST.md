@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 8d15cc92ba62a5a932613d05eed086ce7b90949d |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 5b02ea22d8a154ad070a1d3429b65ad49e1fefc6 |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 73ffdc9f0c79f49e46d27b78e84ef65b67d2bf0a |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | cf2a9de8de4c03ee393d0e7977a01e613dd3ad2b |
 
 ## 10. Current status and effect
 
@@ -410,3 +410,10 @@ Documentation-only audit. No evidence was submitted, verified or signed; no iden
 Worksheet §40 adds individual D27 forms, authority chain, owner/reviewer conflict and acceptance records, evidence custody/provenance, attribution verification, immutable package manifest, explicit implementation grant states and a fail-closed gate matrix. Addendum §34 records the scope. §9 pins are refreshed to exact worksheet/addendum blob revisions in this commit.
 
 Documentation-only. No identity or authority verified, no signatures or evidence collected, no appointments, approvals or review recorded, no F17 change, and no implementation, dependency, test or execution authority granted.
+
+
+## 34. Round-thirty-three final structural audit record — 2026-12-13
+
+Worksheet §41 provides the final structural audit and handoff index. It confirms 14/14 D27 forms exist, identifies the need to attach exact frozen source excerpts/dependency links before signature, and records residual gaps in operational gate enforcement, trust roots, evidence custody and attributable event history. Addendum §35 records the disposition. §9 pins are refreshed to the exact worksheet/addendum blob revisions in this commit.
+
+Documentation-only. No actual evidence, identity, signature, appointment, approval or review was supplied or verified. No D27 finding closed, F17 change made, implementation, dependency installation, test execution or production action authorized.
