@@ -51,6 +51,15 @@ The audited PR metadata at the stated head was Open / Draft / Unmerged. No indiv
 
 
 **Subsequent project-owner disposition (recorded after this audit):** The project owner adopted the recommendation to retain `UNIQUE(task_id, task_digest)` and treat identical payload under the same complete ContractVersion as an idempotent duplicate of the existing immutable revision. A matching digest with differing payload/version facts is an integrity contradiction and fails closed. See `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`. M2.9.2/M2.9.3 technical-owner approval and independent review remain pending; this does not close the finding at the technical gate.
+### C05-F05 — SQLite TEXT declaration is not byte-round-trip evidence
+
+**Finding:** M2.9.2 declares `canonical_payload_json TEXT NOT NULL` and C-03 requires exact UTF-8 byte round-trip. However, the reviewed Host tree contains only the legacy single-row TaskStore (`payload_json` / `payload_sha256`) and no TaskRevision adapter or exact-revision repository. No TaskRevision storage test evidence exists.
+
+**Subsequent project-owner disposition:** Application-level acceptance criteria are adopted in `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`: compare canonical UTF-8 input bytes with strict UTF-8 encoding of the exact text returned by the supported adapter; require SQLite TEXT storage class; prohibit transformations; cover same-connection, close/reopen, read-only, and isolated backup/restore paths after authorization.
+
+SQLite may store TEXT using UTF-8 or UTF-16 database encoding, so raw `CAST(TEXT AS BLOB)` bytes are not a universal UTF-8 assertion. `PRAGMA encoding` is diagnostic only. The M2.9.2 owner must define supported encoding/runtime policy and adapter behavior. TR-DIGEST must confirm the canonical byte source. No test has been executed, and this does not close the evidence obligation or authorize implementation.
+
+
 ### C05-F04 — Read outcome taxonomy is semantically constrained but application mapping remains open
 
 **Finding:** Existing contracts define the semantic dispositions and FAIL/UNVERIFIABLE distinction, but no complete stable Application-layer identifier/type mapping for TaskRevision and RO-UoW read failures was found. The closed ReasonCode registry is event-scoped; generic DomainError and JCS_INPUT_INVALID do not constitute a read-side taxonomy.
