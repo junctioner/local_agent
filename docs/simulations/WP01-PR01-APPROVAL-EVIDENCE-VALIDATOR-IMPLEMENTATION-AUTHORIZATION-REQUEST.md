@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 03dde6d5aea61c157b7375ca599a7e139df35a40 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 15b8c5ac063accc5db0f92dcf580fc0bea7e846c |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 35fe79d5d3cf30b1233edb8da696225db3673ee4 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 65a0cfcb9a583bb867b8f19a04c1643d64aadf37 |
 
 ## 10. Current status and effect
 
@@ -342,3 +342,10 @@ Documentation-only: no schema, fixture, parser or validator code was created; no
 dependency operation, test, bundle processing or digest calculation was performed.
 No implementation, installation, execution, acquisition or verification authority
 is granted.
+
+
+## 24. Round-twenty-three state-machine revision — 2026-12-13
+
+Worksheet §31 records proposed lifecycle, transition guards, evidence matrix, result precedence, exceptional evidence handling and audit requirements. Addendum §25 records decisions required from an attributable holder.
+
+The §9 pins are refreshed to the exact worksheet and addendum blobs in this commit. Documentation-only: no live register changed; no bundle was acquired, sealed or verified; no schema, code, fixture or test was created or run. No signer, trust root, implementation, installation, execution or verification authority is granted.

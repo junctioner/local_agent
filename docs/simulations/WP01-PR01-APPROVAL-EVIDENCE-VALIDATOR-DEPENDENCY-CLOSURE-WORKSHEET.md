@@ -2331,3 +2331,102 @@ No manifest schema, fixture, parser or validator code was created. No tests, dep
 operations, bundle processing, filesystem checks or digest calculations were run.
 The field dictionary and limits remain PROPOSED / NOT APPROVED. No implementation,
 acquisition, execution, installation or verification authority is granted.
+
+
+## 31. Round-twenty-three bundle state machine and evidence-completeness review — 2026-12-13
+
+> STATE-MACHINE DESIGN — PROPOSED / NOT APPROVED
+
+Bundle lifecycle state is distinct from an approval decision and from an individual outcome. This proposal does not change the existing approval-event schema, F17 status, or any live approval state.
+
+### 31.1 States
+
+| State | Meaning | Minimum evidence |
+|---|---|---|
+| PLANNED | Collection plan exists; no acquisition-success claim | Bundle ID, schema/policy pins, subjects and plan |
+| ACQUIRING | Bounded acquisition attempt active | Attempt ID, start event, collector/policy identity |
+| INCOMPLETE | Attempt stopped without required evidence | Stop event, inventory, missing-item reasons, retry disposition |
+| COMPLETE_UNSEALED | Required evidence present and required structural/integrity checks pass; no trusted seal | Frozen manifest, complete-to-plan inventory, checks report, limitations |
+| SEALED | Complete bundle covered by approved detached seal that verifies | Seal, signer/key evidence, algorithm policy pin, verification report |
+| INTEGRITY_FAILED | Integrity contradiction established | Failure report and affected references |
+| POLICY_REJECTED | Pinned policy/trust requirement violated | Policy revision, rejection code and affected references |
+
+COMPLETE_UNSEALED means complete only against the pinned plan and policy. It does not prove all conceivable sources were collected, source claims are true, publisher identity is authenticated, or an approval occurred.
+
+### 31.2 Allowed transitions
+
+| From | To | Guard |
+|---|---|---|
+| PLANNED | ACQUIRING | Authorized run; attempt ID and start event |
+| ACQUIRING | INCOMPLETE | Stop/failure event and missing-evidence inventory |
+| ACQUIRING | COMPLETE_UNSEALED | Plan satisfied; manifest frozen; required offline checks pass |
+| INCOMPLETE | ACQUIRING | New attempt ID; old attempt retained; retry permitted |
+| COMPLETE_UNSEALED | SEALED | Separately authorized sealing; detached seal verifies |
+| Any nonterminal state | INTEGRITY_FAILED | Integrity contradiction confirmed and recorded |
+| Any nonterminal state | POLICY_REJECTED | Pinned policy violation established and recorded |
+
+No other transition is permitted by default. SEALED, INTEGRITY_FAILED and POLICY_REJECTED are terminal and immutable. A corrected/recollected bundle receives a new bundle_id and links to prior lineage; never rewrite a terminal bundle. Retry creates a new attempt record. Reuse of bundle identity after INCOMPLETE requires explicit policy; safe default is only before manifest freeze.
+
+### 31.3 State invariants
+
+- PLANNED has no acquisition-success assertion or terminal outcome.
+- ACQUIRING has exactly one active attempt; concurrent writers are prohibited absent a reviewed concurrency protocol.
+- INCOMPLETE lists every required item not obtained or checked; scheduling retry does not upgrade state.
+- COMPLETE_UNSEALED requires frozen manifest, complete required-object inventory, unique IDs/paths, resolved references, matching sizes and SHA-256, and passing schema/semantic checks against pinned revisions. Limitations remain visible.
+- SEALED additionally requires approved signer/key policy, detached seal over a defined canonical subject, and successful verification. A checksum inventory alone is not a seal.
+- Later verified integrity contradiction supersedes a prior success with INTEGRITY_FAILED.
+- POLICY_REJECTED is distinct from byte-integrity failure.
+- Transitions are append-only and attributable to collector/verifier identity and pinned software/policy revision. A manifest cannot self-certify validity.
+
+### 31.4 Evidence matrix
+
+| Gate | PLANNED | ACQUIRING | INCOMPLETE | COMPLETE_UNSEALED | SEALED |
+|---|---|---|---|---|---|
+| Plan and schema/policy pins | Required | Required | Required | Required | Required |
+| Attempt log | Plan | Start + active attempt | Stop + gaps | Closed attempt | Closed attempt |
+| Manifest/inventory | Draft | Partial, marked | Partial, gaps explicit | Frozen, complete to plan | Same immutable inventory |
+| Required object bytes | None | Partial | Partial | All required | Same immutable bytes |
+| Size/hash checks | Not run | May be pending | Gaps disclosed | All required pass | Re-verified before seal |
+| References/semantics | Plan only | Partial | Gaps disclosed | Required refs resolve | Same |
+| Limitations | Assumptions | Observed so far | Missing evidence explained | Complete register | Same |
+| Detached seal | Absent | Absent | Absent | Absent | Required and verified |
+| Independent trust assessment | Not implied | Not implied | Not implied | Not implied | Only if separately evidenced |
+
+No bundle state establishes technical approval, reviewer appointment, independent review or implementation authorization. Those remain separate governance records.
+
+### 31.5 Result precedence
+
+Individual checks use PASS, FAIL, INCOMPLETE, NOT_RUN and optionally NOT_APPLICABLE. Aggregate result is derived:
+
+1. FAIL if any mandatory integrity or policy check fails; map to INTEGRITY_FAILED or POLICY_REJECTED as appropriate.
+2. INCOMPLETE if no mandatory failure exists but required evidence/check is missing, unresolved, expired under policy, or NOT_RUN.
+3. PASS_WITH_WARNINGS if all mandatory checks pass and only explicitly permitted non-blocking warnings remain.
+4. PASS only if all required checks pass and no warning remains.
+5. NOT_RUN if evaluation did not begin; never treat as pass.
+
+Mixed FAIL and INCOMPLETE is overall FAIL while retaining both finding classes. Severity precedence is versioned and pinned. PASS cannot override a known integrity contradiction.
+
+### 31.6 Exceptional evidence cases
+
+- Missing: record expected role, absent reference, reason, discovery time and retry policy. Required missing evidence yields INCOMPLETE, not PASS.
+- Conflicting: preserve all source objects/observations; never choose silently. If a mandatory assertion is affected, fail closed and leave adjudication unresolved.
+- Expired: evaluate against explicit validity interval and trusted evaluation time. Retain historical evidence, but it cannot satisfy a current-validity gate. Without trusted time, return INCOMPLETE.
+- Revoked: append a revocation observation with issuer, effective time, reason and source. Re-evaluate dependent outcomes; never delete original evidence. Unauthenticated revocation claims remain unverified.
+- Superseded: preserve prior evidence and add an explicit supersession link.
+- Unavailable source: distinguish unavailable, access denied, not found at observation time and confirmed absence. One 404/410 does not prove permanent absence.
+
+### 31.7 Audit report and acceptance
+
+Every transition/result identifies bundle_id, prior/new state, attempt ID, event time, actor, validator build, schema digest, policy digest, reason codes and evidence references. Re-runs create new reports; never overwrite prior PASS reports after later FAIL findings.
+
+- [ ] Every allowed transition has positive and negative cases; all unlisted transitions reject.
+- [ ] Terminal states cannot mutate/reopen; retry preserves history and gets a new attempt ID.
+- [ ] COMPLETE_UNSEALED cannot be inferred from partial inventory; SEALED requires verifiable detached seal.
+- [ ] Result precedence is deterministic and policy-pinned.
+- [ ] Missing, conflict, expiry, revocation and supersession cases are covered.
+- [ ] Bundle state never implies approval, independent review or implementation authority.
+- [ ] Re-verification preserves historical reports.
+
+### 31.8 Round-twenty-three disposition
+
+This state machine is PROPOSED / NOT APPROVED. No live state changed; no bundle was acquired, sealed or verified; no schema, parser, validator, fixture or test was created or run. No signer, trust root or transition authority is appointed.

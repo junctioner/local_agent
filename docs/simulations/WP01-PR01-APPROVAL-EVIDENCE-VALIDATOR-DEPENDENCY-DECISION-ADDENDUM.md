@@ -642,3 +642,22 @@ inputs, stable ASCII identifiers, separate parser/filesystem/semantic/integrity 
 and privacy-safe diagnostics. Recommendations only.
 
 No schema, code, fixture, dependency or test is authorized by this request.
+
+
+## 25. Round-twenty-three state-machine decision request — 2026-12-13
+
+Worksheet §31 proposes lifecycle states, allowed transitions, evidence gates, result precedence and handling of missing, conflicting, expired, revoked and superseded evidence. An attributable decision holder must decide:
+
+1. Whether the seven states and definitions are accepted.
+2. Whether INCOMPLETE retries may reuse bundle_id or require a new identity.
+3. Whether SEALED, INTEGRITY_FAILED and POLICY_REJECTED are terminal and immutable.
+4. Evidence required for COMPLETE_UNSEALED and SEALED, including canonical seal subject.
+5. PASS / PASS_WITH_WARNINGS / INCOMPLETE / FAIL / NOT_RUN precedence.
+6. Expiry clock source, validity interval and behavior without trusted time.
+7. Revocation issuer trust, effective-time rules and dependent-outcome reevaluation.
+8. Conflict adjudication authority and supersession semantics.
+9. Append-only transition record and actor identity requirements.
+
+Recommended default: fail closed; preserve attempts and conflicting evidence; never rewrite terminal bundles; require detached verified seal for SEALED; treat missing/untrusted-time evidence as INCOMPLETE; keep approval/review/implementation governance outside bundle lifecycle. Recommendations only.
+
+No state transition, signer appointment, trust policy, code, schema, fixture or test is approved by this request.
