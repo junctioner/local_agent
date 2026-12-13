@@ -427,3 +427,67 @@ The `fqdn` MPL-2.0 license remains a policy decision point. A PyPI provenance at
 - Download/install/import/execute/test: NOT AUTHORIZED / NOT PERFORMED.
 - Candidate `jsonschema[format-nongpl]==4.26.0`: **PROPOSED / NOT APPROVED**.
 - Validator implementation: **NOT AUTHORIZED / NOT STARTED**.
+
+
+## 14. Round-six remaining direct-extra branch and license-metadata conflict review — 2026-12-13
+
+This round examines the remaining `isoduration -> arrow` and `rfc3987-syntax -> lark` branches and revisits the direct `jsonpointer` and `webcolors` package metadata. Sources are public PyPI release pages and project documentation. No archive was downloaded or locally inspected.
+
+### 14.1 `isoduration -> arrow` branch
+
+- PyPI package statistics report `arrow` as a required dependency of `isoduration 20.11.0`.
+- The observed `isoduration 20.11.0` release publishes a universal Python 3 wheel with displayed SHA-256 `b2904c2a4228c3d44f409c8ae8e2370eb21a26f7ac2ec5446df141dde3452042`; no PyPI provenance is shown.
+- PyPI metadata reports ISC license and Python >=3.7 for isoduration.
+- The `arrow 1.4.0` branch was previously observed to require `python-dateutil` and `tzdata`; its wheel hash and metadata are in §13.
+- Therefore the branch includes at least `isoduration -> arrow -> (python-dateutil, tzdata)`. Exact selected versions, all markers and complete nested closure remain unresolved. The displayed `isoduration` wheel checksum is publisher metadata only, not independently verified.
+
+### 14.2 `rfc3987-syntax -> lark` branch and license conflict
+
+- The PyPI project description for `rfc3987-syntax` explicitly says it is powered by Lark and describes its license as MIT.
+- The same PyPI project page's classifier section reports **Apache Software License**, while the page's license-expression field reports **MIT**. This is an internal metadata inconsistency that must be resolved against the exact release artifact's license files and authoritative upstream release tag before any license approval.
+- The project description states that the package validates RFC 3987 ABNF syntax only and does not itself validate several semantic requirements (including NFC normalization, BiDi constraints, port ranges and context-aware percent-encoding). This is a functional scope limitation relevant to the proposed URI format checker; it must not be mistaken for full IRI semantic validation.
+- The observed `lark 1.3.1` release reports MIT and Python >=3.8. Its universal wheel displayed SHA-256 is `c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12`; no PyPI provenance is shown.
+- PyPI reports the `rfc3987-syntax 1.1.0` release as Python >=3.9 and license expression MIT, but its classifier also says Apache. Its exact wheel artifact hash and provenance remain as previously catalogued / unresolved in the earlier round-four record.
+- The prior worksheet notes a lower-bound constraint `lark>=1.2.2` from a downstream package record; the exact `rfc3987-syntax 1.1.0` wheel METADATA must still be inspected to confirm the authoritative `Requires-Dist` entry and marker.
+- Consequently, the branch is **not license-cleared** despite the MIT license-expression field. The discrepancy is an explicit blocker for the package-license inventory.
+
+### 14.3 Direct-package spot checks
+
+| Candidate release (observed only) | PyPI metadata / compatibility | Displayed wheel SHA-256 | Provenance |
+|---|---|---|---|
+| `jsonpointer 3.12` | PyPI release metadata includes a Python 3 universal wheel; earlier metadata snapshot reports BSD-3-Clause and Python >=3.10 | `89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19` | Full PyPI provenance shown |
+| `webcolors 25.10.0` | BSD-3-Clause; Python >=3.10; official documentation lists Python 3.12 among tested/supported versions | `032c727334856fc0b968f63daa252a1ac93d33db2f5267756623c210e57a4f1d` | None shown |
+| `lark 1.3.1` | MIT; Python >=3.8 | `c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12` | None shown |
+| `isoduration 20.11.0` | ISC; Python >=3.7 | `b2904c2a4228c3d44f409c8ae8e2370eb21a26f7ac2ec5446df141dde3452042` | None shown |
+
+### 14.4 Round-six conclusions and outstanding evidence
+
+1. The `isoduration -> arrow` branch is corroborated, but all exact transitive choices and the full `arrow` marker set still require exact release metadata and a reproducible Python 3.12 / Windows resolver report.
+2. The `rfc3987-syntax` license metadata conflict (MIT expression vs Apache classifier) is a concrete unresolved license blocker. Do not mark this package MIT-cleared based on only one metadata field.
+3. The `rfc3987-syntax` project itself documents semantic validation limitations; the validator specification must define whether URI checking requires syntax only or additional RFC 3987 semantic checks. This is a design/approval question, not a dependency-resolution result.
+4. `jsonpointer 3.12` has a PyPI provenance attestation for the displayed wheel; `webcolors 25.10.0`, `lark 1.3.1` and `isoduration 20.11.0` do not show PyPI provenance on the observed release pages.
+5. No exact package versions are selected, no complete closure is claimed, no package license is approved, and no lockfile or dependency installation is authorized.
+
+### 14.5 Round-six evidence references
+
+- PyPI isoduration 20.11.0: https://pypi.org/project/isoduration/20.11.0/
+- PyPI isoduration metadata: https://pypi.org/project/isoduration/
+- PyPI rfc3987-syntax: https://pypi.org/project/rfc3987-syntax/
+- PyPI lark 1.3.1: https://pypi.org/project/lark/1.3.1/
+- PyPI jsonpointer 3.12: https://pypi.org/project/jsonpointer/3.12/
+- PyPI webcolors 25.10.0: https://pypi.org/project/webcolors/25.10.0/
+- webcolors official Python support matrix: https://webcolors.readthedocs.io/en/stable/install.html
+- PyPA core metadata specification (license expression/classifier and Requires-Dist semantics): https://packaging.python.org/en/latest/specifications/core-metadata/
+
+### 14.6 Round-six disposition
+
+- Remaining dependency branches: partially corroborated; exact release metadata still required.
+- `rfc3987-syntax` license metadata: **CONFLICT / NOT CLEARED**.
+- URI semantic-validation scope: **REQUIRES NORMATIVE DECISION**.
+- Python 3.12 / Windows complete resolver: NOT PERFORMED.
+- Complete transitive closure: INCOMPLETE.
+- Artifact hashes: publisher-displayed only; no local verification.
+- Provenance and license audit: INCOMPLETE.
+- Lockfile: NOT CREATED.
+- Download/install/import/execute/test: NOT AUTHORIZED / NOT PERFORMED.
+- Candidate remains **PROPOSED / NOT APPROVED**; Validator implementation remains **NOT AUTHORIZED / NOT STARTED**.
