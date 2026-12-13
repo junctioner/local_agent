@@ -51,6 +51,17 @@ The audited PR metadata at the stated head was Open / Draft / Unmerged. No indiv
 
 
 **Subsequent project-owner disposition (recorded after this audit):** The project owner adopted the recommendation to retain `UNIQUE(task_id, task_digest)` and treat identical payload under the same complete ContractVersion as an idempotent duplicate of the existing immutable revision. A matching digest with differing payload/version facts is an integrity contradiction and fails closed. See `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`. M2.9.2/M2.9.3 technical-owner approval and independent review remain pending; this does not close the finding at the technical gate.
+### C05-F06 — Historical TaskStore import has an unresolved digest provenance conflict
+
+**Finding:** M2.9.2 §6.4 proposes that v2 import each legacy task as revision 1. The legacy Host TaskStore records `payload_json` and `payload_sha256`, but does not persist authoritative Task Protocol schema, canonicalization profile, TaskRevision digest profile, or historical request revision metadata. C-03 §8 prohibits relabeling legacy `payload_sha256` as the new TaskRevision envelope digest and prohibits assigning a digest profile by inference. The target TaskRevision schema requires non-NULL `task_digest` and `schema_version`.
+
+**Impact:** The reviewed contracts do not yet provide a source-to-target mapping that can populate those required fields without changing historical meaning or inventing provenance. This is a migration design conflict / blocking owner decision, not an implementation detail. The existing M2.9.2 rollback rule protects the database if rows fail, but does not itself define a valid historical digest mapping.
+
+**Project-owner disposition:** preserve exact legacy facts and snapshots; no digest relabeling, inferred version metadata, silent re-canonicalization, placeholder digest, skipped row, or result promotion. Recommended safe interim path is to defer TaskRevision import (Path C) until TR-DIGEST and M2.9.2 owners approve a proven historical mapping, explicit legacy-import contract, or revised migration sequence. See `docs/WP01-PR01-C05-F06-HISTORICAL-TASK-DATA-AND-LEGACY-DIGEST-MIGRATION-BOUNDARY-DECISION.md`.
+
+Technical owner approval, independent review, and migration implementation authorization remain open. No migration was executed.
+
+
 ### C05-F05 — SQLite TEXT declaration is not byte-round-trip evidence
 
 **Finding:** M2.9.2 declares `canonical_payload_json TEXT NOT NULL` and C-03 requires exact UTF-8 byte round-trip. However, the reviewed Host tree contains only the legacy single-row TaskStore (`payload_json` / `payload_sha256`) and no TaskRevision adapter or exact-revision repository. No TaskRevision storage test evidence exists.
