@@ -244,3 +244,14 @@ This recommendation does not constitute technical-owner approval or amendment of
 **Disposition:** Use F11 Option 3 / unknown-population planning until every supported database is inventoried and classified. Do not assume Option 1 is eligible from repository absence. Require exact migration artifact identity/checksum, ledger/user_version, schema/source inventory, active task/revision/conflict/event/projection graph, digest provenance and backup evidence per database. Unknown/partial populations fail closed.
 
 **Owner work:** Host release/deployment inventory; database operations evidence; TR-DIGEST review of any imported TaskRevision; M2.9.2/M2.9.3 compatibility plan; independent review. No migration or implementation authorization.
+
+
+### C05-F13 — P0–P7 Host admission and capability matrix
+
+**Finding:** Database population classification must control Host capabilities, not merely a startup status. Every process restart begins in non-serving `STARTING`; full preflight, source-state reconciliation, provenance checks and postchecks must precede any business service, Repository, TaskRevision RO-UoW or write admission.
+
+**Recommended matrix:** P0 may enter NORMAL_ACTIVE only after approved fresh baseline initialization and postchecks. P1/P2 remain maintenance/deferred and deny exact reads, predicate verification, business writes and fresh task intake under C1. P3/P4 require authoritative TaskRevision digest/profile/schema provenance and full active graph/event/projection reconciliation before admission. P5 requires explicit HostVersion/schema compatibility. P6/P7 remain blocked. Legacy snapshots never satisfy exact TaskRevision reads.
+
+Migration/import/restore requires Host quiescence, all UoWs closed, verified backup, explicit authorization and postchecks. No ordinary request path may run migrations. This audit adds no runtime states, schema fields, APIs, locks or ReasonCodes.
+
+**Status:** AUTHOR-SIDE AUDIT COMPLETE; M2.9.2/M2.9.3/TR-DIGEST/Host release/recovery/taxonomy owner decisions and independent review OPEN.
