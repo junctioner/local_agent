@@ -109,3 +109,12 @@ The exact behavior for a valid but unmappable row (including whether a future is
 This record does not claim `bjw` personal approval; does not modify M2.9.2, M2.10.7, source code, schema, DDL, migration files, database files, APIs, Ports, Repositories, UoW, or runtime; does not execute migration, generate a database, backfill digests, create golden vectors, quarantine or skip rows, or contact external people; does not authorize TaskRevision implementation, migration, production database access, Executor activation, credential issuance, or process execution; and does not change PR #102 state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled. PR #102 remains Open / Draft / Unmerged.
+
+
+## 9. C05-F14 — Historical TaskRevision trust boundary
+
+Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTION-TRUST-AUDIT.md`.
+
+F14 confirms that legacy `payload_sha256` is not the candidate TaskRevision envelope digest and must not be relabelled. The v5 migration event is migration provenance, not original request/receipt evidence. P3/P4 require row-level source/profile/digest reconciliation; P4 additionally requires complete event-ledger and transaction-group/hash-profile/head validation. Projections are derived and cannot replace authoritative records or ledger proof.
+
+No database was accessed and no migration/test/digest backfill was performed. P3/P4 admission remains blocked pending owner decisions and independent review.
