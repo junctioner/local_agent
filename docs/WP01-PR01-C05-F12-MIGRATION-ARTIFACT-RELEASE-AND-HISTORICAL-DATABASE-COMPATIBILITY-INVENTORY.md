@@ -208,3 +208,10 @@ Audit: `docs/WP01-PR01-C05-F14-HISTORICAL-TASKREVISION-DIGEST-EVENT-AND-PROJECTI
 F14 distinguishes legacy Host `payload_sha256`, PR01-D JCS payload digest, candidate TaskRevision envelope `task_digest`, and Audit Event `event_hash`. It records that v5 `task.received` migration events establish migration provenance only, not original receipt/request history. P4 requires complete AUTH-31.2.6 ledger proof; projections remain derived and Launch Event uniqueness excludes all five projections under AUTH-31.2.8.
 
 No historical database was accessed or classified. No digest was recomputed/backfilled; no migration, test, restore or implementation was performed. P3/P4 admission remains blocked pending owner-approved mapping and evidence.
+
+
+## 14. C05-F15 — C1 migration delta / deployment compatibility
+
+F15 candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
+
+Because deployed database population and external artifact history remain unknown, F15 does not assume the existing v1/v2/v5 artifacts are unpublished or unapplied. Unknown populations remain P7 for planning. Any migration artifact already published/applied must remain immutable; the compatible remediation path must be separately versioned and owner-approved. No database or external distribution was inspected by F15.
