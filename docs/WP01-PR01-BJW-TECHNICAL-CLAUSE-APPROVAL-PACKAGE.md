@@ -223,6 +223,21 @@ Proposed disposition:
 
 The project-owner boundary does not close the owner-authored binding map or the C-02 contract. No binding schema, reader implementation, or runtime change is authorized.
 
+## 6D. C05-F04 — Read outcome and error taxonomy decision request
+
+The project owner adopted the semantic mapping in `docs/WP01-PR01-C05-F04-READ-OUTCOME-AND-ERROR-TAXONOMY-MAPPING-DECISION.md`. This is not represented as `bjw` personal approval.
+
+Requested technical-role disposition:
+- F04-A: approve/revise the valid-absence boundary; only a complete authoritative lookup in a valid stable snapshot may return absence.
+- F04-B: approve/revise FAIL versus UNVERIFIABLE distinction; FAIL requires a positively established persisted contradiction, while inability to complete proof remains UNVERIFIABLE/UNAVAILABLE/INCOMPLETE.
+- F04-C: map TaskRevision and RO-UoW outcomes to existing Domain/Application error identifiers/types, without reusing event-scoped ReasonCodes for infrastructure read failures.
+- F04-D: identify the layer responsible for translating internal read errors to AUTH-31.2.3 operation dispositions and predicate outcomes.
+- F04-E: define retry eligibility separately from classification; any retry starts a new RO-UoW and repeats the complete read set.
+- F04-F: preserve M2.9.6 ledger FAIL/UNVERIFIABLE classifications and obtain predicate/Evidence owner alignment.
+
+The repository currently exposes no complete TaskRevision/RO-UoW read error identifier taxonomy. The existing ReasonCode registry is event-scoped; generic DomainError does not close this gap. No new error identifier, exception, status, retry policy, or implementation is authorized.
+
+
 ## 7. Cross-domain closure checklist
 
 Before the four decision sheets can be considered mutually consistent, confirm:
