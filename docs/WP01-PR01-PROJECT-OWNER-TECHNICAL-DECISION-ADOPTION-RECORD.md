@@ -104,6 +104,19 @@ The project owner adopts the no-invention boundary recorded in `docs/WP01-PR01-C
 
 Attribution: project-owner design boundary only; not a claim that `bjw` personally approved the technical clause. The complete binding relationship list, C-02 owner contract, independent review, and implementation authorization remain open.
 
+## 2H. C05-F04 — Read outcome and error taxonomy mapping
+
+The project owner adopts the semantic disposition matrix in `docs/WP01-PR01-C05-F04-READ-OUTCOME-AND-ERROR-TAXONOMY-MAPPING-DECISION.md`:
+
+- Valid absence is permitted only after a complete successful authoritative lookup in an active, valid, stable snapshot and only where the owning predicate defines absence as meaningful.
+- Read failure, unsupported data, incomplete results, missing required readers, and snapshot invalidation never become `None`, empty results, MISSING, or negative verification.
+- Preserve the existing operation-level dispositions from AUTH-31.2.3 and the M2.9.6 ledger distinction between FAIL (positively established persisted integrity contradiction) and UNVERIFIABLE (proof could not be completed).
+- Do not reuse event-scoped ReasonCodes for infrastructure/read failures. The existing ReasonCode registry and generic DomainError classes do not establish a complete TaskRevision/RO-UoW read taxonomy.
+- Exact Application error identifiers/typed exceptions, owner mapping, and retry eligibility remain open. Any approved retry must start a new RO-UoW and repeat the complete read set.
+
+Attribution: project-owner semantic adoption only; not a claim that `bjw` personally approved the technical clause. No identifiers, exception types, ReasonCodes, statuses, retry policy, or implementation are authorized.
+
+
 ## 3. Cross-domain invariants adopted
 
 1. Canonicalization profile/version identity must be consistent across TaskRevision schema, persisted metadata, digest construction and verification.
