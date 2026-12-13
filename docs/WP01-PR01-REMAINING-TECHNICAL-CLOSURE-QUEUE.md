@@ -8,15 +8,17 @@
 
 ## 1. Purpose
 
-This queue converts the adopted project-owner positions and the controlling design evidence into the remaining ordered closure work. It deliberately does not invent the missing TaskRevision digest bytes, Protocol signatures, taxonomy identifiers, or named reviewer.
+This queue tracks remaining technical design closure and later evidence obligations. The project uses a single project-owner decision model; separate role approvals, reviewer appointments, and formal sign-off are not prerequisites. Missing external facts and implementation evidence are not invented.
 
 ## 2. Ordered closure queue
 
 ### C-01 — TR-DIGEST byte-exact normative contract
 
-**Owner role:** TR-DIGEST (assigned to `bjw` by project-owner direction).
+**Design status: CLOSED — project design baseline recorded** (`WP01-PR01-TR-DIGEST-BYTE-EXACT-CANDIDATE-V1.md`). The exact four-member JCS envelope, UTF-8 byte construction, SHA-256 rule, digest profile, and three-part `schema_version` selector are specified. Golden vectors and cross-runtime proof remain later implementation-validation work.
 
-Required owner-authored contract content:
+**Design basis:** project-owner selected TR-DIGEST contract.
+
+The normative design details are recorded in the linked contract; no separate role-authored approval is required.
 
 1. Digest profile identifier and version, including its grammar and compatibility rules.
 2. Exact Task Protocol schema-version value and exact canonicalization-profile value carried by the contract.
@@ -33,13 +35,15 @@ Required owner-authored contract content:
 
 **Non-negotiable consistency rules already adopted:** the TaskRevision digest binds both Task Protocol schema version and canonicalization profile/version; `rfc8785/1` remains the existing PR01-D profile identifier; `canonical-json/1` is not presumed to be its alias; Audit Event hash framing is not authority for this domain.
 
-**Exit criterion:** one immutable document revision specifies every byte from envelope input through digest output, with no unresolved “implementation-defined” or inferred behavior. DIG-04, DIG-05 and DIG-06 remain OPEN until then.
+**Exit criterion:** met for design. DIG-04/05/06 are closed at the design level; byte vectors and implementation agreement remain pending separate implementation work.
 
 ### C-02 — TR-READ exact revision Protocol and outcome contract
 
-**Owner role:** M2.9.3 / TR-READ (assigned to `bjw` by project-owner direction).
+**Design status: CLOSED — project design baseline recorded** (`WP01-PR01-TR-READ-EXACT-REVISION-PORT-CANDIDATE-V1.md`). The `TaskRevisionReadRepository.get_revision(task_id, request_revision)` signature, immutable seven-field return view, exact-key semantics, RO-UoW enlistment, valid-absence rule, and fail-closed error categories are specified.
 
-Required owner-authored contract content:
+**Design basis:** project-owner selected TR-READ contract, consistent with M2.9.3 §7.1 and AUTH-31.2.7.
+
+The concrete interface and outcomes are recorded in the linked contract.
 
 1. Exact Protocol name and method signature.
 2. Exact request identity `(task_id, request_revision)`.
@@ -49,13 +53,15 @@ Required owner-authored contract content:
 6. Exact outcome mapping for absent revision, identity contradiction, unsupported version, incomplete read, and invalidated/unavailable snapshot, using the repository's authoritative taxonomy.
 7. Explicit prohibition on current-revision, projection, or newer-revision substitution.
 
-**Exit criterion:** owner-authored exact-read contract plus traceable mapping to existing authoritative outcome definitions.
+**Exit criterion:** met for the interface design. Remaining technical work is limited to checking the exact stable error-code mapping against the existing catalogue and completing the binding read-set map where the predicate requires it.
 
 ### C-03 — M2.9.2 field-level schema alignment
 
-**Owner role:** M2.9.2 Schema / Migration (assigned to `bjw` by project-owner direction).
+**Design status: CLOSED — logical field alignment recorded** (`WP01-PR01-M2-9-2-TASKREVISION-SCHEMA-ALIGNMENT-CANDIDATE-V1.md`). Existing seven fields, composite key, digest/version mapping, content-idempotency semantics, exact-read row shape, and no-invention historical boundary are aligned.
 
-Required reconciliation:
+**Design basis:** project-owner selected logical schema alignment. No DDL or migration change is implied.
+
+The field-level reconciliation is recorded in the linked contract.
 
 1. Confirm the exact persisted fields needed to reproduce and verify the approved TaskRevision digest.
 2. Confirm `schema_version` grammar and its relationship to the canonicalization profile/version.
@@ -63,7 +69,7 @@ Required reconciliation:
 4. Confirm legacy payload/result/conflict preservation and no silent digest reinterpretation.
 5. Confirm migration backup, ledger, reconciliation, and fail-closed requirements.
 
-**Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
+**Exit criterion:** met for logical design. Physical DDL, migration behavior, and adapter evidence remain separate implementation work.
 
 ### C05-F06 — Historical task data and legacy digest migration
 
@@ -87,38 +93,38 @@ Current Host contains only the legacy TaskStore, not the TaskRevision adapter. N
 
 ### C05-F04 — Read outcome and error taxonomy mapping
 
-**Project-owner disposition:** semantic mapping adopted; exact Application error identifiers and owner-authored mapping remain OPEN.
+**Project-owner disposition:** semantic mapping adopted; remaining task is a technical crosswalk to existing Domain/Application error identifiers, without creating new transport codes.
 
 Decision record: `docs/WP01-PR01-C05-F04-READ-OUTCOME-AND-ERROR-TAXONOMY-MAPPING-DECISION.md`.
 
 Preserve valid absence, operation-level MISSING/INCOMPLETE/UNAVAILABLE/UNVERIFIABLE/INVALID_ASSOCIATION, and M2.9.6 FAIL versus UNVERIFIABLE. A persisted contradiction is FAIL only when positively established; inability to obtain or interpret required proof remains UNVERIFIABLE/UNAVAILABLE/INCOMPLETE. Do not reuse event-scoped ReasonCodes for infrastructure read failures or invent new identifiers.
 
-**Remaining work:** M2.9.3 owner maps outcomes to existing Domain/Application errors (or submits a separately approved owner-scoped contract); M2.9.6 confirms ledger mapping; Predicate/Evidence owner confirms predicate mapping; retry eligibility is defined separately. No implementation authorized.
+**Remaining work:** map each semantic outcome to an existing Domain/Application error identifier; check M2.9.6 ledger and predicate mapping; define retry eligibility separately. If no suitable identifier exists, document the gap rather than inventing one.
 
 
 ### C05-F03 — TaskRevision binding read-set boundary
 
-**Project-owner disposition:** NO-INVENTION BOUNDARY ADOPTED; complete owner-defined binding map remains OPEN.
+**Project-owner disposition:** NO-INVENTION BOUNDARY ADOPTED; exact predicate-to-authoritative-reader map remains a technical design task.
 
 Decision record: `docs/WP01-PR01-C05-F03-TASKREVISION-BINDING-READSET-DECISION.md`.
 
 Do not invent a generic BindingRepository, binding field/table/digest, or inferred relationship. Read the exact immutable TaskRevision by `(task_id, request_revision)`. Additional binding facts are required only when explicitly named by the approved predicate and an authoritative owning contract; each must be resolved through its owner-defined reader in the same RO-UoW snapshot. An undefined required relationship blocks the read as incomplete/unverifiable.
 
-**Remaining work:** M2.9.3 owner to complete the predicate-to-reference/read-capability/association-check map and error taxonomy. C-02 remains open; no implementation authorized.
+**Remaining work:** complete the predicate-to-reference/read-capability/association-check map using only existing authoritative contracts. C-02 interface design is closed; unresolved binding facts remain explicitly incomplete until their source contracts are available.
 
 ### C05-F02 — Digest uniqueness and revision semantics
 
-**Project-owner disposition:** RECOMMENDED SEMANTICS ADOPTED; M2.9.2/M2.9.3 technical-owner clause approval and independent review pending.
+**Project-owner disposition:** PROJECT DESIGN BASELINE ADOPTED.
 
 Decision record: `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`.
 
 Retain `UNIQUE(task_id, task_digest)`. Identical canonical payload under the same complete ContractVersion resolves to the existing immutable revision as an idempotent duplicate; it does not allocate a new revision or mutate the existing row. Changed payload or changed approved ContractVersion may create a distinct revision. A matching digest with different payload/version facts is an integrity contradiction and fails closed.
 
-**Remaining work:** technical-role approval of F02-A through F02-E; then update C-03 candidate and obtain independent review. No DDL or runtime behavior is authorized.
+**Remaining work:** preserve these semantics in implementation and test idempotency/integrity behavior when implementation is separately authorized.
 
 ### C05-F01 — Persisted digest-profile selector
 
-**Project-owner disposition:** RECOMMENDED MAPPING ADOPTED; technical-owner clause approval and independent review pending.
+**Project-owner disposition:** PROJECT DESIGN BASELINE ADOPTED.
 
 Decision record: `docs/WP01-PR01-C05-F01-PERSISTED-DIGEST-PROFILE-MAPPING-DECISION.md`.
 
@@ -128,7 +134,7 @@ Recommended mapping uses the existing `schema_version` field as a three-componen
 
 The exact tuple binds Task Protocol schema, canonicalization profile, and TaskRevision digest profile. It requires a strict one-to-one registry, exact agreement with the three digest-envelope identifiers, and fail-closed behavior for unknown or legacy-unmapped values. No extra column is proposed.
 
-**Remaining work:** `bjw` technical-role clause approval for F01-A through F01-E; then revise C-01/C-03 candidate revisions and obtain independent review. This is not represented as personal approval by `bjw`, and no schema/implementation change is authorized.
+**Remaining work:** verify the existing ContractVersion validator and registry can accept this exact opaque key. If not, resolve the compatibility issue at design level before implementation.
 
 ### C-05 — Author-side cross-document consistency audit
 
@@ -146,33 +152,22 @@ The audit identified:
 
 **Exit criterion:** findings are explicitly dispositioned by the relevant technical decision holders; any revised candidate is re-audited by exact blob SHA. C-05 does not close C-01/C-02/C-03 or C-04.
 
-### C-04 — Independent reviewer appointment and review
+### C-04 — Independent review appointment and review
 
-**Appointing authority:** Project Owner.
-
-The reviewer must be a named person other than `bjw` and other than the author of the material being reviewed. Repository contribution, PR participation, admin status, or account naming alone is not sufficient evidence of independence or appointment.
-
-Required review scope:
-- adopted CAN/SCH/READ positions;
-- complete TR-DIGEST byte-level contract;
-- exact TR-READ Protocol and outcome taxonomy;
-- schema/migration alignment and historical compatibility;
-- cross-domain digest separation.
-
-**Exit criterion:** reviewer appointment is recorded with source/authority; reviewer issues a reasoned `APPROVE`, `REJECT`, or `NEEDS REVISION` against exact commit and document revisions.
+**Disposition: REMOVED AS A PROJECT GATE.** This item is retained only as historical process context. A separate reviewer appointment, independence evidence, or formal review report is not required to complete this single-owner technical design. Technical self-checks and cross-document consistency checks remain useful engineering work.
 
 ## 3. Execution order and dependencies
 
-1. Complete C-01 and C-02 owner-authored contracts.
-2. Complete C-03 schema alignment against those contracts.
-3. Appoint the independent reviewer and conduct C-04 review against the exact resulting revisions.
-4. Resolve every review finding and repeat review as needed.
-5. Only after all contract and review gates close may a separate implementation-readiness assessment be prepared.
-6. TaskRevision implementation still requires a distinct, explicit implementation authorization.
+1. C-01, C-02 and logical C-03 design closure are recorded.
+2. Complete remaining cross-document technical checks: ContractVersion validator compatibility, binding read-set mapping, and error-catalogue mapping.
+3. Resolve the historical TaskRevision import representation (Path C) without fabricating provenance.
+4. Complete remaining architecture design for RO-UoW snapshot lifecycle and adapter binding, using AUTH-31.2.7 as the controlling contract.
+5. Once the technical design baseline is complete, report design completion separately from implementation readiness.
+6. Runtime code, DDL, migrations, and adapter tests remain outside this design task unless separately authorized.
 
-The independent reviewer may be appointed while C-01 through C-03 are in progress; review cannot be completed until the relevant exact revisions exist.
+Independent review is optional engineering assurance, not a blocking project workflow.
 
-## 4. Current gate snapshot
+## 4. Current technical design snapshot
 
 | Gate | Status |
 |---|---|
