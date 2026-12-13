@@ -1,0 +1,139 @@
+# WP01 PR01 — C05-F17 Technical Approval and Independent Review Status Register
+
+- Status: **EVIDENCE COLLECTION OPERATIONALIZED — TECHNICAL APPROVALS NOT RECEIVED — REVIEWER NOT APPOINTED**
+- Date: 2026-12-13
+- Repository: `junctioner/local_agent`
+- Branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+- PR: #102
+- Baseline HEAD inspected before this document: `42ba718f05c8b3a46b806b9bc6ca1fa0aedf6373`
+- Evidence surfaces inspected: PR #102 metadata, PR conversation comments, F16 intake, remaining technical closure queue, bjw approval package and cross-document audit
+- Change class: documentation-only governance/status register
+- Safety: `execution_enabled=false`; all Executors disabled; Production Credential Issuer disabled
+
+## 1. Executive result
+
+This document turns F16 into a live, clause-scoped status register and defines the shortest valid closure sequence.
+
+**Verified outcome at the inspection point:**
+- The project-owner designation of `bjw` and the project's acceptance of the existing role-acceptance comment remain recorded.
+- No clause-scoped technical approval was found in the inspected PR discussion or formal review surface.
+- No independent reviewer appointment or acceptance was found.
+- No independent review report was found.
+- TaskRevision implementation authorization remains NOT GRANTED.
+
+The existing role-acceptance comment is `https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829`. Its GitHub author is `junctioner`, while its body states that the author is authorized to speak for the designated `bjw` roles. The project owner previously accepted this comment as workflow role-acceptance evidence. This register preserves that limited acceptance and the source-attribution caveat; it does not claim that the GitHub author is `bjw`, that GitHub independently verified the asserted authority, or that any technical clause was approved.
+
+The PR conversation contains a separate Host Launch Adapter evidence-request comment (`issuecomment-7626960081`), not a WP01 PR01 TaskRevision technical approval. No formal review submission was present in the inspected review surface.
+
+## 2. Gate status
+
+| Gate | Required evidence | Verified status | Closure rule |
+|---|---|---|---|
+| Project-owner role allocation | Project-owner decision naming role holders | RECORDED: `bjw` designated for TR-READ/M2.9.3, TR-DIGEST, M2.9.2 co-approval and WP01 Canonicalization co-approval | Change only through an authoritative project-owner decision |
+| Role acceptance | Attributable role-holder acceptance | ACCEPTED FOR THIS WORKFLOW WITH SOURCE/AUTHORSHIP LIMITATION | Do not upgrade to direct bjw-authored confirmation |
+| Technical clause approvals | Role-holder-authored, clause-scoped decisions tied to exact immutable revisions | **OPEN — NONE RECEIVED/VERIFIED** | Every required role approves or explicitly rejects/limits each applicable decision |
+| Unassigned domain authorities | Authoritative role-holder mapping for M2.9.6 Event, Projection, Host release/deployment, Recovery and taxonomy clauses | **OPEN — NOT ESTABLISHED BY THE CURRENT ROLE MAP** | Obtain authority from governance source; do not infer assignment to bjw |
+| Independent reviewer appointment | Named person, appointing authority, competence, independence/conflict declaration, scope, acceptance | **NOT APPOINTED** | All appointment fields complete and reviewer explicitly accepts |
+| Independent review | Review report against exact commit and document blob revisions | **NOT PERFORMED** | Reviewer records findings, disposition, evidence and unresolved issues |
+| Implementation authorization | Separate explicit authorization defining scope and constraints | **NOT GRANTED** | Only after technical approvals and independent review close |
+
+## 3. Clause-scoped technical decision register
+
+Decision IDs and required scope are inherited from F16. Status below is the verified intake state, not a technical judgment.
+
+| Decision IDs | Required role(s) | Required decision scope | Status |
+|---|---|---|---|
+| F16-TRD-01 | TR-DIGEST (`bjw`) | Exact digest envelope members, framing and canonical byte input | OPEN — no decision |
+| F16-TRD-02 | TR-DIGEST (`bjw`) + WP01 Canonicalization (`bjw`) | Canonicalization/profile/version identity and compatibility mapping | OPEN — no decision |
+| F16-TRD-03 | TR-DIGEST (`bjw`) + M2.9.2 (`bjw`) | Historical digest eligibility and Path A/B/C treatment | OPEN — no decision |
+| F16-TRD-04 | TR-DIGEST (`bjw`) + M2.9.2 (`bjw`) | Persisted schema/profile binding and alias rejection | OPEN — no decision |
+| F16-TRD-05 | TR-DIGEST (`bjw`) + M2.9.3 (`bjw`) | SQLite TEXT byte-roundtrip normative contract and evidence boundary | OPEN — no decision |
+| F16-SCH-01 | M2.9.2 (`bjw`) | TaskRevision fields, keys, uniqueness and immutability | OPEN — no decision |
+| F16-SCH-02 | M2.9.2 (`bjw`) | Duplicate/idempotency and revision advancement semantics | OPEN — no decision |
+| F16-SCH-03 | M2.9.2 (`bjw`) + TR-DIGEST (`bjw`) | C1 historical import deferral and later import entry criteria | OPEN — no decision |
+| F16-SCH-04 | M2.9.2 (`bjw`) | Durable source disposition, physical representation, atomicity and recovery | OPEN — no decision |
+| F16-SCH-05 | M2.9.2 (`bjw`) + M2.9.6 Event authority | v5 event/projection semantics under deferred import | OPEN — event authority also unresolved |
+| F16-SCH-06 | M2.9.2 (`bjw`) + Host release/deployment authority | Immutable artifacts and P0–P7 deployment compatibility | OPEN — Host authority unresolved |
+| F16-READ-01 | TR-READ/M2.9.3 (`bjw`) | Exact revision read contract and binding/read-set responsibility | OPEN — no decision |
+| F16-READ-02 | TR-READ/M2.9.3 (`bjw`) + taxonomy authority | Absence vs unavailable/incomplete/unverifiable/FAIL | OPEN — taxonomy authority unresolved |
+| F16-READ-03 | M2.9.3 (`bjw`) + SQLite adapter authority | Same-snapshot RO-UoW and adapter evidence contract | OPEN — no decision |
+| F16-READ-04 | M2.9.3 (`bjw`) + Host authority | Startup admission, maintenance gate, restart/restore and write denial | OPEN — Host authority unresolved |
+| F16-EVT-01 | M2.9.6 Event authority | Event ledger/hash/transaction/profile/head proof | OPEN — authority and decision unresolved |
+| F16-EVT-02 | M2.9.6 Event authority | Migration-origin `task.received` event semantics | OPEN — authority and decision unresolved |
+| F16-PRJ-01 | Projection authority | Projection source alignment and non-authoritative boundary | OPEN — authority and decision unresolved |
+
+A role listed twice on a multi-role decision must make an attributable decision in each role. A single approval cannot be imputed to a second role merely because the same person was nominated for both. The role-holder must identify each role exercised.
+
+## 4. Evidence acceptance and intake rules
+
+A technical approval is accepted only when the evidence contains:
+1. the exact decision ID;
+2. the role exercised and the source establishing authority;
+3. exact repository, branch, commit SHA, document path, section and blob SHA;
+4. an explicit disposition: `APPROVE`, `REJECT`, `APPROVE WITH LIMITATIONS`, or `NEEDS REVISION`;
+5. exact normative wording/value/byte behavior accepted or rejected;
+6. limitations and excluded populations;
+7. evidence actually reviewed, including an explicit `NOT AVAILABLE` where appropriate;
+8. technical rationale and superseded decision reference;
+9. attributable role-holder-authored GitHub review/comment or another traceable acknowledgement.
+
+The following do not close an approval: role acceptance, project-owner adoption of a recommendation, “按推荐值”, a general PR approval without clause mapping, commit authorship, repository administration, or a reaction.
+
+A decision that depends on an unresolved authority (Event, Projection, Host release/deployment, Recovery or taxonomy) remains blocked until the authority is established. Do not route it to `bjw` by assumption.
+
+## 5. Independent reviewer appointment — minimum complete record
+
+No candidate identity is currently recorded. The project must supply and appoint a real person; the register must not invent one.
+
+Required appointment record:
+- reviewer full name and unambiguous professional identity;
+- GitHub account or other traceable review identity;
+- appointing authority and source;
+- explicit acceptance of the appointment;
+- competence evidence for each assigned domain;
+- independence statement and conflict-of-interest disclosure;
+- confirmation that reviewer is not `bjw` and is not an author of the material being reviewed;
+- exact scope, excluded scope and review baseline commit;
+- review method and required output format.
+
+If a candidate is not independent for one domain or document, exclude that scope or appoint another reviewer. A GitHub review request alone is not an appointment. A review submission without documented appointment/eligibility is not sufficient to close the governance gate.
+
+## 6. Fastest valid execution sequence
+
+1. Freeze the current candidate document revisions and publish a decision index containing each path, section and blob SHA.
+2. Obtain the four assigned-role decision sets from `bjw` (TR-READ/M2.9.3, TR-DIGEST, M2.9.2 co-approval, WP01 Canonicalization co-approval). Each response must be attributable and clause-scoped.
+3. Establish the actual accountable authorities for Event, Projection, Host release/deployment, Recovery and taxonomy; route only their own clauses to them.
+4. Validate decision completeness and cross-role consistency. Record REJECT / NEEDS REVISION / limitations without silently converting them to approval.
+5. Obtain project-owner appointment of an eligible independent reviewer and the reviewer's explicit acceptance.
+6. Freeze the approved revisions; reviewer examines those exact revisions and produces a signed/attributable report.
+7. Resolve findings, re-freeze changed revisions and obtain targeted re-review where needed.
+8. Update the closure queue and request separate implementation authorization only after all preceding gates close.
+
+This is the minimum defensible sequence. Parallel work is allowed only across independent owner decisions; reviewer final review must be against the final frozen revisions.
+
+## 7. What is and is not completed by F17
+
+Completed:
+- PR #102 discussion/review surfaces were inspected for relevant approval and reviewer evidence.
+- Role-acceptance source attribution was rechecked and its limitation retained.
+- F16 decision IDs were converted into a per-decision status register.
+- Missing authority domains and reviewer appointment evidence were explicitly separated from bjw's accepted role set.
+- A shortest valid closure sequence and evidence acceptance rule are now recorded.
+
+Not completed:
+- no technical clause was approved by F17;
+- no missing domain authority was appointed;
+- no reviewer candidate was named or appointed;
+- no reviewer acceptance or independent review report exists;
+- no implementation authorization was granted.
+
+## 8. Explicit non-authorization
+
+F17 authorizes documentation/status tracking only. It does not authorize:
+- code, schema, SQL, migration, API, Ports, repository, adapter, UoW, TaskStore, EventStore or runtime changes;
+- normative golden-vector creation, database operation, migration, restore or test/CI execution;
+- Executor activation, process execution, Evidence-source admission or production credential issuance;
+- external contact or representation of another person's approval;
+- PR merge/closure, Draft-state change, reviewer request, or branch deletion.
+
+`execution_enabled=false` remains in force. All Executors and the Production Credential Issuer remain disabled.
