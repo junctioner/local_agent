@@ -273,3 +273,10 @@ Audit: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-
 F15 specifies a candidate M2.9.2 design delta for C1. It identifies the FK/NOT NULL coupling that prevents a partial skip of v2 TaskRevision import and prohibits creating active Task anchors, conflicts, task.received events or projections for deferred legacy rows. It separates schema migration history from source disposition, requires fresh-no-source vs legacy-present-deferred positive classification, and retains non-serving Host admission until approved import mapping and postchecks.
 
 No physical schema, DDL, SQL or migration ID is proposed. This is not an owner-approved M2.9.2 amendment; implementation remains unauthorized.
+
+
+### C05-F16 — Technical approval and independent-review intake
+
+F16 package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
+
+F16 provides a traceable intake schema for clause-specific role-holder decisions, cross-domain co-approvals, reviewer appointment/acceptance/conflict disclosure, exact-revision review and separate implementation authorization. It records no new role-holder response, no technical approval, no reviewer appointment or review. Existing role acceptance remains recorded only under the project owner's accepted workflow evidence rule with its author/source limitation.
