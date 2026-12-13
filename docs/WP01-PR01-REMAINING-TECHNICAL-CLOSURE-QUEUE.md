@@ -65,6 +65,16 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+### C05-F02 — Digest uniqueness and revision semantics
+
+**Project-owner disposition:** RECOMMENDED SEMANTICS ADOPTED; M2.9.2/M2.9.3 technical-owner clause approval and independent review pending.
+
+Decision record: `docs/WP01-PR01-C05-F02-DIGEST-UNIQUENESS-AND-REVISION-SEMANTICS-DECISION.md`.
+
+Retain `UNIQUE(task_id, task_digest)`. Identical canonical payload under the same complete ContractVersion resolves to the existing immutable revision as an idempotent duplicate; it does not allocate a new revision or mutate the existing row. Changed payload or changed approved ContractVersion may create a distinct revision. A matching digest with different payload/version facts is an integrity contradiction and fails closed.
+
+**Remaining work:** technical-role approval of F02-A through F02-E; then update C-03 candidate and obtain independent review. No DDL or runtime behavior is authorized.
+
 ### C05-F01 — Persisted digest-profile selector
 
 **Project-owner disposition:** RECOMMENDED MAPPING ADOPTED; technical-owner clause approval and independent review pending.
