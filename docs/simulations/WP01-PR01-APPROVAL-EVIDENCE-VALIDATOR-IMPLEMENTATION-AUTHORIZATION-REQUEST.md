@@ -252,3 +252,8 @@ tests, or implementation.
 The dependency closure worksheet now specifies artifact-level PEP 740/SLSA evidence, package-specific publisher/workflow allowlists, fail-closed outcomes, primary and independent verification roles, evidence retention and verifier bootstrap constraints. The dependency decision addendum records the associated policy decisions and execution preconditions.
 
 The §9 revision lock is refreshed to the exact current worksheet and addendum blob SHAs. This is documentation-only. No artifact or attestation was retrieved, no verifier was installed or executed, no digest was computed, and no independent review was performed. No new execution or implementation authority is granted.
+## 16. Round-fifteen package evidence register revision — 2026-12-13
+
+The dependency closure worksheet now contains a nine-distribution candidate register with per-file evidence fields, explicit verification states, artifact-level state transitions and safeguards against treating stale/index-published hashes as independently verified. The decision addendum records the corresponding policy decision request.
+
+The §9 normative input revision lock is refreshed to the exact current worksheet and addendum blobs. This remains documentation-only: no live PyPI metadata or provenance was retrieved, no artifacts were downloaded or hashed, and no package was approved. No acquisition, verification, installation, test or implementation authority is granted.

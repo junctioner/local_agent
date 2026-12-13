@@ -407,3 +407,23 @@ Before any artifact/provenance retrieval or verifier execution, obtain:
 6. precise permitted paths, commands, network access and outputs in a separate execution authorization.
 
 This round only defines the control design. It does not authorize downloading artifacts, retrieving attestations, installing or executing verification tools, or changing project dependency/runtime files.
+## 17. Round-fifteen package-level evidence register decision request — 2026-12-13
+
+> **DECISION REQUEST — NOT A PACKAGE APPROVAL OR ACQUISITION AUTHORIZATION**
+
+### 17.1 Recommended register policy
+
+- Maintain evidence at exact distribution-file granularity; do not treat package/version as a single artifact.
+- Distinguish index-published SHA-256 from independently recomputed SHA-256 over retained bytes.
+- Record file-specific attestation state as NOT CHECKED, VERIFIED, NO ATTESTATION or FAILED; never infer absence from stale observations.
+- Treat PyPI project JSON metadata as discovery metadata, not as proof of artifact contents; compare its digest with the bytes.
+- Do not promote a candidate to package approval until source, license, publisher identity and independent review gates pass.
+- Default to reject or quarantine any artifact with missing required evidence; exceptions require an attributable risk decision.
+
+### 17.2 Current nine-package register
+
+The worksheet §23.1 lists the nine candidate distributions from the prior manually researched closure. Each is still a candidate. No live file-specific provenance status, publisher allowlist match, independently recomputed digest or independent review is asserted.
+
+### 17.3 Authorization boundary
+
+This register does not authorize PyPI API retrieval, artifact download, hash computation, attestation verification, package installation, lock generation, tests or implementation. Those actions require a separate attributable execution authorization specifying packages, endpoints, tools, output paths and reviewer responsibilities.

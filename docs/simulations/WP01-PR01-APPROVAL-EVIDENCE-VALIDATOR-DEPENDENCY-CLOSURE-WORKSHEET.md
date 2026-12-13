@@ -1257,3 +1257,67 @@ A failed or unavailable check is not a warning-only pass. Record the exact failu
 - No reviewer was appointed; no independent review was performed.
 - No package, dependency, lockfile, runtime code, CI or policy exception was approved.
 - Implementation remains NOT AUTHORIZED / NOT STARTED.
+## 23. Round-fifteen package-level supply-chain evidence register — 2026-12-13
+
+> **RESEARCH REGISTER TEMPLATE — NO LIVE ATTESTATION CHECKS PERFORMED; NO PACKAGE APPROVED**
+
+### 23.1 Candidate inventory and current evidence status
+
+The following rows consolidate the previously researched candidate runtime closure. They are not a resolver-generated lock, do not establish that these exact versions are selected, and do not claim that a live PyPI provenance query has been performed. Previously observed wheel hashes are index/publisher-displayed values from the earlier research record; none has been independently recomputed from artifact bytes in this project.
+
+| Distribution | Candidate version | Prior wheel / platform observation | License observation | Provenance / publisher status | Current disposition |
+|---|---:|---|---|---|---|
+| jsonschema | 4.26.0 | Wheel filename, exact target artifact and digest must be reselected from live release metadata. | MIT (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate root; not approved. |
+| attrs | 26.1.0 | Prior Windows/Python compatibility and wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate transitive dependency; not approved. |
+| jsonschema-specifications | 2025.9.1 | Prior wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate transitive dependency; not approved. |
+| referencing | 0.37.0 | Prior wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate transitive dependency; not approved. |
+| rpds-py | 0.30.0 | Prior Windows CPython 3.12 x64 wheel SHA recorded in §18; wheel tags and exact file must be revalidated. | MIT (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate transitive dependency; wheel-only policy proposed, not approved. |
+| typing-extensions | 4.16.0 | Prior wheel SHA recorded in §18; exact filename/URL and marker applicability must be rebound. | PSF-2.0 (prior metadata/source observation). | NOT CHECKED for each file; publisher identity and attestation unknown. | Candidate transitive dependency; not approved. |
+| rfc3339-validator | 0.1.4 | Prior wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED; earlier research noted no provenance evidence in the examined metadata, but this is not a current release-file determination. | Candidate format checker; not approved. |
+| rfc3986-validator | 0.1.1 | Prior wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED; earlier research noted no provenance evidence in the examined metadata, but this is not a current release-file determination. | Candidate format checker; not approved. |
+| six | 1.17.0 | Prior wheel SHA recorded in §18; exact filename/URL must be rebound. | MIT (prior metadata/source observation). | NOT CHECKED; earlier research noted no provenance evidence in the examined metadata, but this is not a current release-file determination. | Candidate transitive dependency; not approved. |
+
+Optional broad-extra packages are intentionally not part of this initial candidate closure: fqdn, idna, isoduration, jsonpointer, rfc3987-syntax, uri-template, webcolors, arrow, python-dateutil, tzdata and lark. If any becomes required, add it as a new row with its own artifact-level evidence; do not infer its status from another release or dependency.
+
+### 23.2 Required per-file capture fields
+
+For every selected distribution file, the evidence register must capture:
+- canonical project name and exact version; exact filename; package type (wheel/sdist); parsed wheel tags; Requires-Python; size; upload timestamp in UTC; yanked state and reason;
+- canonical PyPI project/release URL, exact file URL, Index API response and retrieval timestamp;
+- PyPI JSON API SHA-256 as an index-published digest, explicitly labeled as such; independently recomputed SHA-256 from the retained bytes; equality result;
+- provenance URL / Integrity API response, whether a provenance object exists, attestation predicate types, exact subject filename and SHA-256;
+- publisher kind and claims, OIDC issuer, signer identity, repository, workflow path/ref, source commit and transparency-log evidence as actually verified;
+- SLSA provenance presence and verification result, distinct from the PyPI Publish attestation result;
+- upstream source tag/commit, release workflow link, source-review outcome, license files and notices;
+- primary verifier and tool versions, verification policy digest, UTC timestamp, full result, exceptions, independent reviewer and independent result.
+
+Do not treat project-level JSON metadata as artifact contents: PyPI documents that some metadata is supplied at upload time and may not match uploaded file contents. The file-specific SHA-256 in the API is a useful comparison input, not a replacement for hashing the retained bytes.
+
+### 23.3 Capture and verification state machine
+
+| State | Meaning | Allowed transition |
+|---|---|---|
+| NOT CHECKED | No current artifact-level evidence query has been made. | To METADATA CAPTURED only after a dated, file-specific metadata capture. |
+| METADATA CAPTURED | File metadata and index digest recorded; artifact not independently hashed. | To BYTES VERIFIED only after controlled retrieval and independent SHA-256. |
+| BYTES VERIFIED | Retained artifact bytes match the recorded index digest. | To ATTESTATION VERIFIED or NO ATTESTATION only after file-specific provenance retrieval and verification. |
+| ATTESTATION VERIFIED | Cryptographic verification succeeded and identity claims were compared with an approved package allowlist. | To SOURCE/LICENSE REVIEW only after separate source and license checks. |
+| NO ATTESTATION | No provenance object/attestation for this exact file was found in the queried source at the recorded time. | Reject by default, or hold for an attributable exception decision. |
+| SOURCE/LICENSE REVIEW | Source/build and license evidence independently assessed. | To INDEPENDENTLY REVIEWED only after a second real reviewer completes checks. |
+| INDEPENDENTLY REVIEWED | Independent reviewer binds result to exact manifest and evidence-bundle digests. | To APPROVED only through a separate attributable package/dependency approval. |
+| FAIL / QUARANTINE | Any required control failed, evidence is ambiguous, or required check unavailable. | No automatic promotion; requires remediation and new evidence revision. |
+
+State is per artifact file, not per package name or version. A wheel and an sdist, or two platform wheels, have separate records. A package may not inherit a sibling artifact's attestation.
+
+### 23.4 Candidate SHA-256 values are not verified artifact hashes
+
+The prior worksheet's eight observed SHA-256 values are research notes only. They must not be copied into a final lock or labeled VERIFIED until the exact filenames are rebound to the approved target matrix, bytes are acquired under an authorized procedure, and a second independent digest calculation is recorded. Any changed filename, version, target tag or digest invalidates the corresponding row.
+
+### 23.5 Round-fifteen disposition
+
+- Nine candidate distributions are inventoried; no candidate version or artifact is approved by this register.
+- All nine provenance states remain NOT CHECKED for the exact selected file. Historical notes about missing provenance are not promoted to current verified absence.
+- Existing displayed digests remain unverified until independently recomputed from artifact bytes.
+- No live PyPI JSON/Index/Integrity API response was retrieved in this round; no artifact was downloaded.
+- No license files were acquired or legally approved; prior license labels remain provisional research observations.
+- No resolver, verifier or package was installed or executed; no independent reviewer was appointed.
+- No lockfile, dependency declaration, runtime code, CI or implementation authorization was created.
