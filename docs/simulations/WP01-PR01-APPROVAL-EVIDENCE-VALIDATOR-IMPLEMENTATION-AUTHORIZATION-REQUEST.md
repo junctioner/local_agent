@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 73ffdc9f0c79f49e46d27b78e84ef65b67d2bf0a |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | cf2a9de8de4c03ee393d0e7977a01e613dd3ad2b |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 73afdf105ad7f66bb8d1d217fc905b4c21dd42c8 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 2e5a6eb2a4311a993a9ab04c191918bc5a7985fb |
 
 ## 10. Current status and effect
 

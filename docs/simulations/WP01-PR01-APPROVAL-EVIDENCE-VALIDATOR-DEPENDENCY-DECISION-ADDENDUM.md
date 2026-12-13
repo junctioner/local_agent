@@ -760,3 +760,10 @@ This is a blank template annex, not a decision, evidence packet or policy adopti
 Worksheet §41 confirms fourteen individual D27 form entries and reviews A/T/I/R separation, the nine-gate fail-closed matrix, evidence/package revision structure, signature and revocation prerequisites, and the real-participant handoff sequence. The forms still require exact source excerpts and dependency links from frozen §§35–36 before signature. Gate enforcement is documented but not implemented or tested. No approved signature/trust policy or actual evidence package exists.
 
 Outcome: D27-01..14 remain OPEN / PROPOSED; formal schema approval NOT READY; technical owner and reviewer not appointed/accepted; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged. This is a documentation audit, not an approval or independent review.
+
+
+## 36. Round-thirty-four controlled evidence intake and handoff manifest
+
+Worksheet §42 defines a redacted public index, role-specific evidence intake contracts for authority, D27 decisions, technical owner, reviewer appointment, independent review, formal approval, implementation grant and custody verification. It distinguishes Git blob SHA-1 revision references from evidence-object digests and package seals. Mandatory missing, conflicting, expired or unverifiable fields result in quarantine or rejection; no downstream gate advances.
+
+This is an intake procedure template only. No evidence, identity, authority, signature, appointment, approval or review was received or verified. D27-01..14 remain OPEN / PROPOSED; formal technical approval pending evidence; independent reviewer not appointed; independent review not performed; implementation authorization not granted; F17 unchanged.

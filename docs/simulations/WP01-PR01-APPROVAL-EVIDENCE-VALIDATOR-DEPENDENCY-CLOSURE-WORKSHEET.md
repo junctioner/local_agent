@@ -3563,3 +3563,55 @@ This order is a process recommendation, not an appointment or authorization. Par
 - F17: **UNCHANGED**.
 
 This audit does not close any D27 finding, change a status register, create evidence, appoint anyone, approve a technical clause or authorize implementation. Any further progress requiring real identity, authority, acceptance, signature or review must be performed by the named real participants through the approved organizational process.
+
+
+## 42. Round-thirty-four controlled evidence intake and handoff manifest — 2026-12-13
+
+> INTAKE CONTROL TEMPLATE — NO EVIDENCE RECEIVED OR VERIFIED; NOT AN APPROVAL
+
+### 42.1 Frozen public index manifest
+
+| Manifest key | Exact artifact | Revision identifier | Intended use | Intake state |
+|---|---|---|---|---|
+| IDX-01 | Dependency closure worksheet | cf2a9de8de4c03ee393d0e7977a01e613dd3ad2b | D27 source, decision forms, structural audit and intake controls | DOCUMENTATION REVISION |
+| IDX-02 | Dependency decision addendum | 73ffdc9f0c79f49e46d27b78e84ef65b67d2bf0a | Proposed dependency decision only | NOT APPROVED |
+| IDX-03 | Validator implementation authorization request | 3f8111d965ddcc34cb966c0db76f2eb4c982f429 | Separate implementation grant request | NOT GRANTED |
+| IDX-04 | Approval evidence record schema | f365561a13e45326bfd81b6c1f58a019f8975d53 | Normative candidate schema under review | NOT APPROVED |
+| IDX-05 | Approval evidence test vectors | 378dcee1b758e28c3e3602190b633a04b32e2d62 | Synthetic conformance examples only | NOT EXECUTED |
+| IDX-06 | Test-vector plan | 97467071dc2926274cf9f2f9027cd7970ef662d5 | Layered test oracle description | NOT EXECUTED |
+| IDX-07 | Validator implementation specification | 72b34a3471b7bef18c1ff36100366c3e5cb9d07e | Proposed implementation constraints | NOT APPROVED |
+| IDX-08 | F17 status register | 479a62dca583a49d75ce75a51d9b838a695e3879 | Current governance status reference | UNCHANGED |
+
+These identifiers are Git blob SHA-1 revision references, not evidence-object SHA-256 digests, signatures, identity proofs or package-level cryptographic seals. The manifest is a public documentation index, not an immutable evidence package. Any source revision change requires a new manifest revision and a fresh approval/review scope assessment.
+
+### 42.2 Role-specific intake checklist
+
+| Intake ID | Provider / accountable role | Required submission | Minimum acceptance checks | Reject / quarantine condition |
+|---|---|---|---|---|
+| IN-AUTH | A and authority issuer | Identity attribution, role, authority instrument, delegation chain, scope, exclusions, validity and revocation channel | Issuer authority and subject identity verified through organization-approved independent method; scope covers each claimed decision | Username-only claim, missing issuer, broken delegation, expired/revoked authority, unverifiable identity |
+| IN-D27 | A | Fourteen individually completed D27 decisions with disposition, rationale, conditions, exact source finding, frozen revision, effective time, expiry/revocation and attributable signature | Every decision within A's authority; exact source text and dependencies attached; no implied defaults | Blank, bundled/ambiguous disposition, scope mismatch, missing source revision, unsupported approval |
+| IN-TECH | Appointing authority and T | Appointment, competence basis, technical scope, deliverables, acceptance criteria, conflicts, acceptance/refusal | Appointment issuer authorized; T explicitly accepts exact deliverables and revision | Self-appointment, competence unsupported, conflict undisclosed, no acceptance |
+| IN-REV | Independent appointing authority and R | Appointment, qualifications, conflict declaration, independence rationale, review scope and explicit acceptance | Reviewer is a real qualified person; not author, implementer or bjw; conflicts assessed by authorized appointing party | Self-review, prohibited relationship, no appointment authority, no reviewer acceptance |
+| IN-REVIEW | R | Independent report with findings, methods, limitations, evidence references and exact package digest | Report addresses the frozen package; independence and provenance verified; findings trace to source artifacts | Different revision, missing methods/limitations, author/implementer prepared report as reviewer |
+| IN-APPROVAL | Authorized technical decision holder | Formal APPROVE / REJECT / DEFER decision, conditions, scope, rationale, exact package digest, effective/expiry/revocation, attributable signature | Decision-maker authority covers technical approval; all prerequisites satisfied; signature verified under approved policy | GitHub comment alone, missing reviewer report, digest mismatch, expired authority, unresolved blockers |
+| IN-IMPL | Separate implementation grantor / operator | Separate grant naming operator, exact paths, commands, dependencies, environment, data/network boundaries, tests, time window, stop/revoke/rollback | Prior gates satisfied; grantor authorized; request and grant bind same revisions; scope is least privilege | Generic “continue”, implicit approval, unbounded scope, dependency scope omitted, stale revision |
+| IN-CUSTODY | Evidence custodian / verifier | Object manifest, source/issuer, collection method, byte length, media type, digest, signature-validation result, custody/access/redaction/retention record | Approved storage and verification process; digest recomputed over received bytes; restricted originals controlled | Public posting of secrets/identity documents, unexplained hash mismatch, broken custody, unsupported verification claim |
+
+### 42.3 Intake handling rules
+
+1. Assign a unique intake ID and record received time, receiving person and channel before review; do not overwrite prior submissions.
+2. Store originals only in the organization's approved restricted evidence system. Public repository records may contain a redacted index, non-sensitive references and approved digests only.
+3. Verify file bytes and digests on receipt; record algorithm and exact byte scope. A sender-provided digest is a claim until independently recomputed.
+4. Verify identity, authority, delegation and signatures using the organization's approved verification process. A repository account, commit, issue comment or self-declared role is not sufficient.
+5. Keep evidence authenticity, evidence truth, authority, decision validity and technical correctness as separate assessment dimensions.
+6. Record every acceptance, rejection, quarantine, supersession and revocation as an attributable append-only event. Never silently replace or delete a prior event.
+7. If any mandatory field is missing, conflicting, expired, unverifiable or bound to a different revision, mark the intake NOT ACCEPTED / QUARANTINED and do not advance downstream gates.
+8. Never treat this intake checklist, a completed form, a Git commit or an assistant-generated audit as approval or independent review.
+
+### 42.4 Receipt-state vocabulary
+
+Use only these intake states: NOT RECEIVED, RECEIVED_UNVERIFIED, UNDER_VERIFICATION, ACCEPTED_FOR_REVIEW, REJECTED, QUARANTINED, SUPERSEDED, REVOKED. These are intake workflow labels only; they do not replace schema record states or formal governance dispositions.
+
+### 42.5 Round 34 outcome
+
+A controlled public index and role-specific intake contract are now documented. No real evidence has been received, no person or authority has been verified, no signature has been validated, and no formal decision or appointment has been created. D27-01..14 remain OPEN / PROPOSED; technical approval remains OPEN / PENDING EVIDENCE; reviewer NOT APPOINTED; independent review NOT PERFORMED; implementation authorization NOT GRANTED; F17 unchanged.
