@@ -249,3 +249,14 @@ No tests, migrations, database access or runtime operations were performed.
 This audit does not approve Path C/C1, select `installation_metadata` as the physical store, add metadata keys/tables/columns/enums, redefine migration v1/v2/v5, alter immutable migration files/checksums, change `schema_migrations` or `user_version` semantics, authorize a forward migration or remediation, modify DDL/code/API/Ports/Repository/UoW/storage/runtime, access or modify a database, run tests/migrations/restore, appoint/contact an independent reviewer, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 15. C05-F12 — Migration artifact release and historical database compatibility inventory
+
+Audit: `docs/WP01-PR01-C05-F12-MIGRATION-ARTIFACT-RELEASE-AND-HISTORICAL-DATABASE-COMPATIBILITY-INVENTORY.md`.
+
+Repository-side evidence found no visible GitHub Releases and zero current Actions artifacts. The inspected branch contains migration design documents but no visible WP02 SQLite Migration Runner, migration registry/manifest, v1–v6 implementation or migration tests. This is not evidence that no external package or deployed database exists.
+
+**Disposition:** Deployed database population and external Host/package distribution history remain UNKNOWN. Use F11 Option 3 / unknown-population planning; F11 Option 1 is not established. Per-database P0–P7 classification requires read-only evidence of schema ledger/checksums, user_version, source/snapshot inventory, active task/revision/conflict/event/projection graph, digest provenance and backup state.
+
+No database was accessed; no migration, test, build or release was run. No implementation authorization is granted.
