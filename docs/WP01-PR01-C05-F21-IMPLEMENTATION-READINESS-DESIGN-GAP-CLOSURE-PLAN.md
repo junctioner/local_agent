@@ -32,30 +32,32 @@ Do not reopen already adopted C-01/C-02/C-03 decisions unless a concrete contrad
 
 ### D01 — TaskRevision ContractVersion compatibility
 
-**Status: DESIGN CONFLICT IDENTIFIED; REGISTRY/VALIDATOR COMPATIBILITY NOT VERIFIED.**
+**Status: DESIGN SELECTOR RECONCILED; REGISTRY/VALIDATOR COMPATIBILITY NOT VERIFIED.**
 
 - Adopted TaskRevision selector:
   `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`.
 - The M2.9.3 TaskRevision example still uses `task-schema/1.0+canonical-json/1`, while the adopted digest baseline explicitly retains `rfc8785/1` and prohibits assuming `canonical-json/1` is its alias.
 - The inspected source tree contains no TaskRevision ContractVersion registry/validator implementation; the current Domain error module only contains generic errors and `JCS_INPUT_INVALID`.
 
-**Closure direction:** treat the exact three-part selector above as the sole TaskRevision design key; treat the older M2.9.3 example as a superseded illustrative value, not an alias. Before implementing, amend the M2.9.3 example/contract cross-reference and inspect the actual validator/registry when it exists. Unknown or unmapped values remain fail-closed; never add an implicit alias.
+**Closure performed:** M2.9.3 §4.3 was amended on this working branch to use the exact three-part selector and explicitly prohibit aliasing the older `canonical-json/1` example. See the amended M2.9.3 document in this branch.
 
-**Exit:** design selector and compatibility rule consistent across TR-DIGEST, C-03 and M2.9.3; validator support separately evidenced before adapter integration.
+**Remaining:** the inspected source tree contains no TaskRevision ContractVersion registry/validator implementation. The code-level compatibility check cannot be claimed complete until that component exists and is inspected. Unknown or unmapped values remain fail-closed.
+
+**Exit:** design selector consistency CLOSED; validator support evidence OPEN.
 
 ### D02 — TaskRevision predicate binding read set
 
-**Status: LAUNCH PREDICATE SCOPE CLARIFIED; NO EXTRA BINDING READER IS CURRENTLY REQUIRED.**
+**Status: CLOSED FOR THE CURRENT LAUNCH PREDICATE.**
 
 AUTH-31.2.9 P-05 and §4.2 say exact Task revision/binding facts are conditional: read them only if an already-approved Launch predicate clause depends on them. The admitted Launch association currently uses Evidence.task_id + Evidence.execution_attempt_id, Attempt.task_id and event associations; it does not add a revision-specific or policy-binding predicate.
 
 **Closure direction:** for the currently admitted Launch Evidence predicate, mark additional TaskRevision binding reads **EXCLUDED / NOT REQUIRED**. Do not invent a BindingRepository, table, field, FK, digest or projection fallback. The standalone TaskRevision exact-read port remains its own feature contract and continues to use the exact `(task_id, request_revision)` key.
 
-**Exit:** predicate/read-set table explicitly records the exclusion and its AUTH-31.2.9 basis. Reopen only if the approved predicate itself changes.
+**Closure performed:** appended a dated scope-closure addendum to C05-F03. AUTH-31.2.9 P-05/§4.2 controls; the current Launch predicate excludes extra TaskRevision binding reads. Reopen only if the approved predicate itself changes.
 
 ### D03 — Application read-error mapping
 
-**Status: SEMANTICS ADOPTED; APPLICATION-SCOPED IDENTIFIERS NEED A SINGLE NORMATIVE CROSSWALK.**
+**Status: DESIGN CROSSWALK RECORDED; IMPLEMENTATION MAPPING PENDING.**
 
 Existing event ReasonCodes are event-scoped and must not be reused for infrastructure read failures. The current source does not contain a complete Application read-error taxonomy.
 
@@ -71,11 +73,11 @@ Existing event ReasonCodes are event-scoped and must not be reused for infrastru
 
 These identifiers are internal Application error identifiers only. Map them to the already-defined operation-level dispositions (FAIL, UNVERIFIABLE, UNAVAILABLE, INCOMPLETE, INVALID_ASSOCIATION) at the owning boundary. Do not create transport codes or global ReasonCodes by implication. Automatic retry is disabled by default; a separately classified transient retry, if later enabled, must create a new UoW and repeat the entire read set.
 
-**Exit:** one crosswalk table in the M2.9.3 read-side contract, with ownership and retry behavior explicit.
+**Closure performed:** created C05-F22 with the Application-scoped identifier crosswalk, disposition mapping and no-automatic-retry default. Remaining work is to incorporate/confirm the crosswalk in the concrete M2.9.3 implementation contract and verify it against adapters once implemented.
 
 ### D04 — SQLite RO-UoW snapshot mechanism
 
-**Status: ARCHITECTURE CONTRACT CLOSED; CONCRETE SQLITE MECHANISM PROPOSED HERE; REAL ADAPTER PROOF PENDING.**
+**Status: CONCRETE SQLITE SNAPSHOT DESIGN RECORDED; REAL ADAPTER PROOF PENDING.**
 
 AUTH-31.2.7 requires one connection, one stable snapshot, all reads after snapshot establishment, and no mixed snapshots. M2.9.2 already specifies WAL and read-only connections. The following is the selected implementation design direction for the future adapter:
 
@@ -90,11 +92,11 @@ AUTH-31.2.7 requires one connection, one stable snapshot, all reads after snapsh
 
 The anchor read and transaction behavior must be verified against the supported SQLite version and WAL configuration. If a real integration test disproves the snapshot guarantee, stop and revise the adapter design; do not weaken the one-snapshot invariant.
 
-**Exit:** M2.9.3 adapter contract names the exact snapshot-establishment operation and lifecycle; implementation tests later prove concurrency visibility, invalidation and cleanup.
+**Closure performed:** created C05-F23 selecting the read-only connection + explicit deferred read transaction + first authoritative installation-identity SELECT as the snapshot boundary. Adapter integration/fault-injection proof remains implementation evidence.
 
 ### D05 — C1 migration lineage and compatibility bootstrap
 
-**Status: BLOCKING DESIGN GAP; F20 IS NOT YET IMPLEMENTATION-READY.**
+**Status: PARTIAL — COMPATIBILITY FENCE CONTRACT DRAFTED; SOURCE/ARTIFACT RECONCILIATION STILL BLOCKING.**
 
 Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an artifact that may have been published/applied; do not invent a v2 ledger row; do not assign a migration number until the lineage contract is reconciled with the runner.
 
@@ -109,7 +111,7 @@ Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an art
 
 **Still unresolved and must be explicitly designed:** exact fence objects and trigger coverage; lineage manifest canonical bytes/digest framing; ledger precedence/freeze rules; bootstrap crash recovery; baseline fingerprints for every supported population; original runner transaction/ledger ordering; cross-process ownership; actual deployed artifact publication and database populations.
 
-**Exit:** one reconciled M2.9.2/F18/F19/F20 migration-lineage design with explicit old-runner failure behavior. No DDL or migration execution in this design stage.
+**Closure performed:** created C05-F24 specifying runner-level lineage selection, database-level v2 guard, deferred active-graph write guard and bootstrap ordering. Still required: inspect the exact original v2 runner/artifact to prove transaction atomicity and non-bypass behavior; reconcile exact guard objects with F19/F20; complete bootstrap recovery and deployed population evidence. No DDL or migration execution in this design stage.
 
 ### D06 — Historical artifact and deployed-database population
 
@@ -181,11 +183,11 @@ The 117 and 222 values are planning/source claims to be reconciled against the a
 
 | Order | Work | Required result | Gate |
 |---|---|---|---|
-| 1 | D01 version selector consistency | M2.9.3 example and TaskRevision selector reconciled; validator inspection point identified | Before TaskRevision adapter implementation |
-| 2 | D02 Launch read-set exclusion | Explicitly record no extra revision-binding reader for current predicate | Closed at design level |
-| 3 | D03 error crosswalk | Application-scoped mapping, no ReasonCode reuse, retry rule | Before read adapter implementation |
-| 4 | D04 RO-UoW mechanism | Concrete snapshot mechanism and adapter lifecycle contract | Before RO-UoW adapter implementation |
-| 5 | D05 migration lineage/fence | Reconciled C1 lineage, bootstrap and old-runner protection | Before DDL/migration implementation |
+| 1 | D01 version selector consistency | Design selector reconciled in M2.9.3; validator implementation absent from inspected source | Before TaskRevision adapter integration |
+| 2 | D02 Launch read-set exclusion | C05-F03 addendum records no extra revision-binding reader for current predicate | Closed at design level |
+| 3 | D03 error crosswalk | C05-F22 defines Application-scoped mapping, no ReasonCode reuse, retry rule | Before read adapter implementation |
+| 4 | D04 RO-UoW mechanism | C05-F23 selects concrete snapshot mechanism and adapter lifecycle | Before RO-UoW adapter implementation |
+| 5 | D05 migration lineage/fence | C05-F24 drafts C1 lineage/bootstrap and old-runner protection; exact artifact/runner proof remains open | Before DDL/migration implementation |
 | 6 | D11/D12 | Host admission and physical schema/migration plan reconciled with D05 | Before migration/Host integration |
 | 7 | PR01-F closure package | Checker-specific design baseline | Before Checker implementation |
 | 8 | D06 + PR01-E external evidence | Evidence intake and deployed population classification | Before corresponding rollout/verification claims |
