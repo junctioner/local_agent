@@ -1,0 +1,141 @@
+# WP01 PR01 — C-05 Author-Side Cross-Document Consistency Audit
+
+- Status: **AUTHOR-SIDE PRE-REVIEW AUDIT COMPLETE — TECHNICAL APPROVAL AND INDEPENDENT REVIEW OPEN**
+- Date: 2026-12-13
+- Repository: `junctioner/local_agent`
+- PR: #102
+- Audited PR head: `c8095d227d5114e4b5d9496c79cd758d79ffcdca`
+- Audit class: documentation/source consistency review by the project-preparation author
+- Independent reviewer: **NOT APPOINTED; THIS IS NOT AN INDEPENDENT REVIEW**
+- Implementation authorization: **NOT GRANTED**
+
+## 1. Purpose and limits
+
+This audit checks the internal consistency of the C-01 TR-DIGEST candidate, C-02 TR-READ candidate, and C-03 M2.9.2 schema-alignment candidate against the controlling M2.9.2, M2.9.3, AUTH-31.2.5, and AUTH-31.2.7 design documents.
+
+It is an author-side pre-review check intended to make unresolved decisions explicit before an independent reviewer is appointed. It does not constitute technical-owner approval, independent review, implementation-readiness approval, or implementation authorization. No source code, schema, migration, API, Port, Repository, UoW, or runtime behavior was changed.
+
+## 2. Exact audited revisions
+
+| Item | Path | Blob SHA |
+|---|---|---|
+| C-01 | `docs/WP01-PR01-TR-DIGEST-BYTE-EXACT-CANDIDATE-V1.md` | `88a176f81fe3d5a308ca980030c919a84b3da715` |
+| C-02 | `docs/WP01-PR01-TR-READ-EXACT-REVISION-PORT-CANDIDATE-V1.md` | `03a79e773bd3e79b834eca1602d3391b71e966a9` |
+| C-03 | `docs/WP01-PR01-M2-9-2-TASKREVISION-SCHEMA-ALIGNMENT-CANDIDATE-V1.md` | `1b3128824546ad79b3fd9d2280403f5fef03527a` |
+| M2.9.2 | `docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md` | `31440375e405d1468b1ae852e7fb210ad26b4f09` |
+| M2.9.3 | `docs/M2.9.3-HOST-LAYERING-AND-INTERFACE-CONTRACTS.md` | `609df3545d13d8a7520f126a952f880d0e1c11e8` |
+| AUTH-31.2.5 | `docs/PR01-E-AUTH-31-2-5-M2-9-3-M2-9-6-READ-SIDE-GAP-REGISTER-AND-OWNERSHIP.md` | `00ecd7b722f4bdf6cd09a2b8a32faabb1e44df01` |
+| AUTH-31.2.7 | `docs/PR01-E-AUTH-31-2-7-M2-9-3-READONLY-UOW-READ-SIDE-INTEGRATION-CONTRACT-CLOSURE.md` | `06430276611bdb9fa37254ca327e13c335419631` |
+
+The audited PR metadata at the stated head was Open / Draft / Unmerged. No individual or team reviewer was requested in the PR metadata at audit time.
+
+## 3. Findings
+
+### C05-F01 — Persisted version metadata does not yet unambiguously select the digest profile
+
+- **Severity:** BLOCKER
+- **Documents:** C-01 §§2, 5, 7; C-02 §§3–4, 7; C-03 §§4, 9
+- **Observation:** C-01 places `task_schema_version`, `canonicalization_version`, and `digest_profile` in the digest envelope. C-03 retains the existing M2.9.2 fields and notes that the current schema does not separately persist `digest_profile`; it explicitly leaves open whether the composite `schema_version` is a sufficient authoritative selector or whether another persisted field is required. C-02 returns `schema_version` and `task_digest`, but no separate digest-profile identifier.
+- **Impact:** A reader cannot safely select the exact digest-verification rule from persisted data unless an approved, deterministic mapping from the stored version value to all envelope/profile values exists. The candidates currently do not close that mapping.
+- **Required disposition:** The authorized TR-DIGEST and M2.9.2 decision holders must explicitly approve either (a) a normative one-to-one mapping from persisted `schema_version` to Task Protocol schema, canonicalization profile, and digest profile, or (b) additional persisted metadata with migration/compatibility consequences. Unknown and ambiguous mappings must fail closed.
+- **State:** OPEN; no resolution inferred.
+
+### C05-F02 — Content-based digest uniqueness constrains revision history
+
+- **Severity:** MAJOR
+- **Documents:** C-01 §§3, 9; C-03 §§3, 7, 9; M2.9.2 §4.3
+- **Observation:** C-01 excludes `task_id` and `request_revision` from the digest, making it a content-and-contract digest. C-03 retains `UNIQUE(task_id, task_digest)` and correctly identifies that identical content under the same contract cannot be stored as two different revision ordinals for one task.
+- **Impact:** This is coherent only if the authoritative TaskRevision/idempotency semantics intend repeated identical content to collapse to duplicate content rather than represent a distinct revision event. The current candidate records this as requiring owner confirmation.
+- **Required disposition:** M2.9.2 and M2.9.3 decision holders must confirm the intended duplicate/revision semantics and whether the unique constraint remains correct. Do not change the constraint based on this audit.
+- **State:** OPEN; no schema change recommended or authorized.
+
+### C05-F03 — Exact revision read is specified, but binding-read composition remains partly abstract
+
+- **Severity:** MAJOR
+- **Documents:** C-02 §§5–8; AUTH-31.2.5; AUTH-31.2.7
+- **Observation:** C-02 requires exact composite-key lookup and requires binding facts to be read through authoritative readers in the same RO-UoW snapshot. It deliberately does not invent binding fields or relationships. AUTH-31.2.7 requires complete enlistment of every reader required by the approved predicate, with one connection and one stable logical snapshot.
+- **Impact:** The candidate establishes the no-substitution principle but does not enumerate the concrete authoritative binding relationships/readers needed by the applicable predicate. This is correctly left to the owner-authored contract, but it prevents treating C-02 as a complete executable read contract.
+- **Required disposition:** M2.9.3 owner must identify the authoritative binding references and reader composition for the applicable predicate, or cite the exact existing contract that already defines them. All required reads must remain within the same active RO-UoW snapshot.
+- **State:** OPEN; no new binding schema or relationship inferred.
+
+### C05-F04 — Outcome taxonomy remains a semantic mapping, not a closed interface contract
+
+- **Severity:** MAJOR
+- **Documents:** C-02 §7; AUTH-31.2.7; existing authoritative error catalogue
+- **Observation:** C-02 correctly distinguishes valid complete-snapshot absence from identity contradiction, unsupported version, corrupt payload, incomplete read, snapshot invalidation, and lifecycle misuse. It intentionally does not mint new error identifiers and leaves exact mapping to the authoritative taxonomy.
+- **Impact:** The semantic distinctions are useful and consistent with fail-closed requirements, but the candidate is not yet a fully specified Application-boundary contract until each condition is mapped to an existing stable outcome/error identifier and retry disposition.
+- **Required disposition:** M2.9.3 owner must provide the exact taxonomy identifiers and retry/terminal classification, or cite the controlling definitions. A failed or incomplete read must never map to absence.
+- **State:** OPEN; no identifiers invented.
+
+### C05-F05 — Byte-exact SQLite text preservation is a required proof obligation, not established evidence
+
+- **Severity:** MAJOR
+- **Documents:** C-01 §4; C-03 §§5, 8; M2.9.2 §4.3
+- **Observation:** C-01 requires the stored canonical payload text, re-encoded as UTF-8, to equal the canonical JCS bytes exactly. C-03 correctly states that SQLite TEXT declaration alone does not prove this round trip and requires adapter-level evidence.
+- **Impact:** The logical contract is clear, but storage and adapter behavior have not been implemented or tested. The design cannot claim byte-preservation evidence.
+- **Required disposition:** Keep the invariant normative in the eventual approved contract and require exact round-trip integration evidence after separate implementation authorization. Do not claim that the current legacy TaskStore proves it.
+- **State:** OPEN; evidence not produced.
+
+### C05-F06 — Candidate boundaries and legacy digest separation are consistent
+
+- **Severity:** OBSERVATION
+- **Documents:** C-01 §§1, 5–6, 10; C-02 §§2–3; C-03 §§3–4, 8
+- **Observation:** The candidates consistently retain `rfc8785/1` as the existing PR01-D canonicalization identifier, do not presume `canonical-json/1` is an alias, keep Audit Event framing out of the TaskRevision proposal, and prohibit silent reinterpretation of historical PR01-D payload digests. C-02 returns stored digest/version facts without defining the digest algorithm.
+- **Impact:** No contradiction was found in these boundary statements. The actual profile/version mapping and historical verification procedure remain open as described above.
+- **Required disposition:** Preserve these boundaries in all subsequent owner decisions and independent review.
+- **State:** CONSISTENT AT CANDIDATE LEVEL; NOT TECHNICALLY APPROVED.
+
+## 4. Cross-document consistency matrix
+
+| Area | Audit result | Gate effect |
+|---|---|---|
+| Composite revision identity `(task_id, request_revision)` | C-01/C-02/C-03 align with M2.9.2 identity | No finding |
+| Exact-read/no newer revision fallback | C-02 aligns with AUTH-31.2.5/.7 semantic requirement | Interface details remain owner-open |
+| One RO-UoW / one stable snapshot | C-02 aligns with AUTH-31.2.7; concrete adapter evidence absent | Implementation evidence remains open |
+| Digest binds schema and canonicalization version | C-01 proposal and prior project-owner principle align | Persisted selector/profile mapping is BLOCKER |
+| Digest profile persistence | C-03 explicitly flags ambiguity; C-02 lacks separate field | BLOCKER |
+| `UNIQUE(task_id, task_digest)` | Internally coherent with content digest only if duplicate semantics are confirmed | MAJOR owner decision |
+| Canonical payload byte round-trip | Consistent requirement across C-01/C-03 | MAJOR evidence obligation |
+| Historical digest preservation | C-01/C-03 preserve legacy meaning | Procedure and evidence remain open |
+| Binding fact resolution | Principle aligns; concrete reader set not closed | MAJOR owner contract detail |
+| Error/outcome taxonomy | Fail-closed semantics align; identifiers not mapped | MAJOR owner contract detail |
+| Runtime/schema/migration implementation | All candidates prohibit implementation absent authorization | No authorization created |
+
+## 5. Required correction/closure order
+
+1. Resolve C05-F01 first: define the persisted version-to-digest-profile selector. This is a prerequisite to unambiguous read-side verification.
+2. Resolve C05-F02: confirm the relationship between content-based digest uniqueness and revision ordinal semantics.
+3. Resolve C05-F03 and C05-F04 in the owner-authored TR-READ contract: authoritative binding reader composition and exact outcome taxonomy mapping.
+4. Retain C05-F05 as an explicit adapter acceptance requirement; implementation evidence is deferred until separately authorized.
+5. Carry C05-F06 as a consistency constraint into the independent review.
+
+This audit does not edit or approve C-01, C-02, or C-03. Any candidate revision must be re-audited against its new exact blob SHA.
+
+## 6. Gate disposition
+
+| Gate | Disposition |
+|---|---|
+| Author-side cross-document consistency pass | COMPLETE WITH OPEN FINDINGS |
+| C-01 technical-owner approval | OPEN |
+| C-02 technical-owner approval | OPEN |
+| C-03 technical-owner approval | OPEN |
+| Independent reviewer appointment | NOT APPOINTED |
+| Independent joint review | NOT PERFORMED |
+| Implementation readiness | NOT ESTABLISHED |
+| TaskRevision implementation authorization | NOT GRANTED |
+
+**Conclusion:** No direct contradiction was found in the core identity, exact-read, snapshot, and legacy-digest boundary principles. However, the persisted digest-profile selector is a blocking ambiguity, and duplicate-revision semantics, binding-reader composition, outcome taxonomy, and byte-preservation evidence remain open. The candidates are suitable for focused owner decisions and independent review preparation, not implementation.
+
+## 7. Non-authorization and safety
+
+This audit authorizes documentation-only recording. It does not:
+- approve any C-01/C-02/C-03 technical clause on behalf of `bjw`;
+- appoint or contact an independent reviewer;
+- generate normative golden vectors;
+- modify code, schema, DDL, migration, API, Port, Repository, UoW, storage, or runtime;
+- run tests or CI as an acceptance gate;
+- authorize TaskRevision implementation;
+- activate Executors, issue production credentials, or enable process execution;
+- merge or close PR #102, change its Draft state, or delete branches.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
