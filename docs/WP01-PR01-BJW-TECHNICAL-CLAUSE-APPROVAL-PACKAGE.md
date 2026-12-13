@@ -238,6 +238,21 @@ Requested technical-role disposition:
 The repository currently exposes no complete TaskRevision/RO-UoW read error identifier taxonomy. The existing ReasonCode registry is event-scoped; generic DomainError does not close this gap. No new error identifier, exception, status, retry policy, or implementation is authorized.
 
 
+## 6F. C05-F06 — Historical TaskStore import and digest provenance
+
+The project owner adopted the safety boundary in `docs/WP01-PR01-C05-F06-HISTORICAL-TASK-DATA-AND-LEGACY-DIGEST-MIGRATION-BOUNDARY-DECISION.md`. This is not represented as `bjw` personal approval.
+
+Joint TR-DIGEST / M2.9.2 owner decision required:
+- F06-A: reconcile the M2.9.2 requirement to create revision 1 with C-03's prohibition on relabeling legacy `payload_sha256` as new TaskRevision `task_digest`.
+- F06-B: identify authoritative historical Task Protocol schema, canonicalization profile, digest profile and byte provenance, or state that such metadata cannot be proven.
+- F06-C: choose and normatively specify Path A (proven historical profile mapping), Path B (explicit versioned legacy-import contract), or Path C (defer TaskRevision import and revise migration design).
+- F06-D: specify row eligibility, handling of valid-but-unmappable rows, all-or-nothing v2 rollback, retry/idempotency and whether any isolated holding design is permitted.
+- F06-E: confirm exact legacy task/conflict/result preservation, no result promotion, and source/target reconciliation.
+- F06-F: confirm backup, migration ledger, schema checksum, post-migration integrity checks and business-write gate.
+
+Recommended interim disposition is Path C: do not import TaskRevision rows until a complete approved mapping exists. Do not invent schema/profile metadata, reserialize payloads, use placeholder digests, skip rows or mutate historical digest meaning. No implementation or migration is authorized.
+
+
 ## 6E. C05-F05 — SQLite TEXT byte-round-trip decision request
 
 The project owner adopted the acceptance criteria in `docs/WP01-PR01-C05-F05-SQLITE-TEXT-BYTE-ROUNDTRIP-EVIDENCE-DECISION.md`. This is not represented as `bjw` personal approval.
