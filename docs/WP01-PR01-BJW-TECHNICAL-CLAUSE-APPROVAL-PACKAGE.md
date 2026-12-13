@@ -402,3 +402,20 @@ Required owner decisions:
 Critical blocker: v2 cannot truthfully mean both completed legacy import and deferred import. Applied migration artifacts/checksums must not be redefined. If publication/application status is unknown, treat the database population as mixed/unknown and require a compatibility/remediation plan before execution.
 
 No technical approval is attributed to `bjw`; no state key/table, migration semantics, or implementation is approved here.
+
+
+## 6K. C05-F12 — Artifact publication and deployed-database compatibility evidence
+
+Audit: `docs/WP01-PR01-C05-F12-MIGRATION-ARTIFACT-RELEASE-AND-HISTORICAL-DATABASE-COMPATIBILITY-INVENTORY.md`.
+
+Repository-side observation: no visible GitHub Releases; Actions artifact listing currently empty; inspected PR branch has migration design documents but no visible SQLite Migration Runner, registry/manifest, v1–v6 scripts or migration tests. This does not establish absence of external distribution or deployed databases.
+
+Owner evidence still required:
+- F12-A: exact migration artifact names, bytes, checksums and approval status;
+- F12-B: Host/package release and all distribution-channel inventory;
+- F12-C: read-only per-database inventory and P0–P7 classification;
+- F12-D: active TaskRevision/conflict/event/projection and digest-provenance audit for any P3/P4 population;
+- F12-E: population-specific forward/remediation compatibility plan;
+- F12-F: independent review before implementation authorization.
+
+Current planning default: F11 Option 3 / unknown population. Do not claim no deployment, do not select Option 1, and do not run unresolved v2 import behavior.
