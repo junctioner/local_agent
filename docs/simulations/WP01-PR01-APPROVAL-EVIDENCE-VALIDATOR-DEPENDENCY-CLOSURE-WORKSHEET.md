@@ -34,11 +34,10 @@ has been downloaded or independently hash-verified in this workflow.
 
 ## 3. Declared dependency-input inventory
 
-The following names and version constraints are transcribed from the upstream
-project dependency metadata surfaced during research. The release-specific
-dependency metadata for the exact 4.26.0 artifact must be rechecked before any
-decision. These rows are an initial review checklist, not proof of a fully resolved
-dependency graph.
+The following names and version constraints are transcribed from the exact upstream
+v4.26.0 tag's `pyproject.toml` (blob SHA recorded in §8). These are direct
+requirement declarations only, not exact resolved versions and not proof of a fully
+resolved dependency graph.
 
 | Layer | Distribution | Declared constraint in surfaced upstream metadata | Exact resolved version | SHA-256 | License | Provenance |
 |---|---|---|---|---|---|---|
@@ -57,9 +56,12 @@ dependency graph.
 | format-nongpl | `uri-template` | No lower bound shown | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 | format-nongpl | `webcolors` | `>=24.6.0` | UNRESOLVED | UNRESOLVED | UNREVIEWED | UNREVIEWED |
 
-The surfaced upstream metadata includes four core dependencies and nine
-`format-nongpl` dependencies. Their own transitive dependencies have not been
-enumerated. Do not treat the fourteen rows above as a complete closure.
+The release-tag metadata declares four core dependencies and nine
+`format-nongpl` dependencies (thirteen direct dependencies plus the root
+package). Their own transitive dependencies have not been enumerated. Do not treat
+the fourteen rows above as a complete closure. Distribution names are shown in
+normalized form where applicable (for example, `uri_template` is normalized to
+`uri-template`).
 
 ## 4. Required closure work before any lock can be proposed
 
@@ -98,7 +100,6 @@ format check into success.
 ## 6. Evidence still missing
 
 - Full transitive dependency graph and exact compatible versions.
-- Full transitive dependency graph and exact compatible versions.
 - Per-artifact SHA-256 hashes for the complete closure.
 - Per-package license evidence and policy disposition.
 - Provenance/attestation evidence and verification results for each artifact.
@@ -125,6 +126,8 @@ format check into success.
 - Upstream format-validation documentation: https://python-jsonschema.readthedocs.io/en/stable/validate/
 - Upstream changelog: https://github.com/python-jsonschema/jsonschema/blob/main/CHANGELOG.rst
 
-Research references are pointers for subsequent verification. This worksheet does
-not claim that the current upstream main-branch metadata is an immutable substitute
-for the exact release-tag metadata.
+Research references are pointers for subsequent verification. The v4.26.0 tag blob
+SHA above identifies the release-specific direct dependency declarations. Third-party
+lockfiles found during research may corroborate package metadata or artifact hashes,
+but are not adopted as this repository's resolved dependency graph, compatibility
+selection, license audit, or reproducible lock.
