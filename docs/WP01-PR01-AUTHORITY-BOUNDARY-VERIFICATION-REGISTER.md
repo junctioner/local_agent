@@ -194,3 +194,49 @@ The next evidence request should not ask the project owner to reselect the alrea
 - appointment authority plus a real independent reviewer's nomination, acceptance, competence and independence evidence.
 
 No external person has been contacted by this audit. No response, acceptance, approval, appointment, or review has been created or implied by this addendum.
+
+
+## 11. Live evidence-surface recheck — 2026-12-13
+
+A fresh read of PR #102 was performed before this addendum.
+
+### 11.1 Observed GitHub evidence
+
+- PR #102 is **Open / Draft / Unmerged** at HEAD `1de02552060fde8380af2607477261a96b124708`.
+- The PR conversation contains 24 issue comments. Every comment in the retrieved conversation is authored by GitHub account `junctioner`; **no comment authored by GitHub account `bjw` is present**.
+- The previously recorded role-acceptance statement remains comment [#7665516829](https://github.com/junctioner/local_agent/pull/102#issuecomment-7665516829). Its GitHub author is `junctioner`, not `bjw`. Its claim to speak for the designated roles remains subject to the previously documented source/authority limitation. It is not direct GitHub evidence of a `bjw`-authored acceptance or technical decision.
+- Formal PR review submissions: **0**.
+- The current `bjw` technical clause approval package was fetched at blob `00bb5f32810cc1fed6943db62a611a26b8c2cd5c`. Its own status says **PREPARED FOR CLAUSE-SCOPED DECISIONS — NO TECHNICAL APPROVAL RECORDED**. It is a decision aid, not a completed response.
+- The latest authority-boundary register before this addendum was blob `2fb0227776430aa18bb6faa9df348cb7db7f32f9`.
+
+### 11.2 Resulting evidence disposition
+
+| Evidence item | Live result |
+|---|---|
+| Project-owner role allocation | Previously recorded; no reselection requested |
+| Workflow role-acceptance statement | Recorded with source/author limitation; not direct `bjw` authorship |
+| Direct `bjw` role acceptance | **NOT VERIFIED IN PR #102 CONVERSATION** |
+| Clause-scoped technical decisions | **NONE FOUND; OPEN / PENDING EVIDENCE** |
+| Formal review submission | **NONE FOUND** |
+| Independent reviewer nomination / appointment / acceptance | **NOT EVIDENCED / NOT APPOINTED** |
+| Independent review report | **NOT FOUND / NOT PERFORMED** |
+| Validator implementation authorization | **NOT GRANTED** |
+| TaskRevision implementation authorization | **NOT GRANTED** |
+
+This is a bounded statement about the retrieved PR conversation and review surface; it does not prove that no evidence exists in another authorized channel or external governance system.
+
+### 11.3 Actionable next handoff — no duplicate decision request
+
+The existing formal request at [PR comment #7666682443](https://github.com/junctioner/local_agent/pull/102#issuecomment-7666682443) already specifies the required clause-scoped decisions and reviewer intake. The existing package `docs/WP01-PR01-BJW-TECHNICAL-CLAUSE-APPROVAL-PACKAGE.md` supplies the decision sheets and source baseline. Therefore this update does not issue a redundant request or represent that any person was contacted.
+
+The next valid state transition requires evidence to arrive through an attributable channel:
+1. `bjw` directly confirms acceptance of the already-recorded role scopes, if direct acceptance is required by the governing process.
+2. Each applicable role holder records a separate clause-scoped disposition against the exact frozen document revisions. For multi-role decisions, each role's approval must be separately attributable.
+3. The authorized project-owner role identifies/appoints a real eligible independent reviewer; the candidate supplies competence and conflict/independence evidence and explicitly accepts.
+4. The reviewer publishes a report against the final frozen commit and blob set.
+
+Until those inputs exist, the register remains an evidence-intake record only. No approval, appointment, review result, or implementation authorization is inferred from this recheck or its commit.
+
+### 11.4 Safety and PR controls reaffirmed
+
+No external person was contacted, no response was fabricated, and no role or decision was attributed to `bjw`. No code, schema, SQL, migration, database, dependency, test, runtime, CI, credential, or execution setting was changed. `execution_enabled=false`; Executors and Production Credential Issuer remain disabled. PR #102 remains Open / Draft / Unmerged.
