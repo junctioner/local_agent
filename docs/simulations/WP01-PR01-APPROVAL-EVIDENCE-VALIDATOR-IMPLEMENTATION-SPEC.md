@@ -106,7 +106,8 @@ layer determines the aggregate outcome.
 | One or more records fail JSON Schema validation | `SCHEMA_INVALID` | 1 |
 | Schema-valid record has a deterministic offline semantic contradiction | `SEMANTIC_INVALID` | 1 |
 | All records are schema-valid and semantically consistent; all evidence is SIMULATED | `SCHEMA_VALID_SIMULATION_ONLY` | 0 |
-| All records are schema-valid and semantically consistent; at least one REAL candidate has unresolved identity, authority, source, appointment/review, or scope verification | `SCHEMA_VALID_REAL_CANDIDATE_NOT_VERIFIED` or `BLOCKED_EXTERNAL_VERIFICATION_REQUIRED` | 3 |
+| All records are schema-valid and semantically consistent; a REAL candidate has `identity_verified=false` | `SCHEMA_VALID_REAL_CANDIDATE_NOT_VERIFIED` | 3 |
+| All records are schema-valid and semantically consistent; a REAL candidate asserts identity verified but source, authority, appointment/review, or scope remains externally unverified | `BLOCKED_EXTERNAL_VERIFICATION_REQUIRED` | 3 |
 
 For mixed fixture sets, precedence is: validator error (2), schema invalid (1),
 semantic invalid (1), external verification required for any REAL candidate (3),
