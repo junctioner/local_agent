@@ -236,3 +236,14 @@ Audit: `docs/WP01-PR01-C05-F10-HOST-MAINTENANCE-ROUOW-LIFECYCLE-AND-STATE-TRANSI
 **Finding:** Startup admission and RO-UoW lifecycle are specified separately, without a complete proof that services cannot become usable before durable migration state and legacy inventory are reconciled. A separate-connection check-then-act can race with state transition. Recommended boundary: no service/UoW admission before full preflight; migration/import/restore only while Host is quiesced and all UoWs are drained/closed; restart/restore repeats full validation; fail closed on mismatch. Deferred C1 rejects TaskRevision-dependent verification; safest default blocks all business writes.
 
 **Remaining work:** M2.9.2 durable state and atomicity; M2.9.3 Host admission/drain lifecycle; SQLite adapter snapshot mechanism and conformance evidence; migration/restore exclusivity and crash recovery; process topology and cross-process exclusivity; existing outcome taxonomy mapping. No new fields, APIs, tokens, lock primitives or SQLite settings are introduced.
+
+
+### C05-F11 — Migration-state persistence and transition semantics audit
+
+**Status:** AUTHOR-SIDE AUDIT COMPLETE; NORMATIVE OWNER DECISION REQUIRED.
+
+Audit: `docs/WP01-PR01-C05-F11-MIGRATION-STATE-PERSISTENCE-AND-TRANSITION-SEMANTICS-AUDIT.md`.
+
+**Finding:** Schema migration progress and legacy source import disposition are distinct. `schema_migrations` remains authoritative for schema migrations; `user_version` remains a mirror. Neither alone records no-source/deferred/completed import disposition. M2.9.2's current v1/v2/v5 semantics (snapshot rename, task/conflict import, task.received events/projections) conflict with C1 unless an approved migration-plan revision explicitly resolves them. A v2 ledger row cannot assert both completed import and deferred import.
+
+**Remaining work:** Define a separate durable source-disposition contract; inventory publication/application status of v1/v2/v5; decide how v1-committed/v2-deferred and fresh empty-import states work; define v5 behavior, atomic transitions, retry, Host maintenance, and backup/restore reconciliation. No new state keys/tables or migration changes are made by this audit.
