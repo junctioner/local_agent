@@ -57,8 +57,7 @@
         },
         "recorded_at": { "type": "string", "format": "date-time" },
         "limitations": { "type": "array", "items": { "type": "string" } }
-      },
-      "additionalProperties": false
+      }
     },
     "technicalDecision": {
       "allOf": [
@@ -74,7 +73,8 @@
           },
           "required": ["decision_id", "disposition", "normative_text", "rationale", "supersedes"]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "reviewerAppointment": {
       "allOf": [
@@ -92,7 +92,8 @@
           },
           "required": ["appointment_authority", "reviewer_acceptance_source", "competence_statement", "independence_statement", "conflict_disclosure", "reviewer_is_material_author", "reviewer_is_bjw"]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "independentReview": {
       "allOf": [
@@ -107,7 +108,8 @@
           },
           "required": ["reviewer_appointment_record_id", "reviewed_decision_ids", "findings", "overall_result"]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "implementationAuthorization": {
       "allOf": [
@@ -125,7 +127,8 @@
           },
           "required": ["authorizing_person", "authorized_paths", "permitted_actions", "excluded_actions", "test_scope", "expires_at", "revocation_rule"]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     }
   }
 }
