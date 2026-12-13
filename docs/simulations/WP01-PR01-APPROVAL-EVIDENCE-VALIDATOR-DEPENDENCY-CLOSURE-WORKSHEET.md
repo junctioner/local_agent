@@ -2508,3 +2508,129 @@ Recommended direction: Option B. This is a recommendation only; the decision hol
 ### 32.7 Round-twenty-four disposition
 
 The crosswalk exposes concrete serialization gaps; it is not a schema approval. Option B is recommended but not adopted. No JSON Schema, fixture, parser, validator, test or runtime code was created or run. No bundle was acquired, sealed or verified, and no live approval/review/authorization status changed.
+
+## 33. Round-twenty-five pre-schema architecture outline — 2026-12-13
+
+> PRE-SCHEMA DESIGN OUTLINE — PROPOSED / NOT APPROVED; NOT A JSON SCHEMA ARTIFACT
+
+This section converts the Round 22–24 decisions and gaps into a candidate object model. The snippets below are illustrative JSON-like shapes only. They are not machine-validated, normative, or ready for implementation.
+
+### 33.1 Proposed document/object boundaries
+
+| Object | Storage boundary | Mutability | Purpose |
+|---|---|---|---|
+| Manifest | `manifest.json` | Immutable after freeze | Identifies bundle, evidence class, subjects, objects, collection scope and limitations |
+| Acquisition attempt | `events/attempts/*.json` or event stream | Append-only | Records each bounded collection attempt and retry lineage |
+| Lifecycle transition | `events/transitions/*.json` or event stream | Append-only | Records accepted state changes and their guards/evidence |
+| Check report | `checks/*.json` | Immutable per run | Records schema/semantic/integrity/policy check outcomes |
+| Seal envelope | `seal.json` | Detached, immutable | Signs a precisely defined frozen manifest subject; optional until trusted seal policy approved |
+| Evidence objects | `objects/sha256/<prefix>/<digest>` | Immutable | Exact source bytes and derived artifacts, separately identified |
+
+Preferred conceptual model is the Round 24 Option B: immutable manifest plus separately referenced append-only lifecycle/check records. The event-log file encoding, transaction boundary and rollback protection remain undecided.
+
+### 33.2 Illustrative manifest shape
+
+```json
+{
+  "schema_version": "1.0-draft",
+  "bundle_id": "bundle-example-001",
+  "evidence_class": "SYNTHETIC",
+  "created_at": "2026-12-13T00:00:00Z",
+  "collector": { "actor_ref": "actor-example", "software_ref": "collector-build-example" },
+  "environment": { "platform": "example-platform" },
+  "subjects": [{ "subject_id": "subject-example", "kind": "approval-evidence" }],
+  "objects": [{
+    "object_id": "object-example",
+    "path": "objects/sha256/ab/example-digest",
+    "media_type": "application/json",
+    "byte_length": 123,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "role": "source-record",
+    "derived_from": []
+  }],
+  "observations": [],
+  "outcomes": [],
+  "limitations": []
+}
+```
+
+The values are placeholders and do not constitute evidence. `bundle_state` is intentionally omitted from this immutable manifest in the preferred design; the current state is derived from the validated append-only transition history. This choice remains subject to explicit approval.
+
+### 33.3 Illustrative append-only event records
+
+Attempt record (illustrative):
+
+```json
+{
+  "event_type": "attempt_started",
+  "event_id": "event-example-001",
+  "bundle_id": "bundle-example-001",
+  "attempt_id": "attempt-example-001",
+  "occurred_at": "2026-12-13T00:00:00Z",
+  "actor_ref": "actor-example",
+  "policy_ref": "policy-digest-example",
+  "manifest_ref": "manifest-digest-example"
+}
+```
+
+Transition record (illustrative):
+
+```json
+{
+  "event_type": "bundle_transition",
+  "event_id": "event-example-002",
+  "bundle_id": "bundle-example-001",
+  "from_state": "PLANNED",
+  "to_state": "ACQUIRING",
+  "attempt_id": "attempt-example-001",
+  "occurred_at": "2026-12-13T00:00:01Z",
+  "actor_ref": "actor-example",
+  "reason_codes": ["AUTHORIZED_ATTEMPT_STARTED"],
+  "policy_ref": "policy-digest-example",
+  "evidence_refs": []
+}
+```
+
+Check report (illustrative):
+
+```json
+{
+  "check_report_id": "check-example-001",
+  "bundle_id": "bundle-example-001",
+  "manifest_ref": "manifest-digest-example",
+  "validator_ref": "validator-build-example",
+  "schema_ref": "schema-digest-example",
+  "policy_ref": "policy-digest-example",
+  "evaluated_at": "2026-12-13T00:01:00Z",
+  "checks": [{
+    "check_id": "check-example-structural",
+    "check_kind": "manifest-structure",
+    "mandatory": true,
+    "check_result": "PASS",
+    "finding_refs": []
+  }]
+}
+```
+
+### 33.4 Candidate responsibility separation
+
+- Manifest schema validates the immutable snapshot's field shape, local types, required fields and simple constraints.
+- Event schema validates individual attempt/transition records; a semantic state-machine validator checks ordering, predecessor state, uniqueness, actor/policy references and allowed transitions.
+- Check-report schema validates report shape; semantic aggregation applies pinned precedence and mandatory-check policy.
+- Object verifier checks path containment, byte length and digest against exact bytes; schema validation alone cannot establish these facts.
+- Seal verifier checks signature and signed subject under an independently approved trust policy; a `SEALED` state is not accepted merely because a seal-shaped JSON object exists.
+- External trust/revocation checks are separate, time-sensitive and must preserve source observations and policy revisions.
+
+### 33.5 Candidate schema composition (not normative)
+
+A future Draft 2020-12 design may use separate schema resources for manifest, attempt event, transition event, check report and seal envelope, each with a stable `$id` and pinned `$schema`. Prefer explicit discriminators and `unevaluatedProperties: false` at the composed top-level boundary. Use local-only `$ref`; remote schema retrieval is out of scope. Cross-record ordering, digest verification, filesystem safety, signature trust and revocation cannot be expressed by JSON Schema and require separate validators.
+
+No `$id`, schema version, field enum, `format` assertion behavior, canonicalization profile or seal algorithm is selected by this outline. Avoid implying that the illustrative `1.0-draft` value is a registered version.
+
+### 33.6 Pre-schema approval gates
+
+Before a formal schema artifact is created, the decision holder must settle: (a) immutable manifest versus event source of truth; (b) exact manifest fields and requiredness; (c) event record types and ordering/CAS model; (d) distinct enum domains; (e) identifier namespaces; (f) canonicalization/digest and freeze semantics; (g) seal subject and trust policy; (h) REAL/SYNTHETIC reference propagation; (i) time/expiry/revocation semantics; and (j) schema ownership/versioning and compatibility policy.
+
+### 33.7 Round-twenty-five disposition
+
+This is a design outline only. No `.schema.json` or fixture file was created, no JSON Schema validator was run, and no code, dependency, test, bundle, seal or live approval record was created or changed. All object shapes and sample values are illustrative and non-authoritative.

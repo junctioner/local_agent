@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 78a6ed3fabbc0abe70112930d77fd6f3f44b6ccd |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | e612f51d2c604788ceabf906239b45681d7c2dbe |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | d4797838d4d9c7038f7302b889d96e9381369a14 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 95737cca86b79a0b3ba83fb06bf402fa5ed4b959 |
 
 ## 10. Current status and effect
 
@@ -355,3 +355,9 @@ The §9 pins are refreshed to the exact worksheet and addendum blobs in this com
 Worksheet §32 records the field/state crosswalk, distinguishes bundle_state from check_result, outcome.state and approval_disposition, lists serialization gaps and cross-field invariants, and compares snapshot, append-only event-log and external-state-store options. Addendum §26 records decisions requiring an attributable holder.
 
 The §9 worksheet/addendum pins are refreshed to the exact blobs in this commit. Documentation-only: no schema, fixture, code or test was created or run; no live status changed; no implementation, installation, execution or verification authority is granted.
+
+## 26. Round-twenty-five pre-schema outline revision — 2026-12-13
+
+Worksheet §33 adds an illustrative, non-normative object model and sample JSON-like shapes for immutable manifest, append-only attempt/transition events, check reports, detached seal envelope and evidence objects. Addendum §27 records decisions required before a formal schema artifact can be created. The §9 pins are refreshed to the exact worksheet/addendum blobs in this commit.
+
+Documentation-only: no formal schema or fixture file was created; no validator/test was run; no implementation, dependency installation, acquisition, sealing, execution or verification authority is granted.

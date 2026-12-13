@@ -679,3 +679,20 @@ An attributable decision holder must decide:
 Recommended default: immutable manifest plus separately referenced append-only lifecycle/check records; never conflate bundle lifecycle with individual outcome or governance approval; fail closed when required references or trusted time are absent. Recommendations only.
 
 No schema drafting, code, fixture, test, installation, execution or implementation authority is approved.
+
+## 27. Round-twenty-five pre-schema architecture decision request — 2026-12-13
+
+Worksheet §33 proposes an illustrative object model separating immutable manifest, append-only attempt/transition events, immutable check reports, detached seal envelope and immutable evidence objects. It recommends Round 24 Option B but does not adopt it.
+
+An attributable decision holder must decide:
+1. Whether Option B is the authoritative storage model and transition log the source of current bundle state.
+2. Whether the proposed object boundaries and separate manifest/event/check/seal schemas are accepted.
+3. Exact manifest and event field dictionaries, requiredness, enum domains and identifier scopes.
+4. Event ordering, concurrency/CAS, append-only and anti-rollback semantics.
+5. Manifest freeze point, canonicalization/digest profile and seal subject.
+6. Whether and how seal, trust-root and revocation policy will be defined and governed.
+7. Schema ownership, stable `$id`, versioning, compatibility and local-reference policy.
+
+Recommended direction: immutable manifest plus append-only lifecycle events and immutable check reports; derive bundle state from validated event history; keep cryptographic, filesystem and external trust checks outside JSON Schema. Recommendations only.
+
+No formal schema, implementation, test, dependency or execution is authorized by this request.
