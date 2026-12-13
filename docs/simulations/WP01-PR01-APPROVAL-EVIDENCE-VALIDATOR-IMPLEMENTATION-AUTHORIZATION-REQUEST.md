@@ -34,10 +34,12 @@ If approved without modification, permission would be limited to creating:
 4. `tests/approval_evidence_validator/test_schema_validation.py`
 5. `tests/approval_evidence_validator/test_semantic_gate.py`
 6. `tests/approval_evidence_validator/test_cli.py`
+7. `requirements-validator.txt` (repository-root dependency declaration; exact pinned package only)
 
 The existing schema, fixtures, test plan and implementation specification are inputs.
-This request does not authorize modifying them. Any additional path requires a new
-explicit decision before work on that path.
+This request does not authorize modifying them. The only proposed dependency file is
+`requirements-validator.txt`; no lockfile, CI, packaging or other dependency path is
+included. Any additional path requires a new explicit decision before work on that path.
 
 ## 3. Permitted actions if approved
 
@@ -66,6 +68,8 @@ This request does not authorize:
   SQL, migrations, EventStore, projections, Executors or production credentials.
 - Enabling execution or changing `execution_enabled=false`.
 - CI workflow changes, package publishing, deployment or production use.
+- Any dependency or lockfile modification other than the specifically listed
+  `requirements-validator.txt` path.
 - Installing system-wide dependencies or changing user/system configuration.
 
 ## 5. Dependency and runtime constraints
@@ -73,8 +77,8 @@ This request does not authorize:
 Proposed implementation constraints:
 
 - Python standard library for CLI and JSON handling.
-- One pinned JSON Schema Draft 2020-12 validator dependency, selected and documented
-  in the implementation change.
+- One pinned JSON Schema Draft 2020-12 validator dependency, declared only in the
+  authorized `requirements-validator.txt` file.
 - Format checking enabled for `date-time` and `uri`.
 - No runtime network dependency.
 - No dependency installation outside an isolated project environment.
