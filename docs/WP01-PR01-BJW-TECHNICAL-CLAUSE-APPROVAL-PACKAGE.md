@@ -340,3 +340,14 @@ Joint M2.9.2 Schema/Migration and TR-DIGEST owner disposition is required:
 - F07-G: preserve immutable migration/checksum governance; identify any required forward migration and obtain separate authorization before implementation.
 
 The analysis does not amend M2.9.2 or select an option on behalf of the technical owner. Project-owner adoption of the F06 safety boundary is not represented as personal approval by `bjw`. No migration/test/implementation is authorized.
+
+
+## 6G. C05-F08 — Path C technical decision closure request
+
+Decision package: `docs/WP01-PR01-C05-F08-PATH-C-TECHNICAL-DECISION-CLOSURE-PACKAGE.md`.
+
+Recommended interim direction for the designated M2.9.2 Schema/Migration and TR-DIGEST owners to approve, reject or revise jointly: **Path C / C1 snapshot-only deferral**. Preserve active task/revision FK and non-NULL invariants; do not materialize active task/conflict/event/projection rows for deferred legacy history; persist a deferred state distinct from a verified empty import; define a fail-closed Host maintenance/write gate; and require a separately approved forward import path.
+
+Requested dispositions F08-01 through F08-10 cover path selection, active schema invariants, durable deferred state, conflicts, events/projections, Host operating mode, compatibility reads, later import, acceptance criteria, and migration version/checksum governance. The decision package includes an owner response template and alternatives A, B, C/C1.
+
+No technical approval is presumed or attributed to `bjw`; the project-owner recommendation is not a substitute for the designated owners' own responses. M2.9.2 remains unamended. No tests, migrations or implementation are authorized.
