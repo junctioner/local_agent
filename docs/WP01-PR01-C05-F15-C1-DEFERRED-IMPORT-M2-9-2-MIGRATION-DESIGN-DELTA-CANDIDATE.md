@@ -221,3 +221,10 @@ No tests, database access, migration, restore, runtime operation or implementati
 F15 does not amend M2.9.2/M2.9.3/M2.9.6/M2.10.7/M2.10.8, approve C1, select a physical persistence representation, add fields/tables/indexes/triggers/enums/ReasonCodes, define SQL or migration IDs, modify immutable migration artifacts, access or classify deployed databases, execute backups/restores/migrations/tests, generate digest vectors, backfill TaskRevision data, alter events/projections, enable fresh task intake during deferred mode, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled. PR #102 remains Open / Draft / Unmerged.
+
+
+## 14. C05-F16 — Approval evidence intake
+
+F16 intake: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
+
+F16 does not change the C1 design candidate or claim it is approved. It defines the evidence needed for the M2.9.2, M2.9.3/TR-READ, TR-DIGEST, Canonicalization and applicable Event/Projection decisions, plus independent reviewer appointment and exact-revision review. No new approval, reviewer appointment or implementation authorization is recorded.
