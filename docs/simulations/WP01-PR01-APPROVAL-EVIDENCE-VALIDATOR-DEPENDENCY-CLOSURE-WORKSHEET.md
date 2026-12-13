@@ -3076,3 +3076,53 @@ Allowed status values: `NOT SUBMITTED`, `PENDING VERIFICATION`, `VERIFIED`, `REJ
 ### 38.9 Current workstream status
 
 All templates above are blank and unexecuted. No person is appointed or accepted by inclusion in this document. No identity or authority is verified. No D27 decision is approved. No independent reviewer is appointed, no independent review is performed, and no implementation permission is granted. The package is a preparation aid only.
+
+
+## 39. Round-thirty-one decision evidence package completeness audit — 2026-12-13
+
+> DOCUMENTATION AUDIT ONLY — NO EVIDENCE WAS SUBMITTED OR VERIFIED
+
+### 39.1 Scope and method
+
+Reviewed the seven blank template groups in §38 for field completeness, one-decision-per-finding traceability, role separation, exact-revision binding, evidence integrity/custody, lifecycle/revocation and fail-closed acceptance. This is a desk review of the text only. No external identity system, signature, authority record, reviewer, or evidence source was contacted. No template was completed on behalf of any person.
+
+### 39.2 Findings
+
+| Audit ID | Area | Finding | Severity | Required correction before operational use |
+|---|---|---|---|---|
+| EPA-01 | D27 decision sheet | §38.3 describes D27-01..14 but supplies one generic row, not fourteen individually instantiated records. | HIGH | Provide fourteen separately addressable forms; each must quote its exact issue statement, proposal reference, authority class and prerequisite dependencies. |
+| EPA-02 | Decision authority | Authority evidence is referenced but lacks a structured scope-to-decision mapping and explicit issuer verification / delegation chain. | HIGH | Record authority issuer, instrument, delegator's own authority, permitted decision classes, exclusions, validity and verification result. |
+| EPA-03 | Technical owner | Qualifications, deliverable acceptance criteria, decision rights and explicit conflict declaration are under-specified. | MEDIUM | Add competence basis, exact deliverables, escalation boundary, conflict declaration and acceptance/rejection rationale. |
+| EPA-04 | Independent reviewer | Independence test does not explicitly enumerate prohibited relationships to each author, decision holder, implementer, sponsor and material beneficiary. | HIGH | Add named-role/relationship matrix, financial/organizational/personal conflict disclosures, mitigation and appointing authority's determination. Reviewer must not be an author or bjw; no self-review. |
+| EPA-05 | Technical approval | No explicit approval scope matrix for each artifact/requirement, no conditions closure owner, and no approval supersedes/revokes reference. | HIGH | Bind each approval to exact artifact digests and included/excluded clauses; list open conditions, closure evidence, approver and revocation/supersession record IDs. |
+| EPA-06 | Evidence manifest | §38.6 is a revision manifest, not a complete evidence-object manifest. It omits evidence issuer/source, collection method, byte length, media type, hash algorithm, collector, custody transfers, access controls and retention. | HIGH | Add per-object provenance and chain-of-custody fields; keep restricted originals outside public repository and reference them through controlled identifiers. |
+| EPA-07 | Signature / attribution | “Signature or attributable source” is not operationally defined; no signature method, verification method, key/certificate status or trusted timestamp requirements. | HIGH | Specify an organization-approved attribution method, signer identity binding, signature verification record, key validity/revocation checks and trusted time policy before relying on electronic signatures. Do not invent a signature standard. |
+| EPA-08 | Implementation grant | Template does not force a single explicit authorization state, nor a positive list of exact commands and stop conditions. | HIGH | Add NOT REQUESTED / PENDING / GRANTED / DENIED / EXPIRED / REVOKED; require exact executable commands, paths, data classes, network hosts, dependencies, operator, approver and hard stop conditions. A blank or ambiguous grant means NOT GRANTED. |
+| EPA-09 | Revision binding | Worksheet/addendum SHA references are requested, but a decision packet may not bind all referenced attachments and transitive supporting evidence to one immutable package manifest. | HIGH | Create a package manifest with stable IDs, digest algorithm, exact byte digests, parent/related evidence links and package-level digest; any change creates a new package revision. |
+| EPA-10 | Lifecycle | Status vocabulary exists but no mandatory append-only event structure for submitted, verified, rejected, expired, revoked and superseded transitions. | MEDIUM | Record actor, authority, event type, effective/observed timestamps, prior-event reference, evidence digest and reason for each transition. Preserve history. |
+| EPA-11 | Privacy / custody | Repository-safe redaction guidance is present but no data classification, minimum-necessary review, retention owner, access log or breach response field. | MEDIUM | Define approved storage location, classification, authorized access, retention/deletion authority, redaction reviewer and incident escalation. |
+| EPA-12 | Acceptance gate | No consolidated gate checklist requires all mandatory records to agree on the same frozen target revision before readiness changes. | HIGH | Add a machine/human-readable gate matrix: authority verified; T-owner accepted; all applicable D27 decisions resolved; R appointed/accepted; independent report completed; technical approval; implementation grant separately approved. |
+
+### 39.3 Per-finding coverage audit
+
+The current template's generic D27 row can capture a finding ID but does not itself guarantee fourteen separate completed records or preserve the exact D27 text and dependency links. Therefore coverage is STRUCTURALLY INCOMPLETE. D27-01..D27-14 remain OPEN / PROPOSED; none is approved, rejected, deferred or closed by this audit.
+
+### 39.4 Role-separation audit
+
+The conceptual separation among accountable decision holder (A), technical owner (T), implementation/operator authority (I) and independent reviewer (R) is present. Operational enforcement is incomplete because the template does not yet require a per-person conflict matrix or explicit non-overlap attestations. No role appointment or acceptance is evidenced.
+
+### 39.5 Readiness determination
+
+- Template usability for preliminary internal discussion: CONDITIONALLY SUITABLE.
+- Ready to collect binding approvals without further template refinement: NO — NOT READY.
+- Evidence package complete: NO — NOT SUBMITTED.
+- Identity/authority verification: NOT EVIDENCED.
+- Technical owner appointment/acceptance: NOT EVIDENCED.
+- Independent reviewer appointment/acceptance: NOT EVIDENCED.
+- Independent review: NOT PERFORMED.
+- Formal technical approval: OPEN / PENDING EVIDENCE.
+- Implementation authorization: NOT GRANTED.
+
+### 39.6 Required next revision
+
+Before asking people to sign, prepare a revised template annex that instantiates fourteen distinct D27 decision forms, adds evidence-object custody/provenance fields, defines attribution verification as an organization-approved process, strengthens conflict/role-separation attestations, and adds a consolidated fail-closed gate matrix. This is still documentation preparation; it does not authorize collecting sensitive data, contacting people, obtaining signatures, changing F17 or implementing code.

@@ -168,8 +168,8 @@ new exact revisions.
 | Test vectors (11 cases) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTORS.json` | `378dcee1b758e28c3e3602190b633a04b32e2d62` |
 | Test-vector plan | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-TEST-VECTOR-PLAN.md` | `97467071dc2926274cf9f2f9027cd7970ef662d5` |
 | Implementation specification | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-IMPLEMENTATION-SPEC.md` | `72b34a3471b7bef18c1ff36100366c3e5cb9d07e` |
-| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 09dcac5ba226181edbcfb0e4e7d5ba3ed64b8ed7 |
-| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 2bd8daff483b7fda3b61b8e61e4486110f7b5bee |
+| Dependency decision addendum (schema-scoped proposal; not approved) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-DECISION-ADDENDUM.md` | 41a4fb6bb30db75e992c9f2e2f07da33ea3cf755 |
+| Dependency closure worksheet (round-eleven merged core/checker runtime closure and build-boundary audit; incomplete research; not a lockfile) | `docs/simulations/WP01-PR01-APPROVAL-EVIDENCE-VALIDATOR-DEPENDENCY-CLOSURE-WORKSHEET.md` | 37c00790504e0e539e7fb6bb240b4d4f0aa3c5d9 |
 
 ## 10. Current status and effect
 
@@ -396,3 +396,10 @@ Documentation-only. No formal schema, fixtures, code, tests, dependencies, evide
 Worksheet §38 adds blank, non-authoritative templates for authority verification, technical owner acceptance, per-finding D27 decisions, independent reviewer appointment/acceptance/conflicts, exact-revision technical approval, digest manifest and separately bounded implementation authorization. Addendum §32 records completion requirements. §9 pins are refreshed to the exact worksheet/addendum blobs in this commit.
 
 No identity was verified, no person appointed/accepted, no approval or independent review recorded, and no implementation permission granted. Documentation-only; no schema/code/tests/dependencies or execution activity.
+
+
+## 32. Round-thirty-one template completeness audit record — 2026-12-13
+
+Worksheet §39 records twelve EPA template gaps and determines the current blank forms are not ready for binding approval collection. Addendum §33 requests a controlled template refinement before any real approval packet is collected. §9 pins are refreshed to the exact worksheet/addendum revisions in this commit.
+
+Documentation-only audit. No evidence was submitted, verified or signed; no identity, authority, appointment, approval or review status changed; no implementation permission, schema work, code, test, dependency operation or execution is authorized.
