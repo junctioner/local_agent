@@ -58,3 +58,6 @@ py -3.12 -m pip install --require-hashes --only-binary=:all: -r requirements-can
 ## Safety boundary
 
 This is a test orchestrator, not a production database tool. Current B-01 tests use in-memory or per-test temporary databases. They do not implement the production ConnectionFactory, MigrationRunner, or Fresh Init Runner, and must not be interpreted as validating those production components.
+
+
+CI invokes this same unified entry on Ubuntu and Windows; a passing workflow is the execution evidence for the exact commit shown by GitHub Actions.
