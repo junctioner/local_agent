@@ -170,9 +170,11 @@ D11 is closed as a **design contract**, not as runtime implementation. Host life
 
 ### D12 — Physical DDL and migration sequence
 
-**Status: DEPENDENT ON D05; NOT READY TO FREEZE.**
+**Status: DESIGN FRAMEWORK CLOSED; PHYSICAL DDL / MIGRATION SEQUENCE NOT FROZEN; IMPLEMENTATION READINESS BLOCKED BY D05.**
 
-Do not produce final DDL or migration numbers before the lineage/bootstrap and old-runner fence are coherent. After D05 closure, reconcile table/trigger/ledger ownership, transaction atomicity, backups, recovery and exact migration artifact lineage.
+C05-F27 reconciles physical ownership boundaries, original versus C1 ledger responsibilities, source inventory/disposition, the two-layer compatibility fence, transition ordering, backup/recovery requirements and population rules. This closes the D12 design framework only. It deliberately does not invent table names, columns, trigger SQL, manifest framing, migration ordinals or transaction boundaries.
+
+D05 remains partial: F25 found no executable Migration Runner or original v1-v6 migration modules/tests on the audited ref. Original-v2 transaction atomicity and guard-bypass/drop behavior remain unverified. Therefore physical DDL and migration sequence are not frozen, and C1 migration is not implementation-ready or safe to execute. See C05-F27 for the exact open items and exit criteria.
 
 ## 4. PR01-E Launch Evidence external and implementation gates
 
