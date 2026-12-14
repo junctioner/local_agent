@@ -106,7 +106,10 @@ class TaskLifecycleTriggerTests(unittest.TestCase):
 
     def test_invalid_received_to_running_transition_is_rejected(self) -> None:
         self.insert_task()
-        with self.assertRaisesRegex(sqlite3.IntegrityError, "invalid task state transition"):
+        # Several BEFORE UPDATE guards can reject this row (for example,
+        # transition, authorization timestamp, or started timestamp). SQLite
+        # does not guarantee trigger execution order; assert rejection only.
+        with self.assertRaises(sqlite3.IntegrityError):
             self.update_status("RUNNING", authorized=True)
 
     def test_terminal_rejected_task_requires_completion_timestamp(self) -> None:
