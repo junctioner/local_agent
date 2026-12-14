@@ -216,7 +216,7 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
     def test_recovery_identity_is_immutable(self) -> None:
         self.insert_recovery()
         with self.assertRaises(sqlite3.IntegrityError):
-            self.db.execute("UPDATE recovery_sessions SET scope_json='{"changed":true}' WHERE recovery_session_id='recovery-1'")
+            self.db.execute("UPDATE recovery_sessions SET scope_json=? WHERE recovery_session_id='recovery-1'", ('{"changed":true}',))
 
     def test_observation_requires_running_recovery(self) -> None:
         self.insert_recovery()
