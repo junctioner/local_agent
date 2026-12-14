@@ -197,16 +197,16 @@ class MigrationAtomicityTests(unittest.TestCase):
         self.assert_unchanged(before)
 
     def test_ma_03_ledger_insert_failure_rolls_back_ddl(self):
-        before = self.harness.snapshot()
         self.db.execute(
-            "INSERT INTO schema_migrations VALUES (1, 'occupied', ?, ?, 0, ?)",
-            ("a" * 64, NOW, fingerprint_connection(self.db)),
+            "CREATE TRIGGER reject_test_ledger_insert "
+            "BEFORE INSERT ON schema_migrations "
+            "BEGIN SELECT RAISE(ABORT, 'injected ledger failure'); END"
         )
         before = self.harness.snapshot()
 
         with self.assertRaises(sqlite3.IntegrityError):
             self.harness.apply(
-                version=1, name="occupied", statements=V1_STATEMENTS
+                version=1, name="v0001-test", statements=V1_STATEMENTS
             )
         self.assert_unchanged(before)
 
