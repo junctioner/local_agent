@@ -160,9 +160,13 @@ Preserve `UNIQUE(task_id, task_digest)`, immutable revision identity, same-paylo
 
 ### D11 — Host startup, maintenance and recovery admission
 
-**Status: LOGICAL STATE DIRECTION RECORDED; RUNNER/BOOTSTRAP INTEGRATION OPEN.**
+**Status: DESIGN CONTRACT CLOSED; IMPLEMENTATION / CROSS-PROCESS EVIDENCE OPEN.**
 
-Host admission must be derived only after migration lineage, source disposition, integrity and recovery preflight. Unknown/partial/contradictory state blocks services and UoWs. Deferred legacy source blocks business writes and TaskRevision-dependent reads. Do not persist a derived `NORMAL_ACTIVE` or `MIGRATION_BLOCKED` value as if it were source disposition.
+C05-F26 consolidates F10/F13/F18/F20/F24 and M2.9.3 into one Host admission contract. Every process starts non-serving in `STARTING`; only a complete lineage, schema, source-inventory/disposition, data-graph, integrity and recovery preflight may expose services. Canonical Host modes are `STARTING`, `NORMAL_ACTIVE`, `MAINTENANCE_DEFERRED`, `MIGRATION_BLOCKED`, `RECOVERY_BLOCKED`, and `STOPPED_FOR_TRANSITION`. `LEGACY_IMPORT_DEFERRED` is source disposition, not Host mode; prior F10/F13 Host-mode wording is normalized accordingly.
+
+Only `NORMAL_ACTIVE` admits normal RO-UoW and business writes. Deferred mode admits bounded maintenance diagnostics only; no TaskRevision reads, predicate RO-UoW, business writes or fresh task intake. Migration/import/restore requires request shutdown, UoW drain/close, exclusive transition, verified backup and full postchecks; every restart returns to `STARTING`. The initial deployment assumption is one Host process per database; a second process fails closed.
+
+D11 is closed as a **design contract**, not as runtime implementation. Host lifecycle code, cross-process ownership if multi-process support is required, adapter behavior, fault-injection/backup/restore tests and operational evidence remain implementation/verification work. C05-F25's missing Runner and unknown external population evidence remain D05 dependencies; they are not silently declared closed by F26.
 
 ### D12 — Physical DDL and migration sequence
 
@@ -203,7 +207,7 @@ The 117 and 222 values are planning/source claims to be reconciled against the a
 | 3 | D03 error crosswalk | C05-F22 defines Application-scoped mapping, no ReasonCode reuse, retry rule | Before read adapter implementation |
 | 4 | D04 RO-UoW mechanism | C05-F23 selects concrete snapshot mechanism and adapter lifecycle | Before RO-UoW adapter implementation |
 | 5 | D05 migration lineage/fence | C05-F24 contract + C05-F25 repository source inventory; actual v2 atomicity/guard bypass remain unverified | Before DDL/migration implementation |
-| 6 | D11/D12 | Host admission and physical schema/migration plan reconciled with D05 | Before migration/Host integration |
+| 6 | D11/D12 | D11 design contract closed by C05-F26; D12 remains dependent on D05 and is not ready to freeze | Before migration/Host integration |
 | 7 | PR01-F closure package | Checker-specific design baseline | Before Checker implementation |
 | 8 | D06 + PR01-E external evidence | Evidence intake and deployed population classification | Before corresponding rollout/verification claims |
 | 9 | D07-D10 | Golden vectors and adapter conformance tests | During separately authorized implementation validation |
