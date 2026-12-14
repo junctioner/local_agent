@@ -109,7 +109,9 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
     def prepare_attempt(self) -> None:
         self.insert_attempt()
         self.db.execute(
-            "UPDATE attempts SET status='PREPARED',prepared_at_utc=? WHERE attempt_id='attempt-1'",
+            """UPDATE attempts
+               SET status='PREPARED',prepared_at_utc=?,executor_instance_id='executor-1'
+               WHERE attempt_id='attempt-1'""",
             (NOW,),
         )
 
