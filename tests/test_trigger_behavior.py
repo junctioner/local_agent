@@ -193,7 +193,9 @@ class TriggerBehaviorTests(unittest.TestCase):
     def test_second_genesis_is_rejected(self) -> None:
         self.insert_genesis()
         values = list(event_values(2, "SYSTEM_GENESIS", HASH_A, HASH_B))
-        with self.assertRaisesRegex(sqlite3.IntegrityError, "only one genesis"):
+        # Multiple BEFORE INSERT guards can reject this row; SQLite does not
+        # promise trigger execution order, so assert rejection, not message.
+        with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 """INSERT INTO events (
                     event_sequence,event_id,event_type,event_version,
