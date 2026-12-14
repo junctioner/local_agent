@@ -49,6 +49,15 @@ class ResultImmutabilityTriggerTests(unittest.TestCase):
             (HASH_A, NOW, NOW),
         )
         self.db.execute(
+            """INSERT INTO authorization_decisions (
+                authorization_id,task_id,decision,policy_id,policy_version,
+                operation_id,resource_scope_json,request_digest,decided_at_utc,
+                created_at_utc
+            ) VALUES ('auth-1','task-1','ALLOWED','policy-1',1,
+                'operation-1','{}',?,?,?)""",
+            (HASH_A, NOW, NOW),
+        )
+        self.db.execute(
             """INSERT INTO attempts (
                 attempt_id,task_id,attempt_number,authorization_id,status,
                 executor_type,execution_nonce,input_digest,created_at_utc,
