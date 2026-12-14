@@ -224,5 +224,47 @@ class TaskAttemptTerminalInteractionTests(unittest.TestCase):
         )
 
 
+    def test_running_task_can_request_cancellation(self) -> None:
+        self.start_task_with_active_attempt()
+        self.db.execute(
+            "UPDATE tasks SET status='CANCEL_REQUESTED',updated_at_utc=? WHERE task_id='task-1'",
+            (NOW,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM tasks").fetchone()[0],
+            "CANCEL_REQUESTED",
+        )
+
+    def test_failed_task_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.start_task_with_active_attempt()
+        self.finish_attempt("FAILED")
+        self.finish_task("FAILED")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE tasks SET status='RECEIVED' WHERE task_id='task-1'"
+            )
+
+    def test_cancelled_task_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.start_task_with_active_attempt()
+        self.finish_attempt("CANCELLED")
+        self.finish_task("CANCELLED")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE tasks SET status='RECEIVED' WHERE task_id='task-1'"
+            )
+
+    def test_succeeded_task_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.start_task_with_active_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'"
+        )
+        self.finish_attempt("SUCCEEDED")
+        self.finish_task("SUCCEEDED")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE tasks SET status='RECEIVED' WHERE task_id='task-1'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
