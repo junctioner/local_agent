@@ -123,13 +123,15 @@ class AuthorizationConfirmationTriggerTests(unittest.TestCase):
             {"digest": HASH_B},
             {"policy_version": 2},
         )
-        for mismatch in mismatches:
+        for index, mismatch in enumerate(mismatches):
             with self.subTest(mismatch=mismatch):
+                savepoint = "mismatch_" + str(index)
+                self.db.execute("SAVEPOINT " + savepoint)
                 self.insert_authorization()
                 with self.assertRaisesRegex(sqlite3.IntegrityError, "allowed authorization"):
                     self.insert_confirmation(**mismatch)
-                self.db.execute("DELETE FROM authorization_decisions")
-                self.db.execute("DELETE FROM confirmations")
+                self.db.execute("ROLLBACK TO " + savepoint)
+                self.db.execute("RELEASE " + savepoint)
 
     def test_pending_confirmation_can_transition_to_approved(self) -> None:
         self.insert_authorization()
