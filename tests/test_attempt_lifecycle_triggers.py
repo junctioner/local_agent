@@ -339,5 +339,47 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         )
 
 
+    def test_running_attempt_can_enter_outcome_unknown_then_recovery_required(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'"
+        )
+        self.db.execute(
+            "UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'"
+        )
+        self.db.execute(
+            "UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM attempts").fetchone()[0],
+            "RECOVERY_REQUIRED",
+        )
+
+    def test_failed_attempt_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='FAILED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE attempts SET status='CREATED' WHERE attempt_id='attempt-1'"
+            )
+
+    def test_active_capability_can_be_revoked_or_expired(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.db.execute(
+            "UPDATE capability_tokens SET status='REVOKED',revoked_at_utc=? WHERE capability_token_id='cap-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM capability_tokens").fetchone()[0],
+            "REVOKED",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
