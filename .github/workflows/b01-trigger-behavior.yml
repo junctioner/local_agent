@@ -13,6 +13,8 @@ name: B-01 SQLite Verification
       - "tests/test_online_backup_restore.py"
       - "tests/test_trigger_inventory.py"
       - "tests/test_trigger_behavior.py"
+      - "tests/test_task_lifecycle_triggers.py"
+      - "tests/test_attempt_lifecycle_triggers.py"
       - "requirements-canonicalization.txt"
       - ".github/workflows/b01-trigger-behavior.yml"
   workflow_dispatch:
@@ -62,6 +64,12 @@ jobs:
 
       - name: Run trigger behavior tests
         run: python -m unittest discover -s tests -p "test_trigger_behavior.py" -v
+
+      - name: Run task lifecycle trigger tests
+        run: python -m unittest discover -s tests -p "test_task_lifecycle_triggers.py" -v
+
+      - name: Run attempt lifecycle trigger tests
+        run: python -m unittest discover -s tests -p "test_attempt_lifecycle_triggers.py" -v
 
       - name: Record runtime versions
         if: always()
