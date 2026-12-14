@@ -3,7 +3,7 @@
 - 状态：**DESIGN BASELINE / B-01.10.2**
 - 适用分支：`design/clea-v1-b01-ddl`
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
-- 当前 DDL Git Blob：`1224f4e3c7f3edea4de0d1395824a70d5f9777d5`
+- 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
 - SQLite 最低版本：3.37.0；最低版本实机验证仍未完成
 
