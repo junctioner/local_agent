@@ -257,11 +257,14 @@ class TriggerBehaviorTests(unittest.TestCase):
     def test_event_insert_requires_metadata_checkpoint_at_chain_tip(self) -> None:
         self.insert_genesis()
         self.insert_metadata()
+        # Simulate out-of-band corruption by disabling only the checkpoint
+        # update guard in this isolated test database. The event precondition
+        # must still fail closed when it detects a stale hash.
+        self.db.execute("DROP TRIGGER trg_installation_checkpoint_valid")
         self.db.execute(
-            "UPDATE installation_metadata SET last_event_sequence=1,last_event_hash=? WHERE singleton_id=1",
-            (HASH_A,),
+            "UPDATE installation_metadata SET last_event_hash=? WHERE singleton_id=1",
+            (HASH_B,),
         )
-        # A manually forged checkpoint is rejected by the checkpoint guard.
         with self.assertRaisesRegex(sqlite3.IntegrityError, "current chain tip"):
             self.db.execute(
                 """INSERT INTO events (
