@@ -91,7 +91,7 @@ class TriggerInventoryTests(unittest.TestCase):
         self.assertEqual(set(actual), set(EXPECTED))
 
     def test_authoritative_catalog_lists_exact_expected_set(self):
-        section = self.baseline.split("### 6.2 显式触发器目录", 1)[1].split("## 7.", 1)[0]
+        section = self.baseline.split("### 6.2 触发器目录", 1)[1].split("## 7.", 1)[0]
         actual = re.findall(r"trg_[a-z0-9_]+", section)
         self.assertEqual(len(actual), 65)
         self.assertEqual(len(set(actual)), 65)
