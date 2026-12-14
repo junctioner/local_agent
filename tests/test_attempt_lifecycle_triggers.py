@@ -392,5 +392,94 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         )
 
 
+    def test_recovery_required_attempt_can_finish_failed(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'")
+        self.db.execute(
+            "UPDATE attempts SET status='FAILED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status,finished_at_utc FROM attempts").fetchone(),
+            ("FAILED", LATER),
+        )
+
+    def test_running_attempt_can_request_cancellation(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='CANCEL_REQUESTED' WHERE attempt_id='attempt-1'")
+        self.assertEqual(
+            self.db.execute("SELECT status FROM attempts").fetchone()[0],
+            "CANCEL_REQUESTED",
+        )
+
+    def test_cancelled_attempt_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='CANCELLED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE attempts SET status='CREATED' WHERE attempt_id='attempt-1'"
+            )
+
+    def test_timed_out_attempt_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute(
+            "UPDATE attempts SET status='TIMED_OUT',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'"
+            )
+
+    def test_consumed_capability_is_terminal(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute(
+            "UPDATE capability_tokens SET status='CONSUMED',consumed_at_utc=? WHERE capability_token_id='cap-1'",
+            (NOW,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE capability_tokens SET status='ACTIVE' WHERE capability_token_id='cap-1'"
+            )
+
+    def test_revoked_capability_is_terminal(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.db.execute(
+            "UPDATE capability_tokens SET status='REVOKED',revoked_at_utc=? WHERE capability_token_id='cap-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE capability_tokens SET status='ACTIVE' WHERE capability_token_id='cap-1'"
+            )
+
+    def test_expired_capability_is_terminal(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.db.execute(
+            "UPDATE capability_tokens SET status='EXPIRED' WHERE capability_token_id='cap-1'"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE capability_tokens SET status='ACTIVE' WHERE capability_token_id='cap-1'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
