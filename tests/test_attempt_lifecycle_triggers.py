@@ -82,7 +82,11 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
             (status, HASH_B, NOW),
         )
 
-    def insert_capability(self) -> None:
+    def insert_capability(
+        self, *, executor_type: str = "local",
+        executor_instance_id: str = "executor-1",
+        parameter_digest: str = HASH_B,
+    ) -> None:
         self.db.execute(
             """INSERT INTO capability_tokens (
                 capability_token_id,task_id,attempt_id,authorization_id,
@@ -90,8 +94,8 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                 resource_scope_json,parameter_digest,status,issued_at_utc,
                 expires_at_utc,consumed_at_utc,revoked_at_utc
             ) VALUES ('cap-1','task-1','attempt-1','auth-1',?,
-                'local','executor-1','operation-1','{}',?,'ACTIVE',?,?,NULL,NULL)""",
-            (HASH_A, HASH_B, NOW, LATER),
+                ?,?,'operation-1','{}',?,'ACTIVE',?,?,NULL,NULL)""",
+            (HASH_A, executor_type, executor_instance_id, parameter_digest, NOW, LATER),
         )
 
     def insert_confirmation(self, decision: str = "PENDING") -> None:
@@ -173,6 +177,58 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                         f"UPDATE attempts SET {column}=? WHERE attempt_id='attempt-1'",
                         (value,),
                     )
+
+    def test_capability_issue_requires_prepared_attempt(self) -> None:
+        self.insert_attempt()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_capability()
+
+    def test_capability_issue_rejects_executor_type_mismatch(self) -> None:
+        self.prepare_attempt()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_capability(executor_type="remote")
+
+    def test_capability_issue_rejects_parameter_digest_mismatch(self) -> None:
+        self.prepare_attempt()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_capability(parameter_digest=HASH_A)
+
+    def test_capability_issue_is_blocked_by_pending_confirmation(self) -> None:
+        self.prepare_attempt()
+        self.insert_confirmation("PENDING")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.insert_capability()
+
+    def test_capability_issue_is_allowed_after_confirmation_approval(self) -> None:
+        self.prepare_attempt()
+        self.insert_confirmation("PENDING")
+        self.db.execute(
+            "UPDATE confirmations SET decision='APPROVED',decided_at_utc=? WHERE confirmation_id='confirmation-1'",
+            (NOW,),
+        )
+        self.insert_capability()
+        self.assertEqual(
+            self.db.execute("SELECT status FROM capability_tokens").fetchone()[0],
+            "ACTIVE",
+        )
+
+    def test_starting_rejects_capability_with_mismatched_executor_instance(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability(executor_instance_id="executor-other")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.start_attempt()
+
+    def test_starting_rejects_capability_with_mismatched_executor_type(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability(executor_type="remote")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.start_attempt()
+
+    def test_starting_rejects_capability_with_mismatched_parameter_digest(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability(parameter_digest=HASH_A)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.start_attempt()
 
     def test_starting_requires_matching_active_capability(self) -> None:
         self.prepare_attempt()
