@@ -167,10 +167,6 @@ class AggregateCheckpointTriggerTests(unittest.TestCase):
         )
 
     def test_attempt_checkpoint_rejects_event_for_another_task(self) -> None:
-        self.append_event(
-            2, "ATTEMPT", "attempt-1", task_id="task-2",
-            attempt_id="attempt-1",
-        ) if False else None
         # A valid event for task-2 cannot name task-1's attempt because the
         # events composite foreign key rejects that malformed association.
         self.append_event(2, "TASK", "task-2", task_id="task-2")
