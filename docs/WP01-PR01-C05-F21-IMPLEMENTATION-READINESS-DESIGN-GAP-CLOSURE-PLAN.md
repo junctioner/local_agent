@@ -96,38 +96,28 @@ The anchor read and transaction behavior must be verified against the supported 
 
 ### D05 — C1 migration lineage and compatibility bootstrap
 
-**Status: PARTIAL — F24 CONTRACT DRAFTED; F25 REPOSITORY SOURCE INVENTORY CLOSED, BUT RUNNER ATOMICITY / GUARD-BYPASS PROOF UNAVAILABLE.**
+**Status: PARTIAL — F24/F27 DESIGN CONTRACTS ESTABLISHED; F25/F28 REPOSITORY INVENTORY CLOSED; ORIGINAL RUNNER ATOMICITY / GUARD-BYPASS PROOF AND EXTERNAL DEPLOYMENT EVIDENCE UNAVAILABLE.**
 
-Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an artifact that may have been published/applied; do not invent a v2 ledger row; do not assign a migration number until the lineage contract is reconciled with the runner.
+Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an artifact that may have been published/applied; do not invent a v2 ledger row; do not assign a migration number until the lineage contract is reconciled with the actual runner and immutable artifacts.
 
-**Closure direction for the next design revision:**
+**Established design direction:**
 - A C1 lineage has an immutable manifest, exact physical baseline fingerprint, its own lineage/application ledger and a separately identified compatibility-bootstrap artifact.
 - Bootstrap is permitted only from a positively classified supported baseline while Host is quiesced, all UoWs are closed, database ownership is exclusive, and a verified backup exists.
 - Preserve the original `schema_migrations` ledger as historical evidence. The C1 runner selects artifacts exclusively from the active lineage manifest; `user_version` remains a consistency mirror, never a lineage selector.
-- Establish a durable database-level compatibility fence as well as a version-aware runner check. At minimum, the fence must prevent the original runner from committing migration v2 on a C1 database (including a v2 ledger insertion) and prevent active Task/Revision/Conflict/Event/Projection graph creation while source disposition is `LEGACY_IMPORT_DEFERRED`. The fence must be installed atomically by bootstrap and must cause the old v2 transaction to roll back as a whole.
-- The runner must refuse unknown lineage, unsupported manifest, mixed artifacts, checksum mismatch, missing/partial ledger, unexpected active graph, or unsupported baseline before exposing services.
+- Establish a durable database-level compatibility fence as well as a version-aware runner check. The fence must prevent original-v2 application and prevent active graph creation while source disposition is `LEGACY_IMPORT_DEFERRED`.
+- Unknown lineage, unsupported manifest, mixed artifacts, checksum mismatch, missing/partial ledger, unexpected active graph or unsupported baseline must fail closed.
 - v2/v5/v6-applied databases retain their original lineage and are never relabelled as deferred. Any conversion requires a separate forward-remediation design.
 - Keep `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED` and `LEGACY_IMPORT_COMPLETED` distinct from migration progress and derived Host admission.
+- F27 closes the D12 physical-design framework and transition-order reconciliation, but deliberately does not freeze executable DDL or migration ordinals.
 
-**Still unresolved and must be explicitly designed:** exact fence objects and trigger coverage; lineage manifest canonical bytes/digest framing; ledger precedence/freeze rules; bootstrap crash recovery; baseline fingerprints for every supported population; original runner transaction/ledger ordering; cross-process ownership; actual deployed artifact publication and database populations.
+**Repository evidence completed:**
+- F25 inspected the readiness branch source tree and found no executable Migration Runner, migration registry/manifest implementation, v0001-v0006 modules or SQLite migration tests.
+- F28 extended the path inventory across all 17 branches currently returned by the public repository branches endpoint. No migration implementation path was found; current GitHub Releases and Actions artifact listings were empty at inspection time.
+- These findings close the repository-visible inventory only. F28 could not complete the tag inventory; external artifact distribution, historical publication and deployed database populations remain unknown.
 
-**Closure performed:** created C05-F24 specifying runner-level lineage selection, database-level v2 guard, deferred active-graph write guard and bootstrap ordering. C05-F25 then audited the complete repository tree at HEAD `6ead992edc04216657a492258074c8d84d885871`: no Migration Runner, registry/manifest implementation, v0001-v0006 modules or SQLite migration tests exist on that ref. M2.10.7 specifies the intended atomic transaction/rollback contract, but it is design text only. Therefore actual v2 atomicity and old-runner guard-bypass behavior cannot be source-verified. Repository-visible implementation inventory is closed; D05 remains partial. External artifact publication/deployed populations remain unknown. No DDL or migration execution in this design stage.
+**Still unresolved and blocks implementation readiness:** exact original v1-v6 bytes/checksums and runner source; original-v2 transaction/rollback behavior; whether the old runner can bypass/remove the C1 fence; exact DDL/trigger coverage and bootstrap crash recovery; complete tag/release/distribution history; and authoritative deployed-database population evidence.
 
-### F25 — Migration Runner and C1 compatibility fence source audit
-
-**Status: REPOSITORY SOURCE INVENTORY CLOSED; IMPLEMENTATION ATOMICITY / OLD-RUNNER BYPASS NOT PROVEN.**
-
-C05-F25 records the source audit. The audited branch has no migration runner, migration registry/manifest implementation, v0001-v0006 modules, or SQLite migration tests. M2.10.7 §§6.1-6.4 describe the intended static registry, checksum validation, one-transaction migration/ledger/user_version update, and rollback-on-failure contract; those requirements do not prove runtime behavior.
-
-Consequences:
-- v2 transaction atomicity: DESIGN-REQUIRED / IMPLEMENTATION-UNVERIFIED.
-- old-runner ability to bypass or remove C1 guards: UNVERIFIED; no historical runner source is available.
-- lineage selector and bootstrap recovery: design-only; no implementation evidence.
-- P0-P7 population classification: design rule only; no executable classifier/tests.
-- external artifact history and deployed database populations: UNKNOWN.
-
-F24's two-fence model remains the design direction, but the database guard is defense-in-depth, not a proven barrier against an old runner with schema-modification privileges. D05 is not fully closed and C1 migration is not implementation-ready. See C05-F25 for exact inspected evidence and the test plan required once the runner/artifacts exist.
-
+**Current decision:** D05 remains PARTIAL. Original-v2 atomicity and old-runner fence resistance are NOT PROVEN. C1 migration is NOT IMPLEMENTATION-READY and NOT SAFE TO EXECUTE on current evidence. If original artifacts cannot be obtained, record them as unavailable/unknown; do not reconstruct or assume their behavior.
 ### D06 — Historical artifact and deployed-database population
 
 **Status: EXTERNAL FACT UNKNOWN; NOT SOLVABLE BY DOCUMENT INFERENCE.**
