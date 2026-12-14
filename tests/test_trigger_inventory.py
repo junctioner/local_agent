@@ -85,7 +85,7 @@ class TriggerInventoryTests(unittest.TestCase):
         self.assertEqual(len(set(EXPECTED)), 65)
 
     def test_ddl_defines_exact_expected_trigger_set(self):
-        actual = re.findall(r"CREATE\\s+TRIGGER\\s+([A-Za-z_][A-Za-z0-9_]*)", self.ddl, re.I)
+        actual = re.findall(r"CREATE\s+TRIGGER\s+([A-Za-z_][A-Za-z0-9_]*)", self.ddl, re.I)
         self.assertEqual(len(actual), 65)
         self.assertEqual(len(set(actual)), 65)
         self.assertEqual(set(actual), set(EXPECTED))
@@ -100,7 +100,7 @@ class TriggerInventoryTests(unittest.TestCase):
     def test_every_expected_trigger_has_a_complete_definition(self):
         for name in EXPECTED:
             with self.subTest(trigger=name):
-                pattern = r"CREATE\\s+TRIGGER\\s+" + re.escape(name) + r"\\b[\\s\\S]*?\\bBEGIN\\b[\\s\\S]*?\\bEND\\s*;"
+                pattern = r"CREATE\s+TRIGGER\s+" + re.escape(name) + r"\b[\s\S]*?\bBEGIN\b[\s\S]*?\bEND\s*;"
                 self.assertRegex(self.ddl, re.compile(pattern, re.I))
 
 if __name__ == "__main__":
