@@ -96,7 +96,7 @@ The anchor read and transaction behavior must be verified against the supported 
 
 ### D05 — C1 migration lineage and compatibility bootstrap
 
-**Status: PARTIAL — COMPATIBILITY FENCE CONTRACT DRAFTED; SOURCE/ARTIFACT RECONCILIATION STILL BLOCKING.**
+**Status: PARTIAL — F24 CONTRACT DRAFTED; F25 REPOSITORY SOURCE INVENTORY CLOSED, BUT RUNNER ATOMICITY / GUARD-BYPASS PROOF UNAVAILABLE.**
 
 Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an artifact that may have been published/applied; do not invent a v2 ledger row; do not assign a migration number until the lineage contract is reconciled with the runner.
 
@@ -111,7 +111,22 @@ Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an art
 
 **Still unresolved and must be explicitly designed:** exact fence objects and trigger coverage; lineage manifest canonical bytes/digest framing; ledger precedence/freeze rules; bootstrap crash recovery; baseline fingerprints for every supported population; original runner transaction/ledger ordering; cross-process ownership; actual deployed artifact publication and database populations.
 
-**Closure performed:** created C05-F24 specifying runner-level lineage selection, database-level v2 guard, deferred active-graph write guard and bootstrap ordering. Still required: inspect the exact original v2 runner/artifact to prove transaction atomicity and non-bypass behavior; reconcile exact guard objects with F19/F20; complete bootstrap recovery and deployed population evidence. No DDL or migration execution in this design stage.
+**Closure performed:** created C05-F24 specifying runner-level lineage selection, database-level v2 guard, deferred active-graph write guard and bootstrap ordering. C05-F25 then audited the complete repository tree at HEAD `6ead992edc04216657a492258074c8d84d885871`: no Migration Runner, registry/manifest implementation, v0001-v0006 modules or SQLite migration tests exist on that ref. M2.10.7 specifies the intended atomic transaction/rollback contract, but it is design text only. Therefore actual v2 atomicity and old-runner guard-bypass behavior cannot be source-verified. Repository-visible implementation inventory is closed; D05 remains partial. External artifact publication/deployed populations remain unknown. No DDL or migration execution in this design stage.
+
+### F25 — Migration Runner and C1 compatibility fence source audit
+
+**Status: REPOSITORY SOURCE INVENTORY CLOSED; IMPLEMENTATION ATOMICITY / OLD-RUNNER BYPASS NOT PROVEN.**
+
+C05-F25 records the source audit. The audited branch has no migration runner, migration registry/manifest implementation, v0001-v0006 modules, or SQLite migration tests. M2.10.7 §§6.1-6.4 describe the intended static registry, checksum validation, one-transaction migration/ledger/user_version update, and rollback-on-failure contract; those requirements do not prove runtime behavior.
+
+Consequences:
+- v2 transaction atomicity: DESIGN-REQUIRED / IMPLEMENTATION-UNVERIFIED.
+- old-runner ability to bypass or remove C1 guards: UNVERIFIED; no historical runner source is available.
+- lineage selector and bootstrap recovery: design-only; no implementation evidence.
+- P0-P7 population classification: design rule only; no executable classifier/tests.
+- external artifact history and deployed database populations: UNKNOWN.
+
+F24's two-fence model remains the design direction, but the database guard is defense-in-depth, not a proven barrier against an old runner with schema-modification privileges. D05 is not fully closed and C1 migration is not implementation-ready. See C05-F25 for exact inspected evidence and the test plan required once the runner/artifacts exist.
 
 ### D06 — Historical artifact and deployed-database population
 
@@ -187,7 +202,7 @@ The 117 and 222 values are planning/source claims to be reconciled against the a
 | 2 | D02 Launch read-set exclusion | C05-F03 addendum records no extra revision-binding reader for current predicate | Closed at design level |
 | 3 | D03 error crosswalk | C05-F22 defines Application-scoped mapping, no ReasonCode reuse, retry rule | Before read adapter implementation |
 | 4 | D04 RO-UoW mechanism | C05-F23 selects concrete snapshot mechanism and adapter lifecycle | Before RO-UoW adapter implementation |
-| 5 | D05 migration lineage/fence | C05-F24 drafts C1 lineage/bootstrap and old-runner protection; exact artifact/runner proof remains open | Before DDL/migration implementation |
+| 5 | D05 migration lineage/fence | C05-F24 contract + C05-F25 repository source inventory; actual v2 atomicity/guard bypass remain unverified | Before DDL/migration implementation |
 | 6 | D11/D12 | Host admission and physical schema/migration plan reconciled with D05 | Before migration/Host integration |
 | 7 | PR01-F closure package | Checker-specific design baseline | Before Checker implementation |
 | 8 | D06 + PR01-E external evidence | Evidence intake and deployed population classification | Before corresponding rollout/verification claims |
