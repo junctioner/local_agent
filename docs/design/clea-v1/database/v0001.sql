@@ -1,18 +1,21 @@
 -- CLEA Fresh-only SQLite baseline schema
 -- Artifact: v0001.sql
+-- Authoritative design: SQLITE-AUTHORITATIVE-BASELINE.md
 -- Requires SQLite >= 3.37.0 (minimum-version runtime validation is still pending).
 -- Status: candidate DDL; not yet a released Migration artifact.
 -- Validation performed with SQLite 3.46.1 only.
--- Execution contract: ConnectionFactory enables foreign_keys before BEGIN IMMEDIATE;
+-- Connection contract: ConnectionFactory MUST enable and verify foreign_keys=1
+-- before any transaction. This DDL intentionally contains no connection PRAGMAs.
 -- MigrationRunner executes each statement transactionally (do not use Python
 -- sqlite3.executescript inside the transaction because it commits implicitly).
 -- Scope: schema objects only. Fresh Init data (SYSTEM_GENESIS,
 -- installation_metadata, schema_migrations v1 and PRAGMA user_version=1)
 -- must be inserted by the Migration Runner in the same transaction.
+-- schema_migrations.source_schema stores the pre-migration Schema Fingerprint
+-- defined by SQLITE-AUTHORITATIVE-BASELINE.md; source_schema_kind belongs to
+-- the Migration Manifest and is not stored in this column.
 -- JSON/JCS, UUID syntax, UTC calendar validity and cryptographic digests
 -- are additionally validated by the application layer.
-
-PRAGMA foreign_keys = ON;
 
 CREATE TABLE installation_metadata (
     singleton_id          INTEGER PRIMARY KEY CHECK (singleton_id = 1),
