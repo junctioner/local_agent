@@ -481,5 +481,58 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
             )
 
 
+    def test_recovery_required_attempt_can_return_to_outcome_unknown(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.assertEqual(
+            self.db.execute("SELECT status FROM attempts").fetchone()[0],
+            "OUTCOME_UNKNOWN",
+        )
+
+    def test_recovery_required_attempt_can_finish_cancelled(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'")
+        self.db.execute(
+            "UPDATE attempts SET status='CANCELLED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM attempts").fetchone()[0],
+            "CANCELLED",
+        )
+
+    def test_recovery_required_attempt_can_succeed_and_is_terminal(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'")
+        self.db.execute(
+            """INSERT INTO results (
+                result_id,task_id,attempt_id,result_type,content_json,
+                content_sha256,created_at_utc
+            ) VALUES ('result-1','task-1','attempt-1','text','{}',?,?)""",
+            (HASH_A, NOW),
+        )
+        self.db.execute(
+            "UPDATE attempts SET status='SUCCEEDED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
