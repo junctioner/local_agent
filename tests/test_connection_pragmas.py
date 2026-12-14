@@ -9,7 +9,6 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
-from urllib.parse import quote
 
 
 BUSY_TIMEOUT_MS = 5000
@@ -95,7 +94,7 @@ class TestOnlyConnectionFactory:
 
     @staticmethod
     def open_ro(path: Path) -> sqlite3.Connection:
-        uri = f"file:{quote(str(path.resolve()).replace(chr(92), '/'), safe='/:')}?mode=ro"
+        uri = f"{path.resolve().as_uri()}?mode=ro"
         conn = sqlite3.connect(uri, uri=True, timeout=BUSY_TIMEOUT_MS / 1000, isolation_level=None)
         return configure_test_connection(conn, read_only=True)
 
