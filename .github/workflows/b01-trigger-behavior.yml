@@ -1,12 +1,19 @@
-name: B-01 Trigger Behavior Verification
+name: B-01 SQLite Verification
 
 on:
   push:
     branches:
       - design/clea-v1-b01-ddl
     paths:
-      - "docs/design/clea-v1/database/v0001.sql"
+      - "docs/design/clea-v1/database/**"
+      - "host/clea_host/infrastructure/schema_fingerprint.py"
+      - "tests/test_schema_fingerprint.py"
+      - "tests/test_migration_atomicity.py"
+      - "tests/test_connection_pragmas.py"
+      - "tests/test_online_backup_restore.py"
+      - "tests/test_trigger_inventory.py"
       - "tests/test_trigger_behavior.py"
+      - "requirements-canonicalization.txt"
       - ".github/workflows/b01-trigger-behavior.yml"
   workflow_dispatch:
 
@@ -14,19 +21,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: b01-trigger-behavior-${{ github.ref }}
+  group: b01-sqlite-verification-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  trigger-behavior:
-    name: Trigger behavior (Python 3.12 / ${{ matrix.os }})
+  database-tests:
+    name: B-01 database tests (Python 3.12 / ${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -36,8 +42,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install canonical JSON dependency
+      - name: Install pinned canonical JSON dependency
         run: python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
 
-      - name: Run foundational trigger behavior tests
+      - name: Run schema fingerprint tests
+        run: python -m unittest discover -s tests -p "test_schema_fingerprint.py" -v
+
+      - name: Run migration atomicity tests
+        run: python -m unittest discover -s tests -p "test_migration_atomicity.py" -v
+
+      - name: Run connection PRAGMA tests
+        run: python -m unittest discover -s tests -p "test_connection_pragmas.py" -v
+
+      - name: Run online backup and restore tests
+        run: python -m unittest discover -s tests -p "test_online_backup_restore.py" -v
+
+      - name: Run trigger inventory tests
+        run: python -m unittest discover -s tests -p "test_trigger_inventory.py" -v
+
+      - name: Run trigger behavior tests
         run: python -m unittest discover -s tests -p "test_trigger_behavior.py" -v
+
+      - name: Record runtime versions
+        if: always()
+        run: python -c "import sqlite3,sys; print('Python:',sys.version); print('SQLite:',sqlite3.sqlite_version)"
