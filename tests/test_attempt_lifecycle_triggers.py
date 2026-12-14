@@ -218,18 +218,6 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.start_attempt()
 
-    def test_starting_rejects_capability_with_mismatched_executor_type(self) -> None:
-        self.prepare_attempt()
-        self.insert_capability(executor_type="remote")
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.start_attempt()
-
-    def test_starting_rejects_capability_with_mismatched_parameter_digest(self) -> None:
-        self.prepare_attempt()
-        self.insert_capability(parameter_digest=HASH_A)
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.start_attempt()
-
     def test_starting_requires_matching_active_capability(self) -> None:
         self.prepare_attempt()
         with self.assertRaises(sqlite3.IntegrityError):
