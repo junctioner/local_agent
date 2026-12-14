@@ -470,5 +470,20 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
             )
 
 
+    def test_completed_recovery_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_recovery()
+        self.db.execute(
+            "UPDATE recovery_sessions SET status='RUNNING' WHERE recovery_session_id='recovery-1'"
+        )
+        self.db.execute(
+            "UPDATE recovery_sessions SET status='COMPLETED',finished_at_utc=? WHERE recovery_session_id='recovery-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE recovery_sessions SET status='RUNNING' WHERE recovery_session_id='recovery-1'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
