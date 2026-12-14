@@ -18,6 +18,7 @@ name: B-01 SQLite Verification
       - "tests/test_authorization_confirmation_triggers.py"
       - "tests/test_artifact_delivery_recovery_idempotency_triggers.py"
       - "tests/test_result_immutability_triggers.py"
+      - "tests/test_aggregate_checkpoint_triggers.py"
       - "requirements-canonicalization.txt"
       - ".github/workflows/b01-trigger-behavior.yml"
   workflow_dispatch:
@@ -82,6 +83,9 @@ jobs:
 
       - name: Run result immutability trigger tests
         run: python -m unittest discover -s tests -p "test_result_immutability_triggers.py" -v
+
+      - name: Run aggregate checkpoint trigger tests
+        run: python -m unittest discover -s tests -p "test_aggregate_checkpoint_triggers.py" -v
 
       - name: Record runtime versions
         if: always()
