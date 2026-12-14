@@ -1,6 +1,6 @@
 name: B-01 SQLite Verification
 
-on:
+"on":
   push:
     branches:
       - design/clea-v1-b01-ddl
@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
       - name: Set up Python 3.12
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
