@@ -1,0 +1,60 @@
+# CLEA v1 B-01 unified test entry
+
+Run the complete B-01 isolated SQLite verification suite from the repository root:
+
+```powershell
+py -3.12 scripts/run_b01_tests.py
+```
+
+Equivalent command when Python is already selected:
+
+```powershell
+python scripts/run_b01_tests.py
+```
+
+List the registered suites without running them:
+
+```powershell
+py -3.12 scripts/run_b01_tests.py --list
+```
+
+Compact output / stop at first failure:
+
+```powershell
+py -3.12 scripts/run_b01_tests.py --quiet
+py -3.12 scripts/run_b01_tests.py --failfast
+```
+
+## Scope
+
+The runner executes the 13 explicitly registered B-01 test modules, in dependency/verification order:
+
+1. Schema fingerprint
+2. Migration atomicity harness
+3. Connection PRAGMA harness
+4. Online backup and restore
+5. Trigger inventory
+6. Foundational trigger behavior
+7. Task lifecycle
+8. Attempt and capability lifecycle
+9. Authorization and confirmation
+10. Artifact, delivery, recovery, and idempotency
+11. Result immutability
+12. Aggregate checkpoints
+13. Task/Attempt terminal interactions
+
+The registry is deliberately explicit. When a B-01 test module is added or removed, update `TEST_MODULES` in `scripts/run_b01_tests.py` and this document in the same change.
+
+## Dependencies
+
+The B-01 suites use Python's standard library and the pinned canonical JSON dependency declared in `requirements-canonicalization.txt`.
+
+Install the pinned dependency when needed:
+
+```powershell
+py -3.12 -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
+```
+
+## Safety boundary
+
+This is a test orchestrator, not a production database tool. Current B-01 tests use in-memory or per-test temporary databases. They do not implement the production ConnectionFactory, MigrationRunner, or Fresh Init Runner, and must not be interpreted as validating those production components.
