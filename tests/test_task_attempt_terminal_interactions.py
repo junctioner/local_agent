@@ -124,6 +124,11 @@ class TaskAttemptTerminalInteractionTests(unittest.TestCase):
             (NOW, NOW),
         )
 
+    def start_task_with_active_attempt(self) -> None:
+        self.prepare_and_start_attempt()
+        self.authorize_and_queue_task()
+        self.start_task()
+
     def finish_attempt(self, status: str) -> None:
         if status == "SUCCEEDED":
             self.db.execute(
@@ -187,50 +192,35 @@ class TaskAttemptTerminalInteractionTests(unittest.TestCase):
         )
 
     def test_task_failed_rejects_active_attempt(self) -> None:
-        self.insert_attempt()
+        self.start_task_with_active_attempt()
         with self.assertRaises(sqlite3.IntegrityError):
             self.finish_task("FAILED")
         self.assertEqual(
-            self.db.execute("SELECT status FROM tasks").fetchone()[0], "RECEIVED"
+            self.db.execute("SELECT status FROM tasks").fetchone()[0], "RUNNING"
         )
 
     def test_task_failed_is_allowed_after_attempt_failed(self) -> None:
-        self.insert_attempt()
+        self.start_task_with_active_attempt()
         self.finish_attempt("FAILED")
-        self.db.execute(
-            "UPDATE tasks SET status='PENDING_AUTHORIZATION' WHERE task_id='task-1'"
-        )
-        self.db.execute(
-            "UPDATE tasks SET status='REJECTED',completed_at_utc=?,updated_at_utc=? WHERE task_id='task-1'",
-            (LATER, LATER),
-        )
+        self.finish_task("FAILED")
         self.assertEqual(
-            self.db.execute("SELECT status FROM tasks").fetchone()[0], "REJECTED"
+            self.db.execute("SELECT status FROM tasks").fetchone()[0], "FAILED"
         )
 
     def test_task_cancelled_rejects_unresolved_attempt(self) -> None:
-        self.insert_attempt()
-        self.db.execute(
-            "UPDATE tasks SET status='PENDING_AUTHORIZATION' WHERE task_id='task-1'"
-        )
+        self.start_task_with_active_attempt()
         with self.assertRaises(sqlite3.IntegrityError):
-            self.db.execute(
-                "UPDATE tasks SET status='REJECTED',completed_at_utc=?,updated_at_utc=? WHERE task_id='task-1'",
-                (LATER, LATER),
-            )
+            self.finish_task("CANCELLED")
+        self.assertEqual(
+            self.db.execute("SELECT status FROM tasks").fetchone()[0], "RUNNING"
+        )
 
     def test_task_cancelled_is_allowed_after_attempt_cancelled(self) -> None:
-        self.insert_attempt()
+        self.start_task_with_active_attempt()
         self.finish_attempt("CANCELLED")
-        self.db.execute(
-            "UPDATE tasks SET status='PENDING_AUTHORIZATION' WHERE task_id='task-1'"
-        )
-        self.db.execute(
-            "UPDATE tasks SET status='REJECTED',completed_at_utc=?,updated_at_utc=? WHERE task_id='task-1'",
-            (LATER, LATER),
-        )
+        self.finish_task("CANCELLED")
         self.assertEqual(
-            self.db.execute("SELECT status FROM tasks").fetchone()[0], "REJECTED"
+            self.db.execute("SELECT status FROM tasks").fetchone()[0], "CANCELLED"
         )
 
 
