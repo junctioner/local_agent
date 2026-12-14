@@ -266,5 +266,24 @@ class TaskAttemptTerminalInteractionTests(unittest.TestCase):
             )
 
 
+    def test_recovery_required_task_can_resume_running_with_unresolved_attempt(self) -> None:
+        self.start_task_with_active_attempt()
+        self.db.execute("UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='OUTCOME_UNKNOWN' WHERE attempt_id='attempt-1'")
+        self.db.execute("UPDATE attempts SET status='RECOVERY_REQUIRED' WHERE attempt_id='attempt-1'")
+        self.db.execute(
+            "UPDATE tasks SET status='RECOVERY_REQUIRED',updated_at_utc=? WHERE task_id='task-1'",
+            (NOW,),
+        )
+        self.db.execute(
+            "UPDATE tasks SET status='RUNNING',updated_at_utc=? WHERE task_id='task-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM tasks").fetchone()[0],
+            "RUNNING",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
