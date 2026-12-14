@@ -258,10 +258,11 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE operation_idempotency SET status='FAILED' WHERE idempotency_id='idem-1'")
 
-    def test_idempotency_invalid_transition_is_rejected(self) -> None:
+    def test_idempotency_terminal_state_cannot_be_reopened(self) -> None:
         self.insert_idempotency()
+        self.db.execute("UPDATE operation_idempotency SET status='COMPLETED',completed_at_utc=?,result_digest=? WHERE idempotency_id='idem-1'", (LATER, HASH_A))
         with self.assertRaises(sqlite3.IntegrityError):
-            self.db.execute("UPDATE operation_idempotency SET status='PENDING' WHERE idempotency_id='idem-1'")
+            self.db.execute("UPDATE operation_idempotency SET status='PENDING',completed_at_utc=NULL,result_digest=NULL WHERE idempotency_id='idem-1'")
 
     def test_idempotency_identity_is_immutable(self) -> None:
         self.insert_idempotency()
