@@ -261,6 +261,31 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                 (NOW,),
             )
 
+    def test_capability_identity_fields_are_immutable(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        mutations = {
+            "capability_token_id": "cap-2",
+            "task_id": "task-2",
+            "attempt_id": "attempt-2",
+            "authorization_id": "auth-2",
+            "token_sha256": HASH_B,
+            "executor_type": "remote",
+            "executor_instance_id": "executor-2",
+            "operation_id": "operation-2",
+            "resource_scope_json": '{"changed":true}',
+            "parameter_digest": HASH_A,
+            "issued_at_utc": LATER,
+            "expires_at_utc": "2026-01-02T04:05:05.006Z",
+        }
+        for column, value in mutations.items():
+            with self.subTest(column=column):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute(
+                        f"UPDATE capability_tokens SET {column}=? WHERE capability_token_id='cap-1'",
+                        (value,),
+                    )
+
     def test_capability_can_be_consumed_by_bound_starting_attempt(self) -> None:
         self.prepare_attempt()
         self.insert_capability()
