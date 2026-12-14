@@ -209,7 +209,7 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         )
 
     def test_capability_cannot_be_consumed_before_bound_attempt_starts(self) -> None:
-        self.insert_attempt()
+        self.prepare_attempt()
         self.insert_capability()
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
@@ -250,6 +250,9 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         self.prepare_attempt()
         self.insert_capability()
         self.start_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='RUNNING' WHERE attempt_id='attempt-1'"
+        )
         self.db.execute(
             """INSERT INTO results (
                 result_id,task_id,attempt_id,result_type,content_json,
