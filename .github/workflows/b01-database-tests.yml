@@ -14,6 +14,8 @@ on:
       - "tests/test_online_backup_restore.py"
       - "tests/test_trigger_inventory.py"
       - "tests/test_trigger_behavior.py"
+      - "tests/test_task_lifecycle_triggers.py"
+      - "tests/test_attempt_lifecycle_triggers.py"
       - "requirements-canonicalization.txt"
   workflow_dispatch:
 
@@ -39,6 +41,8 @@ jobs:
           python -m unittest discover -s tests -p "test_online_backup_restore.py" -v
           python -m unittest discover -s tests -p "test_trigger_inventory.py" -v
           python -m unittest discover -s tests -p "test_trigger_behavior.py" -v
+          python -m unittest discover -s tests -p "test_task_lifecycle_triggers.py" -v
+          python -m unittest discover -s tests -p "test_attempt_lifecycle_triggers.py" -v
       - name: Record Python and SQLite versions
         if: always()
         run: python -c "import sqlite3,sys; print(sys.version); print(sqlite3.sqlite_version)"
