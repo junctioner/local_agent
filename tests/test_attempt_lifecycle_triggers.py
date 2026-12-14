@@ -368,7 +368,7 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                 "UPDATE attempts SET status='CREATED' WHERE attempt_id='attempt-1'"
             )
 
-    def test_active_capability_can_be_revoked_or_expired(self) -> None:
+    def test_active_capability_can_be_revoked(self) -> None:
         self.prepare_attempt()
         self.insert_capability()
         self.db.execute(
@@ -378,6 +378,17 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
         self.assertEqual(
             self.db.execute("SELECT status FROM capability_tokens").fetchone()[0],
             "REVOKED",
+        )
+
+    def test_active_capability_can_expire(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.db.execute(
+            "UPDATE capability_tokens SET status='EXPIRED' WHERE capability_token_id='cap-1'"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM capability_tokens").fetchone()[0],
+            "EXPIRED",
         )
 
 
