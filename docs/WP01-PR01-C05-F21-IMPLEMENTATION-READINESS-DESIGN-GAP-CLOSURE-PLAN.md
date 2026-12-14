@@ -110,12 +110,16 @@ Preserve original v1-v6 migration artifacts and checksums. Do not rewrite an art
 - Keep `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED` and `LEGACY_IMPORT_COMPLETED` distinct from migration progress and derived Host admission.
 - F27 closes the D12 physical-design framework and transition-order reconciliation, but deliberately does not freeze executable DDL or migration ordinals.
 
-**Repository evidence completed:**
+**Repository and historical CI evidence completed:**
 - F25 inspected the readiness branch source tree and found no executable Migration Runner, migration registry/manifest implementation, v0001-v0006 modules or SQLite migration tests.
-- F28 extended the path inventory across all 17 branches currently returned by the public repository branches endpoint. No migration implementation path was found; current GitHub Releases and Actions artifact listings were empty at inspection time.
-- These findings close the repository-visible inventory only. F28 could not complete the tag inventory; external artifact distribution, historical publication and deployed database populations remain unknown.
+- F28 extended the path inventory across all 17 branches currently returned by the public repository branches endpoint.
+- F29 queried current tag refs: zero matching `refs/tags/` were returned. This describes current visible refs only; it does not prove tags were never created or deleted.
+- F29 found 655 Actions workflow runs across seven pages, all referencing `.github/workflows/node-tests.yml` (workflow ID `446779395`). These are Node CI runs, not evidence of SQLite migration tests.
+- A historical run (#262) for `design/m2.10.7-sqlite-migration-manager` located commit `31f075226564081d313b1654b9fc3c8243e929bd`. Its complete tree contained SQLite design documents but no executable MigrationRunner, v0001-v0006 modules or SQLite migration-test path.
+- Current repository-wide Actions artifacts were zero; per-run artifact checks for run #262 and runs #1–#5 were also zero. This is not an exhaustive audit of all 655 runs and does not prove no historical/external artifact ever existed. Current Releases listing returned zero.
+- F29 establishes the E-01–E-10 evidence acquisition register, packaging requirements, verification rules and bounded acquisition sequence. External distribution and deployed database populations remain unknown.
 
-**Still unresolved and blocks implementation readiness:** exact original v1-v6 bytes/checksums and runner source; original-v2 transaction/rollback behavior; whether the old runner can bypass/remove the C1 fence; exact DDL/trigger coverage and bootstrap crash recovery; complete tag/release/distribution history; and authoritative deployed-database population evidence.
+**Still unresolved and blocks implementation readiness:** exact original v1-v6 bytes/checksums and runner source; original-v2 transaction/rollback behavior; whether the old runner can bypass/remove the C1 fence; exact DDL/trigger coverage and bootstrap crash recovery; historical/external artifact provenance; and authoritative deployed-database population evidence. See F29 for the exact evidence requirements and status.
 
 **Current decision:** D05 remains PARTIAL. Original-v2 atomicity and old-runner fence resistance are NOT PROVEN. C1 migration is NOT IMPLEMENTATION-READY and NOT SAFE TO EXECUTE on current evidence. If original artifacts cannot be obtained, record them as unavailable/unknown; do not reconstruct or assume their behavior.
 ### D06 — Historical artifact and deployed-database population
