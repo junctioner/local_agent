@@ -306,5 +306,52 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
             self.db.execute("UPDATE operation_idempotency SET operation_key='other' WHERE idempotency_id='idem-1'")
 
 
+    def test_deleted_artifact_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_artifact()
+        self.db.execute(
+            "UPDATE artifacts SET status='AVAILABLE',published_at_utc=? WHERE artifact_id='artifact-1'",
+            (NOW,),
+        )
+        self.db.execute(
+            "UPDATE artifacts SET status='DELETED',deleted_at_utc=? WHERE artifact_id='artifact-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE artifacts SET status='AVAILABLE' WHERE artifact_id='artifact-1'"
+            )
+
+    def test_delivery_can_enter_permanent_failure_and_cannot_be_reopened(self) -> None:
+        self.insert_delivery()
+        self.db.execute(
+            "UPDATE deliveries SET status='PERMANENT_FAILURE',last_error_code='PERM' WHERE delivery_id='delivery-1'"
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+            )
+
+    def test_recovery_can_finish_blocked_or_failed_and_is_terminal(self) -> None:
+        for terminal_status in ("BLOCKED", "FAILED"):
+            with self.subTest(terminal_status=terminal_status):
+                self.insert_recovery()
+                self.db.execute(
+                    "UPDATE recovery_sessions SET status='RUNNING' WHERE recovery_session_id='recovery-1'"
+                )
+                self.db.execute(
+                    "UPDATE recovery_sessions SET status=?,finished_at_utc=? WHERE recovery_session_id='recovery-1'",
+                    (terminal_status, LATER),
+                )
+                self.assertEqual(
+                    self.db.execute("SELECT status FROM recovery_sessions").fetchone()[0],
+                    terminal_status,
+                )
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute(
+                        "UPDATE recovery_sessions SET status='RUNNING' WHERE recovery_session_id='recovery-1'"
+                    )
+                self.db.execute("DELETE FROM recovery_sessions WHERE recovery_session_id='recovery-1'")
+
+
 if __name__ == "__main__":
     unittest.main()
