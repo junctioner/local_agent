@@ -365,5 +365,110 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
             )
 
 
+    def test_sending_delivery_can_enter_permanent_failure(self) -> None:
+        self.insert_delivery()
+        self.db.execute(
+            "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+        )
+        self.db.execute(
+            "UPDATE deliveries SET status='PERMANENT_FAILURE',last_error_code='PERM' WHERE delivery_id='delivery-1'"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM deliveries").fetchone()[0],
+            "PERMANENT_FAILURE",
+        )
+
+    def test_retryable_delivery_can_enter_permanent_failure(self) -> None:
+        self.insert_delivery()
+        self.db.execute(
+            "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+        )
+        self.db.execute(
+            "UPDATE deliveries SET status='RETRYABLE_FAILURE',last_error_code='TEMP' WHERE delivery_id='delivery-1'"
+        )
+        self.db.execute(
+            "UPDATE deliveries SET status='PERMANENT_FAILURE',last_error_code='PERM' WHERE delivery_id='delivery-1'"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM deliveries").fetchone()[0],
+            "PERMANENT_FAILURE",
+        )
+
+    def test_delivered_delivery_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_delivery()
+        self.db.execute(
+            "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+        )
+        self.db.execute(
+            "UPDATE deliveries SET status='DELIVERED',delivered_at_utc=?,receipt_json='{}' WHERE delivery_id='delivery-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE deliveries SET status='SENDING',attempt_count=2 WHERE delivery_id='delivery-1'"
+            )
+
+    def test_running_recovery_can_finish_failed(self) -> None:
+        self.insert_recovery()
+        self.db.execute(
+            "UPDATE recovery_sessions SET status='RUNNING' WHERE recovery_session_id='recovery-1'"
+        )
+        self.db.execute(
+            "UPDATE recovery_sessions SET status='FAILED',finished_at_utc=? WHERE recovery_session_id='recovery-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status,finished_at_utc FROM recovery_sessions").fetchone(),
+            ("FAILED", LATER),
+        )
+
+    def test_idempotency_pending_can_complete_directly(self) -> None:
+        self.insert_idempotency()
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='COMPLETED',completed_at_utc=?,result_digest=? WHERE idempotency_id='idem-1'",
+            (LATER, HASH_A),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM operation_idempotency").fetchone()[0],
+            "COMPLETED",
+        )
+
+    def test_idempotency_pending_can_fail_directly(self) -> None:
+        self.insert_idempotency()
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='FAILED',completed_at_utc=?,failure_code='FAILED' WHERE idempotency_id='idem-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM operation_idempotency").fetchone()[0],
+            "FAILED",
+        )
+
+    def test_idempotency_outcome_unknown_can_fail(self) -> None:
+        self.insert_idempotency()
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='OUTCOME_UNKNOWN' WHERE idempotency_id='idem-1'"
+        )
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='FAILED',completed_at_utc=?,failure_code='FAILED' WHERE idempotency_id='idem-1'",
+            (LATER,),
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM operation_idempotency").fetchone()[0],
+            "FAILED",
+        )
+
+    def test_failed_idempotency_record_is_terminal(self) -> None:
+        self.insert_idempotency()
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='FAILED',completed_at_utc=?,failure_code='FAILED' WHERE idempotency_id='idem-1'",
+            (LATER,),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE operation_idempotency SET status='PENDING',completed_at_utc=NULL,failure_code=NULL WHERE idempotency_id='idem-1'"
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
