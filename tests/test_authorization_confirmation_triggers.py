@@ -146,8 +146,10 @@ class AuthorizationConfirmationTriggerTests(unittest.TestCase):
         )
 
     def test_pending_confirmation_can_transition_to_each_terminal_decision(self) -> None:
-        for decision in ("APPROVED", "REJECTED", "EXPIRED", "REVOKED"):
+        for index, decision in enumerate(("APPROVED", "REJECTED", "EXPIRED", "REVOKED")):
             with self.subTest(decision=decision):
+                savepoint = "terminal_" + str(index)
+                self.db.execute("SAVEPOINT " + savepoint)
                 self.insert_authorization()
                 self.insert_confirmation()
                 self.db.execute(
@@ -158,8 +160,8 @@ class AuthorizationConfirmationTriggerTests(unittest.TestCase):
                     self.db.execute("SELECT decision FROM confirmations").fetchone()[0],
                     decision,
                 )
-                self.db.execute("DELETE FROM confirmations")
-                self.db.execute("DELETE FROM authorization_decisions")
+                self.db.execute("ROLLBACK TO " + savepoint)
+                self.db.execute("RELEASE " + savepoint)
 
     def test_terminal_confirmation_cannot_be_reopened_or_changed(self) -> None:
         self.insert_authorization()
