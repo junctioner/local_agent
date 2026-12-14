@@ -153,5 +153,21 @@ class TaskLifecycleTriggerTests(unittest.TestCase):
         )
 
 
+    def test_authorized_task_can_be_queued(self) -> None:
+        self.insert_task()
+        self.update_status("PENDING_AUTHORIZATION")
+        self.update_status("AUTHORIZED", authorized=True)
+        self.update_status("QUEUED")
+        self.assertEqual(
+            self.db.execute("SELECT status FROM tasks").fetchone()[0], "QUEUED"
+        )
+
+    def test_rejected_task_is_terminal_and_cannot_be_reopened(self) -> None:
+        self.insert_task()
+        self.update_status("REJECTED", completed=True)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.update_status("PENDING_AUTHORIZATION")
+
+
 if __name__ == "__main__":
     unittest.main()
