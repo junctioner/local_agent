@@ -191,6 +191,42 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
         self.db.execute("UPDATE deliveries SET status='DELIVERED',delivered_at_utc=?,receipt_json='{}' WHERE delivery_id='delivery-1'", (NOW,))
         self.assertEqual(self.db.execute("SELECT status FROM deliveries").fetchone()[0], "DELIVERED")
 
+    def test_delivery_invalid_state_transitions_are_rejected(self) -> None:
+        self.insert_delivery()
+
+        # PENDING -> DELIVERED is not an allowed edge. Supply terminal fields
+        # so the receipt invariant cannot be the reason for rejection.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE deliveries
+                   SET status='DELIVERED',delivered_at_utc=?,receipt_json='{}'
+                   WHERE delivery_id='delivery-1'""",
+                (NOW,),
+            )
+
+        # PENDING -> SENDING is valid only with exactly one attempt increment.
+        self.db.execute(
+            "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+        )
+        # SENDING -> PENDING is forbidden.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE deliveries SET status='PENDING' WHERE delivery_id='delivery-1'"
+            )
+
+        self.db.execute(
+            "UPDATE deliveries SET status='RETRYABLE_FAILURE',last_error_code='TEMP' WHERE delivery_id='delivery-1'"
+        )
+        # RETRYABLE_FAILURE -> DELIVERED is forbidden; required receipt data
+        # is present so the state-transition guard is independently exercised.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """UPDATE deliveries
+                   SET status='DELIVERED',delivered_at_utc=?,receipt_json='{}'
+                   WHERE delivery_id='delivery-1'""",
+                (LATER,),
+            )
+
     def test_delivery_identity_is_immutable(self) -> None:
         self.insert_delivery()
         with self.assertRaises(sqlite3.IntegrityError):
