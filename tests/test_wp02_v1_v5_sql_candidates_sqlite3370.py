@@ -132,9 +132,42 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
             )
         }
-        self.assertEqual(len(tables), 22)
-        self.assertIn("audit_events", tables)
-        self.assertIn("recovery_observations", tables)
+        self.assertEqual(
+            tables,
+            {
+                "schema_migrations", "installation_metadata", "tasks",
+                "task_revisions", "task_conflicts", "results", "evidence",
+                "authorization_requests", "risk_notice_snapshots",
+                "confirmation_views", "capability_tokens",
+                "execution_attempts", "idempotency_keys",
+                "audit_transactions", "audit_events",
+                "task_state_projection", "authorization_state_projection",
+                "attempt_state_projection", "result_state_projection",
+                "evidence_state_projection", "recovery_sessions",
+                "recovery_observations",
+            },
+        )
+
+    def test_all_22_tables_are_strict(self) -> None:
+        rows = self.db.execute("PRAGMA table_list").fetchall()
+        strict_flags = {
+            row[1]: row[5]
+            for row in rows
+            if row[2] == "table" and row[1] in {
+                "schema_migrations", "installation_metadata", "tasks",
+                "task_revisions", "task_conflicts", "results", "evidence",
+                "authorization_requests", "risk_notice_snapshots",
+                "confirmation_views", "capability_tokens",
+                "execution_attempts", "idempotency_keys",
+                "audit_transactions", "audit_events",
+                "task_state_projection", "authorization_state_projection",
+                "attempt_state_projection", "result_state_projection",
+                "evidence_state_projection", "recovery_sessions",
+                "recovery_observations",
+            }
+        }
+        self.assertEqual(len(strict_flags), 22)
+        self.assertTrue(all(flag == 1 for flag in strict_flags.values()))
 
     def test_all_declared_foreign_keys_resolve_and_schema_is_consistent(self) -> None:
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
