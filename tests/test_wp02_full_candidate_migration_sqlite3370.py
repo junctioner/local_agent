@@ -139,6 +139,10 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                 )
             }
             self.assertEqual(result_triggers, EXPECTED_RESULT_TRIGGERS)
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0],
+                28,
+            )
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0], "ok")
