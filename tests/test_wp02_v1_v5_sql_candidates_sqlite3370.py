@@ -120,7 +120,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
             ("recovery-1", "host-1", "manual_request", "CREATED", TS, None, None),
         )
         c.execute(
-            "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?)",
             ("observation-1", "recovery-1", "task-1", "attempt-1",
              "evidence-1", "RESULT_VERIFIED", "{}", TS),
         )
@@ -219,7 +219,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
-                "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?)",
                 ("observation-2", "recovery-2", None, None, None,
                  "RESULT_VERIFIED", "{}", TS),
             )
