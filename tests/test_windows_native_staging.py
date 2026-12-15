@@ -55,7 +55,8 @@ class WindowsNativeStagingTests(unittest.TestCase):
                         None, 1, 0x00000080, None,
                     )
                     value = ctypes.cast(collision, ctypes.c_void_p).value if collision else None
-                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))\n                    self.assertIn(ctypes.get_last_error(), (80, 183))
+                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))
+                    self.assertIn(ctypes.get_last_error(), (80, 183))
             finally:
                 parent.close()
 
