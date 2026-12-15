@@ -364,3 +364,13 @@ The corrected Fresh Init suite has now passed. Exact SQLite 3.37.0 run [49463822
 Fresh Init passed the exact final 22-table/29-trigger inventory and whole-database rollback after injected failure at each of the six migration versions. The earlier failure in run 49463413055 was solely the test expecting 28 triggers; the exact runtime correctly observed 29, and the assertion was fixed.
 
 The upgrade Runner's failure-injection test has now been strengthened to test each upgrade version v2–v6, rather than only v3. Exact-runtime rerun [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) is pending. This is the remaining immediate verification gate before shifting effort to the legacy semantic import and EventStore integration.
+
+
+
+The expanded upgrade rollback matrix has passed. Exact SQLite 3.37.0 run [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) passed 299 B-01 tests and 99 WP02 tests, including:
+- all 13 Manifest v2 tests;
+- all 7 file-backed upgrade Runner tests, now injecting a post-DDL failure at each version v2–v6 and proving schema, Ledger, user_version, schema_format_version and fingerprint return to the prior version;
+- all 3 file-backed Fresh Init Runner tests, including whole-database rollback at each v1–v6 failure point;
+- all candidate SQL, legacy schema-only path, Genesis/hash vectors, FK and integrity checks.
+
+This closes the immediate fresh-path candidate and Runner rollback verification stage. It does not close the legacy semantic import. The remaining precise gap is that the legacy source has no original `request_id`, while `task.received` requires one; see [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md). Do not publish the legacy Manifest profile until the Host-owned migration request identity rule and WP03 EventStore/Projection integration are implemented and tested.
