@@ -298,3 +298,14 @@ Interpretation:
 - Do not reuse the older `host/clea_host/infrastructure/event_hash.py` profile as WP03's `audit_events` hash implementation. The two event schemas/hash profiles remain distinct until their explicit adapter and fixed-vector implementation is delivered.
 
 The next admissible action is to run the Windows 10 exploratory script on the currently available machine, while preserving the separate Windows 11 acceptance gate. WP03 runtime implementation remains subject to its dependency gates and must not be declared complete based only on schema CI.
+
+### Exact SQLite CI follow-up — run 49526209219 (2026-12-15)
+
+The exact-runtime workflow was rerun after making the staged Fresh Init lifecycle suite an explicit CI step.
+
+- Workflow: [B-01 Exact Python SQLite 3.37.0 Runtime, run 49526209219](https://github.com/junctioner/local_agent/actions/runs/49526209219)
+- Commit: `9bd88012e948fc29d1c86de95ffc3a1db6849249`
+- Job: `Python 3.10.12 linked to SQLite 3.37.0` — completed successfully.
+- The job explicitly verified the Python sqlite3 module is linked to exact SQLite 3.37.0, ran the complete B-01 suite, ran staged Fresh Init lifecycle unit tests, and completed the WP02 candidate validation steps; all listed steps completed successfully.
+
+This closes the CI execution evidence for the staged lifecycle suite on the exact runtime. It does not close WP00 E1-14, WP01/WP02 E1, Windows 10 exploratory acceptance, Windows 11 client acceptance, or WP03 implementation prerequisites. In particular, passing schema/runtime CI does not resolve the outstanding WP03-to-WP02 schema/profile decision recorded in B02-R09/R10.
