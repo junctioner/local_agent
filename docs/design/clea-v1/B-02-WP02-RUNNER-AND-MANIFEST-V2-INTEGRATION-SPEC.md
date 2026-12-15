@@ -280,3 +280,10 @@ M2.9.6 §3.2.2 and M2.10.8 §12.1 now resolve the previous payload/timestamp amb
 The registry is now 70 event types / 78 event_type@version schemas: current writers 62@v1 + 8@v2, with 8 historical read-only v1 validators.
 
 This closes the contract-design gap, not the implementation gate. The legacy profile remains absent from the runnable Manifest until the WP03 EventStore/Reducer path is implemented after WP00 E1, WP01 E1 and WP02 E1, then passes exact-runtime file-backed reconciliation tests.
+
+
+## 18. Legacy v2 source reconciliation candidate
+
+A dedicated `WP02LegacyTaskStoreReconciler` now runs inside the active v2 upgrade transaction for a trusted `legacy_taskstore/v0` profile. It independently recomputes payload/result digests over exact persisted UTF-8 JSON text, verifies source/target task and revision primary-key sets, verifies conflict mapping, checks legacy result snapshots and rejects any canonical Results promotion. The v2 SQL also normalizes second-precision UTC task/conflict timestamps to fixed milliseconds; the reconciler rejects unsupported timestamp forms.
+
+Implementation and acceptance details are in [Legacy Source Reconciliation and Timestamp Normalization](./B-02-WP02-LEGACY-SOURCE-RECONCILIATION-AND-TIMESTAMP-NORMALIZATION.md). Exact SQLite 3.37.0 CI is pending; the legacy Manifest profile remains withheld.
