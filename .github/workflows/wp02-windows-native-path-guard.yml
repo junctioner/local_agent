@@ -11,6 +11,7 @@ on:
       - "host/clea_host/infrastructure/windows_staged_database_publisher.py"
       - "host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py"
       - "tests/test_windows_native_path_guard.py"
+      - "tests/windows_test_support.py"
       - "tests/test_windows_native_staging.py"
       - "tests/test_windows_wp02_staged_publisher.py"
       - "requirements-canonicalization.txt"
