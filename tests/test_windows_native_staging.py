@@ -21,6 +21,17 @@ from host.clea_host.infrastructure.windows_native_staging import (
 
 @unittest.skipUnless(os.name == "nt", "native DACL and HANDLE tests run only on Windows")
 class WindowsNativeStagingTests(unittest.TestCase):
+    def test_rejects_ambiguous_target_basename(self) -> None:
+        from host.clea_host.infrastructure.windows_native_staging import WindowsStagingError
+
+        with tempfile.TemporaryDirectory() as temp:
+            parent, _ = open_pinned_local_ntfs_parent(Path(temp) / "target.sqlite3")
+            try:
+                with self.assertRaises(WindowsStagingError):
+                    create_protected_staging(parent, "..")
+            finally:
+                parent.close()
+
     def test_creates_same_volume_staging_with_protected_dacl_and_exclusive_file(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / "target.sqlite3"
@@ -44,7 +55,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                         None, 1, 0x00000080, None,
                     )
                     value = ctypes.cast(collision, ctypes.c_void_p).value if collision else None
-                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))
+                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))\n                    self.assertIn(ctypes.get_last_error(), (80, 183))
             finally:
                 parent.close()
 
