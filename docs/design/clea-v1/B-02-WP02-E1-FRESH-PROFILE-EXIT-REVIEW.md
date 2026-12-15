@@ -90,7 +90,7 @@ WP02 E1 fresh-profile acceptance does not release a production migration package
 
 WP02 E1 is accepted for the fresh/empty source profile only. This does **not** waive the WP03 implementation gate.
 
-WP03 implementation may start only after WP00 E1, WP01 E1 and WP02 E1 are all passed. Current project context still has WP00 E1 not fully closed (Windows 11 Python 3.12 local verification outstanding) and WP01 E1 not yet started. Therefore WP03 remains BLOCKED; the next stage-gate work is to complete WP00 E1, then WP01 E1, without bypassing either.
+WP03 implementation may start only after WP00 E1, WP01 E1 and WP02 E1 are all passed. The current authoritative WP00 record `docs/WP00-E1-FINAL-ENGINEERING-ACCEPTANCE.md` marks WP00 E1 PASS/CLOSED on the approved Windows 10 Enterprise 22H2 x64 target, including Python 3.12.7 local verification and Firefox 162 smoke. WP01 E1 is not yet accepted: `docs/WP01-PR01-REMAINING-TECHNICAL-CLOSURE-QUEUE.md` remains DESIGN CLOSURE IN PROGRESS / NO IMPLEMENTATION AUTHORIZATION, with the byte-exact TR-DIGEST contract, exact TR-READ contract, and M2.9.2 field-level alignment still open. Therefore WP03 remains BLOCKED; the next stage-gate work is to close WP01 E1, then WP03 may be considered after the other prerequisites are verified.
 
 ## 6. Authoritative references
 
