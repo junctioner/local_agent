@@ -138,31 +138,21 @@ The exact reader is exposed on both RO-UoW and Write UoW as a read-only capabili
 | F05 TEXT byte round-trip | Keep TEXT field; adapter proves exact UTF-8 byte round-trip | Acceptance criteria adopted; supported adapter evidence and owner disposition pending |
 | F08 Path C1 | Deferred legacy rows must not create active tasks/revisions/conflicts/events/projections | Decision package recommends C1; technical owners have not approved; physical lineage conflict unresolved |
 
-## 10. Historical import and migration-lineage boundary
+## 10. Fresh-only deployment and migration-lineage boundary
 
-C05-F06/F08/F15/F19/F20 establish that Path C1 cannot be implemented by merely skipping the v2 import inserts while continuing the current contiguous migration chain.
+The project-owner adoption record §2O establishes the current implementation scope: use a newly created database under the new schema baseline; do not import historical TaskStore data; keep any old database outside the active data path and do not modify, migrate, or use it as fallback.
 
-Under the proposed C1 direction:
-- preserve legacy source tables as immutable, non-authoritative snapshots;
-- do not import unproven legacy TaskRevision digest/version values;
-- do not create active Task anchors without TaskRevision rows;
-- do not create target conflicts, task.received events or Task projections for deferred legacy tasks;
-- keep TaskRevision exact reads, predicate RO-UoWs and business writes denied in legacy-present/deferred maintenance mode, unless a separately approved operating contract allows a narrower capability;
-- distinguish positively verified fresh/no-legacy-source from legacy-present/deferred and unknown/partial/contradictory states;
-- do not encode source disposition in schema_migrations or PRAGMA user_version.
+For the current implementation:
+- create/open only the explicitly configured new-schema database identity;
+- positively verify that it is a new/pristine database before applying the approved new-schema baseline;
+- never rename old tables, run the old TaskStore v1/v2/v5 import path, rewrite historical digests, or promote historical tasks/conflicts/results/events/projections;
+- never silently open an old database if new database creation or validation fails;
+- keep old database path/identity fencing explicit and fail closed on identity ambiguity;
+- no historical data import or legacy compatibility viewer is in scope.
 
-Critical migration conflict:
-- M2.9.2 migration ledger requires contiguous versions;
-- v2 currently imports legacy tasks/revisions/conflicts;
-- v5 currently emits task.received events and projections for imported legacy tasks;
-- C1 requires no such active graph for deferred rows;
-- a later v7 cannot simply skip a missing v2, and a fake v2 ledger row is prohibited.
+The F08 Path C1/F15/F19/F20 analyses remain relevant as a future compatibility boundary, but they do not authorize an in-place C1 migration in the current fresh-only scope. In particular, the old contiguous migration chain has a known conflict: v2 imports historical tasks/revisions/conflicts and v5 emits task.received events/projections. A later migration cannot simply skip v2, and a fake v2 ledger row is prohibited. Because the adopted current path does not open or mutate the old database, the implementation must not attempt to solve that conflict by editing old migration artifacts or inventing a compatibility bootstrap.
 
-F19 identifies two conditional routes:
-1. pre-publication revision only if global non-publication of conflicting immutable artifacts is actually evidenced; repository absence alone is insufficient;
-2. if immutable artifacts may exist or may have been applied, define a separately versioned lineage/compatibility bootstrap, preserve original ledger/checksums, fence old binaries from running v2, and reconcile pristine, v1-only, v2-applied, v5-applied and later states.
-
-F20's lineage registry/bootstrap proposal is still design-only and must be reconciled with M2.9.2 owner rules, SQLite 3.37.0 constraints, existing migration runner ownership, backup/restore, and host admission. Do not choose a physical relation or migration number by inference. C1 physical migration chain is a separate blocking owner decision; it is not closed by the seven-field TaskRevision table alignment.
+The new database still requires its own immutable, explicitly versioned baseline/manifest and migration ledger. The M2.9.2/Host technical owner must define its identity and artifact chain, prove that it cannot be mistaken for the old lineage, and specify create-versus-open/no-fallback fencing. If a future requirement reintroduces old-database support or historical import, the F19/F20 lineage/compatibility-bootstrap design must be reopened as a separate approved project.
 
 ## 11. C-03 exit checklist
 
