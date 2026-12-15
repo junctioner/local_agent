@@ -135,7 +135,7 @@ All six fresh/legacy candidate migration-version SQL paths now exist, and the fr
 6. The WP02 Fresh Init Runner is file-backed and rolls back the whole database at every version. The upgrade Runner now has file-backed rollback injection for each v2–v6; exact-runtime rerun is pending.
 7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
 
-The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates now exist, and passed exact SQLite 3.37.0 CI in run 49463822063. The expanded per-version upgrade rollback test is pending run 49464195888. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
+The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates now exist, and passed exact SQLite 3.37.0 CI in run 49463822063. The expanded per-version upgrade rollback test is pending run 49464195873. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
 
 ## 7. Safety boundary
 
