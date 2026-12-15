@@ -11,6 +11,8 @@ from host.clea_host.infrastructure.id_generator import SecureIdGenerator
 from host.clea_host.infrastructure.migration_manifest import MigrationManifest
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
 from host.clea_host.infrastructure.sqlite_fresh_init_runner import (
+    FreshInitCommitNotCommitted,
+    FreshInitCommitOutcomeUnknown,
     FreshInitError,
     FreshInitRefusedError,
     SQLiteFreshInitRunner,
@@ -20,6 +22,46 @@ from host.clea_host.domain.identifiers import HostSessionId
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "host" / "clea_host" / "infrastructure" / "migrations" / "manifest-v1.json"
+
+
+
+class CommitFaultConnection:
+    def __init__(self, connection, *, mode: str, database_path: Path):
+        self._connection = connection
+        self._mode = mode
+        self._database_path = database_path
+
+    @property
+    def in_transaction(self):
+        return self._connection.in_transaction
+
+    def execute(self, sql, parameters=()):
+        if sql == "COMMIT":
+            if self._mode == "before":
+                raise sqlite3.OperationalError("simulated lost COMMIT before persistence")
+            self._connection.execute(sql, parameters)
+            if self._mode == "inconsistent":
+                tamper = sqlite3.connect(self._database_path, isolation_level=None)
+                tamper.execute("PRAGMA user_version=9")
+                tamper.close()
+            raise sqlite3.OperationalError("simulated lost COMMIT acknowledgement")
+        return self._connection.execute(sql, parameters)
+
+    def close(self):
+        return self._connection.close()
+
+
+class CommitFaultFactory(SQLiteConnectionFactory):
+    def __init__(self, *, mode: str, database_path: Path):
+        super().__init__()
+        self.mode = mode
+        self.database_path = database_path
+
+    def open_rw(self, path, *, enable_wal: bool = False):
+        connection = super().open_rw(path, enable_wal=enable_wal)
+        return CommitFaultConnection(
+            connection, mode=self.mode, database_path=self.database_path
+        )
 
 
 class FailingFreshInitRunner(SQLiteFreshInitRunner):
@@ -187,6 +229,52 @@ class FreshInitTests(unittest.TestCase):
         with self.assertRaises(FreshInitError):
             self._runner(FailingFreshInitRunner, fail_stage="precommit").initialize(self.db_path)
         self._assert_empty_after_failure()
+
+    def test_fi_11_commit_error_after_durable_commit_is_classified_as_success(self) -> None:
+        factory = CommitFaultFactory(mode="after", database_path=self.db_path)
+        runner = SQLiteFreshInitRunner(
+            connection_factory=factory,
+            manifest=self.manifest,
+            id_generator=self.generator,
+            clock=self.clock,
+        )
+        result = runner.initialize(self.db_path)
+        self.assertEqual(result.migration_version, 1)
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM events").fetchone()[0], 1)
+        finally:
+            connection.close()
+
+    def test_fi_12_commit_error_before_durable_commit_is_classified_not_committed(self) -> None:
+        factory = CommitFaultFactory(mode="before", database_path=self.db_path)
+        runner = SQLiteFreshInitRunner(
+            connection_factory=factory,
+            manifest=self.manifest,
+            id_generator=self.generator,
+            clock=self.clock,
+        )
+        with self.assertRaises(FreshInitCommitNotCommitted):
+            runner.initialize(self.db_path)
+        self._assert_empty_after_failure()
+
+    def test_fi_13_commit_error_with_inconsistent_persisted_state_is_unknown(self) -> None:
+        factory = CommitFaultFactory(mode="inconsistent", database_path=self.db_path)
+        runner = SQLiteFreshInitRunner(
+            connection_factory=factory,
+            manifest=self.manifest,
+            id_generator=self.generator,
+            clock=self.clock,
+        )
+        with self.assertRaises(FreshInitCommitOutcomeUnknown):
+            runner.initialize(self.db_path)
+        connection = sqlite3.connect(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+        finally:
+            connection.close()
 
 
 if __name__ == "__main__":
