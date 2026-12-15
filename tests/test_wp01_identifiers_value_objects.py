@@ -2,7 +2,7 @@ import dataclasses
 import unittest
 
 from host.clea_host.domain.identifiers import (
-    EventId, HostSessionId, OpaqueId, RequestId, TaskId,
+    DatabaseId, EventId, HostSessionId, InstallationId, OpaqueId, RequestId, TaskId,
 )
 from host.clea_host.domain.value_objects import (
     HexDigest, Int32, MonotonicDeadline, PositiveInt, PrefixedDigest,
@@ -35,6 +35,11 @@ class IdentifierTests(unittest.TestCase):
         generated = [generator.new_event_id() for _ in range(32)]
         self.assertTrue(all(isinstance(item, EventId) for item in generated))
         self.assertEqual(len({item.value for item in generated}), len(generated))
+        database_id = generator.new_database_id()
+        installation_id = generator.new_installation_id()
+        self.assertIsInstance(database_id, DatabaseId)
+        self.assertIsInstance(installation_id, InstallationId)
+        self.assertNotEqual(database_id, installation_id)
 
 
 class ValueObjectTests(unittest.TestCase):
