@@ -277,3 +277,24 @@ B-02 Schema Crosswalk 已扩展到领域表字段、状态、FK 和保留/退役
 - WP02-ART-03：Fresh Init 目标冲突（B-01 events + 固定列 metadata；WP02 audit_transactions/audit_events + key/value metadata）。
 
 现有 B-01 Manifest 的 v1 不得解释为 WP02 v1；其 target fingerprint 也不得解释为 WP02 目标 schema fingerprint。WP02 E1 仍未通过，B02-R09/R10 继续 OPEN，PR03 运行时代码仍受依赖门禁阻断。
+
+---
+
+## 10. WP02 Fresh-Only evidence update (2026-12-15)
+
+The later WP02 Fresh-Only decision supersedes all earlier B-02 references to a supported legacy TaskStore source or semantic import. WP02 now has one supported source profile, `empty/v0`; retired legacy SQL, reconciler code, and legacy-only tests have been removed from the active branch. The remaining legacy design notes are explicitly marked historical-only.
+
+Verified evidence now available:
+
+- Exact CPython 3.10.12 + SQLite 3.37.0 run [49525228310](https://github.com/junctioner/local_agent/actions/runs/49525228310): **301 B-01 tests and 92 WP02 tests passed**, with zero failures/errors/skips. This includes the fresh v1–v6 chain, whole-database one-UoW initialization, rollback at each migration boundary, Manifest checks, file-backed Fresh Init Runner, and v6 Results guards.
+- Near-minimum runtime run [49525780206](https://github.com/junctioner/local_agent/actions/runs/49525780206): success after removal of legacy-only SQL/test artifacts; staged lifecycle (10 tests) and Fresh Init Runner (3 tests) passed.
+- Windows Server 2022 x64 / NTFS native Publisher run [49518135463](https://github.com/junctioner/local_agent/actions/runs/49518135463): 34 Windows path/staging/publisher integration tests passed.
+- The user's local machine reported Windows 10 Enterprise build 19045. The Windows 11 acceptance script correctly stopped at the OS gate before running tests. A separate Windows 10 exploratory runner is now available; it has not yet been executed.
+
+Interpretation:
+
+- WP02 Fresh-Only SQL/Manifest/Runner candidate behavior is now verified on exact SQLite 3.37.0 and the near-minimum runtime.
+- This evidence does **not** close Windows 11 native Publisher acceptance, sudden-power-loss durability, WP00 E1-14, or the independent WP01/WP03 EventStore/UoW/HashChain/Projection implementation gates.
+- Do not reuse the older `host/clea_host/infrastructure/event_hash.py` profile as WP03's `audit_events` hash implementation. The two event schemas/hash profiles remain distinct until their explicit adapter and fixed-vector implementation is delivered.
+
+The next admissible action is to run the Windows 10 exploratory script on the currently available machine, while preserving the separate Windows 11 acceptance gate. WP03 runtime implementation remains subject to its dependency gates and must not be declared complete based only on schema CI.
