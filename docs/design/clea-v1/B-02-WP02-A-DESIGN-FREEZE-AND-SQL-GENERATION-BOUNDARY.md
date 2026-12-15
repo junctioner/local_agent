@@ -178,3 +178,22 @@ These are materially different schema generations, not filename variants. The Li
 - The candidate manifest must record the schema family/version and explicitly reject the old table inventory as a fingerprint mismatch.
 
 This discovery is a concrete source of prior non-convergence: the same `v0001.sql` label referred to a different schema family. The current branch now has an explicit canonical schema boundary.
+
+
+## 11. WP02-B candidate generation started
+
+The isolated candidate directory now contains:
+- v1 source-explicit baseline tables and the explicit Results index;
+- v3 authorization/confirmation/token tables;
+- v4 attempt/idempotency/audit tables, the four source-explicit audit append-only triggers, and four source-explicit audit indexes;
+- v5 five Projection tables and two Recovery tables, with Recovery status guards intentionally withheld.
+
+The current candidate set has 22 canonical table definitions across v1/v3/v4/v5. v2 and v6 have no SQL file yet and are explicitly blocked in `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`. The set is therefore not a sequential v1-v6 migration and must not be promoted or installed.
+
+Two isolated test modules now target the actual candidate SQL. The exact SQLite 3.37.0 workflow runs:
+- v1 candidate unit checks;
+- v1+v3+v4+v5 schema integration checks;
+- existing WP02 isolated FK experiments;
+- the existing B-01 baseline suite and protected fingerprint check.
+
+The integration test does not claim coverage of the missing v2/v6 migration behavior, Recovery state transition guards, unresolved composite constraints, or the final MigrationRunner transaction/rollback path.
