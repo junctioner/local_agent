@@ -69,7 +69,7 @@ Run [49455081233](https://github.com/junctioner/local_agent/actions/runs/4945508
 - legacy source fingerprint: 1 test, fixed fingerprint matched;
 - v2 legacy import: 4 tests.
 
-Run [49455455597](https://github.com/junctioner/local_agent/actions/runs/49455455597) passed on exact SQLite 3.37.0 and added v6 Results guard tests: 7 tests. This run predates the latest fixed-fingerprint assertion, valid preexisting Results case, and fresh-source v2 no-op test. Run [49455817421](https://github.com/junctioner/local_agent/actions/runs/49455817421) and the later fresh-path run are being used to verify those final additions.
+Run [49455455597](https://github.com/junctioner/local_agent/actions/runs/49455455597) passed on exact SQLite 3.37.0 and added v6 Results guard tests: 7 tests. This run predates the latest fixed-fingerprint assertion, valid preexisting Results case, and fresh-source v2 no-op test. Run [49455968550](https://github.com/junctioner/local_agent/actions/runs/49455968550) passed the latest fixed-fingerprint, fresh-source v2 no-op and v6 preexisting-Results cases: B-01 299; WP02 tests 11 + 14 + 7 + 16 + 1 + 5 + 8 all passed on exact SQLite 3.37.0. Run [49456354244](https://github.com/junctioner/local_agent/actions/runs/49456354244) adds the full fresh v1→v6 sequence and per-version rollback harness; pending completion.
 
 The protected B-01 v0001 fingerprint remains `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
 
@@ -89,7 +89,7 @@ Remaining gates:
 9. Compute exact artifact SHA-256 checksums from committed SQL bytes and the final WP02 runtime Schema Fingerprint; bind both into the released manifest.
 10. Add failure injection at every migration version and verify full rollback, postflight `foreign_key_check`, `integrity_check`, `quick_check`, user_version, ledger and fingerprint consistency.
 
-The v1/v5 candidate integration harness executes actual SQL statements inside a transaction, but it is not yet the production MigrationRunner and does not prove complete v1→v6 atomicity.
+The new full-path candidate harness executes all fresh-source v1→v6 SQL in sequence, records ledger/checksum/user_version, and injects a failure into every migration version. It is still a test-only harness, not the production MigrationRunner, and the legacy v1→v6 path remains incomplete pending v5 legacy event/Projection import and WP03 Genesis/hash initialization.
 
 ## 7. Safety boundary
 
