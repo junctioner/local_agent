@@ -60,7 +60,10 @@ class LegacyTaskStoreFingerprintTests(unittest.TestCase):
             self.assertEqual([(row[2], row[3], row[4]) for row in fk], [("tasks", "task_id", "task_id")])
             fingerprint = fingerprint_connection(db)
             print("WP02 supported legacy TaskStore v0 fingerprint:", fingerprint)
-            self.assertEqual(len(fingerprint), 64)
+            self.assertEqual(
+                fingerprint,
+                "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5",
+            )
         finally:
             db.close()
 
