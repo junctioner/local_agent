@@ -12,11 +12,20 @@ CREATE TABLE authorization_requests (
     request_revision         INTEGER NOT NULL,
     task_digest              TEXT NOT NULL CHECK (length(task_digest) = 64),
     policy_version           TEXT NOT NULL,
-    risk_level               TEXT NOT NULL,
-    confirmation_level       TEXT NOT NULL,
+    risk_level               TEXT NOT NULL CHECK (
+        risk_level IN ('R0', 'R1', 'R2', 'R3', 'R4', 'R5')
+    ),
+    confirmation_level       TEXT NOT NULL CHECK (
+        confirmation_level IN ('single', 'double')
+    ),
     created_at_utc           TEXT NOT NULL,
     expires_at_utc            TEXT,
     UNIQUE (authorization_request_id, task_id, request_revision),
+    CHECK (
+        (risk_level IN ('R1', 'R2') AND confirmation_level = 'single')
+        OR (risk_level IN ('R3', 'R4') AND confirmation_level = 'double')
+        OR risk_level IN ('R0', 'R5')
+    ),
     FOREIGN KEY (task_id, request_revision, task_digest)
         REFERENCES task_revisions(task_id, request_revision, task_digest)
 ) STRICT;
@@ -144,8 +153,12 @@ END;
 -- proves challenge equality and mandatory snapshot presence for R3/R4.
 CREATE TRIGGER clea_confirmation_views_snapshot_binding_guard
 BEFORE INSERT ON confirmation_views
-WHEN
-    (
+WHEN EXISTS (
+        SELECT 1 FROM authorization_requests AS a
+        WHERE a.authorization_request_id = NEW.authorization_request_id
+          AND a.risk_level = 'R5'
+    )
+    OR (
         NEW.source_risk_snapshot_id IS NULL
         AND EXISTS (
             SELECT 1 FROM authorization_requests AS a
@@ -164,4 +177,17 @@ WHEN
     )
 BEGIN
     SELECT RAISE(ABORT, 'CLEA_DB_CONFIRMATION_001');
+END;
+
+
+-- R5 is a denied risk class: it cannot enter confirmation or receive a token.
+CREATE TRIGGER clea_capability_tokens_r5_denied
+BEFORE INSERT ON capability_tokens
+WHEN EXISTS (
+    SELECT 1 FROM authorization_requests AS a
+    WHERE a.authorization_request_id = NEW.authorization_request_id
+      AND a.risk_level = 'R5'
+)
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_TOKEN_004');
 END;
