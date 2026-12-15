@@ -1,6 +1,6 @@
 # WP02 MigrationRunner / Manifest v2 Integration Specification
 
-- Status: `RUNNER_CANDIDATES_IMPLEMENTED / EXACT_RUNTIME_VERIFICATION_PENDING`
+- Status: `RUNNER_CANDIDATES_EXACT_RUNTIME_VERIFIED / RELEASE_GATES_REMAIN`
 - Branch: `design/clea-v1-b01-ddl`
 - Scope: integrate the six-version WP02 candidate SQL without modifying the protected B-01 migration baseline.
 - Candidate SQL and exact-runtime evidence: `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`
@@ -223,4 +223,21 @@ The exact SQLite 3.37.0 workflow now has dedicated test steps for:
 - `tests/test_wp02_sqlite_migration_runner.py` (7 tests);
 - `tests/test_wp02_sqlite_fresh_init_runner.py` (3 tests).
 
-These additions were made after exact run `49459864369`; they remain pending a new exact-runtime execution. The last verified exact run passed 75 WP02 tests and must not be reported as having covered these new file-backed Runner tests.
+Exact SQLite 3.37.0 run [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) passed 99 WP02 tests (plus 299 B-01 tests), including all three dedicated Runner/Manifest suites. The Fresh Init suite verified 22 tables, 29 final triggers, Genesis metadata and whole-database rollback after injected failure at every version.
+
+
+## 9. Exact-runtime Runner verification and remaining gates
+
+Run [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) completed successfully on SQLite 3.37.0 + JSON1 / CPython 3.10.12:
+- 299 B-01 tests passed;
+- 99 WP02 tests passed, including 13 Manifest v2 tests, 7 file-backed upgrade Runner tests, and 3 file-backed Fresh Init Runner tests;
+- Fresh Init one-UoW v1→v6, final 22-table/29-trigger inventory, Genesis/profile metadata, integrity/FK/quick checks, and failure rollback at each of six versions passed.
+
+The upgrade Runner's file-backed failure-injection test has since been expanded from one version to every upgrade version v2–v6. Exact-runtime run [49464195888](https://github.com/junctioner/local_agent/actions/runs/49464195888) is pending for that expansion.
+
+Still open:
+1. Full legacy semantic import: emit authoritative `task.received` facts with `source_type=legacy_migration` and build the `RECEIVED` task Projection; the schema-only legacy v1→v6 path is not a runnable profile.
+2. Runner-level legacy digest recomputation, row-count and primary-key-set reconciliation.
+3. WP03 EventStore five-event transaction-group ordering, canonical hash-chain append/head update and atomic failure semantics.
+4. Final stable diagnostic identifiers/text and released manifest binding to the production runner.
+5. Do not modify the protected B-01 runner/manifest or change `execution_enabled=false`.
