@@ -122,18 +122,22 @@ class WP02SQLiteFreshInitRunner:
             raise WP02FreshInitError("staged Fresh Init publisher returned an invalid result")
         return staged.value
 
-    @staticmethod
-    def _finalize_staging_database(staging_path: Path) -> None:
-        """Checkpoint WAL and leave a single-file DELETE-journal database."""
-        connection = sqlite3.connect(str(staging_path), isolation_level=None)
+    def _finalize_staging_database(self, staging_path: Path) -> None:
+        """Checkpoint WAL and leave a single-file DELETE-journal database.
+
+        Reopen through the infrastructure factory so finalization receives the
+        same verified connection PRAGMAs as every other Host database access.
+        """
+        connection = self._connection_factory.open_rw(staging_path, enable_wal=False)
         try:
-            connection.execute("PRAGMA synchronous=FULL")
             checkpoint = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
             if checkpoint is None or checkpoint[0] != 0:
                 raise WP02FreshInitError("WAL checkpoint could not complete without busy readers")
             mode = str(connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0]).lower()
             if mode != "delete":
-                raise WP02FreshInitError(f"unable to switch staging database to DELETE journal mode: {mode}")
+                raise WP02FreshInitError(
+                    f"unable to switch staging database to DELETE journal mode: {mode}"
+                )
         finally:
             connection.close()
         for suffix in ("-wal", "-shm", "-journal"):
