@@ -1,0 +1,19 @@
+{
+  "manifest_version": 1,
+  "baseline_id": "clea-v1",
+  "minimum_sqlite_version": "3.37.0",
+  "schema_fingerprint_algorithm": "clea-sqlite-schema-fingerprint/v1",
+  "artifact_checksum_profile": "clea-sql-migration-bytes/v1",
+  "migrations": [
+    {
+      "version": 1,
+      "name": "v0001",
+      "artifact_path": "docs/design/clea-v1/database/v0001.sql",
+      "checksum_sha256": "7f561b77869d49a7e8040eec12d6ea49b67c0faeadbb05d69e8fd2b44e4d15fe",
+      "source_schema_kind": "empty/v0",
+      "source_schema_fingerprint": "fbdbe53afdc5577e635bf2d0d308265e1ea252b0d5dba5bf31d228bb052cc14d",
+      "target_schema_kind": "clea/v1",
+      "target_schema_fingerprint": "11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b"
+    }
+  ]
+}
