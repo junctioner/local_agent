@@ -17,6 +17,10 @@ class WindowsNativePathGuardTests(unittest.TestCase):
         with self.assertRaises(WindowsPublisherPathError):
             validate_local_ntfs_target_path("relative\\db.sqlite3")
 
+    def test_rejects_embedded_nul(self) -> None:
+        with self.assertRaises(WindowsPublisherPathError):
+            validate_local_ntfs_target_path("C:\\\\data\\\\bad\\x00name.sqlite3")
+
     def test_rejects_unc_and_device_paths(self) -> None:
         for value in (
             r"\\server\share\db.sqlite3",
