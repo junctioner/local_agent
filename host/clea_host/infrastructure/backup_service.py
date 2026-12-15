@@ -17,6 +17,19 @@ class SQLiteBackupError(RuntimeError):
     """Raised when a validated backup or restore cannot be completed safely."""
 
 
+class SQLiteBackupPublishedDurabilityUnconfirmed(SQLiteBackupError):
+    """The destination was published, but its directory flush was not confirmed."""
+
+    def __init__(self, *, operation: str, destination: Path, cause: OSError) -> None:
+        self.operation = operation
+        self.destination = destination
+        self.cause = cause
+        super().__init__(
+            f"{operation} was published at {destination}, but directory durability "
+            f"could not be confirmed: {cause}"
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class SQLiteBackupResult:
     database_path: Path
@@ -75,7 +88,12 @@ class SQLiteBackupService:
                 os.replace(temporary, destination)
             else:
                 self._publish_without_replace(temporary, destination)
-            self._fsync_directory(destination.parent)
+            try:
+                self._fsync_directory(destination.parent)
+            except OSError as exc:
+                raise SQLiteBackupPublishedDurabilityUnconfirmed(
+                    operation="backup", destination=destination, cause=exc
+                ) from exc
             return SQLiteBackupResult(
                 database_path=destination,
                 current_version=backup_state.current_version,
@@ -113,7 +131,12 @@ class SQLiteBackupService:
             if destination.exists() or destination.is_symlink():
                 raise SQLiteBackupError("restore target appeared during operation; refusing replacement")
             self._publish_without_replace(temporary, destination)
-            self._fsync_directory(destination.parent)
+            try:
+                self._fsync_directory(destination.parent)
+            except OSError as exc:
+                raise SQLiteBackupPublishedDurabilityUnconfirmed(
+                    operation="restore", destination=destination, cause=exc
+                ) from exc
             return SQLiteBackupResult(
                 database_path=destination,
                 current_version=restored_state.current_version,
