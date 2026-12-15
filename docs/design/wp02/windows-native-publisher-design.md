@@ -143,11 +143,11 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 
 1. **Completed:** platform-neutral staged lifecycle module and deterministic fake-publisher tests. GitHub Actions: 10/10 tests passed.
 2. **Completed:** WP02 runner builds only in a publisher-owned staging path; the requested target path is never opened by SQLite. The runner finalizes WAL and DELETE journal state before publication.
-3. **Next:** implement Windows x64 HANDLE, DACL and reparse-point checks.
-4. Implement same-volume staging and handle-relative no-replace rename.
+3. **Completed as an implementation slice:** Windows x64 path guard, parent HANDLE identity, protected staging DACL, same-volume staging, parent-directory-chain ACL gate, and staging path/file identity revalidation.
+4. **Next:** implement SDK-accurate `FileRenameInfoEx` handle-relative no-replace publication.
 5. Add Windows x64 W01–W22 tests and run them on Windows 11 / NTFS.
-6. Integrate the Windows publisher with the lifecycle and real WP02 runner.
-7. Execute the whole-database Fresh Init suite on the exact SQLite 3.37.0 runtime.
+6. Integrate the Windows publisher with the lifecycle and real WP02 runner, including revalidation after SQLite closes.
+7. Complete the whole-database Fresh Init suite on the exact SQLite 3.37.0 runtime; do not infer success from a still-running workflow.
 
 The runner/lifecycle integration currently has 10 lifecycle tests and 3 file-backed WP02 integration tests passing on the near-minimum SQLite 3.37.2 runtime. This does not establish Windows Publisher correctness or exact SQLite 3.37.0 success.
 
@@ -175,7 +175,7 @@ Implemented and exercised on GitHub Actions Windows Server 2022 (x64, local NTFS
 - query and retain the final parent directory HANDLE and its `FILE_ID_INFO` identity;
 - declare explicit 64-bit ctypes signatures for the Win32 APIs.
 
-The Windows path-guard workflow passed its five tests. This is only a path/parent-handle primitive. It does **not** yet apply or verify a protected DACL, create a staging directory/database, retain a staging-file handle, or publish through `FileRenameInfoEx`. It is not yet a usable database Publisher.
+The Windows path-guard workflow has passed six path tests. The subsequent protected-staging slice adds protected DACL verification, staging directory/database creation, retained handles, and identity revalidation. These primitives still do not publish through `FileRenameInfoEx`; they are not yet a usable database Publisher.
 
 ## 9. Non-claims
 
@@ -197,3 +197,21 @@ Security boundary: this DACL protects against other Windows principals; it does 
 **Windows CI evidence:** run `49509125025` completed successfully on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the protected-staging suite passed 2 tests, including exact DACL principal/mask verification, same-volume identity, exclusive `CREATE_NEW` behavior, and ambiguous-basename rejection. This verifies the exercised Windows APIs on that runner, not every Windows 11 filesystem/ACL configuration.
 
 **Remaining security and integration gaps:** the module is not integrated with the WP02 publisher factory or SQLite runner. It does not yet prove that the target parent ACL prevents an untrusted principal from deleting/replacing the staging directory entry; that parent-ACL gate must be implemented before cross-user replacement resistance can be claimed. Parent-path revalidation, staging identity revalidation after SQLite closes, protected cleanup, and `FileRenameInfoEx` no-replace publication are also outstanding. This remains an implementation slice, not a production Publisher.
+
+
+## 11. Implementation progress — parent ACL and identity revalidation
+
+The Windows staging implementation now also:
+
+- Requests `READ_CONTROL` on pinned directory handles so ACL inspection is performed against the retained directory object, not a pathname-only query.
+- Walks the target directory chain from the final parent to the drive root and inspects each directory DACL.
+- Requires each inspected directory owner to be the current user, SYSTEM, or local Administrators.
+- Rejects unsupported ACE types and rejects allow ACEs for untrusted principals when they grant delete, delete-child, WRITE_DAC, WRITE_OWNER, GENERIC_WRITE, or GENERIC_ALL. Deny ACEs do not make a permissive allow ACE acceptable; the check is intentionally conservative.
+- Treats the Windows OWNER RIGHTS SID as bounded by the separately verified trusted owner. Local Administrators and SYSTEM remain trusted platform principals; this design does not defend against a hostile local administrator or a hostile process running as the current user.
+- Re-resolves the target-parent path and compares its volume/file identity with the retained parent HANDLE before staging creation and during staging revalidation.
+- Reopens the staging directory and database path with reparse-point-safe flags, checks directory/file type, verifies the protected DACL again, and compares the reopened identities to the originally retained volume serial + file IDs.
+- Exposes `ProtectedStaging.revalidate()` for the future publisher to call after SQLite connections are closed and immediately before publication.
+
+**Windows CI evidence:** run `49510755343` succeeded on Windows Server 2022 x64 / NTFS. The path guard passed 6 tests and the protected-staging suite passed 2 tests. The staging test now exercises the full parent-chain ACL check and `ProtectedStaging.revalidate()`. Its test directory is created below the runner user's profile rather than the shared temporary directory; a permissive shared-temp ACL correctly failed closed during earlier test runs.
+
+**Remaining:** this does not yet make path-based SQLite opens race-free against same-user processes or local administrators. It does not implement handle-relative creation via `NtCreateFile`, `FileRenameInfoEx`, the complete W01–W22 matrix, or production publisher/lifecycle integration. Windows Server 2022 CI is not a substitute for the required Windows 11 acceptance run.
