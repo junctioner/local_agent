@@ -166,3 +166,10 @@ The prior seven-item gap register is superseded by the current disposition in [L
 - The legacy source profile remains excluded from the runnable Manifest until these contract issues and EventStore/Reducer implementation are closed.
 
 Exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) completed successfully after the Host RequestId Port addition: 301 B-01 tests and 99 WP02 tests passed; exact SQLite 3.37.0 + JSON1 and CPython 3.10.12 linkage verified; all dedicated Manifest, file-backed MigrationRunner, Fresh Init Runner, v1-v5, legacy v2, v6 and full migration/rollback suites passed. Fresh WP02 final Schema Fingerprint: `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`. Protected B-01 fingerprint remains unchanged.
+
+
+### 8.2 Legacy task.received contract design closed
+
+M2.9.6 §3.2.2 and M2.10.8 §12.1 now define the legacy receipt contract completely. The former LEG-01/03/05/07 gaps are closed by the versioned `task.received@2` schema, fixed Host actor/source, one batch occurrence timestamp and deterministic Projection timestamp. Registry totals are now 70 event types / 78 event_type@version entries; current write set 62@v1 + 8@v2, historical read-only set 8 v1.
+
+This is design closure only. The legacy source profile remains withheld from the runnable Manifest because the WP03 EventStore/Reducer implementation and end-to-end v5 semantic import are not yet implemented. WP03 remains stage-gated by WP00 E1, WP01 E1 and WP02 E1.
