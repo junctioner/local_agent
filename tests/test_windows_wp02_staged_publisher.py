@@ -67,6 +67,21 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
             self.runner.initialize(self.target)
         self.assertEqual(self.target.read_bytes(), original)
 
+    def test_existing_zero_byte_target_is_refused_without_modification(self) -> None:
+        self.target.write_bytes(b"")
+        with self.assertRaises(WP02FreshInitRefusedError):
+            self.runner.initialize(self.target)
+        self.assertEqual(self.target.read_bytes(), b"")
+
+    def test_existing_target_directory_is_refused_without_modification(self) -> None:
+        self.target.mkdir()
+        marker = self.target / "keep.txt"
+        marker.write_text("preserve", encoding="utf-8")
+        with self.assertRaises(WP02FreshInitRefusedError):
+            self.runner.initialize(self.target)
+        self.assertTrue(self.target.is_dir())
+        self.assertEqual(marker.read_text(encoding="utf-8"), "preserve")
+
     def test_concurrent_initializers_publish_at_most_one_database(self) -> None:
         second_runner = WP02SQLiteFreshInitRunner(
             connection_factory=SQLiteConnectionFactory(),
