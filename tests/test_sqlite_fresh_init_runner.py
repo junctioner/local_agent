@@ -25,30 +25,21 @@ MANIFEST_PATH = ROOT / "host" / "clea_host" / "infrastructure" / "migrations" / 
 
 
 
-class CommitFaultConnection:
-    def __init__(self, connection, *, mode: str, database_path: Path):
-        self._connection = connection
-        self._mode = mode
-        self._database_path = database_path
-
-    @property
-    def in_transaction(self):
-        return self._connection.in_transaction
+class CommitFaultConnection(sqlite3.Connection):
+    mode = "after"
+    database_path: Path
 
     def execute(self, sql, parameters=()):
         if sql == "COMMIT":
-            if self._mode == "before":
+            if self.mode == "before":
                 raise sqlite3.OperationalError("simulated lost COMMIT before persistence")
-            self._connection.execute(sql, parameters)
-            if self._mode == "inconsistent":
-                tamper = sqlite3.connect(self._database_path, isolation_level=None)
+            super().execute(sql, parameters)
+            if self.mode == "inconsistent":
+                tamper = sqlite3.connect(self.database_path, isolation_level=None)
                 tamper.execute("PRAGMA user_version=9")
                 tamper.close()
             raise sqlite3.OperationalError("simulated lost COMMIT acknowledgement")
-        return self._connection.execute(sql, parameters)
-
-    def close(self):
-        return self._connection.close()
+        return super().execute(sql, parameters)
 
 
 class CommitFaultFactory(SQLiteConnectionFactory):
@@ -58,10 +49,16 @@ class CommitFaultFactory(SQLiteConnectionFactory):
         self.database_path = database_path
 
     def open_rw(self, path, *, enable_wal: bool = False):
-        connection = super().open_rw(path, enable_wal=enable_wal)
-        return CommitFaultConnection(
-            connection, mode=self.mode, database_path=self.database_path
+        self._assert_supported_runtime()
+        connection = sqlite3.connect(
+            str(path),
+            timeout=self._busy_timeout_ms / 1000,
+            isolation_level=None,
+            factory=CommitFaultConnection,
         )
+        connection.mode = self.mode
+        connection.database_path = self.database_path
+        return self._configure_and_verify(connection, enable_wal=enable_wal)
 
 
 class FailingFreshInitRunner(SQLiteFreshInitRunner):
