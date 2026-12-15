@@ -109,33 +109,40 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 ## 5. Exact SQLite 3.37.0 CI result
 
-<badge color="success">PASS</badge> Run [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369)
+<badge color="success">PASS</badge> Latest exact-runtime run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126)
 
 - SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
-- B-01: 299 tests, 0 failures, 0 errors.
-- Run [49463386143](https://github.com/junctioner/local_agent/actions/runs/49463386143): 96 WP02 tests passed (11 + 14 FK experiments; 9 v1; 2 Genesis/hash vector; 13 Manifest v2; 7 file-backed MigrationRunner; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 5 full fresh/legacy schema-only migration tests).
-- Run [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055) failed only because the new Fresh Init test expected 28 final triggers while the actual v1→v6 schema correctly contains 29 (v6 replaces two v1 Results guards with three). The assertion was corrected to 29.
-- Exact-runtime rerun [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) adds the corrected 3-test file-backed Fresh Init Runner suite and is pending. If all pass, WP02 exact-runtime total becomes 99 tests.
-- Full fresh v1→v6 candidate path passed.
-- Fresh Init applied v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolled the entire database back to empty.
-- Per-version upgrade harness also verified DDL, ledger and user_version rollback.
-- `foreign_key_check`, `integrity_check` and `quick_check` passed.
-- Exact SQL artifact SHA-256 checksum printing is being rerun after making the script standalone.
+- B-01: **301 tests passed**, including the two new Host-owned RequestId generation tests; 0 failures, 0 errors.
+- WP02: **99 tests passed**:
+  - 11 + 14 composite-FK and v1-child/v4-parent experiments;
+  - 9 v1 candidate tests;
+  - 2 Genesis/canonical-event hash fixed-vector tests;
+  - 13 Manifest v2 tests;
+  - 7 file-backed WP02 upgrade Runner tests, including rollback injection at each v2–v6 upgrade;
+  - 3 file-backed WP02 Fresh Init Runner tests, including whole-database rollback at each v1–v6 failure point;
+  - 21 v1–v5 candidate integration tests;
+  - 1 exact legacy source fingerprint test;
+  - 5 v2 legacy import tests;
+  - 8 v6 Results guard tests;
+  - 5 full fresh/legacy schema-only migration tests.
+- Fresh v1→v6 candidate path passed. Fresh Init commits all six versions and Genesis/profile metadata in one transaction.
+- Fresh final inventory: 22 tables and 29 triggers. Legacy schema-only v1→v6 path passed; its fingerprint chain is recorded in §2.1.
+- Per-version upgrade rollback, whole Fresh Init rollback, `foreign_key_check`, `integrity_check`, and `quick_check` passed.
+- Host `IdGenerator.new_request_id()` and `SecureIdGenerator.new_request_id()` passed their dedicated tests in the 301-test B-01 suite.
 - Protected B-01 v0001 fingerprint remained `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
 
 ## 6. Remaining release gates
 
-All six fresh/legacy candidate migration-version SQL paths now exist, and the fresh v1→v6 SQL sequence passes the test-only migration harness. This is not yet a released migration system.
+All six fresh/legacy candidate migration-version SQL paths exist. The fresh v1→v6 candidate path and both WP02 Runner candidates pass exact SQLite 3.37.0 file-backed verification. This is not yet a released migration system.
 
-1. WP02 MigrationRunner and Fresh Init Runner candidates pass exact SQLite 3.37.0 file-backed tests, including rollback injection at every upgrade version v2–v6 and whole Fresh Init rollback at every version. Bind the final released manifest to production Runner behavior after the legacy semantic path closes. The existing B-01 runner remains unchanged.
-2. Implement Runner-level legacy digest recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation.
-3. Complete the legacy v1→v6 semantic path, including `task.received` Audit Event and `RECEIVED` Projection import through WP03 EventStore. The schema-only v1→v6 path passes, but the semantic event/projection path is not implemented.
-4. Implement EventStore runtime five-event transaction-group ordering, hash-chain append/head updates and failure atomicity from WP03.
-5. Freeze proposed non-audit diagnostic identifiers/error strings into the authoritative error catalog.
-6. Closed for candidate acceptance: the WP02 Fresh Init Runner rolls back the whole database at each v1–v6 failure point, and the upgrade Runner rolls back each v2–v6 failure point on file-backed databases under exact SQLite 3.37.0. Production COMMIT-outcome fault injection remains a separate hardening task.
-7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
+1. Implement the full legacy v1→v6 semantic path: Host-generated migration RequestId, `task.received` Audit Event and `RECEIVED` Projection through WP03 EventStore/TransactionCoordinator. The schema-only path passes, but the semantic event/projection path is not implemented.
+2. Implement Runner-level legacy digest recomputation, source/target row-count reconciliation, primary-key-set reconciliation and conflict reconciliation.
+3. Implement WP03 EventStore five-event transaction-group ordering, canonical hash-chain append/head updates and failure atomicity.
+4. Freeze proposed non-audit diagnostic identifiers/error strings into the authoritative error catalog.
+5. Add production COMMIT-outcome fault injection and file-backed inspection tests for committed/not-committed/unknown outcomes.
+6. Bind the final released manifest and checksums to production Runner behavior and the selected source profile. Keep the legacy profile out of the runnable Manifest until its semantic import tests pass.
 
-The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates passed exact SQLite 3.37.0 CI in run 49464195873, including per-version file-backed rollback tests. The remaining major release blocker is the legacy semantic import and EventStore integration. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
+The WP02 upgrade and whole-database Fresh Init Runner candidates passed exact SQLite 3.37.0 CI in run 49465432126. The legacy schema-only fingerprint chain is evidence of DDL compatibility only; it is not a semantic legacy-import pass. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md).
 
 ## 7. Safety boundary
 
@@ -146,4 +153,5 @@ These candidate SQL files are not integrated into the protected B-01 production 
 
 The schema-only legacy v1→v6 path passes exact SQLite 3.37.0, with its complete source/target fingerprint chain recorded in §2.1. It is not published as a runnable Manifest profile.
 
-The missing request identity is now resolved by the authoritative M2.9.6 §3.2.1 addendum: Host allocates a typed `RequestId` with `IdGenerator.new_request_id()`; it identifies the migration observation, not the historical request. The Port and secure generator are implemented, with a dedicated two-test suite included in the full B-01 exact-runtime run [49464899702](https://github.com/junctioner/local_agent/actions/runs/49464899702), pending completion. The remaining work is the WP03 EventStore/TransactionCoordinator append and `RECEIVED` Projection in the same v5 migration UoW; no SQL-only bypass or fabricated historical event is allowed.
+The missing request identity is resolved by the authoritative M2.9.6 §3.2.1 addendum: Host allocates a typed `RequestId` with `IdGenerator.new_request_id()`; it identifies the migration observation, not the historical request. The Port and secure generator passed dedicated tests in the 301-test B-01 suite in run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126). The remaining work is the WP03 EventStore/TransactionCoordinator append and `RECEIVED` Projection in the same v5 migration UoW; no SQL-only bypass or fabricated historical event is allowed. See [WP02 Legacy Semantic Import Contract Gap](../B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md).
+
