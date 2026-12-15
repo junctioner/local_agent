@@ -712,7 +712,7 @@ WHEN OLD.status <> NEW.status AND NOT (
 )
 BEGIN SELECT RAISE(ABORT, 'invalid task state transition'); END;
 CREATE TRIGGER trg_tasks_terminal_invariants
-BEFORE UPDATE OF status ON tasks
+BEFORE UPDATE OF status, completed_at_utc ON tasks
 BEGIN
  SELECT CASE WHEN NEW.status IN ('SUCCEEDED','FAILED','CANCELLED','REJECTED') AND NEW.completed_at_utc IS NULL
    THEN RAISE(ABORT, 'terminal task requires completed_at_utc') END;
@@ -756,7 +756,7 @@ WHEN NEW.status='STARTING' AND EXISTS (
  AND NOT EXISTS (SELECT 1 FROM confirmations c WHERE c.authorization_id=NEW.authorization_id AND c.task_id=NEW.task_id AND c.decision='APPROVED')
 BEGIN SELECT RAISE(ABORT, 'attempt STARTING requires approved confirmation'); END;
 CREATE TRIGGER trg_attempts_timestamp_invariants
-BEFORE UPDATE OF status ON attempts
+BEFORE UPDATE OF status, prepared_at_utc, started_at_utc, finished_at_utc ON attempts
 BEGIN
  SELECT CASE WHEN (NEW.status IN ('PREPARED','STARTING','RUNNING','CANCEL_REQUESTED','SUCCEEDED','TIMED_OUT','OUTCOME_UNKNOWN','RECOVERY_REQUIRED') OR OLD.status IN ('PREPARED','STARTING','RUNNING','CANCEL_REQUESTED','OUTCOME_UNKNOWN','RECOVERY_REQUIRED')) AND NEW.prepared_at_utc IS NULL
    THEN RAISE(ABORT, 'prepared attempt requires prepared_at_utc') END;
@@ -794,7 +794,7 @@ WHEN OLD.status <> NEW.status AND NOT (
  (OLD.status='REVOKED' AND NEW.status='DELETED'))
 BEGIN SELECT RAISE(ABORT, 'invalid artifact state transition'); END;
 CREATE TRIGGER trg_artifacts_lifecycle_timestamps
-BEFORE UPDATE OF status ON artifacts
+BEFORE UPDATE OF status, published_at_utc, expires_at_utc, deleted_at_utc ON artifacts
 BEGIN
  SELECT CASE WHEN NEW.status='AVAILABLE' AND NEW.published_at_utc IS NULL THEN RAISE(ABORT, 'available artifact requires publish timestamp') END;
  SELECT CASE WHEN NEW.status='EXPIRED' AND NEW.expires_at_utc IS NULL THEN RAISE(ABORT, 'expired artifact requires expiry timestamp') END;
@@ -889,7 +889,7 @@ WHEN NEW.status='STARTING' AND NOT EXISTS (
    AND c.parameter_digest=NEW.input_digest)
 BEGIN SELECT RAISE(ABORT, 'STARTING requires exact active capability binding'); END;
 CREATE TRIGGER trg_task_timestamp_invariants
-BEFORE UPDATE OF status ON tasks
+BEFORE UPDATE OF status, authorized_at_utc, started_at_utc ON tasks
 BEGIN
  SELECT CASE WHEN NEW.status IN ('AUTHORIZED','QUEUED','RUNNING','CANCEL_REQUESTED','SUCCEEDED','FAILED','CANCELLED') AND NEW.authorized_at_utc IS NULL
    THEN RAISE(ABORT, 'authorized task requires authorized_at_utc') END;
@@ -901,11 +901,11 @@ BEFORE UPDATE OF status ON deliveries
 WHEN NEW.status='SENDING' AND OLD.status<>'SENDING' AND NEW.attempt_count <> OLD.attempt_count+1
 BEGIN SELECT RAISE(ABORT, 'each sending transition increments attempt_count exactly once'); END;
 CREATE TRIGGER trg_delivery_terminal_receipt
-BEFORE UPDATE OF status ON deliveries
+BEFORE UPDATE OF status, delivered_at_utc, receipt_json ON deliveries
 WHEN NEW.status='DELIVERED' AND (NEW.delivered_at_utc IS NULL OR NEW.receipt_json IS NULL)
 BEGIN SELECT RAISE(ABORT, 'delivered status requires timestamp and receipt'); END;
 CREATE TRIGGER trg_idempotency_terminal_fields
-BEFORE UPDATE OF status ON operation_idempotency
+BEFORE UPDATE OF status, completed_at_utc, result_digest, failure_code ON operation_idempotency
 BEGIN
  SELECT CASE WHEN NEW.status='COMPLETED' AND (NEW.completed_at_utc IS NULL OR NEW.result_digest IS NULL)
    THEN RAISE(ABORT, 'completed idempotency record requires completion and result digest') END;
