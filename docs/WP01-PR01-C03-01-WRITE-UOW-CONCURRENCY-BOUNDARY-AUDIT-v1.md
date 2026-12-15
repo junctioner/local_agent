@@ -3,7 +3,8 @@
 - Date: 2026-12-15
 - Repository: `junctioner/local_agent`
 - Branch: `design/clea-v1-b01-ddl`
-- Status: **AUTHOR-SIDE DESIGN AUDIT — EVIDENCE FOUND; TASKREVISION PATH BINDING OPEN; NOT IMPLEMENTATION AUTHORIZATION**
+- Status: **AUTHOR-SIDE DESIGN AUDIT — GENERIC UOW EVIDENCE FOUND; TASKREVISION PATH BINDING OPEN; DIGEST-LOOKUP DETAIL SUPERSEDED; NOT IMPLEMENTATION AUTHORIZATION**
+- Follow-up candidate: `docs/WP01-PR01-C03-01-F02-DUPLICATE-LOOKUP-AND-REVISION-BOUND-DIGEST-CANDIDATE-v2.md`
 - Scope: Audit existing transaction design for the concurrency guarantee required by F02 TaskRevision idempotency.
 - Related candidate: `WP01-PR01-C03-01-DIGEST-AND-IDEMPOTENCY-RECONCILIATION-CANDIDATE-v1.md`
 - No runtime code, DDL, migration, schema fingerprint, test expectation, or owner-adopted decision is changed.
@@ -22,7 +23,7 @@ This is explicit in:
 - `docs/M2.10.8-WP03-EVENTSTORE-TRANSACTION-COORDINATOR-HASHCHAIN-PROJECTIONS-DESIGN.md`, §§7.1–7.2 and §6.4;
 - `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md`, §§6.2 and 11.
 
-**However, the existing documents do not explicitly bind the new TaskRevision F02 duplicate lookup, revision allocation, immutable insert, and current-revision advancement to that exact write-UoW sequence.**
+**However, the existing documents do not explicitly bind the TaskRevision F02 exact tuple lookup, revision allocation, immutable insert, and current-revision advancement to that exact write-UoW sequence.**
 
 Therefore:
 - the generic concurrency mechanism is already designed;
@@ -73,8 +74,8 @@ The following sequence is the recommended explicit binding to the existing M2.10
 1. Validate the complete ContractVersion and canonicalize/validate the incoming Task payload before opening the write transaction where those operations are pure and do not depend on mutable database state.
 2. Compute the candidate content-bound TaskRevision digest from TaskId + complete ContractVersion + exact JCS bytes. This step does not allocate a revision.
 3. Open the existing Write UoW on one connection using BEGIN IMMEDIATE. The writer reservation must be acquired successfully before any authoritative duplicate or revision-state read.
-4. Using that same connection, query for an existing TaskRevision by the candidate per-task digest.
-5. If a row exists, verify exact TaskId, complete ContractVersion and canonical payload bytes:
+4. Using that same connection, query for an existing TaskRevision by the exact F02 tuple `(task_id, complete ContractVersion, exact canonical payload bytes)`; do not use the revision-bound digest as the duplicate key.
+5. If exactly one row exists, verify exact TaskId, complete ContractVersion and canonical payload bytes:
    - all facts agree: return the existing immutable revision as the F02 duplicate; do not allocate a revision, insert a row, or update current_revision;
    - any fact disagrees: fail closed as an integrity contradiction.
 6. If no row exists, read the task's current revision under the same writer reservation, allocate the next revision, and insert the new immutable TaskRevision.
