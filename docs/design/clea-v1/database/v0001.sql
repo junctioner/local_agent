@@ -1,7 +1,8 @@
 -- CLEA Fresh-only SQLite baseline schema
 -- Artifact: v0001.sql
 -- Authoritative design: SQLITE-AUTHORITATIVE-BASELINE.md
--- Requires SQLite >= 3.37.0 (minimum-version runtime validation is still pending).
+-- Requires SQLite >= 3.37.0 (candidate DDL execution verified on exact 3.37.0;
+-- production ConnectionFactory/MigrationRunner/Fresh Init integration remains pending).
 -- Status: candidate DDL; not yet a released Migration artifact.
 -- Validation performed with SQLite 3.46.1 only.
 -- Connection contract: ConnectionFactory MUST enable and verify foreign_keys=1
