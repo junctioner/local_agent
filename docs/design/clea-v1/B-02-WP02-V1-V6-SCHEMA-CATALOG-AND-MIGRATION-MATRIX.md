@@ -122,12 +122,12 @@ v4 额外要求：
 | result_state_projection | result_id, verification_state, last_event_id, last_sequence_no, updated_at_utc | PK result_id | result_id → results；last_event_id → audit_events | verification_state ∈ unverified/verified/rejected；last_sequence_no>0 |
 | evidence_state_projection | evidence_id, verification_state, last_event_id, last_sequence_no, updated_at_utc | PK evidence_id | evidence_id → evidence；last_event_id → audit_events | verification_state ∈ unverified/verified/rejected；last_sequence_no>0 |
 | recovery_sessions | recovery_session_id, host_session_id, trigger, status, started_at_utc, completed_at_utc, classification_digest | PK recovery_session_id | — | completed_at/classification_digest 的状态条件需进一步明确 |
-| recovery_observations | observation_id, recovery_session_id, task_id, execution_attempt_id, evidence_id, observation_type, observation_json, recorded_at_utc | PK observation_id | recovery_session_id → recovery_sessions；task_id → tasks；attempt → execution_attempts；evidence → evidence | observation 追加记录；关联对象可空 |
+| recovery_observations | observation_id, recovery_session_id, task_id, execution_attempt_id, evidence_id, observation_type, observation_json, recorded_at_utc | PK observation_id | recovery_session_id → recovery_sessions；task_id → tasks；attempt → execution_attempts；evidence → evidence | evidence_id NOT NULL（M2.9.7 / M2.10.13）；task_id/attempt 可空；Observation 追加记录 |
 
 v5 额外要求：
 - Projection 只从合法事件 reducer 更新；不可由 Application 任意赋值。
 - Rebuild 只能重建五类 Projection，不得从事件重建 token secret 或基础记录。
-- recovery_observations 不可 UPDATE/DELETE；具体 trigger SQL 尚未逐项给出。
+- recovery_observations.evidence_id 必须 NOT NULL 且引用已登记 Evidence；task_id/attempt 可空（按适用场景）；不可 UPDATE/DELETE；具体 trigger SQL 尚未逐项给出。
 - legacy tasks 在 v5 生成来源明确的 task.received 迁移事件并建立 RECEIVED projection；事件发生时间与旧任务创建时间不得混为一谈。
 
 ### 3.6 v6 — Result/Attempt Binding
@@ -216,7 +216,7 @@ M2.9.2 §5.1 另列至少应建立/评估的索引：
 | projections → base object + audit event | FK | last_event_id 必须确属该对象且 sequence 与 last_sequence_no 一致（DDL 未表达） |
 | results → task/attempt | FK | attempt.task_id 必须与 result.task_id 一致；由 v6 guard 解决 |
 | evidence → task/attempt/result | FK | attempt/result/task 三者同属一个 task（DDL 未完整表达） |
-| recovery_observations → session/task/attempt/evidence | FK | 可空关联对象之间的同任务一致性需补充 |
+| recovery_observations → session/task/attempt/evidence | FK | evidence_id 必填；task/attempt 适用时做同 Task 归属校验，ObservationType 细分规则由 Coordinator/Registry 校验 |
 
 ## 7. Migration Requirements Matrix
 
