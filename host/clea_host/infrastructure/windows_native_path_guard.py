@@ -155,6 +155,8 @@ def _kernel32() -> Any:
     library.GetFileInformationByHandleEx.restype = ctypes.c_int
     library.CloseHandle.argtypes = [ctypes.c_void_p]
     library.CloseHandle.restype = ctypes.c_int
+    library.LocalFree.argtypes = [ctypes.c_void_p]
+    library.LocalFree.restype = ctypes.c_void_p
     return library
 
 
