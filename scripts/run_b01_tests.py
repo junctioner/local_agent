@@ -25,6 +25,7 @@ TEST_MODULES = (
     "test_connection_pragmas.py",
     "test_sqlite_connection_factory.py",
     "test_sqlite_fresh_init_runner.py",
+    "test_sqlite_migration_runner.py",
     "test_online_backup_restore.py",
     "test_trigger_inventory.py",
     "test_trigger_behavior.py",
