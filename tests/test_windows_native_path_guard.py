@@ -7,6 +7,7 @@ import unittest
 from host.clea_host.infrastructure.windows_native_path_guard import (
     WindowsPublisherPathError,
     WindowsPublisherUnsupportedError,
+    _validate_local_ntfs_volume,
     open_pinned_local_ntfs_parent,
     validate_local_ntfs_target_path,
 )
@@ -61,6 +62,31 @@ class WindowsNativePathGuardTests(unittest.TestCase):
         with self.assertRaises(WindowsPublisherPathError):
             validate_local_ntfs_target_path(r"C:folder\\fresh.sqlite3")
 
+    def test_rejects_non_ntfs_volume_with_deterministic_volume_probe(self) -> None:
+        class FakeKernel:
+            def GetDriveTypeW(self, _root):
+                return 3
+
+            def GetVolumeInformationW(
+                self, _root, _volume, _volume_size, _serial, _max_component,
+                _flags, filesystem_name, _filesystem_size,
+            ):
+                filesystem_name.value = "exFAT"
+                return 1
+
+        with self.assertRaises(WindowsPublisherUnsupportedError):
+            _validate_local_ntfs_volume(FakeKernel(), "X:\\")
+
+    def test_rejects_network_drive_type_before_filesystem_probe(self) -> None:
+        class FakeKernel:
+            def GetDriveTypeW(self, _root):
+                return 4  # DRIVE_REMOTE
+
+            def GetVolumeInformationW(self, *_args):
+                raise AssertionError("network drive must be rejected before volume probing")
+
+        with self.assertRaises(WindowsPublisherUnsupportedError):
+            _validate_local_ntfs_volume(FakeKernel(), "Z:\\")
     def test_splits_absolute_drive_path(self) -> None:
         parent, basename = validate_local_ntfs_target_path(r"C:\data\fresh.sqlite3")
         self.assertEqual(parent, r"C:\data")
