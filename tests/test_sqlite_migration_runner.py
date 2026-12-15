@@ -21,6 +21,8 @@ from host.clea_host.infrastructure.sqlite_fresh_init_runner import SQLiteFreshIn
 from host.clea_host.infrastructure.sqlite_migration_runner import (
     DatabaseStateMismatchError,
     FreshInitRequiredError,
+    MigrationCommitNotCommitted,
+    MigrationCommitOutcomeUnknown,
     MigrationRunnerError,
     SQLiteMigrationRunner,
 )
@@ -32,6 +34,46 @@ V2_SQL = (
     b"CREATE TABLE migration_v2_probe ("
     b"id INTEGER PRIMARY KEY, value TEXT NOT NULL) STRICT;\n"
 )
+
+
+
+class CommitFaultConnection:
+    def __init__(self, connection, *, mode: str, database_path: Path):
+        self._connection = connection
+        self._mode = mode
+        self._database_path = database_path
+
+    @property
+    def in_transaction(self):
+        return self._connection.in_transaction
+
+    def execute(self, sql, parameters=()):
+        if sql == "COMMIT":
+            if self._mode == "before":
+                raise sqlite3.OperationalError("simulated lost COMMIT before persistence")
+            self._connection.execute(sql, parameters)
+            if self._mode == "inconsistent":
+                tamper = sqlite3.connect(self._database_path, isolation_level=None)
+                tamper.execute("PRAGMA user_version=9")
+                tamper.close()
+            raise sqlite3.OperationalError("simulated lost COMMIT acknowledgement")
+        return self._connection.execute(sql, parameters)
+
+    def close(self):
+        return self._connection.close()
+
+
+class CommitFaultFactory(SQLiteConnectionFactory):
+    def __init__(self, *, mode: str, database_path: Path):
+        super().__init__()
+        self.mode = mode
+        self.database_path = database_path
+
+    def open_rw(self, path, *, enable_wal: bool = False):
+        connection = super().open_rw(path, enable_wal=enable_wal)
+        return CommitFaultConnection(
+            connection, mode=self.mode, database_path=self.database_path
+        )
 
 
 class MigrationRunnerTests(unittest.TestCase):
@@ -189,6 +231,47 @@ class MigrationRunnerTests(unittest.TestCase):
         invalid = replace(manifest, migrations=(manifest.migration(1), second))
         with self.assertRaises(MigrationRunnerError):
             self._runner(invalid)
+
+    def test_mr_10_commit_error_after_durable_commit_is_classified_as_success(self) -> None:
+        manifest = self._manifest_v2()
+        factory = CommitFaultFactory(mode="after", database_path=self.db_path)
+        runner = SQLiteMigrationRunner(
+            connection_factory=factory,
+            manifest=manifest,
+            clock=self.clock,
+        )
+        result = runner.migrate_to_latest(self.db_path)
+        self.assertEqual(result.current_version, 2)
+        self.assertEqual(result.applied_versions, (2,))
+
+    def test_mr_11_commit_error_before_durable_commit_is_classified_not_committed(self) -> None:
+        manifest = self._manifest_v2()
+        factory = CommitFaultFactory(mode="before", database_path=self.db_path)
+        runner = SQLiteMigrationRunner(
+            connection_factory=factory,
+            manifest=manifest,
+            clock=self.clock,
+        )
+        with self.assertRaises(MigrationCommitNotCommitted):
+            runner.migrate_to_latest(self.db_path)
+        self._assert_still_v1()
+
+    def test_mr_12_commit_error_with_inconsistent_persisted_state_is_unknown(self) -> None:
+        manifest = self._manifest_v2()
+        factory = CommitFaultFactory(mode="inconsistent", database_path=self.db_path)
+        runner = SQLiteMigrationRunner(
+            connection_factory=factory,
+            manifest=manifest,
+            clock=self.clock,
+        )
+        with self.assertRaises(MigrationCommitOutcomeUnknown):
+            runner.migrate_to_latest(self.db_path)
+        connection = sqlite3.connect(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 2)
+        finally:
+            connection.close()
 
 
 if __name__ == "__main__":
