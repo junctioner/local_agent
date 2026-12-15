@@ -62,6 +62,9 @@ jobs:
       - name: Run isolated WP02 composite-FK contract experiment on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_evidence_recovery_fk_sqlite3370.py" -v
+      - name: Run isolated WP02 v1-child/v4-parent dependency experiment on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_child_v4_parent_sqlite3370.py" -v
       - name: Verify v0001 target fingerprint on exact runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
