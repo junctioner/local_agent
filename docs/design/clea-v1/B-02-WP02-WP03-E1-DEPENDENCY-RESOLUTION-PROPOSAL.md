@@ -81,3 +81,13 @@ The WP02 v2 digest/row/PK reconciliation helper is now implemented and wired int
 3. **Post-WP03 legacy integration:** wire `task.received@2` and `RECEIVED` Projection into the active v5 migration UoW; verify reconciliation and transaction/hash integrity; only then publish the legacy profile.
 
 No WP03 stage-gate exception is granted. B-01 remains protected and `execution_enabled=false`.
+
+
+## 7. Upstream gate status after WP02 E1 acceptance (2026-12-15)
+
+- **WP00 E1: PASS / CLOSED.** The controlling record is `docs/WP00-E1-FINAL-ENGINEERING-ACCEPTANCE.md` (2026-12-11). It records Windows 10 Enterprise 22H2 x64, Python 3.12.7 local verification, 49 Python tests, JavaScript/extension checks, Firefox 162 smoke, and required cross-platform CI. The superseded Windows 11 historical record is not the current target.
+- **WP01 E1: NOT PASSED.** `docs/WP01-PR01-REMAINING-TECHNICAL-CLOSURE-QUEUE.md` remains DESIGN CLOSURE IN PROGRESS / NO IMPLEMENTATION AUTHORIZATION. C-01/C-02/C-03 candidate designs exist on the WP01 branch, but cross-document adoption and remaining C05/F04/F06/F10–F20 technical closures are not complete.
+- **WP02 E1: PASS — fresh/empty profile only.** See `B-02-WP02-E1-FRESH-PROFILE-EXIT-REVIEW.md` and exact run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590).
+- **WP03: BLOCKED.** WP00 and WP02 are passed, but WP01 E1 remains open. Do not start WP03 code until WP01 E1 passes.
+
+The user's project direction is to finish the technical design without unnecessary multi-person approval ceremony. That changes the design-work approach, not the evidence boundary: do not claim WP01 E1 passed while its technical closure queue remains open, and do not begin WP03 implementation before its prerequisite gate is satisfied.
