@@ -175,7 +175,7 @@ WP03 已明确的相关规则：
 1. execution.start_failed 的 evidence_id 必须存在，且 Evidence 必须与该事件 task/attempt 对应。
 2. evidence.registered 事件的 payload schema、evidence_type/source_type/digest 必须按对应版本验证。
 3. recovery_observation_recorded 的 payload 必须引用正确的 recovery_session_id、observation_id；ABANDONED 人工决策场景还须满足 M2.9.7 规定的 Evidence/Observation 组合。
-4. 每个 observation_type 的 task/attempt/evidence 引用矩阵须由 Recovery Observation Registry 明文列出。
+4. observation_type 枚举已由 M2.9.7 §3.3 固定；每种类型的 task_id / execution_attempt_id 适用性、严格 observation_json Schema 和 EvidenceType 组合仍须逐项映射。
 5. 上述记录、事件、Projection 和 Ledger Head 的原子性按对应 UoW 规则执行。
 
 ## 6. 待补充的 Registry 规范
@@ -230,9 +230,9 @@ WP03 已明确的相关规则：
 - Evidence / Observation 继续 append-only。
 
 仍不能确定：
-- Evidence 各 evidence_type/source_type 的完整 NULL 允许矩阵。
-- Recovery Observation 各 observation_type 的完整引用矩阵。
-- ABANDONED 专用 Observation 的所有列级要求，仍须回到 M2.9.7 权威规范。
+- Evidence 各 evidence_type/source_type 的完整 NULL 允许矩阵；WP07 说明每种 EvidenceType 必须声明允许来源和 task/attempt/result 关联，但本轮尚未找到可逐类冻结的完整 Catalog 表。
+- Recovery Observation 各 observation_type 对 task_id / execution_attempt_id 的精细适用矩阵及严格 JSON Schema。
+- ABANDONED 的 Evidence 已确定 source_type=user_interaction，但 evidence_type 与其 task/attempt 列组合仍未明确。
 - 复合 FK 父键在 SQLite 3.37.0 的实际运行验收。
 
 未完成：
@@ -241,4 +241,4 @@ WP03 已明确的相关规则：
 - 未执行 SQLite 3.37.0。
 - 未解除任何安全门禁。
 
-**下一步建议：** 获取并核对 M2.9.7 的 Recovery Observation Registry/ABANDONED 事件规范；同时基于本文确定的可证明关系制作 SQL 3.37.0 最小复合 FK 实验夹具。
+**下一步建议：** 将本轮已关闭的 evidence_id NOT NULL 规则同步到 Field-Level DDL；再建立 SQLite 3.37.0 最小复合 FK 实验夹具，并单独跟进 EvidenceType/ObservationType 的逐类 Schema 矩阵。
