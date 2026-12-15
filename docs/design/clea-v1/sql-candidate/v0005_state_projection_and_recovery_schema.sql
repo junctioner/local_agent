@@ -16,7 +16,8 @@ CREATE TABLE task_state_projection (
     updated_at_utc   TEXT NOT NULL,
     FOREIGN KEY (task_id, request_revision)
         REFERENCES task_revisions(task_id, request_revision),
-    FOREIGN KEY (last_event_id) REFERENCES audit_events(event_id)
+    FOREIGN KEY (last_event_id, last_sequence_no, task_id, request_revision)
+        REFERENCES audit_events(event_id, sequence_no, task_id, request_revision)
 ) STRICT;
 
 CREATE TABLE authorization_state_projection (
@@ -28,7 +29,8 @@ CREATE TABLE authorization_state_projection (
     updated_at_utc           TEXT NOT NULL,
     FOREIGN KEY (authorization_request_id)
         REFERENCES authorization_requests(authorization_request_id),
-    FOREIGN KEY (last_event_id) REFERENCES audit_events(event_id)
+    FOREIGN KEY (last_event_id, last_sequence_no, authorization_request_id)
+        REFERENCES audit_events(event_id, sequence_no, authorization_request_id)
 ) STRICT;
 
 CREATE TABLE attempt_state_projection (
@@ -39,7 +41,8 @@ CREATE TABLE attempt_state_projection (
     updated_at_utc        TEXT NOT NULL,
     FOREIGN KEY (execution_attempt_id)
         REFERENCES execution_attempts(execution_attempt_id),
-    FOREIGN KEY (last_event_id) REFERENCES audit_events(event_id)
+    FOREIGN KEY (last_event_id, last_sequence_no, execution_attempt_id)
+        REFERENCES audit_events(event_id, sequence_no, execution_attempt_id)
 ) STRICT;
 
 CREATE TABLE result_state_projection (
@@ -51,7 +54,8 @@ CREATE TABLE result_state_projection (
     last_sequence_no   INTEGER NOT NULL CHECK (last_sequence_no > 0),
     updated_at_utc     TEXT NOT NULL,
     FOREIGN KEY (result_id) REFERENCES results(result_id),
-    FOREIGN KEY (last_event_id) REFERENCES audit_events(event_id)
+    FOREIGN KEY (last_event_id, last_sequence_no)
+        REFERENCES audit_events(event_id, sequence_no)
 ) STRICT;
 
 CREATE TABLE evidence_state_projection (
@@ -63,7 +67,8 @@ CREATE TABLE evidence_state_projection (
     last_sequence_no   INTEGER NOT NULL CHECK (last_sequence_no > 0),
     updated_at_utc     TEXT NOT NULL,
     FOREIGN KEY (evidence_id) REFERENCES evidence(evidence_id),
-    FOREIGN KEY (last_event_id) REFERENCES audit_events(event_id)
+    FOREIGN KEY (last_event_id, last_sequence_no)
+        REFERENCES audit_events(event_id, sequence_no)
 ) STRICT;
 
 CREATE TABLE recovery_sessions (
@@ -90,7 +95,11 @@ CREATE TABLE recovery_observations (
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
     FOREIGN KEY (execution_attempt_id)
         REFERENCES execution_attempts(execution_attempt_id),
-    FOREIGN KEY (evidence_id) REFERENCES evidence(evidence_id)
+    FOREIGN KEY (execution_attempt_id, task_id)
+        REFERENCES execution_attempts(execution_attempt_id, task_id),
+    FOREIGN KEY (evidence_id) REFERENCES evidence(evidence_id),
+    FOREIGN KEY (evidence_id, task_id)
+        REFERENCES evidence(evidence_id, task_id)
 ) STRICT;
 
 
