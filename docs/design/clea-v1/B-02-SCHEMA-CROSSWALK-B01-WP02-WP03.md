@@ -311,3 +311,35 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 - **WP02 特有且必须保留其语义：** task_revisions、risk_notice_snapshots、confirmation_views、audit_transactions/audit_events、五类 Projection、evidence。
 - **B-01 特有且需单独裁决：** ingress_receipts、artifacts、deliveries，以及 executor/operation 绑定字段；不能在统一过程中静默删除。
 - **当前无历史数据库转换授权。** 这份 crosswalk 只决定目标模型的推荐结构，不生成转换 SQL、不认定任何真实数据库可自动升级。
+
+
+## 4.7 B-01 独有表的保留/退役决策清单
+
+| B-01 表 | 当前记录的事实 | WP02 中最接近的概念 | 当前建议 |
+|---|---|---|---|
+| `ingress_receipts` | source_message_id + protocol_block_index 唯一，记录 task/request、payload digest、source session、ACCEPTED/DUPLICATE/REJECTED | task_revisions / audit_events / task_conflicts | 不等价于 task_conflicts。若需证明 CLEA Extension 输入去重和接收边界，应保留为独立 ingress receipt；由 WP02 E1 决定是否纳入目标 schema，以及与 audit event 的原子写入关系。 |
+| `artifacts` | result 附件文件元数据、storage_key 唯一、sha256/size/media_type、文件发布/过期/撤销/删除状态 | evidence | 不等价于 evidence。应明确 artifact 是可寻址文件对象，evidence 是证明/观察元数据；如果产品仍需要附件，建议两表保留并增加显式关联，而非把 artifact 改名为 evidence。 |
+| `deliveries` | result 到 destination 的投递事务，按 result/destination/delivery_key 唯一，记录重试次数、投递状态、回执和错误 | WP02 无直接对应表 | 当前 WP02/M2.9.2 范围未定义投递子系统。必须由产品范围决定是否保留为后续独立模块；若保留，定义独立事件、幂等键、凭证/目的地权限、回执和重试状态机。不得在本轮 EventStore 收敛中静默并入 results 或 artifacts。 |
+
+## 4.8 两套 Schema 的通用约束差异
+
+1. **时间格式约束：** B-01 多数时间列使用 SQLite CHECK 固定为 UTC RFC3339 毫秒格式（24 字符）；M2.9.2 的部分时间列仅为 TEXT NOT NULL，格式规范主要依赖应用层/更高层契约。最终统一 DDL 应明确哪些时间列需要数据库层格式 CHECK，不能因目标 DDL较宽松而丢失 B-01 的输入校验，也不能把格式 CHECK 误当成真实时间有效性校验。
+2. **摘要约束：** B-01 多数 SHA-256 列同时检查长度 64 和小写十六进制字符集；M2.9.2 多数列仅检查长度。目标 DDL 应统一摘要字符集约束，避免同一 digest 在不同表接受不同编码。
+3. **STRICT：** 两边目标表均使用 STRICT，但字段类型和 CHECK 仍存在语义差异；STRICT 不能替代业务状态/关联约束。
+4. **迁移账本：** 两边 `schema_migrations` 同名但约束不同。M2.9.2 的 `source_schema` 仅检查非空文本；B-01 将其限制为 64 位小写 hex。最终应区分 source schema identity、schema fingerprint 与 migration checksum，不应在没有字段定义决议时将 source_schema 直接当作 fingerprint。
+5. **索引与触发器：** B-01 candidate 声明的显式索引和触发器数量显著高于 M2.9.2 原始文档中可见的定义；这不表示 B-01 一定更完整，也不表示 WP02 缺少所有保护（部分保护由应用层/其他文档规定）。WP02 E1 必须对每个不变量建立“DDL constraint / trigger / transaction coordinator / application validation / test”责任映射，禁止只比较数量。
+
+## 4.9 字段级映射完成度与未决事项
+
+本轮完成了下列核心领域的静态字段/关系审查：tasks/revisions、conflicts/ingress receipts、authorization、risk/confirmation snapshots、capability tokens、attempts、idempotency、audit ledger、五类 projections、results、evidence/artifacts、recovery、deliveries。
+
+仍未完成或需要从其他权威设计补齐的项目：
+- 每张表全部 CHECK/UNIQUE/FK 的机器可读差异清单；
+- B-01 65 个 trigger 与 WP02 migration trigger/应用事务不变量的逐项映射；
+- B-01 25 个 index 与 WP02 实际 Migration index 的查询计划/唯一性映射；
+- WP03 Event Registry 对每种状态转移的事件类型、字段和事务组约束；
+- WP02 v1–v6 实际 Migration SQL/Manifest 与 M2.9.2 设计 DDL 的一致性；
+- artifacts/deliveries/ingress_receipts 的最终产品范围和保留决议；
+- 是否存在已部署/已写入 B-01 数据库的证据。
+
+因此，“领域模型映射”已达到设计决策建议级，但**完整 DDL/触发器/索引级验收尚未完成**。不得把本 crosswalk 标记为 WP02 E1 已通过。
