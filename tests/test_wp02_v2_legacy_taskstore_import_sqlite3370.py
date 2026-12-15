@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sq
 PREPARE = ROOT / "v0001_legacy_taskstore_source_prepare.sql"
 V1 = ROOT / "v0001_baseline_core_schema.sql"
 V2 = ROOT / "v0002_legacy_taskstore_import.sql"
+FRESH_V2 = ROOT / "v0002_fresh_source_noop.sql"
 TS = "2026-12-15T00:00:00Z"
 
 
@@ -140,6 +141,39 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
         for sql in mutations:
             with self.subTest(sql=sql), self.assertRaises(sqlite3.IntegrityError):
                 self.db.execute(sql)
+
+    def test_fresh_source_v2_is_noop_but_advances_runner_ledger(self) -> None:
+        db = sqlite3.connect(":memory:")
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            execute_sql_file(db, V1)
+            db.execute(
+                "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                (1, "baseline_core_schema", "1" * 64, TS, 0, "0" * 64),
+            )
+            db.execute("PRAGMA user_version=1")
+            db.commit()
+            before = fingerprint_connection(db)
+            db.execute("BEGIN IMMEDIATE")
+            execute_sql_file(db, FRESH_V2)
+            db.execute(
+                "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                (2, "fresh_source_noop", "2" * 64, TS, 0, before),
+            )
+            db.execute("PRAGMA user_version=2")
+            db.commit()
+            self.assertEqual(fingerprint_connection(db), before)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(),
+                [(1,), (2,)],
+            )
+            self.assertIsNone(db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='legacy_tasks'"
+            ).fetchone())
+        finally:
+            db.close()
 
     def test_orphan_legacy_conflict_fails_preflight_before_import(self) -> None:
         db = sqlite3.connect(":memory:")
