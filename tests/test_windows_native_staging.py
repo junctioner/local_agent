@@ -147,6 +147,64 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
 
+
+    def test_diagnostic_ntsetinformationfile_root_relative_ex(self) -> None:
+        """Check native NT rename path when Win32 SetFileInformationByHandle rejects RootDirectory."""
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, target = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    encoded = basename.encode("utf-16-le")
+                    size = ctypes.sizeof(FILE_RENAME_INFO_EX) + len(encoded)
+                    buffer = ctypes.create_string_buffer(size)
+                    info = ctypes.cast(
+                        buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)
+                    ).contents
+                    info.Flags = 0
+                    root_handle = _open_parent_for_rename_root(parent, _kernel32())
+                    info.RootDirectory = ctypes.c_void_p(root_handle)
+                    info.FileNameLength = len(encoded)
+                    ctypes.memmove(
+                        ctypes.addressof(buffer) + FILE_RENAME_INFO_EX.FileName.offset,
+                        encoded,
+                        len(encoded),
+                    )
+
+                    class IO_STATUS_BLOCK(ctypes.Structure):
+                        _fields_ = [
+                            ("Status", ctypes.c_void_p),
+                            ("Information", ctypes.c_size_t),
+                        ]
+
+                    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
+                    ntdll.NtSetInformationFile.argtypes = [
+                        ctypes.c_void_p,
+                        ctypes.POINTER(IO_STATUS_BLOCK),
+                        ctypes.c_void_p,
+                        ctypes.c_uint32,
+                        ctypes.c_int,
+                    ]
+                    ntdll.NtSetInformationFile.restype = ctypes.c_long
+                    iosb = IO_STATUS_BLOCK()
+                    try:
+                        status = ntdll.NtSetInformationFile(
+                            ctypes.c_void_p(staging.database_handle),
+                            ctypes.byref(iosb),
+                            ctypes.cast(buffer, ctypes.c_void_p),
+                            size,
+                            65,  # FileRenameInformationEx
+                        )
+                        self.assertEqual(
+                            status,
+                            0,
+                            f"NtSetInformationFile returned NTSTATUS 0x{status & 0xFFFFFFFF:08X}",
+                        )
+                    finally:
+                        _kernel32().CloseHandle(ctypes.c_void_p(root_handle))
+                    self.assertTrue(target.is_file())
+            finally:
+                parent.close()
+
     def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, basename, target = self._open_parent(temp)
