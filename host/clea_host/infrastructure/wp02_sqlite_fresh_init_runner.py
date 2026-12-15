@@ -6,6 +6,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
+from host.clea_host.infrastructure.staged_fresh_init_lifecycle import (
+    CommitState,
+    StagedBuildNotCommitted,
+    StagedBuildOutcome,
+    StagedCommitOutcomeUnknown,
+    StagedDatabasePublisherFactory,
+    StagedFreshInitLifecycle,
+    StagedLifecycleError,
+    StagedPublicationError,
+)
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
 from host.clea_host.infrastructure.wp02_migration_manifest import (
     WP02MigrationEntry,
@@ -49,6 +59,7 @@ class WP02SQLiteFreshInitRunner:
         manifest: WP02MigrationManifest,
         id_generator: object,
         clock: Clock,
+        publisher_factory: StagedDatabasePublisherFactory,
     ) -> None:
         if not isinstance(connection_factory, SQLiteConnectionFactory):
             raise TypeError("connection_factory must be SQLiteConnectionFactory")
@@ -65,9 +76,71 @@ class WP02SQLiteFreshInitRunner:
         self._connection_factory = connection_factory
         self._manifest = manifest
         self._id_generator = id_generator
+        if not isinstance(publisher_factory, StagedDatabasePublisherFactory):
+            raise TypeError("publisher_factory must implement StagedDatabasePublisherFactory")
         self._clock = clock
+        self._publisher_factory = publisher_factory
+        self._lifecycle = StagedFreshInitLifecycle()
 
     def initialize(self, database_path: str | Path) -> WP02FreshInitResult:
+        target = Path(database_path)
+        try:
+            publisher = self._publisher_factory.create(target)
+        except WP02FreshInitError:
+            raise
+        except Exception as exc:
+            raise WP02FreshInitRefusedError(
+                f"unable to prepare a private staging database for {target}: {exc}"
+            ) from exc
+
+        def build(staging_path: Path) -> StagedBuildOutcome[WP02FreshInitResult]:
+            try:
+                result = self._initialize_in_place(staging_path)
+            except WP02FreshInitCommitNotCommitted as exc:
+                return StagedBuildOutcome(
+                    CommitState.NOT_COMMITTED, value=exc, rollback_verified_empty=True
+                )
+            self._finalize_staging_database(staging_path)
+            return StagedBuildOutcome(CommitState.COMMITTED, value=result)
+
+        try:
+            staged = self._lifecycle.initialize(publisher=publisher, build=build)
+        except StagedBuildNotCommitted as exc:
+            outcome = exc.__cause__
+            if isinstance(outcome, WP02FreshInitCommitNotCommitted):
+                raise outcome
+            raise WP02FreshInitCommitNotCommitted(str(exc)) from exc
+        except StagedCommitOutcomeUnknown as exc:
+            raise WP02FreshInitCommitOutcomeUnknown(str(exc)) from exc
+        except StagedPublicationError as exc:
+            raise WP02FreshInitError(str(exc)) from exc
+        except StagedLifecycleError as exc:
+            raise WP02FreshInitError(str(exc)) from exc
+        except Exception as exc:
+            raise WP02FreshInitError(f"WP02 staged Fresh Init failed: {exc}") from exc
+        if not isinstance(staged.value, WP02FreshInitResult):
+            raise WP02FreshInitError("staged Fresh Init publisher returned an invalid result")
+        return staged.value
+
+    @staticmethod
+    def _finalize_staging_database(staging_path: Path) -> None:
+        """Checkpoint WAL and leave a single-file DELETE-journal database."""
+        connection = sqlite3.connect(str(staging_path), isolation_level=None)
+        try:
+            connection.execute("PRAGMA synchronous=FULL")
+            checkpoint = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+            if checkpoint is None or checkpoint[0] != 0:
+                raise WP02FreshInitError("WAL checkpoint could not complete without busy readers")
+            mode = str(connection.execute("PRAGMA journal_mode=DELETE").fetchone()[0]).lower()
+            if mode != "delete":
+                raise WP02FreshInitError(f"unable to switch staging database to DELETE journal mode: {mode}")
+        finally:
+            connection.close()
+        for suffix in ("-wal", "-shm", "-journal"):
+            if Path(str(staging_path) + suffix).exists():
+                raise WP02FreshInitError(f"staging database sidecar remains after finalization: {suffix}")
+
+    def _initialize_in_place(self, database_path: str | Path) -> WP02FreshInitResult:
         profiles = [
             profile for profile in self._manifest.profiles
             if profile.source_schema_kind == "empty/v0"
