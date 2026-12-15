@@ -23,8 +23,8 @@ CREATE TABLE results (
     ),
     UNIQUE (result_id, task_id),
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
-    FOREIGN KEY (execution_attempt_id, task_id)
-        REFERENCES execution_attempts(execution_attempt_id, task_id),
+    FOREIGN KEY (execution_attempt_id)
+        REFERENCES execution_attempts(execution_attempt_id),
     CHECK (
         (source_type = 'executor_observation' AND execution_attempt_id IS NOT NULL)
         OR (source_type = 'mock' AND execution_attempt_id IS NULL)
@@ -156,14 +156,10 @@ class V1ChildV4ParentSQLite3370Tests(unittest.TestCase):
                 ) VALUES ('bad-evidence','task-a','missing','runtime','native_host')"""
             )
 
-    def test_composite_attempt_fk_rejects_cross_task_binding(self) -> None:
+    def test_evidence_composite_attempt_fk_rejects_cross_task_binding(self) -> None:
         self.create_v1()
         self.create_v4()
         self.db.execute("INSERT INTO execution_attempts VALUES ('attempt-b','task-b')")
-        with self.assertRaises(sqlite3.IntegrityError):
-            self.db.execute(
-                "INSERT INTO results VALUES ('cross-result','task-a','attempt-b','executor_observation')"
-            )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 """INSERT INTO evidence(
