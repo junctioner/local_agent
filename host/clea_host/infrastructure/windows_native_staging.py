@@ -40,6 +40,7 @@ class ProtectedStaging:
     _kernel32: Any
     parent: PinnedWindowsDirectory
     user_sid: str
+    published: bool = False
 
     def revalidate(self) -> None:
         """Revalidate pinned handles and all pathname identities before publication."""
@@ -119,6 +120,7 @@ def create_protected_staging(
     kernel32.GetCurrentProcess.argtypes = []
     kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     user_sid = _current_user_sid(advapi32, kernel32)
+    _ensure_parent_add_file_access(parent, kernel32)
     verify_directory_chain_protection(parent, user_sid)
     _revalidate_directory_path(parent)
     descriptor = _build_security_descriptor(advapi32, user_sid)
@@ -523,3 +525,141 @@ def _revalidate_directory_path(parent: PinnedWindowsDirectory) -> None:
             raise WindowsStagingError("target parent path now resolves to a different directory")
     finally:
         reopened.close()
+
+
+class WindowsPublicationError(WindowsStagingError):
+    """No-replace publication failed without claiming target publication."""
+
+
+class WindowsPublicationVerificationError(WindowsStagingError):
+    """Rename succeeded but the destination identity could not be verified."""
+
+
+class FILE_RENAME_INFO_EX(ctypes.Structure):
+    _fields_ = [
+        ("Flags", ctypes.c_uint32),
+        ("RootDirectory", ctypes.c_void_p),
+        ("FileNameLength", ctypes.c_uint32),
+        ("FileName", ctypes.c_wchar * 1),
+    ]
+
+
+def _ensure_parent_add_file_access(
+    parent: PinnedWindowsDirectory, kernel32: Any
+) -> None:
+    """Reopen the pinned parent with the directory right needed for rename."""
+    handle = kernel32.CreateFileW(
+        parent.path,
+        0x00020000 | 0x00000080 | 0x00000002,  # READ_CONTROL | READ_ATTRIBUTES | FILE_ADD_FILE
+        0x00000001 | 0x00000002 | 0x00000004,
+        None,
+        3,  # OPEN_EXISTING
+        0x02000000 | 0x00200000,  # BACKUP_SEMANTICS | OPEN_REPARSE_POINT
+        None,
+    )
+    value = _handle_value(handle)
+    if value is None:
+        raise _last_error("unable to open target parent with FILE_ADD_FILE")
+    try:
+        _assert_directory_not_reparse(kernel32, value, parent.path)
+        identity = _query_file_identity(kernel32, value)
+        if identity != parent.identity:
+            raise WindowsStagingError("target parent changed while acquiring publication access")
+    except BaseException:
+        kernel32.CloseHandle(ctypes.c_void_p(value))
+        raise
+    old_handle = parent.handle
+    parent._handle = value
+    kernel32.CloseHandle(ctypes.c_void_p(old_handle))
+
+
+def publish_no_replace(
+    staging: ProtectedStaging, target_basename: str
+) -> str:
+    """Move the retained staging file into the pinned parent without replacement.
+
+    Uses FileRenameInfoEx with Flags=0 and RootDirectory=the pinned target
+    parent HANDLE. No path-based rename, overwrite, or copy fallback exists.
+    """
+    if staging.published:
+        raise WindowsPublicationError("staging database has already been published")
+    if (
+        not target_basename
+        or target_basename in (".", "..")
+        or ntpath.basename(target_basename) != target_basename
+        or any(ch in target_basename for ch in "\\\\/:")
+    ):
+        raise WindowsPublicationError("target basename is not a simple filename")
+    if ctypes.sizeof(ctypes.c_void_p) != 8 or ctypes.sizeof(ctypes.c_wchar) != 2:
+        raise WindowsPublisherUnsupportedError("FileRenameInfoEx requires Windows x64 UTF-16 ABI")
+    if (
+        FILE_RENAME_INFO_EX.RootDirectory.offset != 8
+        or FILE_RENAME_INFO_EX.FileNameLength.offset != 16
+        or FILE_RENAME_INFO_EX.FileName.offset != 20
+    ):
+        raise WindowsPublisherUnsupportedError("unexpected FILE_RENAME_INFO_EX x64 ABI layout")
+
+    staging.revalidate()
+    kernel32 = staging._kernel32
+    kernel32.SetFileInformationByHandle.argtypes = [
+        ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32,
+    ]
+    kernel32.SetFileInformationByHandle.restype = ctypes.c_int
+
+    encoded_name = target_basename.encode("utf-16-le")
+    buffer_size = FILE_RENAME_INFO_EX.FileName.offset + len(encoded_name)
+    buffer = ctypes.create_string_buffer(buffer_size)
+    info = ctypes.cast(buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)).contents
+    info.Flags = 0  # no FILE_RENAME_REPLACE_IF_EXISTS
+    info.RootDirectory = ctypes.c_void_p(staging.parent.handle)
+    info.FileNameLength = len(encoded_name)
+    ctypes.memmove(
+        ctypes.addressof(buffer) + FILE_RENAME_INFO_EX.FileName.offset,
+        encoded_name,
+        len(encoded_name),
+    )
+    if not kernel32.SetFileInformationByHandle(
+        ctypes.c_void_p(staging.database_handle),
+        22,  # FileRenameInfoEx
+        ctypes.byref(buffer),
+        buffer_size,
+    ):
+        raise WindowsPublicationError(
+            f"FileRenameInfoEx no-replace publication failed: Win32 error {ctypes.get_last_error()}"
+        )
+
+    target_path = ntpath.join(staging.parent.path, target_basename)
+    staging.database_path = target_path
+    staging.published = True
+
+    target_handle = kernel32.CreateFileW(
+        target_path,
+        0x00020000 | 0x00000080,  # READ_CONTROL | FILE_READ_ATTRIBUTES
+        0x00000001 | 0x00000002 | 0x00000004,
+        None,
+        3,  # OPEN_EXISTING
+        0x00200000,  # OPEN_REPARSE_POINT
+        None,
+    )
+    target_value = _handle_value(target_handle)
+    if target_value is None:
+        raise WindowsPublicationVerificationError(
+            "rename returned success but destination could not be reopened"
+        )
+    try:
+        if _query_file_identity(kernel32, target_value) != staging.database_identity:
+            raise WindowsPublicationVerificationError(
+                "rename returned success but destination file identity differs from staging"
+            )
+        _assert_regular_file(kernel32, target_value)
+        _verify_protected_dacl(_advapi32(), target_value, staging.user_sid)
+        _revalidate_directory_path(staging.parent)
+    except WindowsPublicationVerificationError:
+        raise
+    except BaseException as exc:
+        raise WindowsPublicationVerificationError(
+            f"rename succeeded but destination verification failed: {exc}"
+        ) from exc
+    finally:
+        kernel32.CloseHandle(ctypes.c_void_p(target_value))
+    return target_path
