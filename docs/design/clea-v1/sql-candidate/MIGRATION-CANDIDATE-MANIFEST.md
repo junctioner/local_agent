@@ -12,7 +12,7 @@
 | Version/path | Artifact | Git blob SHA-1 | SHA-256 of exact bytes | Status |
 |---|---|---|---|---|
 | v1 fresh | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `4e9363d838c45ebcf23937ae349addfbaf2f48c8` | `0b69123ab6a64d66a13e67ac4e0b87b5c2327aa7f3a13367a113774418b60dae` | PARTIAL: 7 core tables, Results index, 10 guards; initializes Genesis/hash profile metadata with Host-bound installation ID/timestamps |
-| v1 legacy | [v0001_legacy_taskstore_source_prepare.sql](./v0001_legacy_taskstore_source_prepare.sql) | `d6ccf54b4a866107cd5d980a305c57831249f452` | `29dbc672deec8c7daa38830bc2f2324554770314f6ee4b33339c0c4677a44e7c` | FINGERPRINT-GATED: renames the exact three supported legacy tables |
+| v1 legacy | [v0001_legacy_taskstore_baseline_bundle.sql](./v0001_legacy_taskstore_baseline_bundle.sql) | `8b083435c0daa290ce616501a36095359b57358c` | `PENDING exact CI checksum` | FINGERPRINT-GATED: one ordered artifact contains legacy rename + shared v1 baseline; source-prepare component is not run separately |
 | v2 fresh | [v0002_fresh_source_noop.sql](./v0002_fresh_source_noop.sql) | `1cac7113a8aeb90b5085aa1a6abe47fca8041ec8` | `6615ddb79db19d471b9b150276063e58180b34d5c7b4c1e20c2b7ab8cf89754d` | CANDIDATE: schema no-op; Runner still records v2 and updates user_version/schema_format_version |
 | v2 legacy | [v0002_legacy_taskstore_import.sql](./v0002_legacy_taskstore_import.sql) | `17ff2b1ae04ace9fd1dc9c511328ee9863921b00` | `4cf6e803684992451a20822b5384b5828176a700324c7da588d085b4ca79bd3c` | PARTIAL: imports tasks/revisions/conflicts; preserves legacy results as read-only snapshot; SQL preflight rejects orphan/malformed digest rows |
 | v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `35617dbf0110ddacea7a97bfee307bb933588280` | `84ba06f77007023fb7d435e1b2d39cbad42d412c89e0e3f5c93d719672b1b0cf` | PARTIAL: 4 tables, 9 guards; composite snapshot ownership; R3/R4 required same-auth/challenge snapshot; R5 confirmation/token denial; token lifecycle |
@@ -20,7 +20,7 @@
 | v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `6c12598643e946aa5aab596a9aabc71fd70a7f37` | `a56235de99388feb2f7837afdd04aee265eba638a97994b3478bc51e59534858` | PARTIAL: 5 Projection + 2 Recovery tables, 5 guards; Recovery six-state CHECK and nine edges; composite checkpoint bindings |
 | v6 | [v0006_results_final_guards.sql](./v0006_results_final_guards.sql) | `256ff21b118d128ebabb08b313fb03b08a06c677` | `7c37096d4c158b06f413385ba5cef745523e35833962b1e82bdf2ec8b6b5c017` | PARTIAL: preflight + atomic replacement with final Results INSERT/UPDATE/DELETE guards; diagnostic strings remain proposal-level |
 
-The SHA-256 values above were emitted from the committed SQL bytes by `scripts/print_wp02_candidate_checksums.py` in exact-runtime CI run [49458769905](https://github.com/junctioner/local_agent/actions/runs/49458769905). Git blob SHA-1 is included only as a repository content identity, not as a migration checksum.
+The SHA-256 values above were emitted from canonical migration bytes by `scripts/print_wp02_candidate_checksums.py` in exact-runtime CI. Git blob SHA-1 is included only as a repository content identity, not as a migration checksum. The combined legacy v1 bundle checksum is pending the rerun after making the checksum script standalone.
 
 ## 1.1 Machine-readable WP02 Manifest v2
 
@@ -41,6 +41,24 @@ Exact source schema fingerprint:
 `a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5`
 
 Unknown, partial or different legacy schemas must fail closed. Legacy results are never imported into canonical `results`; they remain in `legacy_task_results` as a read-only snapshot. Runner-level digest recomputation and row/PK reconciliation are still required.
+
+
+## 2.1 Legacy schema-only fingerprint chain (not yet semantically complete)
+
+The exact-runtime schema-only legacy v1→v6 test now executes the combined v1 bundle, v2 import, and v3–v6 DDL. It passes the table/trigger inventory, foreign-key, integrity and quick checks. Its fingerprint chain is:
+
+| Version | Source fingerprint | Target fingerprint |
+|---|---|---|
+| v1 legacy bundle | `a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5` | `7fc8b3994a532b0776d586a7000e6c094984df7883094a45ea616e8dc1caaef6` |
+| v2 legacy import | `7fc8b3994a532b0776d586a7000e6c094984df7883094a45ea616e8dc1caaef6` | `e9b1766a1db54e45071e0d3cd779ca06e4d4a09663b0ecc118f57132edf221cd` |
+| v3 | `e9b1766a1db54e45071e0d3cd779ca06e4d4a09663b0ecc118f57132edf221cd` | `cd30b46d054ae70e3e84ea1d1c99f3df820c1f1100fa12d6bf572d0c6ef37fd0` |
+| v4 | `cd30b46d054ae70e3e84ea1d1c99f3df820c1f1100fa12d6bf572d0c6ef37fd0` | `1dbbf6eb2882326d0e40a095b05d6c199a6a1911e344876c2ab1494e6321a106` |
+| v5 | `1dbbf6eb2882326d0e40a095b05d6c199a6a1911e344876c2ab1494e6321a106` | `612c26cd0a67a4a64604c597c2973031e9687997ec4fcd58e5372a8bf5bf6282` |
+| v6 | `612c26cd0a67a4a64604c597c2973031e9687997ec4fcd58e5372a8bf5bf6282` | `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585` |
+
+Final legacy schema-only fingerprint: `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`.
+
+This is not a complete legacy migration. The test deliberately observes that imported tasks do not yet have the required `task.received` audit events or `RECEIVED` Projection rows. Do not add this source profile to the runnable WP02 Manifest until that semantic import is implemented and tested.
 
 ## 3. Candidate schema inventory
 
@@ -78,8 +96,10 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 | `tests/test_wp02_legacy_taskstore_fingerprint_sqlite3370.py` | `4a26e4330f77d820d4f82149e1e7ec2b6e2bbdce` | 1 | exact legacy table/column/FK catalog and fixed source fingerprint |
 | `tests/test_wp02_v2_legacy_taskstore_import_sqlite3370.py` | `899fe5d9fa90db17a659b9dfcb29f1b74d5d6a51` | 5 | legacy rename/import, task/revision/conflict mapping, result snapshot, six read-only guards, orphan preflight, replay rollback, fresh v2 no-op/ledger |
 | `tests/test_wp02_v6_results_guards_sqlite3370.py` | `109e960d25cbf47050f2585ee02f9d57a1859c51` | 8 | v6 preflight, exact trigger replacement, insert binding, update precedence, delete rejection, valid/invalid historical row handling |
-| `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `08da4e58e1e627508b7087ff08ec1dfb8e021f79` | 4 | fresh v1→v6 sequence, per-version ledger/checksum/user_version, one-UoW Fresh Init, Genesis metadata, FK/integrity/quick checks, per-version and whole-database rollback |
-| `scripts/print_wp02_candidate_checksums.py` | `34bc2dd65499921cf45bd7384e8a30f653b4212e` | — | prints exact SHA-256 checksums for all eight SQL artifacts |
+| `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `30551924171918d1a18c330b6b6f6d62619af93c` | 5 | fresh v1→v6 sequence, per-version ledger/checksum/user_version, one-UoW Fresh Init, Genesis metadata, FK/integrity/quick checks, per-version and whole-database rollback |
+| `scripts/print_wp02_candidate_checksums.py` | `87ad9124aa6076ac013eeb50eed6feb9eded645e` | — | prints canonical-byte SHA-256 checksums for the eight executable migration artifacts plus legacy source-preparation component |
+| `host/clea_host/infrastructure/wp02_migration_manifest.py` | `b12c3bcebf029b9fcc5e6259f86ac5c9ad7b8d01` | — | strict WP02 Manifest v2 loader, independent of B-01 |
+| `host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json` | `96808d369f8adbbe81d5dcf52aa1221e190530d7` | — | machine-readable fresh/empty six-version profile; legacy profile intentionally withheld |
 | `tests/test_wp02_migration_manifest.py` | `f6673b0715a4267197d532f4183d24879be99b50` | 13 | strict WP02 Manifest v2 loading, fresh/legacy profile selection, path/checksum/schema-kind/parameter/FK-threshold validation |
 
 
@@ -89,12 +109,12 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 - SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
 - B-01: 299 tests, 0 failures, 0 errors.
-- WP02 tests: 75 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 4 full migration/Fresh Init). The new WP02 Manifest v2 suite is being added to the next run.
+- WP02 tests: 89 passed in the latest complete test run (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 13 Manifest v2; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 5 full migration/Fresh Init + legacy schema-only path).
 - Full fresh v1→v6 candidate path passed.
 - Fresh Init applied v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolled the entire database back to empty.
 - Per-version upgrade harness also verified DDL, ledger and user_version rollback.
 - `foreign_key_check`, `integrity_check` and `quick_check` passed.
-- Exact SQL artifact SHA-256 checksums were printed and recorded above.
+- Exact SQL artifact SHA-256 checksum printing is being rerun after making the script standalone.
 - Protected B-01 v0001 fingerprint remained `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
 
 ## 6. Remaining release gates
