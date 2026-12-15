@@ -61,6 +61,7 @@ CREATE TABLE task_revisions (
     created_at_utc        TEXT NOT NULL,
     PRIMARY KEY (task_id, request_revision),
     UNIQUE (task_id, task_digest),
+    UNIQUE (task_id, request_revision, task_digest),
     FOREIGN KEY (task_id) REFERENCES tasks(task_id)
         DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
