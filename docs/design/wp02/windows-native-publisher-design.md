@@ -310,3 +310,19 @@ Results:
 - The race produced exactly one published database and one refusal; the resulting target passed `PRAGMA integrity_check` and had `user_version=6`. No SQLite sidecars remained.
 
 This validates the no-replace publication boundary for the tested two-initializer race. It does not replace broader stress testing, process-crash injection, or Windows 11 acceptance.
+
+## 17. Exact SQLite 3.37.0 rerun on the integrated runner code
+
+The exact-runtime workflow was rerun after the Windows handle-lifetime correction.
+
+**GitHub Actions run:** [49514529730](https://github.com/junctioner/local_agent/actions/runs/49514529730) — **success**.
+
+The job built SQLite 3.37.0 and CPython 3.10.12, verified that `sqlite3.sqlite_version_info == (3, 37, 0)`, then passed:
+- complete B-01 test suite;
+- WP02 migration manifest validation;
+- file-backed WP02 MigrationRunner tests;
+- file-backed whole-database Fresh Init tests;
+- full fresh WP02 v1–v6 candidate migration and per-version rollback matrix;
+- WP03 Genesis/hash fixed vectors and v0001 target fingerprint checks.
+
+The exact runtime and Windows Server 2022 native integration gates have therefore both passed on the relevant implementation line. The Windows-only integration suite itself uses the Windows runner's Python 3.12 runtime; the exact SQLite workflow separately verifies the SQLite 3.37.0 database/migration contract. A combined Windows + SQLite 3.37.0 native Publisher run has not yet been performed.
