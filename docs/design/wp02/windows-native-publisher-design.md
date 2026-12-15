@@ -148,7 +148,7 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 6. **In progress:** expand W01–W22 fault/race coverage and perform Windows 11 / NTFS acceptance.
 7. **Complete as a separate runtime gate:** exact SQLite 3.37.0 build and whole-database WP02 Fresh Init v1–v6 migration/rollback matrix passed in GitHub Actions run `49514529730`. A later rerun on the current test-only edge-case commits is running independently.
 
-The Windows Server 2022 / NTFS workflow run `49517601716` passed the current 30-test Windows matrix. This is not a Windows 11 acceptance result and does not establish power-loss durability.
+The Windows Server 2022 / NTFS workflow run `49517878250` passed the current 33-test Windows matrix. This is not a Windows 11 acceptance result and does not establish power-loss durability.
 
 ## 7. Current repository implementation boundary
 
@@ -332,7 +332,7 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 
 ## 18. W01–W22 acceptance status after expanded Windows CI
 
-**Current Windows run:** [49517601716](https://github.com/junctioner/local_agent/actions/runs/49517601716) — success, Windows Server 2022 x64 / NTFS. The job ran 11 path tests, 11 staging/native-publication tests and 8 real WP02 Publisher integration tests (30 total).
+**Current Windows run:** [49517878250](https://github.com/junctioner/local_agent/actions/runs/49517878250) — success, Windows Server 2022 x64 / NTFS. The job ran 13 path tests, 12 staging/native-publication tests and 8 real WP02 Publisher integration tests (33 total).
 
 | ID | Coverage in current implementation | Status |
 |---|---|---|
@@ -348,8 +348,8 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 | W10 | Ambiguous COMMIT outcome preserves staging in the platform-neutral lifecycle tests | **PASS — lifecycle gate** |
 | W11 | Full runner reaches committed state, injected target collision makes native rename fail, and committed staging remains preserved | **PASS** |
 | W12 | Two simultaneous initializers: exactly one publishes; resulting DB integrity and version verified | **PASS** |
-| W13 | Symlinked parent is rejected and identity changes are detected; reparse-point substitution during an active build is not injected | **PARTIAL** |
-| W14 | Code rejects non-fixed and non-NTFS volumes; negative filesystem simulation is not yet in CI | **PARTIAL** |
+| W13 | Staging database path replaced with a symlink to an external file is rejected during revalidation | **PASS** |
+| W14 | Deterministic volume probe proves non-NTFS and remote drive types fail closed | **PASS — test seam** |
 | W15 | Unicode destination publication passes; overlong component and MAX_PATH paths are explicitly refused | **PASS** |
 | W16 | Parent DACL granting untrusted Everyone FILE_DELETE_CHILD is rejected | **PASS** |
 | W17 | Injected staging volume-identity mismatch is rejected before SQLite initialization/publication | **PASS — deterministic identity seam** |
@@ -367,3 +367,15 @@ The next slice should close the partial/unrun cases without weakening the securi
 2. Add a deterministic unsupported-filesystem test seam (W14).
 3. Add process-crash injection at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename, and post-rename/pre-cleanup boundaries (W22). Power-loss durability remains a separate physical test and must not be inferred from process-kill tests.
 4. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
+## 19. Expanded W13/W14 validation
+
+The Windows workflow was expanded again after Section 18:
+
+- W13: the staging database pathname is replaced with a symlink to an external file after staging creation; `ProtectedStaging.revalidate()` rejects the reparse-point substitution.
+- W14: local-volume validation was factored into a deterministic probe seam. Tests verify both a fixed exFAT volume and a remote drive type are rejected before publication.
+
+**GitHub Actions run:** [49517878250](https://github.com/junctioner/local_agent/actions/runs/49517878250) — success, Windows Server 2022 x64 / NTFS.
+
+Final counts: 13 path tests + 12 staging/native-publication tests + 8 full WP02 Publisher integration tests = **33 passing tests**. The current Windows test line now covers all W01–W21 requirements either directly or with an explicitly identified partial/contract test. W22 process-interruption behavior and Windows 11 acceptance remain open.
+
+The exact SQLite 3.37.0 runtime workflow was also triggered for the newer code line; its latest run at the time of this update is still in progress. The previous exact-runtime run `49514529730` remains a completed passing result for the WP02 v1–v6 Fresh Init and rollback matrix.
