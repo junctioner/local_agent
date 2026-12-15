@@ -27,4 +27,4 @@ jobs:
       - name: Run Windows native path and staging tests
         run: |
           python -m unittest discover -s tests -p "test_windows_native_path_guard.py" -v
-          python -m unittest discover -s tests -p "test_windows_native_staging.py" -v
+          python -m unittest discover -s tests -p "test_windows_native_staging.py" -v\n          python -m unittest discover -s tests -p "test_windows_wp02_staged_publisher.py" -v
