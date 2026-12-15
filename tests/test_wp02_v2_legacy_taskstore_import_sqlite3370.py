@@ -15,9 +15,16 @@ V1 = ROOT / "v0001_baseline_core_schema.sql"
 V2 = ROOT / "v0002_legacy_taskstore_import.sql"
 FRESH_V2 = ROOT / "v0002_fresh_source_noop.sql"
 TS = "2026-12-15T00:00:00Z"
+INIT_PARAMS = {
+    "installation_id": "inst_test_legacy_0001",
+    "database_created_at_utc": TS,
+    "applied_at_utc": TS,
+}
 
 
-def execute_sql_file(db: sqlite3.Connection, path: Path) -> None:
+def execute_sql_file(
+    db: sqlite3.Connection, path: Path, parameters: dict[str, str] | None = None
+) -> None:
     pending = ""
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         pending += line
@@ -27,7 +34,7 @@ def execute_sql_file(db: sqlite3.Connection, path: Path) -> None:
                 if item.strip() and not item.lstrip().startswith("--")
             ]
             if meaningful:
-                db.execute(pending)
+                db.execute(pending, parameters or {})
             pending = ""
     if pending.strip() and any(
         item.strip() and not item.lstrip().startswith("--")
@@ -99,7 +106,7 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
         )
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, PREPARE)
-        execute_sql_file(self.db, V1)
+        execute_sql_file(self.db, V1, INIT_PARAMS)
         self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
@@ -147,7 +154,7 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
         try:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
-            execute_sql_file(db, V1)
+            execute_sql_file(db, V1, INIT_PARAMS)
             db.execute(
                 "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
                 (1, "baseline_core_schema", "1" * 64, TS, 0, "0" * 64),
