@@ -44,6 +44,23 @@ Required owner-authored contract content:
 
 **Exit criterion:** owner-authored exact-read contract plus traceable mapping to existing authoritative outcome definitions.
 
+### C-02 — TR-READ exact revision Protocol and outcome contract
+
+**Status: OPEN — author-side candidate v3 drafted; technical-owner adoption and remaining outcome/binding obligations pending.**
+
+Current candidate: `docs/WP01-PR01-C02-TASKREVISION-EXACT-READ-PORT-UOW-CONTRACT-CANDIDATE-v3.md`.
+
+The v3 candidate resolves the prior interface-shape ambiguity at proposal level by defining the same read-only `TaskRevisionReadRepository.get_exact(task_id, request_revision)` surface on both RO-UoW and Write UoW. Both use the owning UoW's one connection; the Write UoW does not open a nested RO connection. It specifies the immutable storage record, exact composite-key query, zero-row semantics, WP05 Phase A/Phase B sequence, WP06 admission read sequence, and retrieval/ContractVersion/byte/digest verification stages.
+
+The v3 candidate does **not** close C-02. Remaining:
+1. M2.9.3 technical-owner adoption or revision of the Protocol, immutable record and dual-UoW exposure.
+2. Owner-authored Application error representation and exact mapping; no error identifiers or ReasonCodes are invented.
+3. WP05/WP06 predicate-to-reference/read-capability/association-check map, including authoritative PolicyEvaluation read source.
+4. F05 adapter byte-round-trip evidence.
+5. C-03 M2.9.2 schema alignment and formal independent review.
+
+No implementation, DDL, migration, or tests are authorized or claimed.
+
 ### C-03 — M2.9.2 field-level schema alignment
 
 **Owner role:** M2.9.2 Schema / Migration (assigned to `bjw` by project-owner direction).
