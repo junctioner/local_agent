@@ -21,6 +21,7 @@ TEST_MODULES = (
     "test_migration_manifest.py",
     "test_event_hash.py",
     "test_wp01_identifiers_value_objects.py",
+    "test_secure_request_id_generation.py",
     "test_migration_atomicity.py",
     "test_connection_pragmas.py",
     "test_sqlite_connection_factory.py",
