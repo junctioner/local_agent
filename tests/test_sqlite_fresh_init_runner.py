@@ -4,6 +4,8 @@ from __future__ import annotations
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 
 from host.clea_host.infrastructure.clock import SystemClock
@@ -87,6 +89,21 @@ class FailingFreshInitRunner(SQLiteFreshInitRunner):
 
     def _before_commit(self, connection) -> None:
         self._fail("precommit")
+
+
+class BarrierFreshInitRunner(SQLiteFreshInitRunner):
+    """Synchronize two callers after opening, before their first empty-state check."""
+
+    def __init__(self, *, preflight_barrier: Barrier, **kwargs):
+        super().__init__(**kwargs)
+        self._preflight_barrier = preflight_barrier
+        self._preflight_checks = 0
+
+    def _assert_fresh_empty(self, connection) -> None:
+        self._preflight_checks += 1
+        if self._preflight_checks == 1:
+            self._preflight_barrier.wait(timeout=10)
+        super()._assert_fresh_empty(connection)
 
 
 class FreshInitTests(unittest.TestCase):
@@ -194,6 +211,35 @@ class FreshInitTests(unittest.TestCase):
         try:
             self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
             self.assertEqual(connection.execute("SELECT count(*) FROM events").fetchone()[0], 1)
+        finally:
+            connection.close()
+
+    def test_fi_14_concurrent_fresh_init_allows_exactly_one_initializer(self) -> None:
+        barrier = Barrier(2)
+
+        def initialize_once():
+            runner = self._runner(
+                BarrierFreshInitRunner,
+                preflight_barrier=barrier,
+            )
+            try:
+                return ("success", runner.initialize(self.db_path))
+            except FreshInitRefusedError as exc:
+                return ("refused", exc)
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(lambda _: initialize_once(), range(2)))
+
+        self.assertEqual([kind for kind, _ in outcomes].count("success"), 1)
+        self.assertEqual([kind for kind, _ in outcomes].count("refused"), 1)
+
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM events").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
         finally:
             connection.close()
 
