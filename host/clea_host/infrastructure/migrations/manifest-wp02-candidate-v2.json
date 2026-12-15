@@ -1,0 +1,87 @@
+{
+  "manifest_version": 2,
+  "baseline_id": "clea-wp02-v1",
+  "minimum_sqlite_version": "3.37.0",
+  "schema_fingerprint_algorithm": "clea-sqlite-schema-fingerprint/v1",
+  "artifact_checksum_profile": "clea-sql-migration-bytes/v1",
+  "profiles": [
+    {
+      "profile_id": "wp02_fresh_empty_v0",
+      "source_schema_kind": "empty/v0",
+      "source_schema_fingerprint": "fbdbe53afdc5577e635bf2d0d308265e1ea252b0d5dba5bf31d228bb052cc14d",
+      "foreign_key_check_valid_from_version": 4,
+      "migrations": [
+        {
+          "version": 1,
+          "name": "baseline_core_schema",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0001_baseline_core_schema.sql",
+          "checksum_sha256": "0b69123ab6a64d66a13e67ac4e0b87b5c2327aa7f3a13367a113774418b60dae",
+          "source_schema_kind": "empty/v0",
+          "source_schema_fingerprint": "fbdbe53afdc5577e635bf2d0d308265e1ea252b0d5dba5bf31d228bb052cc14d",
+          "target_schema_kind": "clea-wp02/v1",
+          "target_schema_fingerprint": "4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e",
+          "parameter_names": [
+            "installation_id",
+            "database_created_at_utc",
+            "applied_at_utc"
+          ]
+        },
+        {
+          "version": 2,
+          "name": "fresh_source_noop",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0002_fresh_source_noop.sql",
+          "checksum_sha256": "6615ddb79db19d471b9b150276063e58180b34d5c7b4c1e20c2b7ab8cf89754d",
+          "source_schema_kind": "clea-wp02/v1",
+          "source_schema_fingerprint": "4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e",
+          "target_schema_kind": "clea-wp02/v2",
+          "target_schema_fingerprint": "4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e",
+          "parameter_names": []
+        },
+        {
+          "version": 3,
+          "name": "authorization_and_confirmation_schema",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0003_authorization_and_confirmation_schema.sql",
+          "checksum_sha256": "84ba06f77007023fb7d435e1b2d39cbad42d412c89e0e3f5c93d719672b1b0cf",
+          "source_schema_kind": "clea-wp02/v2",
+          "source_schema_fingerprint": "4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e",
+          "target_schema_kind": "clea-wp02/v3",
+          "target_schema_fingerprint": "59c2bcf28d083e42cf8fe729915d16ed06e22953671192b99d31a6d50a0856bb",
+          "parameter_names": []
+        },
+        {
+          "version": 4,
+          "name": "attempt_idempotency_and_audit_schema",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0004_attempt_idempotency_and_audit_schema.sql",
+          "checksum_sha256": "493976847241c7af55e7e6c742700b13983b8debe22892bcebd990438c930791",
+          "source_schema_kind": "clea-wp02/v3",
+          "source_schema_fingerprint": "59c2bcf28d083e42cf8fe729915d16ed06e22953671192b99d31a6d50a0856bb",
+          "target_schema_kind": "clea-wp02/v4",
+          "target_schema_fingerprint": "589c66aa6d3c454e07899b04eb0da4f6ed8ee8f329187389f11b6e9eb84f789c",
+          "parameter_names": []
+        },
+        {
+          "version": 5,
+          "name": "state_projection_and_recovery_schema",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0005_state_projection_and_recovery_schema.sql",
+          "checksum_sha256": "a56235de99388feb2f7837afdd04aee265eba638a97994b3478bc51e59534858",
+          "source_schema_kind": "clea-wp02/v4",
+          "source_schema_fingerprint": "589c66aa6d3c454e07899b04eb0da4f6ed8ee8f329187389f11b6e9eb84f789c",
+          "target_schema_kind": "clea-wp02/v5",
+          "target_schema_fingerprint": "96addbef344001f87a1f4e7feb9698d424820a824749dca9f85910d9e381b0b3",
+          "parameter_names": []
+        },
+        {
+          "version": 6,
+          "name": "results_final_guards",
+          "artifact_path": "docs/design/clea-v1/sql-candidate/v0006_results_final_guards.sql",
+          "checksum_sha256": "7c37096d4c158b06f413385ba5cef745523e35833962b1e82bdf2ec8b6b5c017",
+          "source_schema_kind": "clea-wp02/v5",
+          "source_schema_fingerprint": "96addbef344001f87a1f4e7feb9698d424820a824749dca9f85910d9e381b0b3",
+          "target_schema_kind": "clea-wp02/v6",
+          "target_schema_fingerprint": "be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779",
+          "parameter_names": []
+        }
+      ]
+    }
+  ]
+}
