@@ -371,3 +371,42 @@ Design: `docs/WP01-PR01-C05-F20-MIGRATION-LINEAGE-AND-COMPATIBILITY-BOOTSTRAP-CO
 **Path recommendation:** Path A (revise v2/v5) is not selected because global non-publication is not proven. Path B (immutable artifacts plus a new lineage) is the recommended design direction but is not implementation-ready. The second ledger alone is insufficient: old-runner compatibility fencing, ledger precedence, baseline fingerprints, bootstrap recovery, and database ownership remain open.
 
 **Next technical work:** define the exact runner compatibility handshake/fencing and bootstrap recovery contract; then reconcile the complete lineage design with M2.9.2 and the actual migration runner contract. External artifact-distribution history and deployed database populations remain unknown. No code, DDL, migration, database access, backup, restore or tests were performed.
+
+
+## 6. Project-owner technical-design consolidation (2026-12-15)
+
+The following candidate documents now exist on this branch and record the project's adopted technical design baseline. The original C-01/C-02/C-03 checklist above is historical; the current status is:
+
+| Work item | Candidate baseline | Current technical status |
+|---|---|---|
+| C-01 / TR-DIGEST | `WP01-PR01-TR-DIGEST-BYTE-EXACT-CANDIDATE-V1.md` | **PROJECT-OWNER DESIGN BASELINE ADOPTED.** Four-member JCS envelope; exact UTF-8 bytes; no extra framing; SHA-256; exact three-part ContractVersion selector. |
+| C-02 / TR-READ | `WP01-PR01-TR-READ-EXACT-REVISION-PORT-CANDIDATE-V1.md` | **PROJECT-OWNER DESIGN BASELINE ADOPTED.** Exact `(task_id, request_revision)` lookup; immutable seven-field record; `None` only for valid absence; one RO-UoW connection/snapshot. |
+| C-03 / M2.9.2 alignment | `WP01-PR01-M2-9-2-TASKREVISION-SCHEMA-ALIGNMENT-CANDIDATE-V1.md` | **PROJECT-OWNER DESIGN BASELINE ADOPTED.** Retain seven fields, composite key, uniqueness and immutability; three-part `schema_version`; digest/payload verification at application boundary. |
+
+### 6.1 Single-owner project workflow
+
+The project owner's standing direction is that this is a single-owner project and the work should converge on complete technical design without unnecessary multi-person approval ceremony. For design completion:
+- project-owner adoption is the governing design decision;
+- do not leave C-01/C-02/C-03 marked OPEN merely because a second role signature or independent reviewer has not been collected;
+- do not fabricate a personal approval by another person; record the project-owner decision as such;
+- independent review may be retained as a quality/security recommendation for later release readiness, but it is not a prerequisite for completing the technical design documents;
+- implementation remains a separate stage and must still obey the WP00→WP01→WP02→WP03 dependency order and the explicit safety boundary.
+
+### 6.2 Remaining technical design closure (not governance intake)
+
+The remaining design work is narrowed to:
+1. **ContractVersion integration:** reconcile the exact three-part selector grammar with M2.10.6 and the existing shared value-object/type catalogue. The current Host implementation does not yet contain a ContractVersion value object/validator; do not claim runtime compatibility until implemented and tested.
+2. **TR-READ outcome mapping:** map the candidate semantic outcomes to existing stable Host error identifiers. The current `domain/errors.py` exposes only generic `DomainError` and `CanonicalizationFailure(JCS_INPUT_INVALID)`; do not invent transport codes or collapse incomplete/unavailable into valid absence.
+3. **C05-F04:** complete the exact distinction between valid absence, persisted contradiction, unsupported version, corrupt record, incomplete read, and invalidated snapshot using the authoritative Application/Host outcome taxonomy.
+4. **C05-F05:** retain byte-round-trip as an implementation acceptance requirement; no adapter evidence exists until TaskRevision persistence is implemented.
+5. **C05-F06/F07/F08/F09/F18/F19/F20:** complete the Path C1 deferred legacy-import physical state, migration lineage, Host admission/write gate, and exact-read behavior. Legacy rows must never be fabricated into active TaskRevision or used as an exact-read fallback.
+6. **Cross-document integration:** update M2.9.2, M2.9.3, M2.10.6, the TaskRevision digest registry and WP02 migration boundary to the same adopted C-01/C-02/C-03 baseline.
+
+### 6.3 Current gate status
+
+- WP00 E1: **PASS / CLOSED**, per `docs/WP00-E1-FINAL-ENGINEERING-ACCEPTANCE.md`.
+- WP01 E1: **NOT YET PASSED**; C-01/C-02/C-03 project-owner design baselines are adopted, but the technical closure items in §6.2 remain.
+- WP02 E1: **PASS — fresh/empty profile only**, per the WP02 branch exit review and exact SQLite 3.37.0 run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590).
+- WP03 implementation: **BLOCKED until WP01 E1 passes**. Do not bypass the stage gate.
+
+This addendum supersedes the earlier statement that C-01/C-02/C-03 have no candidate contract. It does not authorize runtime implementation, migrations, EventStore, TaskRevision persistence, Executor activation, or production credentials.
