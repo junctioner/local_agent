@@ -68,8 +68,9 @@ class WP02SQLiteMigrationRunnerTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
-    def _create_v1_database(self) -> str:
-        connection = sqlite3.connect(self.database_path, isolation_level=None)
+    def _create_v1_database(self, path: Path | None = None) -> str:
+        target_path = path or self.database_path
+        connection = sqlite3.connect(target_path, isolation_level=None)
         try:
             connection.execute("PRAGMA foreign_keys=ON")
             connection.execute("BEGIN IMMEDIATE")
@@ -95,6 +96,40 @@ class WP02SQLiteMigrationRunnerTests(unittest.TestCase):
             return fingerprint
         finally:
             connection.close()
+
+    def _create_database_at_version(self, path: Path, target_version: int) -> None:
+        self._create_v1_database(path)
+        for version in range(2, target_version + 1):
+            connection = sqlite3.connect(path, isolation_level=None)
+            try:
+                connection.execute("PRAGMA foreign_keys=ON")
+                connection.execute("BEGIN IMMEDIATE")
+                entry = self.profile.migration(version)
+                source_fingerprint = fingerprint_connection(connection)
+                self.assertEqual(source_fingerprint, entry.source_schema_fingerprint)
+                execute_candidate(connection, entry.artifact_bytes)
+                applied_at = INIT_PARAMS["applied_at_utc"]
+                connection.execute(
+                    """INSERT INTO schema_migrations (
+                        version,name,checksum_sha256,applied_at_utc,execution_ms,source_schema
+                    ) VALUES (?,?,?,?,?,?)""",
+                    (
+                        version,
+                        entry.name,
+                        entry.checksum_sha256,
+                        applied_at,
+                        0,
+                        source_fingerprint,
+                    ),
+                )
+                connection.execute(
+                    "UPDATE installation_metadata SET value=? WHERE key='schema_format_version'",
+                    (str(version),),
+                )
+                connection.execute(f"PRAGMA user_version={version}")
+                connection.commit()
+            finally:
+                connection.close()
 
     def test_runner_applies_actual_v2_to_v6_artifacts_on_file_database(self) -> None:
         self._create_v1_database()
@@ -129,63 +164,59 @@ class WP02SQLiteMigrationRunnerTests(unittest.TestCase):
             connection.close()
 
     def test_failed_upgrade_rolls_back_schema_ledger_and_version(self) -> None:
-        self._create_v1_database()
-        connection = sqlite3.connect(self.database_path, isolation_level=None)
-        try:
-            connection.execute("PRAGMA foreign_keys=ON")
-            connection.execute("BEGIN IMMEDIATE")
-            entry = self.profile.migration(2)
-            execute_candidate(connection, entry.artifact_bytes)
-            connection.execute(
-                """INSERT INTO schema_migrations (
-                    version,name,checksum_sha256,applied_at_utc,execution_ms,source_schema
-                ) VALUES (?,?,?,?,?,?)""",
-                (
-                    2,
-                    entry.name,
-                    entry.checksum_sha256,
-                    INIT_PARAMS["applied_at_utc"],
-                    0,
-                    entry.source_schema_fingerprint,
-                ),
-            )
-            connection.execute("UPDATE installation_metadata SET value='2' WHERE key='schema_format_version'")
-            connection.execute("PRAGMA user_version=2")
-            connection.commit()
-        finally:
-            connection.close()
+        original_execute = WP02SQLiteMigrationRunner._execute_artifact
+        for failed_version in range(2, 7):
+            with self.subTest(failed_version=failed_version):
+                path = Path(self.temp_dir.name) / f"rollback-v{failed_version}.sqlite3"
+                source_version = failed_version - 1
+                self._create_database_at_version(path, source_version)
+                runner = WP02SQLiteMigrationRunner(
+                    connection_factory=self.connection_factory,
+                    manifest=self.manifest,
+                    clock=SystemClock(HostSessionId(f"host-session-wp02-fail-v{failed_version}")),
+                )
 
-        original_execute = self.runner._execute_artifact
+                def execute_then_fail(
+                    connection: sqlite3.Connection,
+                    entry: object,
+                    *,
+                    target: int = failed_version,
+                ) -> None:
+                    original_execute(connection, entry)
+                    if entry.version == target:  # type: ignore[attr-defined]
+                        raise RuntimeError("injected failure after candidate DDL")
 
-        def execute_then_fail(connection: sqlite3.Connection, entry: object) -> None:
-            original_execute(connection, entry)
-            raise RuntimeError("injected failure after candidate DDL")
+                runner._execute_artifact = execute_then_fail  # type: ignore[method-assign]
+                with self.assertRaises(WP02MigrationRunnerError):
+                    runner.migrate_to_latest(path)
 
-        self.runner._execute_artifact = execute_then_fail  # type: ignore[method-assign]
-        with self.assertRaises(WP02MigrationRunnerError):
-            self.runner.migrate_to_latest(self.database_path)
-
-        check = self.connection_factory.open_ro(self.database_path)
-        try:
-            self.assertEqual(check.execute("PRAGMA user_version").fetchone()[0], 2)
-            self.assertEqual(
-                check.execute(
-                    "SELECT value FROM installation_metadata WHERE key='schema_format_version'"
-                ).fetchone()[0],
-                "2",
-            )
-            self.assertEqual(
-                check.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(),
-                [(1,), (2,)],
-            )
-            self.assertIsNone(
-                check.execute(
-                    "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='authorization_requests'"
-                ).fetchone()
-            )
-            self.assertEqual(check.execute("PRAGMA integrity_check").fetchone(), ("ok",))
-        finally:
-            check.close()
+                check = self.connection_factory.open_ro(path)
+                try:
+                    self.assertEqual(
+                        check.execute("PRAGMA user_version").fetchone()[0],
+                        source_version,
+                    )
+                    self.assertEqual(
+                        check.execute(
+                            "SELECT value FROM installation_metadata WHERE key='schema_format_version'"
+                        ).fetchone()[0],
+                        str(source_version),
+                    )
+                    self.assertEqual(
+                        check.execute(
+                            "SELECT version FROM schema_migrations ORDER BY version"
+                        ).fetchall(),
+                        [(version,) for version in range(1, source_version + 1)],
+                    )
+                    self.assertEqual(
+                        fingerprint_connection(check),
+                        self.profile.migration(source_version).target_schema_fingerprint,
+                    )
+                    self.assertEqual(check.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                    if source_version >= self.profile.foreign_key_check_valid_from_version:
+                        self.assertEqual(check.execute("PRAGMA foreign_key_check").fetchall(), [])
+                finally:
+                    check.close()
 
     def test_runner_is_idempotent_when_already_at_latest_version(self) -> None:
         self._create_v1_database()
