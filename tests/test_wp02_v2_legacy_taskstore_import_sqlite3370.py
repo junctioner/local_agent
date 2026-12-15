@@ -1,4 +1,6 @@
-"""SQLite 3.37.0 candidate test for the supported legacy TaskStore v0 import."""
+"""
+# Exact-runtime CI follow-up: all v1 candidate applications bind installation metadata.
+SQLite 3.37.0 candidate test for the supported legacy TaskStore v0 import."""
 from __future__ import annotations
 
 import hashlib
