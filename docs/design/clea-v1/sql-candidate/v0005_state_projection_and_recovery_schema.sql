@@ -1,9 +1,9 @@
 -- CLEA WP02 v5 candidate: state_projection_and_recovery_schema
 -- Source: B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md §§3.16-3.22.
 -- Status: CANDIDATE / NOT RELEASED / PARTIAL.
--- Recovery Session status CHECK/transition rules are intentionally absent
--- because BLOCKED/ABANDONED field semantics are not reconciled. Recovery
--- Observation append-only candidate guards TRG-025..026 are included.
+-- Recovery Session status/field CHECKs and nine-edge state guards are included
+-- from the authoritative WP03 traceability plus the consolidated state-machine
+-- proposal. Recovery Observation append-only guards TRG-025..026 are included.
 -- Task/auth/attempt Projection checkpoints bind event, sequence and object via
 -- composite FKs. Result/Evidence payload object identity remains Reducer work.
 -- Migration ledger row and PRAGMA user_version=5 belong to the Runner transaction.
