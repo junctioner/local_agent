@@ -44,7 +44,7 @@ v1 中 `results.execution_attempt_id` 和 `evidence.execution_attempt_id` 指向
 
 ## 3. 字段级表规范
 
-以下字段类型和约束摘录自 M2.9.2 §4；“原始约束”表示来源中明确的定义。每张表均为 STRICT。字段顺序与源 DDL 一致。
+以下字段类型和约束以 M2.9.2 §4 为物理基线；如与后续 M2.9.7 / M2.10.13 的持久化不变量冲突，以后续明确业务不变量修订候选 DDL，并在来源列标注。每张表均为 STRICT。
 
 ### 3.1 v1 — schema_migrations
 
@@ -368,12 +368,12 @@ last_event_id/sequence 和 attempt 对象归属补强见 §5.5。
 | recovery_session_id | TEXT | 否 | FK → recovery_sessions |
 | task_id | TEXT | 是 | FK → tasks |
 | execution_attempt_id | TEXT | 是 | FK → execution_attempts |
-| evidence_id | TEXT | 是 | FK → evidence |
+| evidence_id | TEXT | 否 | NOT NULL；FK → evidence；M2.9.7 §3.3 / M2.10.13 WP08 §3.3 要求每条持久化 Observation 必须关联已登记 Evidence |
 | observation_type | TEXT | 否 | 观察类型；枚举由契约定义 |
 | observation_json | TEXT | 否 | 观察内容 |
 | recorded_at_utc | TEXT | 否 | UTC RFC 3339 |
 
-原始单列 FK 未证明同时提供的 task/attempt/evidence 属于同一 task。UPDATE/DELETE 均拒绝；关联增强见 §5.3。
+task_id 与 execution_attempt_id 仅在适用时填写；若同时非 NULL，必须证明 Attempt 属于该 Task。evidence_id 对每条持久化 Observation 必须非 NULL 且引用已登记 Evidence（可为 unverified）。UPDATE/DELETE 均拒绝；关联增强见 §5.3。
 
 ## 4. 索引目录和 Migration 归属
 
@@ -436,7 +436,7 @@ last_event_id/sequence 和 attempt 对象归属补强见 §5.5。
 - idempotency_keys(execution_attempt_id,task_id) 复合绑定；
 - results(execution_attempt_id,task_id) 复合绑定；
 - evidence 中同时存在 task_id 与 attempt/result 时，复合绑定同一 task；
-- recovery_observations 中同时存在 task_id 与 attempt/evidence 时，复合绑定同一 task。
+- recovery_observations.evidence_id 必须 NOT NULL 并引用已登记 Evidence；task_id 与 execution_attempt_id 同时非 NULL 时，复合绑定同一 task；若 task_id 与 evidence_id 同时非 NULL，则仅在 Evidence.task_id 可证明同 Task 时执行对应归属校验。
 
 可空复合 FK 必须额外定义允许的 NULL 组合；不能误把 SQLite “任一子列为 NULL 时不要求匹配父行”的语义当作完整保护。
 
@@ -447,7 +447,8 @@ last_event_id/sequence 和 attempt 对象归属补强见 §5.5。
 - execution_attempts.token_id 所引用 capability_token 的 authorization_request_id 必须等于 attempt.authorization_request_id。
 - previous_attempt_id 若非 NULL，必须属于同 task，且不得等于自身；attempt_no 的连续/前序语义由 attempt lifecycle 契约确定，不在本文新增规则。
 - idempotency_keys.task_id 必须与 execution_attempts.task_id 一致。
-- evidence/recovery_observations 的跨对象同 task 关系，优先用复合 FK；payload/可空组合无法表达时由受控 INSERT trigger 或 Host validator 明确检查。
+- Evidence 的 task/attempt/result 关系按已填写的关联列进行可证明的同 Task 校验，不臆造全局 NULL 配对。
+- recovery_observations.evidence_id NOT NULL；task_id / execution_attempt_id 仍可空；二者同时填写时必须同 Task。ObservationType 的细分 JSON/因果约束由 Coordinator/UoW 校验。
 - 不得通过 JSON 字符串搜索替代 WP03 payload schema validation。
 
 ### 5.4 SG-DEC-07：confirmation_views 同授权风险快照
