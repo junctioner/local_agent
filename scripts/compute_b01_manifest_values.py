@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+import sys
 from pathlib import Path
-
-from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
+
 DDL_PATH = ROOT / "docs" / "design" / "clea-v1" / "database" / "v0001.sql"
 
 
