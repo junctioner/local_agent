@@ -27,7 +27,8 @@ CREATE TABLE results (
         REFERENCES execution_attempts(execution_attempt_id, task_id),
     CHECK (
         (source_type = 'executor_observation' AND execution_attempt_id IS NOT NULL)
-        OR (source_type <> 'executor_observation' AND execution_attempt_id IS NULL)
+        OR (source_type = 'mock' AND execution_attempt_id IS NULL)
+        OR source_type NOT IN ('executor_observation', 'mock')
     )
 ) STRICT;
 
