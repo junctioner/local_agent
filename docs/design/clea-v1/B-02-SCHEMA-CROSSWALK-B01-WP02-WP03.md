@@ -226,10 +226,10 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 
 从 M2.9.2 原始设计文档 SQL 片段与 B-01 `v0001.sql` 的 `CREATE TABLE` 声明提取到：
 
-- M2.9.2：23 张表；
+- M2.9.2：22 张表；
 - B-01 candidate v0001：15 张表；
 - 同名表：7 张；
-- 仅 M2.9.2 出现：16 张；
+- 仅 M2.9.2 出现：15 张；
 - 仅 B-01 candidate 出现：8 张。
 
 ### M2.9.2 独有表
