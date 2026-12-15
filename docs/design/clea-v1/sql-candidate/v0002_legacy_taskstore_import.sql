@@ -56,7 +56,17 @@ INSERT INTO tasks (
     task_id, current_revision, created_at_utc, updated_at_utc
 )
 SELECT
-    task_id, 1, created_at, updated_at
+    task_id, 1,
+    CASE
+        WHEN length(created_at) = 20 AND substr(created_at, 20, 1) = 'Z'
+            THEN substr(created_at, 1, 19) || '.000Z'
+        ELSE created_at
+    END,
+    CASE
+        WHEN length(updated_at) = 20 AND substr(updated_at, 20, 1) = 'Z'
+            THEN substr(updated_at, 1, 19) || '.000Z'
+        ELSE updated_at
+    END
 FROM legacy_tasks
 ORDER BY task_id;
 
@@ -66,7 +76,12 @@ INSERT INTO task_revisions (
 )
 SELECT
     task_id, 1, payload_sha256, payload_json,
-    'legacy-taskstore-v0', 'legacy_migration', created_at
+    'legacy-taskstore-v0', 'legacy_migration',
+    CASE
+        WHEN length(created_at) = 20 AND substr(created_at, 20, 1) = 'Z'
+            THEN substr(created_at, 1, 19) || '.000Z'
+        ELSE created_at
+    END
 FROM legacy_tasks
 ORDER BY task_id;
 
@@ -81,7 +96,11 @@ SELECT
     lc.conflict_key,
     lt.payload_sha256,
     lc.attempted_sha256,
-    lc.detected_at,
+    CASE
+        WHEN length(lc.detected_at) = 20 AND substr(lc.detected_at, 20, 1) = 'Z'
+            THEN substr(lc.detected_at, 1, 19) || '.000Z'
+        ELSE lc.detected_at
+    END,
     'legacy_task_conflict_imported'
 FROM legacy_task_conflicts AS lc
 JOIN legacy_tasks AS lt ON lt.task_id = lc.task_id
