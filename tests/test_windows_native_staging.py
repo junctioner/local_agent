@@ -1,4 +1,4 @@
-"""Windows integration tests for protected WP02 staging."""
+"""Windows integration tests for protected WP02 staging and publication."""
 from __future__ import annotations
 
 import ctypes
@@ -8,57 +8,44 @@ import unittest
 from pathlib import Path
 
 from host.clea_host.infrastructure.windows_native_path_guard import (
+    _query_file_identity,
     open_pinned_local_ntfs_parent,
 )
 from host.clea_host.infrastructure.windows_native_staging import (
+    WindowsPublicationError,
+    WindowsStagingError,
     _advapi32,
     _current_user_sid,
     _kernel32,
     _verify_protected_dacl,
-    _query_file_identity,
     create_protected_staging,
     publish_no_replace,
-    WindowsPublicationError,
 )
 
 
 @unittest.skipUnless(os.name == "nt", "native DACL and HANDLE tests run only on Windows")
 class WindowsNativeStagingTests(unittest.TestCase):
-    def test_rejects_ambiguous_target_basename(self) -> None:
-        from host.clea_host.infrastructure.windows_native_staging import WindowsStagingError
+    def _open_parent(self, temp: str):
+        target = Path(temp) / "target.sqlite3"
+        parent, basename = open_pinned_local_ntfs_parent(target)
+        return parent, basename, target
 
+    def test_rejects_ambiguous_target_basename(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
-            parent, _ = open_pinned_local_ntfs_parent(Path(temp) / "target.sqlite3")
+            parent, _, _ = self._open_parent(temp)
             try:
                 with self.assertRaises(WindowsStagingError):
                     create_protected_staging(parent, "..")
             finally:
                 parent.close()
 
-
-    def test_file_rename_ex_no_replace_preserves_existing_target(self) -> None:
+    def test_staging_dacl_identity_and_create_new(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
-            target = Path(temp) / "target.sqlite3"
-            parent, basename = open_pinned_local_ntfs_parent(target)
+            parent, basename, _ = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as staging:
-                    target.write_bytes(b"pre-existing target")
                     staging_path = Path(staging.database_path)
-                    with self.assertRaises(WindowsPublicationError):
-                        publish_no_replace(staging, basename)
-                    self.assertEqual(target.read_bytes(), b"pre-existing target")
                     self.assertTrue(staging_path.is_file())
-                    self.assertFalse(staging.published)
-            finally:
-                parent.close()
-
-    def test_creates_same_volume_staging_with_protected_dacl_and_exclusive_file(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
-            target = Path(temp) / "target.sqlite3"
-            parent, basename = open_pinned_local_ntfs_parent(target)
-            try:
-                with create_protected_staging(parent, basename) as staging:
-                    self.assertTrue(Path(staging.database_path).is_file())
                     self.assertEqual(
                         staging.database_identity.volume_serial_number,
                         parent.identity.volume_serial_number,
@@ -68,6 +55,22 @@ class WindowsNativeStagingTests(unittest.TestCase):
                     staging.revalidate()
                     sid = _current_user_sid(_advapi32(), _kernel32())
                     _verify_protected_dacl(_advapi32(), staging.database_handle, sid)
+
+                    collision = _kernel32().CreateFileW(
+                        str(staging_path), 0x80000000, 0x00000001 | 0x00000002,
+                        None, 1, 0x00000080, None,
+                    )
+                    value = ctypes.cast(collision, ctypes.c_void_p).value if collision else None
+                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))
+                    self.assertIn(ctypes.get_last_error(), (80, 183))
+            finally:
+                parent.close()
+
+    def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, target = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
                     staging_path = Path(staging.database_path)
                     published_path = publish_no_replace(staging, basename)
                     self.assertEqual(Path(published_path), target)
@@ -79,16 +82,21 @@ class WindowsNativeStagingTests(unittest.TestCase):
                         _query_file_identity(_kernel32(), staging.database_handle),
                         staging.database_identity,
                     )
+            finally:
+                parent.close()
 
-                    # CREATE_NEW must reject the already-created staging database.
-                    kernel32 = _kernel32()
-                    collision = kernel32.CreateFileW(
-                        staging.database_path, 0x80000000, 0x00000001 | 0x00000002,
-                        None, 1, 0x00000080, None,
-                    )
-                    value = ctypes.cast(collision, ctypes.c_void_p).value if collision else None
-                    self.assertIn(value, (None, ctypes.c_void_p(-1).value))
-                    self.assertIn(ctypes.get_last_error(), (80, 183))
+    def test_file_rename_ex_no_replace_preserves_existing_target(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, target = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    target.write_bytes(b"pre-existing target")
+                    staging_path = Path(staging.database_path)
+                    with self.assertRaises(WindowsPublicationError):
+                        publish_no_replace(staging, basename)
+                    self.assertEqual(target.read_bytes(), b"pre-existing target")
+                    self.assertTrue(staging_path.is_file())
+                    self.assertFalse(staging.published)
             finally:
                 parent.close()
 
