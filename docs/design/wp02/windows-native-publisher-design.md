@@ -196,7 +196,7 @@ Security boundary: this DACL protects against other Windows principals; it does 
 
 **Windows CI evidence:** run `49509125025` completed successfully on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the protected-staging suite passed 2 tests, including exact DACL principal/mask verification, same-volume identity, exclusive `CREATE_NEW` behavior, and ambiguous-basename rejection. This verifies the exercised Windows APIs on that runner, not every Windows 11 filesystem/ACL configuration.
 
-**Remaining security and integration gaps:** the module is not integrated with the WP02 publisher factory or SQLite runner. It does not yet prove that the target parent ACL prevents an untrusted principal from deleting/replacing the staging directory entry; that parent-ACL gate must be implemented before cross-user replacement resistance can be claimed. Parent-path revalidation, staging identity revalidation after SQLite closes, protected cleanup, and `FileRenameInfoEx` no-replace publication are also outstanding. This remains an implementation slice, not a production Publisher.
+**Remaining security and integration gaps:** the module is not integrated with the WP02 publisher factory or SQLite runner. The parent ACL gate and callable staging identity revalidation are now implemented and exercised in Windows CI, but the caller must still invoke `ProtectedStaging.revalidate()` after SQLite closes. Protected cleanup and `FileRenameInfoEx` no-replace publication remain outstanding. This remains an implementation slice, not a production Publisher.
 
 
 ## 11. Implementation progress — parent ACL and identity revalidation
