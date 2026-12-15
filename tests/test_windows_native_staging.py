@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -117,6 +118,20 @@ class WindowsNativeStagingTests(unittest.TestCase):
             with self.assertRaises(WindowsPublisherPathError):
                 open_pinned_local_ntfs_parent(link_parent / "fresh.sqlite3")
 
+    def test_rejects_junction_parent_component(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            root = Path(temp)
+            real_parent = root / "real"
+            real_parent.mkdir()
+            junction_parent = root / "junction"
+            result = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(junction_parent), str(real_parent)],
+                capture_output=True, text=True, check=False,
+            )
+            if result.returncode != 0:
+                self.skipTest(f"junction creation is unavailable: {result.stderr or result.stdout}")
+            with self.assertRaises(WindowsPublisherPathError):
+                open_pinned_local_ntfs_parent(junction_parent / "fresh.sqlite3")
     def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, basename, target = self._open_parent(temp)
