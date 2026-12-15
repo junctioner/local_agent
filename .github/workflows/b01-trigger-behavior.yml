@@ -12,6 +12,8 @@ on:
       - "tests/test_schema_fingerprint.py"
       - "tests/test_migration_atomicity.py"
       - "tests/test_connection_pragmas.py"
+      - "host/clea_host/infrastructure/sqlite_connection_factory.py"
+      - "tests/test_sqlite_connection_factory.py"
       - "tests/test_online_backup_restore.py"
       - "tests/test_trigger_inventory.py"
       - "tests/test_trigger_behavior.py"
