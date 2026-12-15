@@ -43,8 +43,8 @@ try {
 
     $SqliteParts = $SqliteVersion.Split(".") | ForEach-Object { [int]$_ }
     $SqliteNumber = ($SqliteParts[0] * 1000000) + ($SqliteParts[1] * 1000) + $SqliteParts[2]
-    if ($SqliteNumber -lt 3007000) {
-        throw "SQLite 3.7.0+ is required by the runner; WP02 Manifest enforces its own minimum."
+    if ($SqliteNumber -lt 3037000) {
+        throw "SQLite 3.37.0+ is required by the WP02 Manifest."
     }
 
     Push-Location $RepoRoot
