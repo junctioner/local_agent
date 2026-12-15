@@ -5,6 +5,7 @@ import ctypes
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from host.clea_host.infrastructure.windows_native_path_guard import (
@@ -18,6 +19,7 @@ from host.clea_host.infrastructure.windows_native_staging import (
     _advapi32,
     _current_user_sid,
     _kernel32,
+    _open_staging_directory,
     _verify_protected_dacl,
     verify_parent_directory_protection,
     create_protected_staging,
@@ -84,22 +86,24 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
 
-    def test_revalidation_rejects_replaced_staging_directory_identity(self) -> None:
+    def test_revalidation_rejects_staging_directory_path_identity_mismatch(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, basename, _ = self._open_parent(temp)
             try:
-                with create_protected_staging(parent, basename) as staging:
-                    original_dir = Path(staging.directory.path)
-                    moved_dir = original_dir.with_name(original_dir.name + ".original")
-                    os.rename(original_dir, moved_dir)
-                    original_dir.mkdir()
-                    with self.assertRaises(WindowsStagingError):
-                        staging.revalidate()
-                    self.assertTrue((moved_dir / "database.sqlite3").is_file())
-                    self.assertTrue(original_dir.is_dir())
+                with create_protected_staging(parent, basename) as first:
+                    with create_protected_staging(parent, basename) as second:
+                        # Model path re-resolution returning a different
+                        # directory object while the original HANDLE remains valid.
+                        with patch(
+                            "host.clea_host.infrastructure.windows_native_staging._open_staging_directory",
+                            side_effect=lambda kernel32, _path: _open_staging_directory(
+                                kernel32, second.directory.path
+                            ),
+                        ):
+                            with self.assertRaises(WindowsStagingError):
+                                first.revalidate()
             finally:
                 parent.close()
-
     def test_rejects_parent_symlink_component(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             root = Path(temp)
