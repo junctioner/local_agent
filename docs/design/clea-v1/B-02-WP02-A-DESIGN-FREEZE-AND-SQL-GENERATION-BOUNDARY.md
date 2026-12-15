@@ -373,7 +373,7 @@ The expanded upgrade rollback matrix has passed. Exact SQLite 3.37.0 run [494641
 - all 3 file-backed Fresh Init Runner tests, including whole-database rollback at each v1–v6 failure point;
 - all candidate SQL, legacy schema-only path, Genesis/hash vectors, FK and integrity checks.
 
-This closes the immediate fresh-path candidate and Runner rollback verification stage. It does not close the legacy semantic import. The remaining precise gap is that the legacy source has no original `request_id`, while `task.received` requires one; see [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md). Do not publish the legacy Manifest profile until the Host-owned migration request identity rule and WP03 EventStore/Projection integration are implemented and tested.
+This closes the immediate fresh-path candidate and Runner rollback verification stage. It does not close the legacy semantic import. The remaining precise gap is that the legacy source has no original `request_id`, while `task.received` requires one; see [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md). Do not publish the legacy Manifest profile until the Host-owned migration request identity rule and WP03 EventStore/Projection integration are implemented and tested.
 
 
 
@@ -392,3 +392,14 @@ Latest exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local
 - exact SQL checksums, target fingerprint, FK/integrity/quick checks and all per-version rollback assertions.
 
 The only major remaining WP02 release blocker is no longer a RequestId design question. It is implementation of the WP03 EventStore/TransactionCoordinator path that appends one `task.received` migration-observation event per imported task and creates the matching `RECEIVED` Projection atomically in the v5 legacy migration UoW. The legacy Manifest profile remains withheld until this semantic path, source/target reconciliation and exact-runtime tests pass.
+
+
+## 21. Legacy event payload conflict and WP03 stage gate
+
+The RequestId mapping is resolved and exact-runtime verified, but the full legacy semantic path is not ready to implement. The current authoritative register is [B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md):
+- LEG-01 remains open: M2.9.2 §6.4 requires the legacy created_at_utc to be retained in the task.received payload, while strict task.received@1 only declares request_id/task_digest/source_type. Resolve through a versioned event-schema amendment or an explicit authoritative correction; never insert an undeclared payload field.
+- LEG-03 exact migration actor_id remains open; source=migration and actor type Host are known.
+- LEG-05 per-task versus batch occurred_at capture remains open.
+- LEG-07 task_state_projection.updated_at_utc source remains open.
+
+WP03's stage gate remains binding: do not begin WP03 EventStore implementation until WP00 E1, WP01 E1 and WP02 E1 pass. The legacy Manifest profile remains excluded until these gaps and the EventStore/Reducer implementation are closed and exact-runtime tested.
