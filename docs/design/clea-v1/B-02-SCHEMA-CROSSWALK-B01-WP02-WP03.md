@@ -220,3 +220,39 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 5. M2.9.2 原始 DDL 定义了 `audit_transactions` / `audit_events`；M2.10.7 WP02 明确 v4 的职责是建立 Execution Attempt、Idempotency、Audit Transaction/Event。因此 v4 的具体 SQL/Manifest 必须以该原始 schema 为基准核验，而不能从 B-01 `events` 反推。
 
 这次补充把“缺少 M2.9.2 原始 DDL”的证据限制解除为“原始设计 DDL 已核对；实际 Migration SQL/Manifest 的实现级核验仍待 WP02 E1”。B02-R09/R10 仍未关闭，因为唯一 Schema 版本图、B-01 candidate 的处置、Fresh Init 与 legacy 路径尚未形成正式决议。
+
+
+## 4.5 全量物理表清单比对（静态提取）
+
+从 M2.9.2 原始设计文档 SQL 片段与 B-01 `v0001.sql` 的 `CREATE TABLE` 声明提取到：
+
+- M2.9.2：23 张表；
+- B-01 candidate v0001：15 张表；
+- 同名表：7 张；
+- 仅 M2.9.2 出现：16 张；
+- 仅 B-01 candidate 出现：8 张。
+
+### M2.9.2 独有表
+
+`task_revisions`、`task_conflicts`、`authorization_requests`、`risk_notice_snapshots`、`confirmation_views`、`execution_attempts`、`idempotency_keys`、`audit_transactions`、`audit_events`、`task_state_projection`、`authorization_state_projection`、`attempt_state_projection`、`result_state_projection`、`evidence_state_projection`、`evidence`，以及其余被列为 M2.9.2 独有的表项以本节清单为准。
+
+### B-01 candidate 独有表
+
+`authorization_decisions`、`ingress_receipts`、`confirmations`、`attempts`、`operation_idempotency`、`events`、`artifacts`、`deliveries`。
+
+### 同名但不能推定等价的表
+
+`schema_migrations`、`installation_metadata`、`tasks`、`capability_tokens`、`results`、`recovery_sessions`、`recovery_observations`。
+
+特别注意：
+- 同名 `tasks` 不是相同 schema：M2.9.2 通过 `task_revisions` 保存不可变 revision，并由 tasks.current_revision 复合外键绑定；B-01 tasks 将 request_id/payload digest/operation/status 等放在主表。
+- 同名 `installation_metadata` 不是相同 schema：M2.9.2 为 key/value 表，B-01 为固定列 singleton 表。
+- 同名 `capability_tokens`、`results`、`recovery_sessions`、`recovery_observations` 仍需比较列、状态、约束、外键和触发器；名称相同不等于可直接迁移。
+- M2.9.2 明确的五类 Projection 表在 B-01 candidate 中没有同名独立表；B-01 的 tasks/auth/attempt 等主表状态字段不能自动替代 WP03 的派生 Projection。
+- B-01 的 artifacts/deliveries 在 M2.9.2 当前表清单中没有同名表；需确认其功能是否保留、归属何种事实/Projection，以及是否属于本阶段范围。
+
+### 清单完整性限制
+
+以上数量是对两个当前文档中可见 `CREATE TABLE` 语句的静态提取结果，不是数据库运行时 `sqlite_schema` 检查，也不代表两套 SQL 已在同一 SQLite 版本上成功执行。M2.9.2 文件中如存在被引用但未内嵌的迁移 SQL/外部工件，仍需由 WP02 E1 的 Manifest 和实际 Migration 文件补齐核验。
+
+这一全量清单进一步证明：当前问题是整个物理 Schema 代际分叉，而非仅把 `events` 重命名为 `audit_events`。WP02 E1 必须先选定唯一目标表集，再逐项定义 B-01 candidate 的合并、替代或退役。
