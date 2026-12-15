@@ -122,6 +122,7 @@ CREATE TABLE evidence (
     content_digest       TEXT NOT NULL CHECK (length(content_digest) = 64),
     storage_ref          TEXT,
     recorded_at_utc      TEXT NOT NULL,
+    UNIQUE (evidence_id, task_id),
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
     FOREIGN KEY (execution_attempt_id)
         REFERENCES execution_attempts(execution_attempt_id),
