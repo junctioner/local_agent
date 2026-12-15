@@ -20,6 +20,7 @@ TEST_MODULES = (
     "test_schema_fingerprint.py",
     "test_migration_manifest.py",
     "test_event_hash.py",
+    "test_wp01_identifiers_value_objects.py",
     "test_migration_atomicity.py",
     "test_connection_pragmas.py",
     "test_sqlite_connection_factory.py",
