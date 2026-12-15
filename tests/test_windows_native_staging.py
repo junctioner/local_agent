@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from host.clea_host.infrastructure.windows_native_path_guard import (
+    WindowsPublisherPathError,
     _query_file_identity,
     open_pinned_local_ntfs_parent,
 )
@@ -108,7 +109,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 os.symlink(real_parent, link_parent, target_is_directory=True)
             except OSError as exc:
                 self.skipTest(f"directory symlink creation is unavailable: {exc}")
-            with self.assertRaises(Exception):
+            with self.assertRaises(WindowsPublisherPathError):
                 open_pinned_local_ntfs_parent(link_parent / "fresh.sqlite3")
 
     def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
