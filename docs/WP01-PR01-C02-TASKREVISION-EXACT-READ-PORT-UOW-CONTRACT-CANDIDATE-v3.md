@@ -169,7 +169,7 @@ Within the actual admission Write UoW, re-read:
 1. TaskRecord and its `current_revision`;
 2. exact TaskRevision for `(task_id, current_revision)`;
 3. Task Projection;
-4. PolicyEvaluation facts through the authoritative event/query capability defined by WP03;
+4. Read exact Host-authored PolicyEvaluation facts only through a formally owner-defined read capability. Current M2.9.4/M2.10.11 and AUTH-31.4.1–4.3 establish policy.evaluated@2 as the canonical event-backed evaluation fact and evaluation_id + task_id + request_revision association, but do not define a PolicyEvaluation read Repository/Port, exact SQL/query, lookup index, or uniqueness proof. Until that capability and its same-Write-UoW enlistment are specified and adopted, WP06 admission remains blocked as incomplete; do not infer that WP03 already supplies it.
 5. every additional policy/resource/settings/installation binding fact explicitly required by the approved WP06 predicate.
 
 Require exact identity association and equality between the stored TaskRevision `task_digest` and the AuthorizationRequest `request_digest`. A previous RO snapshot is not sufficient for an authorization write. This candidate does not define or invent a PolicyEvaluation table, projection, or generic binding repository.
