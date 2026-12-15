@@ -1,0 +1,186 @@
+"""Schema-only full v1-v6 candidate migration harness on SQLite 3.37.0.
+
+This is a test harness, not the production MigrationRunner. It executes the
+actual candidate SQL files statement-by-statement inside per-version
+BEGIN IMMEDIATE transactions, records checksums/ledger/user_version, and
+injects a failure into every version to verify transactional DDL rollback.
+The fresh-source path does not create Genesis/event rows; that WP03 contract
+remains a separate production release gate.
+"""
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+import unittest
+from pathlib import Path
+
+from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
+
+ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
+MIGRATIONS = (
+    (1, "baseline_core_schema", ROOT / "v0001_baseline_core_schema.sql"),
+    (2, "fresh_source_noop", ROOT / "v0002_fresh_source_noop.sql"),
+    (3, "authorization_and_confirmation_schema", ROOT / "v0003_authorization_and_confirmation_schema.sql"),
+    (4, "attempt_idempotency_and_audit_schema", ROOT / "v0004_attempt_idempotency_and_audit_schema.sql"),
+    (5, "state_projection_and_recovery_schema", ROOT / "v0005_state_projection_and_recovery_schema.sql"),
+    (6, "results_final_guards", ROOT / "v0006_results_final_guards.sql"),
+)
+TS = "2026-12-15T00:00:00.000Z"
+EXPECTED_TABLES = {
+    "schema_migrations", "installation_metadata", "tasks", "task_revisions",
+    "task_conflicts", "results", "evidence", "authorization_requests",
+    "risk_notice_snapshots", "confirmation_views", "capability_tokens",
+    "execution_attempts", "idempotency_keys", "audit_transactions",
+    "audit_events", "task_state_projection", "authorization_state_projection",
+    "attempt_state_projection", "result_state_projection",
+    "evidence_state_projection", "recovery_sessions", "recovery_observations",
+}
+EXPECTED_RESULT_TRIGGERS = {
+    "results_attempt_binding_insert_guard",
+    "results_attempt_binding_update_guard",
+    "results_no_delete",
+}
+
+
+def sql_statements(path: Path) -> list[str]:
+    pending = ""
+    statements: list[str] = []
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        pending += line
+        if sqlite3.complete_statement(pending):
+            meaningful = [
+                item for item in pending.splitlines()
+                if item.strip() and not item.lstrip().startswith("--")
+            ]
+            if meaningful:
+                statements.append(pending)
+            pending = ""
+    if pending.strip() and any(
+        item.strip() and not item.lstrip().startswith("--")
+        for item in pending.splitlines()
+    ):
+        raise AssertionError(f"incomplete SQL statement at end of {path}")
+    return statements
+
+
+def apply_migration(
+    db: sqlite3.Connection,
+    version: int,
+    name: str,
+    path: Path,
+    *,
+    fail_after_statement: int | None = None,
+) -> tuple[str, str]:
+    source_fingerprint = fingerprint_connection(db)
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    statements = sql_statements(path)
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        for index, statement in enumerate(statements, start=1):
+            db.execute(statement)
+            if fail_after_statement == index:
+                raise RuntimeError(f"injected failure after SQL statement {index}")
+        db.execute(
+            "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+            (version, name, checksum, TS, 0, source_fingerprint),
+        )
+        db.execute(f"PRAGMA user_version={version}")
+        if version >= 4:
+            fk = db.execute("PRAGMA foreign_key_check").fetchall()
+            if fk:
+                raise AssertionError(f"foreign_key_check failed at v{version}: {fk}")
+        if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise AssertionError(f"integrity_check failed at v{version}")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return source_fingerprint, fingerprint_connection(db)
+
+
+class WP02FullCandidateMigrationTests(unittest.TestCase):
+    def _new_db(self) -> sqlite3.Connection:
+        db = sqlite3.connect(":memory:")
+        db.execute("PRAGMA foreign_keys=ON")
+        return db
+
+    def test_fresh_source_applies_actual_v1_through_v6_candidate_sql(self) -> None:
+        db = self._new_db()
+        try:
+            fingerprints = []
+            for version, name, path in MIGRATIONS:
+                source, target = apply_migration(db, version, name, path)
+                fingerprints.append((version, source, target))
+                self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], version)
+                self.assertEqual(
+                    db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0],
+                    version,
+                )
+            tables = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                )
+            }
+            self.assertEqual(tables, EXPECTED_TABLES)
+            result_triggers = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='results'"
+                )
+            }
+            self.assertEqual(result_triggers, EXPECTED_RESULT_TRIGGERS)
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0], "ok")
+            for version, name, path in MIGRATIONS:
+                row = db.execute(
+                    "SELECT checksum_sha256 FROM schema_migrations WHERE version=?",
+                    (version,),
+                ).fetchone()
+                self.assertEqual(row[0], hashlib.sha256(path.read_bytes()).hexdigest())
+            print("WP02 fresh v1-v6 schema fingerprint:", fingerprint_connection(db))
+            print("WP02 per-version source/target fingerprints:", fingerprints)
+        finally:
+            db.close()
+
+    def test_each_version_rolls_back_ddl_ledger_and_user_version_on_failure(self) -> None:
+        for failed_version, failed_name, failed_path in MIGRATIONS:
+            with self.subTest(version=failed_version):
+                db = self._new_db()
+                try:
+                    for version, name, path in MIGRATIONS:
+                        if version >= failed_version:
+                            break
+                        apply_migration(db, version, name, path)
+                    before_fingerprint = fingerprint_connection(db)
+                    before_version = db.execute("PRAGMA user_version").fetchone()[0]
+                    before_rows = db.execute(
+                        "SELECT COUNT(*) FROM schema_migrations"
+                    ).fetchone()[0] if before_version else 0
+                    with self.assertRaises(RuntimeError):
+                        apply_migration(
+                            db, failed_version, failed_name, failed_path,
+                            fail_after_statement=1,
+                        )
+                    self.assertEqual(fingerprint_connection(db), before_fingerprint)
+                    self.assertEqual(
+                        db.execute("PRAGMA user_version").fetchone()[0],
+                        before_version,
+                    )
+                    after_rows = db.execute(
+                        "SELECT COUNT(*) FROM schema_migrations"
+                    ).fetchone()[0] if before_version else 0
+                    self.assertEqual(after_rows, before_rows)
+                    if failed_version == 6:
+                        result_triggers = {
+                            row[0] for row in db.execute(
+                                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='results'"
+                            )
+                        }
+                        self.assertIn("clea_results_no_update_v1", result_triggers)
+                        self.assertNotIn("results_attempt_binding_update_guard", result_triggers)
+                finally:
+                    db.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
