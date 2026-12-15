@@ -235,3 +235,29 @@ The candidate SQL was expanded to implement the database-expressible relationshi
 The exact SQLite 3.37.0 workflow is currently validating this expanded SQL candidate in run `49454195762`. The previous successful run `49453670187` validates the prior candidate generation (21 triggers and corrected Recovery Observation test fixture), not the newer composite-key changes.
 
 These remain candidate constraints pending formal synchronization of Field-Level DDL / Schema Catalog / Migration Matrix and acceptance of the DDL decisions. The expanded test suite includes cross-task negative cases, cross-authorization snapshot rejection, digest mismatch rejection, and Projection event/object mismatch rejection.
+
+
+## 14. v1–v6 candidate SQL paths now exist
+
+The candidate directory now contains SQL artifacts for all six migration versions:
+- v1 fresh baseline plus a separate fingerprint-gated three-table legacy rename path;
+- v2 fresh-source no-op and separate known-legacy TaskStore import path;
+- v3 authorization/confirmation/token schema;
+- v4 attempt/idempotency/audit schema;
+- v5 Projection/Recovery schema;
+- v6 Results preflight and final guard replacement.
+
+The supported legacy TaskStore v0 source fixture has exact SQLite schema fingerprint:
+`a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5`.
+This fingerprint is restricted to the exact three-table source contract; unknown/partial schemas fail closed.
+
+The v2 legacy candidate imports tasks, revision 1, and conflict facts; legacy task_results remain in the read-only `legacy_task_results` snapshot and are not copied into canonical Results. The v2 fresh path is a schema no-op but advances the migration ledger/user_version through the Runner.
+
+The v6 candidate preflights historical Results, then atomically replaces the two temporary v1 Results guards with one binding-aware UPDATE guard, one INSERT guard and one DELETE guard. Its exact SQLite 3.37.0 test verifies valid and invalid binding behavior, update error precedence, delete rejection and rollback on failed preflight.
+
+Exact SQLite 3.37.0 runs:
+- `49455081233`: B-01 299; WP02 11+14 existing FK experiments; v1 7; v1-v5 integration 16; legacy fingerprint 1; v2 legacy import 4 — all passed.
+- `49455455597`: same coverage plus v6 Results guard 7 — all passed.
+- `49455968550`: verifies latest fixed fingerprint assertion, valid preexisting v6 Results path and fresh-source v2 no-op/ledger path; pending at the time of this update.
+
+All six versions are candidate artifacts only. A real MigrationRunner full-path test, legacy event/projection import, Recovery Session guards, Genesis/hash initialization, final artifact checksums and WP02 runtime fingerprint remain release gates.
