@@ -158,6 +158,33 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                 (NOW, NOW),
             )
 
+    def test_prepared_timestamp_cannot_be_cleared(self) -> None:
+        self.prepare_attempt()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "prepared_at_utc"):
+            self.db.execute(
+                "UPDATE attempts SET prepared_at_utc=NULL WHERE attempt_id='attempt-1'"
+            )
+
+    def test_started_timestamp_cannot_be_cleared(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "started_at_utc"):
+            self.db.execute(
+                "UPDATE attempts SET started_at_utc=NULL WHERE attempt_id='attempt-1'"
+            )
+
+    def test_finished_timestamp_cannot_be_cleared(self) -> None:
+        self.insert_attempt()
+        self.db.execute(
+            "UPDATE attempts SET status='FAILED',finished_at_utc=? WHERE attempt_id='attempt-1'",
+            (NOW,),
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "finished_at_utc"):
+            self.db.execute(
+                "UPDATE attempts SET finished_at_utc=NULL WHERE attempt_id='attempt-1'"
+            )
+
     def test_attempt_identity_fields_are_immutable(self) -> None:
         self.insert_attempt()
         mutations = {
