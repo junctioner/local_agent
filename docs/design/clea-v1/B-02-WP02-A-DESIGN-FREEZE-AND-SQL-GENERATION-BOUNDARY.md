@@ -351,3 +351,16 @@ The exact-runtime result for the first two Runner additions is now available:
 - The same run executed the schema-only legacy v1→v6 path and emitted the full legacy fingerprint chain. Its final schema-only fingerprint is `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`. The chain is recorded in the Candidate Manifest §2.1. This is not a runnable legacy profile because the required `task.received` Audit Event and `RECEIVED` Projection are intentionally absent.
 - [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055) exposed one test expectation error: the new Fresh Init test expected 28 final triggers; the exact runtime observed 29, consistent with the v6 two-to-three Results guard replacement. The test expectation has been corrected.
 - [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) is the exact-runtime rerun with the corrected 29-trigger assertion and the complete three-test Fresh Init Runner suite; pending completion at this update.
+
+
+
+The corrected Fresh Init suite has now passed. Exact SQLite 3.37.0 run [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) completed successfully with 299 B-01 tests and 99 WP02 tests. This includes:
+- 13 Manifest v2 tests;
+- 7 file-backed upgrade Runner tests;
+- 3 file-backed whole-database Fresh Init Runner tests;
+- 5 full candidate migration tests, including the legacy schema-only v1→v6 path;
+- all prior FK, Genesis/hash, v1/v5, legacy fingerprint/import and v6 Results suites.
+
+Fresh Init passed the exact final 22-table/29-trigger inventory and whole-database rollback after injected failure at each of the six migration versions. The earlier failure in run 49463413055 was solely the test expecting 28 triggers; the exact runtime correctly observed 29, and the assertion was fixed.
+
+The upgrade Runner's failure-injection test has now been strengthened to test each upgrade version v2–v6, rather than only v3. Exact-runtime rerun [49464195888](https://github.com/junctioner/local_agent/actions/runs/49464195888) is pending. This is the remaining immediate verification gate before shifting effort to the legacy semantic import and EventStore integration.
