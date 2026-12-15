@@ -171,6 +171,8 @@ def create_protected_staging(
             database_path=database_path,
             database_identity=file_identity,
             _kernel32=kernel32,
+            parent=parent,
+            user_sid=user_sid,
         )
     except BaseException:
         if database_handle is not None:
