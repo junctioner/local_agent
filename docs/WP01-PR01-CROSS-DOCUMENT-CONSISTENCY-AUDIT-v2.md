@@ -26,7 +26,7 @@ The current fresh-only project-owner scope is also now recorded in the adoption 
 | C-03 schema/migration candidate v2 | docs/WP01-PR01-C03-TASKREVISION-SCHEMA-AND-MIGRATION-ALIGNMENT-CANDIDATE-v2.md | 045d5199af6fbb8c1e871b92f2d6bf0a7425c061 |
 | F01/F02/F05/F08 packet v1 | docs/WP01-PR01-F01-F02-F05-F08-CONSOLIDATED-TECHNICAL-DECISION-PACKET-v1.md | 6e7f24b0bd593aaf31550283c61e7d50291b0c44 |
 | Owner adoption record | docs/WP01-PR01-PROJECT-OWNER-TECHNICAL-DECISION-ADOPTION-RECORD.md | 260078bf62cb4fd045f6f548fb44fe79bdeab21b |
-| Closure queue | docs/WP01-PR01-REMAINING-TECHNICAL-CLOSURE-QUEUE.md | latest branch version must be read back at audit publication |
+| Closure queue | docs/WP01-PR01-REMAINING-TECHNICAL-CLOSURE-QUEUE.md | 8d6ee034344eca5550b4775ea0eec7cb772d3138 |
 
 Control sources inspected:
 - M2.9.3 Host Layering and Interface Contracts, blob 93b6963fbdd7d2ef993ad332c583842d45b29365.
@@ -34,7 +34,7 @@ Control sources inspected:
 - M2.10.11 WP06 Authorization Design, blob fd6dadc2c54f14b68696472afed89c1bfc0c72f6.
 - AUTH-31.4.1 Policy Evaluation Authority and Snapshot Binding, blob dd7b107b6825f6c3552150075c3dbfa7ca6edb62.
 - AUTH-31.4.2 Policy Evidence Producer/Source and Association, blob 17afdebfaab2a5310c4307378975a90a0253e159.
-- AUTH-31.4.3 Policy Evaluation Read-Side and Historical Snapshot Availability, blob  (source read from readiness-closure branch; exact blob retained in its branch record).
+- AUTH-31.4.3 Policy Evaluation Read-Side and Historical Snapshot Availability, blob f9d1cfa385f22f7ef457670a5b58091d5f4c6525.
 - AUTH-31.2.7 RO-UoW Read-Side Integration Contract, blob 06430276611bdb9fa37254ca327e13c335419631.
 
 ## 3. Verified consistent decisions
