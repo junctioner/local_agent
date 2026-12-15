@@ -25,10 +25,12 @@
 - `host/clea_host/infrastructure/event_hash.py`（B-01 SQLite v1 Hash 实现）
 - `docs/M2.10.7-WP02-SQLITE-CONNECTION-MIGRATION-AND-V6-DESIGN.md`（WP02 v1–v6 设计）
 - `docs/M2.10.8-WP03-EVENTSTORE-TRANSACTION-COORDINATOR-HASHCHAIN-PROJECTIONS-DESIGN.md`（WP03 权威设计）
+- `docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md`（WP02 原始物理 DDL，§4.2/§4.3/§4.6）
+- `docs/M2.9.6-AUDIT-EVENT-STORE-AND-TRANSACTION-COORDINATOR-DESIGN.md`（Genesis、Hash Profile 与 EventStore 语义）
 - `docs/design/clea-v1/database/SQLITE-AUTHORITATIVE-BASELINE.md`（B-01 Schema Catalog 与 Fresh Init 规则）
 
 证据限制：
-- WP02 设计文档说明 v4 的职责为 Execution Attempt、Idempotency、Audit Transaction/Event；但本文未取得 M2.9.2 §4.2 / §6 的完整原始 DDL 片段。因此，WP02 的具体列级约束仍需在 WP02 E1 以 M2.9.2 权威 SQL/Manifest 原件逐项核对。
+- 已取得并核对 M2.9.2 §4.6 的完整 `audit_transactions` / `audit_events` DDL，以及 §4.2 的 key/value `installation_metadata` 定义。WP02 E1 仍须将其与实际 Migration SQL、Manifest、索引和触发器逐项复核，避免设计文档与实现工件漂移。
 - 本文不声称已运行 SQLite 比对、迁移演练或历史数据转换测试。
 - 不以表名相似、字段语义近似或同样使用 SHA-256 作为兼容证据。
 
@@ -178,3 +180,43 @@ WP00 E1
 ## 10. 安全与实施边界
 
 本文仅为静态文档审查。未连接用户活动数据库，未执行 Migration，未运行真实数据转换，未创建 token/attempt，未启动 Executor 或外部进程。全局 `execution_enabled=false`，所有 Executor 保持 disabled。
+
+
+## 4.4 M2.9.2 原始物理 DDL 的列级核验补充
+
+本次补充取得 `docs/M2.9.2-SQLITE-PHYSICAL-SCHEMA-AND-MIGRATIONS.md`，核对到以下原始定义：
+
+### WP02 `audit_transactions`
+
+- `transaction_id` PRIMARY KEY
+- `purpose`
+- `expected_event_count`，必须大于 0
+- `first_sequence`，必须大于 0
+- `last_sequence`，必须不小于 first_sequence
+- `recorded_at_utc`
+- CHECK：`expected_event_count = last_sequence - first_sequence + 1`
+
+### WP02 `audit_events`
+
+- 标识与类型：`event_id`、`event_type`、`event_schema_version`
+- 时间与会话：`occurred_at_utc`、`recorded_at_utc`、`host_session_id`
+- 序号与事务：`sequence_no`、`transaction_id`、`transaction_ordinal`
+- 业务关联：`task_id`、`request_revision`、`authorization_request_id`、`execution_attempt_id`
+- 责任与结果：`actor_type`、`actor_id`、`source`、`outcome`、`reason_code`
+- 内容与哈希：`payload_json`、`previous_event_hash`、`event_hash`
+- UNIQUE：`sequence_no`、`(transaction_id, transaction_ordinal)`
+- FOREIGN KEY：transaction_id → audit_transactions；(task_id, request_revision) → task_revisions；authorization_request_id → authorization_requests；execution_attempt_id → execution_attempts。
+
+### WP02 `installation_metadata`
+
+M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at_utc TEXT NOT NULL`。所需 metadata key 包含 installation_id、database_created_at_utc、last_event_sequence、last_event_hash、schema_format_version、last_clean_shutdown_at_utc。M2.9.6 进一步规定 genesis_version、canonicalization_version、hash_algorithm_version 和追加式 hash_profile_ranges 的键值语义。
+
+### 与 B-01 的进一步物理差异
+
+1. B-01 `installation_metadata` 使用固定列（singleton_id、installation_id、database_id、last_event_sequence、last_event_hash、baseline_id、metadata_version）；WP02/M2.9.2 使用 key/value 行模型。二者不能在不定义 key migration、唯一性和不可变策略的情况下混用。
+2. B-01 `tasks` 将 request_id、payload_sha256、operation_id、status 和时间等放在单行；M2.9.2 采用 `tasks` + `task_revisions`，task 的当前 revision 通过复合外键绑定。B-01 `events` 没有 WP02 `request_revision` 关联列。
+3. B-01 `events` 通过 aggregate_type/aggregate_id、correlation_id、causation_event_id 描述事件；WP02 `audit_events` 通过 host_session、actor/source/outcome/reason 和 revision/authorization/attempt 关联表达。payload 不能代替数据库级外键和字段约束。
+4. B-01 的 `attempts`、`authorization_decisions`、`capability_tokens`、`operation_idempotency` 与 M2.9.2/WP02 对应领域对象的命名、状态、外键目标和 Projection 分离方式需另做逐表映射；不能把“都有 attempt/token/idempotency”视为 schema 等价。
+5. M2.9.2 原始 DDL 定义了 `audit_transactions` / `audit_events`；M2.10.7 WP02 明确 v4 的职责是建立 Execution Attempt、Idempotency、Audit Transaction/Event。因此 v4 的具体 SQL/Manifest 必须以该原始 schema 为基准核验，而不能从 B-01 `events` 反推。
+
+这次补充把“缺少 M2.9.2 原始 DDL”的证据限制解除为“原始设计 DDL 已核对；实际 Migration SQL/Manifest 的实现级核验仍待 WP02 E1”。B02-R09/R10 仍未关闭，因为唯一 Schema 版本图、B-01 candidate 的处置、Fresh Init 与 legacy 路径尚未形成正式决议。
