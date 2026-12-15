@@ -62,7 +62,11 @@ class TaskRevisionStoredRecord:
     task_digest: HexDigest
     canonical_payload_json: str
     schema_version: str
+    source_type: str
+    created_at_utc: str
 ```
+
+The storage record carries all seven persisted TaskRevision facts defined by the M2.9.2 schema and the project-owner C05-F03 read boundary. The last two fields are metadata and are not added to the C-01 digest envelope.
 
 Construction invariants:
 
