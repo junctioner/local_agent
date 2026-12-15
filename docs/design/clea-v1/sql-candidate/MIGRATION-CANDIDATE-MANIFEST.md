@@ -49,7 +49,9 @@ The v1–v6 source/target fingerprint chain is recorded directly in the JSON Man
 ## 4. Test and CI evidence
 
 - Near-minimum runtime workflow: run [49525228326](https://github.com/junctioner/local_agent/actions/runs/49525228326) — **success**. It includes the staged lifecycle and WP02 Fresh Init integration test step.
-- Exact SQLite 3.37.0 workflow: run [49525228310](https://github.com/junctioner/local_agent/actions/runs/49525228310) — **in progress at the time of this document update**. Do not treat it as passed until GitHub reports a completed successful conclusion.
+- Exact SQLite 3.37.0 workflow: run [49525228310](https://github.com/junctioner/local_agent/actions/runs/49525228310) — **success**. CPython 3.10.12 was built against SQLite 3.37.0 with JSON1, and the runtime assertion confirmed `sqlite3.sqlite_version == "3.37.0"`.
+- B-01 suite: **301 passed**, 0 failures, 0 errors, 0 skipped.
+- WP02 exact-runtime suites: **92 passed** across the composite-FK experiment (11), v1-child/v4-parent experiment (14), v1 SQL (9), Genesis/hash vectors (2), Manifest (14), file-backed MigrationRunner (7), file-backed Fresh Init Runner (3), v1–v5 schema integration (21), v6 Results guards (8), and fresh-only v1–v6 full-chain/rollback tests (3).
 - Fresh-only full-chain tests cover actual v1–v6 SQL execution, all-six-version one-UoW Fresh Init, and full-database rollback when failure is injected at each migration boundary.
 - File-backed production Runner tests cover Fresh Init, ledger/user_version consistency, and rollback behavior.
 
