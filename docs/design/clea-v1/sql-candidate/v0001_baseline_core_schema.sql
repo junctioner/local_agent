@@ -1,0 +1,131 @@
+-- CLEA WP02 v1 candidate: baseline_core_schema
+-- Schema family: CLEA WP02 22-table model (not the historical Fresh-only schema family).
+-- Source: B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md §§3.1-3.7, 4.1.
+-- Status: CANDIDATE / NOT RELEASED / NOT COMPLETE.
+-- SQLite target: >= 3.37.0; exact 3.37.0 full migration execution is pending.
+--
+-- This file contains only source-explicit v1 tables and the source-explicit
+-- results index. It intentionally does not invent immutable-trigger names or
+-- error text. Those triggers must be added from the frozen trigger catalog.
+--
+-- Execution:
+--   ConnectionFactory MUST enable PRAGMA foreign_keys=ON before BEGIN IMMEDIATE.
+--   MigrationRunner executes statements individually in one transaction.
+--   Do not use sqlite3.executescript() inside an already-open transaction.
+--   Migration ledger row and PRAGMA user_version=1 are Runner responsibilities
+--   and MUST be committed atomically with this DDL.
+--
+-- Known forward reference:
+--   results/evidence reference execution_attempts, which is created in v4.
+--   v1-v3 MUST NOT open canonical result/evidence write paths. The behavior
+--   is deliberately tested on exact SQLite 3.37.0 after v4 creates the parent.
+--
+-- Deliberately application-layer:
+--   JSON/JCS, UUID syntax, UTC calendar validity, digest cryptographic validity,
+--   evidence trust and semantic payload validation.
+
+CREATE TABLE schema_migrations (
+    version          INTEGER PRIMARY KEY CHECK (version > 0),
+    name             TEXT NOT NULL UNIQUE,
+    checksum_sha256  TEXT NOT NULL CHECK (length(checksum_sha256) = 64),
+    applied_at_utc   TEXT NOT NULL,
+    execution_ms     INTEGER NOT NULL CHECK (execution_ms >= 0),
+    source_schema    TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE installation_metadata (
+    key             TEXT PRIMARY KEY,
+    value           TEXT NOT NULL,
+    updated_at_utc  TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE tasks (
+    task_id          TEXT PRIMARY KEY,
+    current_revision INTEGER NOT NULL CHECK (current_revision > 0),
+    created_at_utc   TEXT NOT NULL,
+    updated_at_utc   TEXT NOT NULL,
+    FOREIGN KEY (task_id, current_revision)
+        REFERENCES task_revisions(task_id, request_revision)
+        DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+
+CREATE TABLE task_revisions (
+    task_id               TEXT NOT NULL,
+    request_revision      INTEGER NOT NULL CHECK (request_revision > 0),
+    task_digest           TEXT NOT NULL CHECK (length(task_digest) = 64),
+    canonical_payload_json TEXT NOT NULL,
+    schema_version        TEXT NOT NULL,
+    source_type           TEXT NOT NULL CHECK (
+        source_type IN ('extension_request', 'host_import', 'legacy_migration')
+    ),
+    created_at_utc        TEXT NOT NULL,
+    PRIMARY KEY (task_id, request_revision),
+    UNIQUE (task_id, task_digest),
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+        DEFERRABLE INITIALLY DEFERRED
+) STRICT;
+
+CREATE TABLE task_conflicts (
+    conflict_id        TEXT PRIMARY KEY,
+    task_id            TEXT NOT NULL,
+    request_id         TEXT,
+    legacy_conflict_key TEXT UNIQUE,
+    existing_digest    TEXT NOT NULL CHECK (length(existing_digest) = 64),
+    incoming_digest    TEXT NOT NULL CHECK (length(incoming_digest) = 64),
+    detected_at_utc    TEXT NOT NULL,
+    reason_code        TEXT NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id)
+) STRICT;
+
+CREATE TABLE results (
+    result_id          TEXT PRIMARY KEY,
+    task_id            TEXT NOT NULL,
+    execution_attempt_id TEXT,
+    source_type        TEXT NOT NULL CHECK (
+        source_type IN ('host_internal', 'mock', 'executor_observation', 'imported', 'unknown')
+    ),
+    result_kind        TEXT NOT NULL,
+    payload_json       TEXT NOT NULL,
+    payload_digest     TEXT NOT NULL CHECK (length(payload_digest) = 64),
+    execution_verified INTEGER NOT NULL CHECK (execution_verified IN (0, 1)),
+    mock_only          INTEGER NOT NULL CHECK (mock_only IN (0, 1)),
+    recorded_at_utc    TEXT NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id),
+    FOREIGN KEY (execution_attempt_id)
+        REFERENCES execution_attempts(execution_attempt_id),
+    CHECK (
+        source_type NOT IN ('mock', 'imported', 'host_internal', 'unknown')
+        OR execution_verified = 0
+    ),
+    CHECK (
+        (source_type = 'mock' AND mock_only = 1)
+        OR (source_type <> 'mock' AND mock_only = 0)
+    ),
+    CHECK (
+        (source_type = 'executor_observation' AND execution_attempt_id IS NOT NULL)
+        OR (source_type <> 'executor_observation')
+    ),
+    CHECK (
+        (source_type = 'mock' AND execution_attempt_id IS NULL)
+        OR (source_type <> 'mock')
+    )
+) STRICT;
+
+CREATE TABLE evidence (
+    evidence_id          TEXT PRIMARY KEY,
+    task_id              TEXT,
+    execution_attempt_id TEXT,
+    result_id            TEXT,
+    evidence_type        TEXT NOT NULL,
+    source_type          TEXT NOT NULL,
+    content_digest       TEXT NOT NULL CHECK (length(content_digest) = 64),
+    storage_ref          TEXT,
+    recorded_at_utc      TEXT NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id),
+    FOREIGN KEY (execution_attempt_id)
+        REFERENCES execution_attempts(execution_attempt_id),
+    FOREIGN KEY (result_id) REFERENCES results(result_id)
+) STRICT;
+
+CREATE INDEX idx_results_task_recorded
+    ON results(task_id, recorded_at_utc);
