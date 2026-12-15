@@ -389,3 +389,13 @@ The parent test process verifies the observed target/staging state after each ab
 **GitHub Actions run:** [49518135463](https://github.com/junctioner/local_agent/actions/runs/49518135463) — success. The WP02 Windows integration suite now contains 9 tests, including all four crash points.
 
 This is process-crash evidence only. It does not simulate sudden power removal, storage-controller cache loss, filesystem metadata loss, or guarantee directory-entry durability.
+## 21. Windows 11 local acceptance handoff
+
+Because GitHub-hosted Windows Server runners are not a Windows 11 client environment, a local acceptance runner and concise runbook have been committed:
+
+- `scripts/windows/run_wp02_windows11_acceptance.ps1`
+- `docs/design/wp02/windows11-native-publisher-acceptance-runbook.md`
+
+The script verifies Windows 11 client x64, local fixed NTFS storage, Python 3.12 and SQLite >= 3.37.0; installs the hash-pinned canonicalization dependency; then runs the three Windows Publisher test suites. It writes a timestamped transcript under `artifacts/windows11-acceptance/` and does not persistently change PowerShell execution policy.
+
+**Execution status:** not yet run on the user's Windows 11 machine. The hosted Windows Server 2022 result must not be substituted for this local acceptance.
