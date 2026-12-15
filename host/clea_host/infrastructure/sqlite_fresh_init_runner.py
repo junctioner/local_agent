@@ -26,7 +26,11 @@ class FreshInitRefusedError(FreshInitError):
 
 
 class FreshInitCommitOutcomeUnknown(FreshInitError):
-    """Raised when COMMIT returns an error and its durable outcome is uncertain."""
+    """Raised when persisted state cannot be classified after a COMMIT error."""
+
+
+class FreshInitCommitNotCommitted(FreshInitError):
+    """Raised when post-COMMIT inspection proves the transaction did not persist."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +89,7 @@ class SQLiteFreshInitRunner:
             raise FreshInitError(f"unable to open Fresh Init database: {exc}") from exc
 
         transaction_started = False
+        connection_closed = False
         try:
             self._assert_fresh_empty(connection)
             source_fingerprint = fingerprint_connection(connection)
@@ -137,11 +142,39 @@ class SQLiteFreshInitRunner:
                 connection.execute("COMMIT")
                 transaction_started = False
             except sqlite3.Error as exc:
-                # Do not guess whether SQLite made the commit durable. Closing the
-                # connection prevents accidental reuse; caller must reopen read-only.
-                raise FreshInitCommitOutcomeUnknown(
-                    "Fresh Init COMMIT outcome is unknown; reopen and classify, do not replay"
-                ) from exc
+                try:
+                    connection.close()
+                finally:
+                    connection_closed = True
+                try:
+                    inspection = self._connection_factory.open_ro(database_path)
+                except Exception as inspect_error:
+                    raise FreshInitCommitOutcomeUnknown(
+                        "Fresh Init COMMIT outcome is unknown; read-only inspection could not open the database"
+                    ) from inspect_error
+                try:
+                    if self._is_fresh_empty(inspection):
+                        raise FreshInitCommitNotCommitted(
+                            "Fresh Init COMMIT did not persist; database remains Fresh Empty and may be retried explicitly"
+                        ) from exc
+                    try:
+                        self._verify_precommit(
+                            inspection, entry, genesis, source_fingerprint
+                        )
+                    except Exception as verify_error:
+                        raise FreshInitCommitOutcomeUnknown(
+                            "Fresh Init COMMIT outcome is unknown; persisted database is neither Fresh Empty nor fully initialized"
+                        ) from verify_error
+                    transaction_started = False
+                    return FreshInitResult(
+                        migration_version=entry.version,
+                        schema_fingerprint=entry.target_schema_fingerprint,
+                        installation_id=self._id_generator_value(genesis, "installation_id"),
+                        database_id=self._id_generator_value(genesis, "database_id"),
+                        genesis_event_id=genesis.event_id,
+                    )
+                finally:
+                    inspection.close()
 
             return FreshInitResult(
                 migration_version=entry.version,
@@ -150,7 +183,7 @@ class SQLiteFreshInitRunner:
                 database_id=self._id_generator_value(genesis, "database_id"),
                 genesis_event_id=genesis.event_id,
             )
-        except FreshInitCommitOutcomeUnknown:
+        except (FreshInitCommitOutcomeUnknown, FreshInitCommitNotCommitted):
             raise
         except FreshInitRefusedError:
             raise
@@ -166,7 +199,8 @@ class SQLiteFreshInitRunner:
                 raise
             raise FreshInitError("Fresh Init failed; transaction rolled back") from exc
         finally:
-            connection.close()
+            if not connection_closed:
+                connection.close()
 
     @staticmethod
     def _id_generator_value(genesis: GenesisEvent, field: str) -> str:
@@ -178,14 +212,18 @@ class SQLiteFreshInitRunner:
         return payload[field]
 
     @staticmethod
-    def _assert_fresh_empty(connection: sqlite3.Connection) -> None:
+    def _is_fresh_empty(connection: sqlite3.Connection) -> bool:
         user_objects = connection.execute(
             "SELECT type, name FROM sqlite_schema "
             "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL "
             "ORDER BY type, name"
         ).fetchall()
         user_version = connection.execute("PRAGMA user_version").fetchone()[0]
-        if user_objects or user_version != 0:
+        return not user_objects and user_version == 0
+
+    @staticmethod
+    def _assert_fresh_empty(connection: sqlite3.Connection) -> None:
+        if not SQLiteFreshInitRunner._is_fresh_empty(connection):
             raise FreshInitRefusedError(
                 "Fresh Init accepts only an empty database with no user schema objects and user_version=0"
             )
