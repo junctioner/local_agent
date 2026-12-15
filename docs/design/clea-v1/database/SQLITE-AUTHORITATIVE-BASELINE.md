@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现；完整 285 项测试已在 Python 3.10.12 / SQLite 3.37.2 上通过（Actions run `49431163201`）；Python 绑定到精确 SQLite 3.37.0 的运行时尚未单独验证
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现；完整 288 项测试已在 Python 3.10.12 / SQLite 3.37.2 上通过（Actions run `49431656038`）；Python 绑定到精确 SQLite 3.37.0 的运行时尚未单独验证
 
 ## 1. 目的与权威性
 
