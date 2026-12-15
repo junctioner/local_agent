@@ -273,3 +273,14 @@ These are candidate SQL implementation statuses, not a production release. The f
 
 
 R5 denial is now also expressed in candidate SQL: authorization requests may record risk level R5, but confirmation-view INSERT and Capability Token INSERT are rejected. The v3 candidate CHECKs the R0–R5 and single/double domains and binds R1/R2 to single and R3/R4 to double. These guards are covered by an explicit R5 negative test.
+
+
+## 8. Legacy TaskStore migration RequestId contract (2026-12-15)
+
+- Status: `SOURCE_EXPLICIT / IMPLEMENTATION_IN_PROGRESS`.
+- Source: M2.9.6 §3.2.1 Legacy TaskStore Migration Request Identity Addendum.
+- Decision: because the exact legacy TaskStore v0 source has no original request_id, Host allocates a new typed `RequestId` using `IdGenerator.new_request_id()` for each imported task. The value identifies the migration observation only; it is not claimed to be the historical transport request.
+- Event payload remains `task.received` with `source_type='legacy_migration'`, the imported revision-1 task_digest, and accepted outcome.
+- Original legacy created_at remains on task/revision. The migration observation uses Host migration time.
+- The additive IdGenerator Port and SecureIdGenerator method are committed; dedicated tests are included in exact-runtime B-01 CI run `49464899702` (pending at this register update).
+- This resolves the request_id mapping gap only. It does not make the legacy Manifest profile runnable; WP03 EventStore/TransactionCoordinator append and RECEIVED Projection integration remain required.
