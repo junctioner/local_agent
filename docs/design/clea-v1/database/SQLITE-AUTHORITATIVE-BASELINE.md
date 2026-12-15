@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；最低版本实机验证仍未完成
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行（Actions run `49426211663`）；生产 ConnectionFactory/MigrationRunner/Fresh Init 集成验证仍未完成
 
 ## 1. 目的与权威性
 
@@ -115,7 +115,7 @@ Manifest 字段不等于数据库表字段。当前 `schema_migrations` 表没�
 
 ### 4.3 DDL 中 PRAGMA 的处置
 
-当前 `v0001.sql` 含有 `PRAGMA foreign_keys = ON;`。它不能替代连接初始化契约，且在事务内执行不产生预期效果。该语句应从版本化 DDL 中移除，连接配置完全由 ConnectionFactory 负责。此项是待执行的 DDL 修订，不得通过 Runner 对 SQL 文本做不透明的动态剥离来掩盖。
+当前候选 `v0001.sql` 不包含连接级 PRAGMA。外键启用及核验由 ConnectionFactory 在事务外负责；版本化 DDL 不承担连接初始化职责。不得通过 Runner 对 SQL 文本做不透明的动态剥离来掩盖连接配置问题。
 
 ### 4.4 其他连接参数
 
@@ -223,7 +223,7 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Manifest 的前置版本、source_schema_kind、source fingerprint、artifact checksum 彼此一致。
 
 ### 运行时验证
-- SQLite 3.37.0 最低版本实测；并记录 CI/运行时 SQLite 版本。
+- 候选 DDL 已通过精确 SQLite 3.37.0 执行验证（Actions run `49426211663`）；生产 ConnectionFactory/MigrationRunner/Fresh Init Runner 的最低版本集成验证仍待完成，并记录实际运行时 SQLite 版本。
 - SQLite 当前支持版本回归。
 - Fresh Init 单事务原子性和各步骤失败注入。
 - Migration checksum、连续版本、Ledger、user_version、fingerprint 一致性。
@@ -242,6 +242,6 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：DDL 实际修订、fingerprint 实现测试向量、SQLite 3.37.0 实测、MigrationRunner 实现级原子性测试、完整状态机测试。
+仍未完成：fingerprint 实现测试向量的最终对照、生产 ConnectionFactory/MigrationRunner/Fresh Init Runner 实现级测试、WAL/synchronous 生产连接验证及完整状态机测试。候选 DDL 在 SQLite 3.37.0 上的最低版本执行验证已完成，但不代表生产运行时集成验证完成。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
