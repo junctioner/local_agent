@@ -6,8 +6,10 @@ on:
       - design/clea-v1-b01-ddl
     paths:
       - ".github/workflows/wp02-windows-native-path-guard.yml"
-      - "host/clea_host/infrastructure/windows_native_path_guard.py"\n      - "host/clea_host/infrastructure/windows_native_staging.py"
-      - "tests/test_windows_native_path_guard.py"\n      - "tests/test_windows_native_staging.py"
+      - "host/clea_host/infrastructure/windows_native_path_guard.py"
+      - "host/clea_host/infrastructure/windows_native_staging.py"
+      - "tests/test_windows_native_path_guard.py"
+      - "tests/test_windows_native_staging.py"
   workflow_dispatch:
 
 permissions:
