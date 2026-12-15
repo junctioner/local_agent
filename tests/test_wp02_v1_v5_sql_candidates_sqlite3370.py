@@ -241,7 +241,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "SELECT name FROM sqlite_master WHERE type='trigger'"
             )
         }
-        self.assertEqual(len(triggers), 27)
+        self.assertEqual(len(triggers), 28)
         self.assertEqual(
             triggers,
             {
@@ -267,6 +267,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "clea_capability_tokens_identity_immutable",
                 "clea_capability_tokens_state_transition",
                 "clea_capability_tokens_no_delete",
+                "clea_capability_tokens_r5_denied",
                 "clea_recovery_observations_no_update",
                 "clea_recovery_observations_no_delete",
                 "clea_recovery_sessions_identity_immutable",
@@ -533,6 +534,27 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
             ("view-r1-no-risk-required", "auth-1", "challenge-r1-no-snapshot", None,
              "schema-v1", "template-v1", "en-US", "{}", DIGEST, TS),
         )
+
+    def test_r5_is_denied_from_confirmation_and_token_issuance(self) -> None:
+        self._seed_full_graph()
+        self.db.execute(
+            "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
+            ("auth-r5", "task-1", 1, DIGEST, "policy-v1", "R5", "single", TS, None),
+        )
+        with self.assertRaises(sqlite3.IntegrityError) as confirmation_error:
+            self.db.execute(
+                "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("view-r5", "auth-r5", "challenge-r5", None, "schema-v1",
+                 "template-v1", "en-US", "{}", DIGEST, TS),
+            )
+        self.assertIn("CLEA_DB_CONFIRMATION_001", str(confirmation_error.exception))
+        with self.assertRaises(sqlite3.IntegrityError) as token_error:
+            self.db.execute(
+                "INSERT INTO capability_tokens VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("token-r5", "auth-r5", "e" * 64, "ISSUED", DIGEST, DIGEST,
+                 "policy-v1", TS, "2026-12-16T00:00:00.000Z", None),
+            )
+        self.assertIn("CLEA_DB_TOKEN_004", str(token_error.exception))
 
     def test_recovery_observation_requires_registered_evidence(self) -> None:
         self.db.execute(
