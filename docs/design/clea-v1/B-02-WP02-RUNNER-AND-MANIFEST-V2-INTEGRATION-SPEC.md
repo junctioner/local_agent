@@ -216,7 +216,7 @@ The candidate:
 - verifies each target schema fingerprint, `integrity_check`, `quick_check`, and delays `foreign_key_check` until the profile's v4 parent-complete threshold;
 - commits once after v6; on COMMIT error, performs read-only inspection and distinguishes complete target state, empty/not-committed state, and unknown state.
 
-File-backed tests are in `tests/test_wp02_sqlite_fresh_init_runner.py` (3 tests): full v1→v6 success with 22-table/28-trigger/Genesis checks, whole-database rollback after injected failure at each of six versions, and non-empty database refusal.
+File-backed tests are in `tests/test_wp02_sqlite_fresh_init_runner.py` (3 tests): full v1→v6 success with 22-table/29-trigger/Genesis checks, whole-database rollback after injected failure at each of six versions, and non-empty database refusal.
 
 The exact SQLite 3.37.0 workflow now has dedicated test steps for:
 - `tests/test_wp02_migration_manifest.py` (13 tests);
