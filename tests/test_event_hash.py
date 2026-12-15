@@ -41,10 +41,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_02_insert_values_match_v0001_events_column_order(self) -> None:
         genesis = create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         )
         values = genesis.insert_values()
         self.assertEqual(len(values), 16)
@@ -54,10 +54,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_03_payload_change_changes_event_hash(self) -> None:
         genesis = create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         )
         event = _event_from_genesis(genesis)
         event["payload"] = {**event["payload"], "schema_version": 2}
@@ -67,10 +67,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_04_rejects_payload_digest_mismatch(self) -> None:
         event = _event_from_genesis(create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         ))
         event["payload_sha256"] = "a" * 64
         with self.assertRaisesRegex(EventHashError, "does not match"):
@@ -78,10 +78,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_05_rejects_uppercase_previous_hash(self) -> None:
         event = _event_from_genesis(create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         ))
         event["previous_hash"] = "A" * 64
         with self.assertRaisesRegex(EventHashError, "lowercase"):
@@ -98,10 +98,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_07_rejects_non_object_payload(self) -> None:
         event = _event_from_genesis(create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         ))
         event["payload"] = ["not", "an", "object"]
         with self.assertRaisesRegex(EventHashError, "JSON object"):
@@ -109,10 +109,10 @@ class EventHashTests(unittest.TestCase):
 
     def test_eh_08_rejects_extra_event_envelope_field(self) -> None:
         event = _event_from_genesis(create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         ))
         event["unexpected"] = "field"
         with self.assertRaisesRegex(EventHashError, "fields"):
