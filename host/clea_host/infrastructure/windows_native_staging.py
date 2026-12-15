@@ -425,7 +425,7 @@ def verify_parent_directory_protection(
         raise WindowsStagingError(f"GetSecurityInfo(parent) failed: Win32 error {status}")
     try:
         owner_sid = _sid_to_string(advapi32, owner)
-        if owner_sid not in (user_sid, "S-1-5-18", "S-1-5-32-544"):
+        if owner_sid not in (user_sid, "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"):
             raise WindowsStagingError("target parent owner is neither current user nor SYSTEM")
         control = ctypes.c_uint16()
         revision = ctypes.c_uint32()
@@ -454,14 +454,14 @@ def verify_parent_directory_protection(
             header = ctypes.cast(ace_pointer, ctypes.POINTER(ACE_HEADER)).contents
             if header.AceType not in (0, 1):  # ACCESS_ALLOWED_ACE / ACCESS_DENIED_ACE
                 raise WindowsStagingError("target parent DACL contains unsupported ACE type")
-            if header.AceType == 1:
+            if header.AceType == 1 or header.AceFlags & 0x08:  # deny or inherit-only ACE
                 continue
             ace = ctypes.cast(ace_pointer, ctypes.POINTER(ACCESS_ALLOWED_ACE)).contents
             sid_pointer = ctypes.c_void_p(
                 ace_pointer.value + ACCESS_ALLOWED_ACE.SidStart.offset
             )
             principal = _sid_to_string(advapi32, sid_pointer)
-            if principal in (user_sid, "S-1-5-18", "S-1-5-32-544"):
+            if principal in (user_sid, "S-1-5-18", "S-1-5-32-544", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464"):
                 continue
             if ace.Mask & dangerous:
                 raise WindowsStagingError(
