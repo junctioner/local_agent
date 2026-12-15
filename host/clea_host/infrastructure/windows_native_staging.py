@@ -580,7 +580,7 @@ def _open_parent_for_rename_root(
     """Open RootDirectory with the narrow traverse/read-attributes access mask."""
     handle = kernel32.CreateFileW(
         parent.path,
-        0x00000020 | 0x00000080,  # FILE_TRAVERSE | FILE_READ_ATTRIBUTES
+        0x00000001 | 0x00000020 | 0x00000080,  # FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES
         0x00000001 | 0x00000002 | 0x00000004,
         None,
         3,
