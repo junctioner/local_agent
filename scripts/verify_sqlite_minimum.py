@@ -12,6 +12,8 @@ import ctypes
 import tempfile
 from pathlib import Path
 
+from host.clea_host.infrastructure.schema_fingerprint import fingerprint_objects
+
 
 SQLITE_OK = 0
 SQLITE_ROW = 100
@@ -148,6 +150,17 @@ def main() -> int:
                         f"{label} catalog count mismatch: expected {expected[label]}, got {actual}"
                     )
 
+            schema_rows = api.rows(db, "SELECT type, name, tbl_name, sql FROM sqlite_schema;")
+            fingerprint = fingerprint_objects(
+                {
+                    "type": row[0],
+                    "name": row[1],
+                    "tbl_name": row[2],
+                    "sql": row[3],
+                }
+                for row in schema_rows
+            )
+
             integrity = api.rows(db, "PRAGMA integrity_check;")
             if integrity != [("ok",)]:
                 raise AssertionError(f"integrity_check failed: {integrity}")
@@ -160,6 +173,7 @@ def main() -> int:
 
             print(f"SQLite runtime: {version}")
             print("Candidate DDL: executed successfully")
+            print(f"v0001 target Schema Fingerprint: {fingerprint}")
             print("User tables: 15; explicit indexes: 25; triggers: 65")
             print("PRAGMA integrity_check: ok")
             print("PRAGMA foreign_key_check: no violations")
