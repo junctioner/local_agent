@@ -1,6 +1,6 @@
 # WP02 MigrationRunner / Manifest v2 Integration Specification
 
-- Status: `IMPLEMENTATION_REQUIRED`
+- Status: `PARTIAL_IMPLEMENTATION / EXACT_RUNTIME_VERIFICATION_PENDING`
 - Branch: `design/clea-v1-b01-ddl`
 - Scope: integrate the six-version WP02 candidate SQL without modifying the protected B-01 migration baseline.
 - Candidate SQL and exact-runtime evidence: `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`
@@ -179,3 +179,26 @@ This does not mean the production B-01 runner has been adapted. B-01 files and b
 - Do not modify B-01 `SQLiteFreshInitRunner` or `event_hash.py` to make them pretend to support WP02.
 - Do not claim legacy import complete until task.received event/Projection and digest reconciliation are implemented.
 - Do not enable Executors or change `execution_enabled=false`.
+
+
+## 7. WP02 upgrade Runner candidate implementation
+
+A separate module now exists at `host/clea_host/infrastructure/wp02_sqlite_migration_runner.py` as `WP02SQLiteMigrationRunner`. It does not import, subclass or modify the protected B-01 runner.
+
+The candidate implements:
+- automatic source-profile identification from the first trusted Ledger row's source fingerprint; callers cannot select a profile by free-form profile ID;
+- exact contiguous Ledger/name/checksum/source fingerprint validation and target schema fingerprint verification;
+- `user_version` and `installation_metadata.schema_format_version` cross-checks;
+- `BEGIN IMMEDIATE`, state re-read under lock, one migration version per transaction, and transactional Ledger/version metadata updates;
+- parameterized artifact refusal on the upgrade path (v1 parameterized initialization belongs to the dedicated Fresh/Legacy Init path);
+- delayed `foreign_key_check` until the profile's declared parent-complete version, plus `integrity_check` and `quick_check`;
+- COMMIT outcome classification through read-only post-error inspection.
+
+File-backed tests are in `tests/test_wp02_sqlite_migration_runner.py` (7 tests): v1→v6 actual artifact application, idempotence, profile/version validation, fail-closed empty/unknown/tampered databases, and injected DDL rollback. The exact SQLite 3.37.0 workflow now includes this suite and the 13-test Manifest v2 suite. These new suites have not yet been observed passing on the exact runtime; do not mark this candidate production-ready.
+
+Still not implemented:
+- `WP02FreshInitRunnerV2` whole-database v1→v6 Fresh Init UoW with Host-bound initialization parameters and one COMMIT;
+- full legacy semantic import through v6, including `task.received` Audit Event and `RECEIVED` Projection;
+- production file-backed fault injection at every migration version and final release binding.
+
+The successful test-only fresh migration harness remains independent evidence; it is not substituted for the production Fresh Init Runner.
