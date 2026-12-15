@@ -12,6 +12,7 @@ from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connect
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
 PREPARE = ROOT / "v0001_legacy_taskstore_source_prepare.sql"
 V1 = ROOT / "v0001_baseline_core_schema.sql"
+V1_LEGACY_BUNDLE = ROOT / "v0001_legacy_taskstore_baseline_bundle.sql"
 V2 = ROOT / "v0002_legacy_taskstore_import.sql"
 FRESH_V2 = ROOT / "v0002_fresh_source_noop.sql"
 TS = "2026-12-15T00:00:00Z"
@@ -105,8 +106,7 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5",
         )
         self.db.execute("BEGIN IMMEDIATE")
-        execute_sql_file(self.db, PREPARE)
-        execute_sql_file(self.db, V1, INIT_PARAMS)
+        execute_sql_file(self.db, V1_LEGACY_BUNDLE, INIT_PARAMS)
         self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
@@ -203,8 +203,7 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             )
             db.commit()
             db.execute("BEGIN IMMEDIATE")
-            execute_sql_file(db, PREPARE)
-            execute_sql_file(db, V1, INIT_PARAMS)
+            execute_sql_file(db, V1_LEGACY_BUNDLE, INIT_PARAMS)
             db.commit()
             db.execute("BEGIN IMMEDIATE")
             with self.assertRaises(sqlite3.IntegrityError):
