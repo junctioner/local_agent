@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现；完整 288 项测试已在 Python 3.10.12 / SQLite 3.37.2 上通过（Actions run `49431656038`）；Python 绑定到精确 SQLite 3.37.0 的运行时尚未单独验证
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现；在提交 `43bb57c6f3757837ebf51e948792463001b49d3c` 上，Database Tests 与 Python 3.10.12 / SQLite 3.37.2 Near-Minimum Runtime 均通过 289 项测试；SQLite Verification（Ubuntu、Windows、精确 SQLite 3.37.0 候选 DDL）通过；Python 绑定到精确 SQLite 3.37.0 的完整运行时工作流仍在运行
 
 ## 1. 目的与权威性
 
@@ -243,7 +243,7 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。完整 285 项测试已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；精确 SQLite 3.37.0 DDL 执行探针也已通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、竞争初始化/迁移者重分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明，也不代表 Python 已直接链接到精确 SQLite 3.37.0。
+仍未完成：Python 绑定到精确 SQLite 3.37.0 的完整运行时工作流（针对最新测试提交仍在运行）、操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。提交 `43bb57c6f3757837ebf51e948792463001b49d3c` 上，完整 289 项测试已在 Python 3.12 和 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；SQLite Verification 的 Ubuntu、Windows 和精确 SQLite 3.37.0 候选 DDL job 均通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复与未提交事务回滚、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、竞争初始化/迁移者重分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
 
@@ -257,3 +257,13 @@ The committed-WAL abrupt-process-exit test proves recovery after a child process
 Online backup/restore flushes the temporary database file and atomically publishes it; POSIX additionally fsyncs the destination directory. The current Windows implementation skips directory fsync. No universal power-loss guarantee is claimed for backup publication.
 
 Accordingly, B-01's remaining durability gate is explicitly **unverified** for OS crash, sudden power loss, storage cache loss, and filesystem/media failure. A process-exit test must not be used as a substitute for those failure models.
+
+
+## 11. Current durability follow-up evidence
+
+- [B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md](B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md) now records both committed-WAL recovery and uncommitted-WAL rollback after abrupt process exit. Both tests are process-termination tests with the operating system still running.
+- [B-01.10.34-WINDOWS-DIRECTORY-FLUSH-BOUNDARY.md](B-01.10.34-WINDOWS-DIRECTORY-FLUSH-BOUNDARY.md) records why the current Windows path does not claim directory-entry durability: Microsoft documents opening directory handles with `FILE_FLAG_BACKUP_SEMANTICS`, but does not explicitly document `FlushFileBuffers` as a supported directory-handle flush operation. The implementation therefore continues to skip Windows directory fsync.
+- Current tested code commit: `43bb57c6f3757837ebf51e948792463001b49d3c`. Database Tests and Near-Minimum Runtime passed 289 tests; SQLite Verification passed Ubuntu, Windows, and the exact SQLite 3.37.0 DDL probe. Exact Python 3.10.12 linked to SQLite 3.37.0 complete-runtime workflow was still running at the time of this update.
+- Latest documentation-only commit: `1e5a97c26ad20f15fecc4c057958d629702688d3`.
+
+B-01 remains **PARTIAL / BLOCKED**. OS crash, power loss, storage cache loss, and filesystem/media failure remain unverified. Windows directory-entry durability remains unverified. Do not close B-01 or start B-02.
