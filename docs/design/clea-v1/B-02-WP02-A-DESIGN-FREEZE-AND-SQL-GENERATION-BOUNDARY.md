@@ -363,4 +363,4 @@ The corrected Fresh Init suite has now passed. Exact SQLite 3.37.0 run [49463822
 
 Fresh Init passed the exact final 22-table/29-trigger inventory and whole-database rollback after injected failure at each of the six migration versions. The earlier failure in run 49463413055 was solely the test expecting 28 triggers; the exact runtime correctly observed 29, and the assertion was fixed.
 
-The upgrade Runner's failure-injection test has now been strengthened to test each upgrade version v2–v6, rather than only v3. Exact-runtime rerun [49464195888](https://github.com/junctioner/local_agent/actions/runs/49464195888) is pending. This is the remaining immediate verification gate before shifting effort to the legacy semantic import and EventStore integration.
+The upgrade Runner's failure-injection test has now been strengthened to test each upgrade version v2–v6, rather than only v3. Exact-runtime rerun [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) is pending. This is the remaining immediate verification gate before shifting effort to the legacy semantic import and EventStore integration.
