@@ -220,7 +220,26 @@ WP03 已明确的相关规则：
 
 必须在精确 SQLite 3.37.0 执行并记录 sqlite_version()、输入行、预期/实际结果和 PRAGMA 检查；当前尚无运行结果。
 
-## 9. 本轮结论
+## 9. SQLite 3.37.0 最小实验夹具
+
+已新增独立测试文件：
+- `tests/test_wp02_evidence_recovery_fk_sqlite3370.py`
+
+测试使用独立内存数据库和最小 STRICT 表结构，不读取/修改 B-01 `v0001.sql`，也不冒充 WP02 正式 Migration。验证范围：
+- 精确运行时断言 sqlite3.sqlite_version_info == (3, 37, 0)；
+- SQLite 3.37.0 复合父键 UNIQUE + 复合 FK 的可用性；
+- Evidence 的三个可空引用独立性、单列 FK 仍有效、task/attempt/result 同 Task 条件；
+- Recovery Observation 的 evidence_id NOT NULL、session FK、task/attempt 可空和条件同 Task；
+- Evidence.task_id 为 NULL 时，不允许把它作为与非空 Observation.task_id 的同 Task 证明；
+- PRAGMA foreign_keys 与 foreign_key_check。
+
+已把该测试接入现有精确 SQLite 3.37.0 GitHub Actions 工作流：
+`.github/workflows/b01-exact-sqlite-3370-python.yml`
+在原 B-01 全套测试之后独立执行，不加入 B-01 的显式 TEST_MODULES 清单。
+
+截至本文件更新时，GitHub Actions run `49448468238` 已启动，正在构建 SQLite 3.37.0；Python 3.10.12 构建、精确版本断言、B-01 suite 和 WP02 实验均尚未报告结果。不得把 in_progress 记为测试通过。
+
+## 10. 本轮结论
 
 已能确定：
 - Results 有明确的 source_type/attempt NULL 规则。
