@@ -1,6 +1,8 @@
 # WP02 Legacy TaskStore Semantic Import Contract Gap
 
-- Status: `SUPERSEDED — see B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md`
+> **Retired historical note:** This document records an abandoned prior-schema import design. WP02 now supports fresh/empty database creation only. Nothing in this document is a current requirement, supported behavior, runnable migration, or release acceptance criterion. See `B-02-WP02-FRESH-ONLY-SCHEMA-DECISION.md`.
+
+- Status: `RETIRED / HISTORICAL ONLY / NOT IMPLEMENTED`
 - Branch: `design/clea-v1-b01-ddl`
 - Date: 2026-12-15
 - Scope: the remaining semantic gap after the exact SQLite 3.37.0 schema-only legacy v1→v6 path passed.
