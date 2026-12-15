@@ -4,7 +4,9 @@ from __future__ import annotations
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 
 from host.clea_host.domain.identifiers import HostSessionId, InstallationId
 from host.clea_host.infrastructure.clock import SystemClock
@@ -64,6 +66,39 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
         with self.assertRaises(WP02FreshInitRefusedError):
             self.runner.initialize(self.target)
         self.assertEqual(self.target.read_bytes(), original)
+
+    def test_concurrent_initializers_publish_at_most_one_database(self) -> None:
+        second_runner = WP02SQLiteFreshInitRunner(
+            connection_factory=SQLiteConnectionFactory(),
+            manifest=self.manifest,
+            id_generator=FixedIdGenerator(),
+            clock=SystemClock(HostSessionId("wp02-windows-publisher-race-2")),
+            publisher_factory=WindowsStagedDatabasePublisherFactory(),
+        )
+        barrier = Barrier(2)
+
+        def initialize(runner):
+            barrier.wait(timeout=10)
+            try:
+                runner.initialize(self.target)
+                return "published"
+            except WP02FreshInitError:
+                return "refused"
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(initialize, (self.runner, second_runner)))
+
+        self.assertEqual(outcomes.count("published"), 1, outcomes)
+        self.assertEqual(outcomes.count("refused"), 1, outcomes)
+        self.assertTrue(self.target.is_file())
+        connection = SQLiteConnectionFactory().open_ro(self.target)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+        finally:
+            connection.close()
+        for suffix in ("-wal", "-shm", "-journal"):
+            self.assertFalse(Path(str(self.target) + suffix).exists())
 
     def test_migration_failure_never_publishes_and_preserves_staging(self) -> None:
         original_execute = self.runner._execute_artifact
