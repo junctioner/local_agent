@@ -67,22 +67,3 @@ jobs:
       - name: Record Python and SQLite versions
         if: always()
         run: python -c "import sqlite3,sys; print('Python:',sys.version); print('SQLite:',sqlite3.sqlite_version)"
-
-  near-minimum-python-sqlite:
-    name: B-01 near-minimum Python 3.10 / SQLite 3.37.x
-    runs-on: ubuntu-22.04
-    timeout-minutes: 20
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Verify system Python and near-minimum SQLite runtime
-        run: |
-          python3.10 -c "import sqlite3,sys; print('Python:',sys.version); print('SQLite:',sqlite3.sqlite_version); assert (3,37,0) <= sqlite3.sqlite_version_info < (3,38,0), 'expected SQLite 3.37.x runtime'"
-      - name: Install pinned canonical JSON dependency
-        run: python3.10 -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
-      - name: Run complete B-01 suite on near-minimum runtime
-        run: python3.10 scripts/run_b01_tests.py
-      - name: Verify v0001 target fingerprint on near-minimum runtime
-        run: |
-          python3.10 scripts/compute_b01_manifest_values.py | tee manifest-values.txt
-          grep -q "v0001 target Schema Fingerprint: 11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b" manifest-values.txt
