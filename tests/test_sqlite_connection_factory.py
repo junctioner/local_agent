@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -136,6 +138,53 @@ class SQLiteConnectionFactoryTests(unittest.TestCase):
             )
         finally:
             configured.close()
+
+    def test_cf_10_committed_wal_transaction_survives_abrupt_process_exit(self) -> None:
+        initialized = self.factory.open_rw(self.db_path, enable_wal=True)
+        try:
+            self.assertEqual(
+                str(initialized.execute("PRAGMA journal_mode").fetchone()[0]).lower(),
+                "wal",
+            )
+            self.assertEqual(initialized.execute("PRAGMA synchronous").fetchone()[0], 2)
+        finally:
+            initialized.close()
+
+        child = """
+import os
+import sys
+sys.path.insert(0, sys.argv[2])
+from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
+factory = SQLiteConnectionFactory()
+connection = factory.open_rw(sys.argv[1])
+connection.execute("BEGIN IMMEDIATE")
+connection.execute("INSERT INTO seed(value) VALUES ('crash-durable')")
+connection.execute("COMMIT")
+os._exit(0)
+"""
+        project_root = Path(__file__).resolve().parents[1]
+        completed = subprocess.run(
+            [sys.executable, "-c", child, str(self.db_path), str(project_root)],
+            cwd=project_root,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
+        reopened = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(
+                reopened.execute(
+                    "SELECT count(*) FROM seed WHERE value='crash-durable'"
+                ).fetchone()[0],
+                1,
+            )
+            self.assertEqual(reopened.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(reopened.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            reopened.close()
 
 
 if __name__ == "__main__":
