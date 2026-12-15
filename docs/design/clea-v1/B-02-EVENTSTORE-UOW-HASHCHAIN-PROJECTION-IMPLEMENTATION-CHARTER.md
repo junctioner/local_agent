@@ -70,6 +70,20 @@ B-02 可以继续进行设计收敛、契约核对和隔离测试准备；不得
 
 先关闭 WP00 E1-14；然后依序完成 WP01 E1、WP02 E1。每一项都必须有可追溯的实现提交、测试运行和验收记录。全部通过后再启动 PR03-A/PR03-B。
 
+
+### B02-00 实际代码接口核对补充
+
+对当前分支的实际代码进一步核对后，发现 B-01 SQLite 基础实现与 M2.10 WP03 事件账本设计不能直接视为同一套 Schema/Hash Profile：
+
+1. 当前 `host/clea_host/infrastructure/event_hash.py` 实现的是 CLEA SQLite v1 的 `events` 事件格式：字段为 `event_sequence/event_version/aggregate_type/previous_hash`，domain separator 为 `CLEA-SQLITE-EVENT-HASH-V1\0`，初始 previous hash 使用全零摘要。
+2. M2.10.8 WP03 设计的是 `audit_transactions + audit_events` 事务组模型：字段包含 `sequence_no/event_schema_version/transaction_id/transaction_ordinal/previous_event_hash`，domain separator 为 `CLEA-AUDIT-EVENT-HASH-V1\0`，Genesis hash 使用固定值 `6d9cb4...`。
+3. 两者的字段模型、Genesis 语义、哈希域分隔符和事务元数据输入不同。即使都使用 JCS、length framing 和 SHA-256，也不能把当前 `event_hash.py` 当作 WP03 Hash Chain 的现成实现，也不能把一个 profile 的事件摘要导入另一个 profile。
+4. 当前分支已有 `jcs_canonicalizer.py` 和 `ports/canonicalizer.py`，可以作为 RFC 8785 实现候选；但必须先通过 WP01 E1 的固定向量与统一契约验收，再由 WP03 adapter 显式接入。不得因存在同名/相似实现就跳过 WP01。
+5. B-01 Fresh Init DDL 的 `events`/Genesis 结构，与 M2.9.2/WP02 v1–v6 设计中 `audit_events`、`audit_transactions` 的目标结构，需要在 WP02 E1 之前完成正式 Schema crosswalk。不能在 B-02 中私自创建第二套并行事件表，也不能直接改写已提交的 B-01 DDL。
+
+**裁定：** 新增阻断风险 B02-R09（Hash Profile 不兼容）与 B02-R10（事件表/Schema 模型映射缺口）。在 WP02 E1 中明确唯一权威物理 Schema、Migration 版本和历史事件兼容策略之前，PR03-C 及后续数据库写入集成保持 BLOCKED。PR03-A/B 只有在 WP01 E1 通过且明确使用 WP03 Profile 的独立测试向量时，才可进入实现。
+
+
 ## 3. B-02 范围
 
 ### 3.1 包含
@@ -198,6 +212,8 @@ PR03-A/B 可以在依赖门禁通过后并行；PR03-C 必须等待 A/B；D 依�
 | B02-R06 | Hash Chain 对整库替换不具备外部防篡改能力 | 明确限制 | 若产品要求外部锚定，另立工作包 |
 | B02-R07 | CommitOutcomeUnknown 的平台故障注入覆盖 | PR03-D/G 实现 | 四种核对分类测试通过 |
 | B02-R08 | Projection rebuild 并发写入与原子替换 | PR03-E/G 实现 | head 变化中止及失败保留旧投影测试通过 |
+| B02-R09 | B-01 `events` hash profile 与 WP03 `audit_events` hash profile 不兼容 | 明确分离；禁止复用摘要/Genesis/profile | WP01/WP02 E1 统一契约后，WP03 独立固定向量通过 |
+| B02-R10 | B-01 Fresh Init 事件表与 WP02 v1–v6 目标 Schema 的映射尚未闭合 | WP02 E1 前完成 Schema crosswalk，确定唯一权威物理模型 | DDL/Manifest/Migration/历史数据路径一致并有测试证据 |
 
 ## 9. 当前状态与下一步
 
@@ -211,7 +227,7 @@ PR03-A/B 可以在依赖门禁通过后并行；PR03-C 必须等待 A/B；D 依�
 下一步固定执行顺序：
 1. B02-00 依赖状态审计已完成；当前阻断点为 WP00 E1-14；
 2. 关闭 WP00 E1-14，随后按顺序完成 WP01 E1、WP02 E1；
-3. 在 E1 期间可继续做不触及运行时代码的接口差异分析和测试夹具准备；
+3. 在 E1 期间继续处理 B02-R09/R10：完成 B-01 DDL 与 M2.9.2/WP02 Schema 的逐项映射，确定唯一权威事件表及 Hash Profile；
 4. 前置 E1 全部通过后，启动 PR03-A 与 PR03-B；
 5. 其余批次按第 5 节依赖顺序推进。
 
