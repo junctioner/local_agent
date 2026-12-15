@@ -4,9 +4,9 @@
 -- Status: CANDIDATE / NOT RELEASED / NOT COMPLETE.
 -- SQLite target: >= 3.37.0; exact 3.37.0 full migration execution is pending.
 --
--- This file contains source-explicit v1 tables/index plus candidate immutable
--- guards TRG-001..008 from the proposed trigger catalog. Diagnostic identifiers
--- are proposal-level and are not yet a released stable error API.
+-- This file contains source-explicit v1 tables/index, candidate guards
+-- TRG-001..008 and TRG-031..032, plus Host-bound Fresh Init Genesis/profile
+-- metadata. Diagnostic identifiers remain proposal-level, not a released API.
 --
 -- Execution:
 --   ConnectionFactory MUST enable PRAGMA foreign_keys=ON before BEGIN IMMEDIATE.
