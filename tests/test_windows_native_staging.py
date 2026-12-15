@@ -15,7 +15,10 @@ from host.clea_host.infrastructure.windows_native_staging import (
     _current_user_sid,
     _kernel32,
     _verify_protected_dacl,
+    _query_file_identity,
     create_protected_staging,
+    publish_no_replace,
+    WindowsPublicationError,
 )
 
 
@@ -29,6 +32,23 @@ class WindowsNativeStagingTests(unittest.TestCase):
             try:
                 with self.assertRaises(WindowsStagingError):
                     create_protected_staging(parent, "..")
+            finally:
+                parent.close()
+
+
+    def test_file_rename_ex_no_replace_preserves_existing_target(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            target = Path(temp) / "target.sqlite3"
+            parent, basename = open_pinned_local_ntfs_parent(target)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    target.write_bytes(b"pre-existing target")
+                    staging_path = Path(staging.database_path)
+                    with self.assertRaises(WindowsPublicationError):
+                        publish_no_replace(staging, basename)
+                    self.assertEqual(target.read_bytes(), b"pre-existing target")
+                    self.assertTrue(staging_path.is_file())
+                    self.assertFalse(staging.published)
             finally:
                 parent.close()
 
@@ -48,6 +68,17 @@ class WindowsNativeStagingTests(unittest.TestCase):
                     staging.revalidate()
                     sid = _current_user_sid(_advapi32(), _kernel32())
                     _verify_protected_dacl(_advapi32(), staging.database_handle, sid)
+                    staging_path = Path(staging.database_path)
+                    published_path = publish_no_replace(staging, basename)
+                    self.assertEqual(Path(published_path), target)
+                    self.assertTrue(target.is_file())
+                    self.assertFalse(staging_path.exists())
+                    self.assertTrue(staging.published)
+                    staging.revalidate()
+                    self.assertEqual(
+                        _query_file_identity(_kernel32(), staging.database_handle),
+                        staging.database_identity,
+                    )
 
                     # CREATE_NEW must reject the already-created staging database.
                     kernel32 = _kernel32()
