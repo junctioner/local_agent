@@ -68,6 +68,7 @@ CREATE TABLE capability_tokens (
     issued_at_utc            TEXT NOT NULL,
     expires_at_utc           TEXT NOT NULL,
     consumed_at_utc          TEXT,
+    UNIQUE (token_id, authorization_request_id),
     FOREIGN KEY (authorization_request_id)
         REFERENCES authorization_requests(authorization_request_id),
     CHECK (
