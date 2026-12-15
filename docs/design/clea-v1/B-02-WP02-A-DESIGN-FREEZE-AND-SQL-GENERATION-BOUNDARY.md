@@ -1,0 +1,164 @@
+# WP02-A Design Freeze and SQL Generation Boundary
+
+- Work package: WP02 E1 / B-02 B02-R09
+- Date: 2026-12-15
+- Branch: `design/clea-v1-b01-ddl`
+- Status: `PARTIAL_DESIGN_FREEZE / CANDIDATE_SQL_AUTHORIZED / FINAL_SQL_BLOCKED_BY_EXPLICIT_GATES`
+- Supersedes no prior source document. This is the execution boundary for turning the existing design set into migration artifacts.
+- Scope: SQLite schema and migrations v1-v6 only. No B-01 schema/manifest/runner/runtime changes; no change to `execution_enabled=false`; Executors remain disabled.
+
+## 1. Decision: stop treating every contract gap as a DDL blocker
+
+The prior process mixed three distinct deliverables: (a) physical database schema, (b) application/Coordinator validation contracts, and (c) runtime acceptance evidence. They are now tracked separately.
+
+A missing application payload schema does not prevent creation of its owning SQL table. A missing cross-object semantic rule does not authorize inventing a CHECK or FK. SQL generation may proceed for source-explicit structures and clearly labeled candidate constraints, while final release remains gated only by the database invariants and runtime behavior that truly affect correctness, security, migration atomicity, or data integrity.
+
+This document is a design freeze of existing source-explicit facts and a work boundary; it does not silently approve previously marked PROPOSED constraints.
+
+## 2. Frozen migration topology
+
+The v1-v6 topology is fixed for candidate generation. No table is moved between versions to avoid solving a difficult FK or runtime question.
+
+| Version | Name | Schema objects / work |
+|---|---|---|
+| v1 | `baseline_core_schema` | `schema_migrations`, `installation_metadata`, `tasks`, `task_revisions`, `task_conflicts`, `results`, `evidence`; exact empty/legacy recognition and baseline setup |
+| v2 | `legacy_taskstore_import` | No new canonical domain tables; import supported legacy tasks/conflicts, retain legacy results snapshot read-only, verify source/target equivalence |
+| v3 | `authorization_and_confirmation_schema` | `authorization_requests`, `risk_notice_snapshots`, `confirmation_views`, `capability_tokens` |
+| v4 | `attempt_idempotency_and_audit_schema` | `execution_attempts`, `idempotency_keys`, `audit_transactions`, `audit_events` |
+| v5 | `state_projection_and_recovery_schema` | `task_state_projection`, `authorization_state_projection`, `attempt_state_projection`, `result_state_projection`, `evidence_state_projection`, `recovery_sessions`, `recovery_observations`; legacy task.received events/projections where applicable |
+| v6 | `result_attempt_binding_constraints` | No new tables; results preflight and final INSERT/UPDATE/DELETE guards |
+
+The 22 canonical tables and their field order/types/primary keys/basic CHECKs are sourced from the Field-Level DDL Specification and Schema Catalog. v2 is a data migration, not an empty/no-op migration. v6 is a constraint migration, not a new table migration.
+
+## 3. SQL generation classification
+
+### 3.1 FROZEN_SQL — may be emitted directly into candidate migration files
+
+1. The six-version order and version names in §2.
+2. The 22-table ownership map and field-level table definitions explicitly specified in `B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md`.
+3. Explicit PK, UNIQUE, basic CHECK, STRICT table declarations, and source-explicit single-column FK declarations from the field-level specification.
+4. The five explicitly named indexes in the Schema Catalog / source DDL:
+   - `idx_audit_events_task_sequence`
+   - `idx_audit_events_auth_sequence`
+   - `idx_audit_events_attempt_sequence`
+   - `idx_audit_events_type_sequence`
+   - `idx_results_task_recorded`
+5. Source-explicit append-only protection for `audit_events`, `audit_transactions`, and the other explicitly immutable records, but only where the trigger name/body and allowed update surface are fully defined.
+6. The explicit invariant `recovery_observations.evidence_id NOT NULL`; task_id and execution_attempt_id remain nullable unless an authoritative rule states otherwise.
+7. `results` and `evidence` remain in v1 and retain their forward reference to the v4 `execution_attempts` parent. Do not relocate either table.
+8. Every migration's schema DDL, `schema_migrations` row, and `PRAGMA user_version` update must commit atomically.
+
+### 3.2 APP_LAYER — do not block table DDL; validate in application/Coordinator/Registry
+
+These requirements remain mandatory but are not reasons to invent physical columns or database constraints:
+
+- The EvidenceType × source_type × task/attempt/result applicability matrix.
+- The Recovery ObservationType × task/attempt applicability matrix.
+- Strict JSON Schema documents for the 15 Recovery Observation types.
+- Event payload JSON schema and payload-to-result/evidence identity checks where audit_events has no physical result_id/evidence_id columns.
+- Evidence trust/authenticity verification. A non-null evidence_id proves a registered reference, not that the Evidence is trusted.
+- Reducer/Coordinator transaction-group completeness, fixed event order, hash-chain calculation, and projection rebuild semantics where the invariant depends on payload interpretation or process authority.
+- External evidence source verification and semantic consistency that cannot be represented by existing physical columns.
+
+Do not add task_id/attempt_id NOT NULL constraints to Evidence or Recovery Observation merely to simplify a validator. Do not add result_id/evidence_id columns to audit_events solely to simulate a payload foreign key.
+
+### 3.3 UPSTREAM_GAP — obtain/resolve the authoritative contract; do not guess
+
+- Recovery session state literals, allowed transition edges, terminal semantics, and the `completed_at_utc` / `classification_digest` combinations for BLOCKED and ABANDONED.
+- Capability Token state-transition allowlist, beyond the already explicit state values and consumed_at consistency check.
+- Exact authorization risk-level literals and the rule identifying which confirmation levels require a same-authorization risk snapshot.
+- WP03 authoritative Genesis/hash-profile initialization contract, including whether initialization writes a first event and exact metadata key/value semantics.
+- Exact supported legacy schema fingerprints, table-name set, and legacy fixture contract.
+- Event payload identity semantics needed for result/evidence projection ownership.
+
+These gaps do not stop creating unrelated source-explicit tables. They do block the affected final triggers/constraints and final migration acceptance.
+
+### 3.4 RUNTIME_REQUIRED — must be proven on exact SQLite 3.37.0
+
+- v1 creates `results`/`evidence` with a foreign key to the not-yet-created v4 `execution_attempts`; then v4 creates the parent. Test DDL creation, v4 completion, valid and invalid DML, and FK enforcement.
+- `tasks` ↔ `task_revisions` deferred circular FK behavior at transaction commit.
+- All composite FK parent-key definitions and nullable child-key combinations selected for the final candidate.
+- v6 preflight, atomic removal/replacement of the v1 results UPDATE guard, and exactly one final UPDATE guard after v6.
+- Every migration's transaction rollback under injected failures at DDL, data import, trigger install, migration ledger, and user_version stages.
+- Full empty-database v1-v6 execution and exact supported legacy v1-v6 execution, followed by `foreign_key_check`, `integrity_check`, `quick_check`, and object inventory.
+
+Synthetic DDL tests are useful component evidence but do not satisfy full migration acceptance.
+
+### 3.5 DECISION_REQUIRED — candidate design is recorded; final SQL requires a closed decision
+
+- Composite UNIQUE/FK exact parent and child column lists, NULL pairing CHECKs, and ON DELETE/UPDATE actions for each cross-object relation.
+- Projection checkpoint relation: `last_event_id`, `last_sequence_no`, and business-object ownership. Use a physical FK only where the columns genuinely exist; otherwise retain Coordinator/Reducer validation.
+- Exact trigger inventory, stable error identifiers/text, and trigger bodies; do not count a proposal as an installed trigger.
+- Results v6 final UPDATE guard precedence and atomic replacement contract.
+- Candidate indexes not explicitly present in source DDL; include only with query-plan evidence.
+- Runtime schema fingerprint canonicalization. Keep it distinct from byte-exact migration artifact SHA-256.
+
+## 4. Cross-object constraint policy for candidate SQL
+
+1. Prefer composite FK only when the parent has an exact PRIMARY KEY/UNIQUE key and the child columns are present.
+2. SQLite composite FK with any NULL child component does not prove the remaining components match. Add a paired-null CHECK only where the authoritative contract requires all-or-none; do not apply a global pattern mechanically.
+3. Do not infer that an optional task_id, attempt_id, or result_id implies the other references must be present.
+4. Keep default delete/update behavior restrictive (NO ACTION/RESTRICT) for historical, audit, authorization, token, attempt, evidence, and result facts unless a source contract explicitly requires otherwise.
+5. Do not use ON UPDATE CASCADE for immutable identity columns.
+6. For event payload references, validate through the WP03 Registry/Coordinator. Do not invent denormalized physical FK columns.
+7. Projection tables are rebuildable state and must not receive blanket immutable UPDATE/DELETE triggers.
+
+## 5. Recovery conflict isolation
+
+The Recovery session field-combination conflict is a real final-SQL blocker for the Recovery state-transition trigger/check portion only. It must not block v1-v4 schema generation or unrelated v5 projection DDL.
+
+Until the authoritative Recovery contract is reconciled:
+- Create the source-explicit `recovery_sessions` columns and primary key only.
+- Preserve `recovery_observations.evidence_id NOT NULL` and its explicit FK.
+- Do not install a guessed status transition trigger or guessed BLOCKED/ABANDONED timestamp/digest CHECK.
+- Keep append-only protection for recovery_observations only if its exact source-explicit trigger behavior is available.
+- Mark the Recovery status guard as `UPSTREAM_GAP`, not as an accepted design.
+
+## 6. Migration implementation contract
+
+Every version is one transaction with:
+1. Preconditions and exact prior version check.
+2. DDL/data changes for that version.
+3. Version-specific postflight checks.
+4. Insert exactly one `schema_migrations` row with the published checksum and measured execution duration.
+5. Set `PRAGMA user_version` to that version.
+6. Commit only after all checks pass; any error rolls back the entire version.
+
+The runner must reject unknown, partial, unsupported, or fingerprint-mismatched databases. It must not guess legacy table names or overwrite unknown databases. v2 must verify source/target counts, primary-key sets, and content digests. v6 must preflight existing results before installing final guards.
+
+This document does not authorize changes to B-01 Runner/runtime. Migration files may be authored as candidates and tested in an isolated WP02 harness; integrating them into the protected B-01 release path is a separate controlled step.
+
+## 7. Candidate artifact plan
+
+Generate candidate artifacts under:
+
+`docs/design/clea-v1/sql-candidate/`
+
+- `v0001_baseline_core_schema.sql`
+- `v0002_legacy_taskstore_import.sql`
+- `v0003_authorization_and_confirmation_schema.sql`
+- `v0004_attempt_idempotency_and_audit_schema.sql`
+- `v0005_state_projection_and_recovery_schema.sql`
+- `v0006_result_attempt_binding_constraints.sql`
+- `MIGRATION-CANDIDATE-MANIFEST.md`
+
+The `sql-candidate` directory is explicitly non-production. Candidate files must include comments for unresolved gates and must never silently choose an unapproved constraint. Each file is to be executed by the isolated SQLite 3.37.0 harness; final promotion requires the runtime and upstream gates in §§3–6 to close.
+
+## 8. Acceptance checklist
+
+- [ ] 22 tables appear exactly once in the ownership map.
+- [ ] Candidate SQL table/column inventory exactly matches the Field-Level DDL Specification.
+- [ ] No unsupported enum literals, JSON schema, FK columns, CHECK, trigger error codes, or ON DELETE/UPDATE actions are invented.
+- [ ] Every candidate trigger maps one-to-one to a frozen trigger catalog entry.
+- [ ] v1-v6 candidate SQL runs from empty DB on SQLite 3.37.0.
+- [ ] Supported legacy path runs from a real, exact fixture on SQLite 3.37.0.
+- [ ] Every migration rollback test leaves schema, ledger, and user_version unchanged.
+- [ ] Postflight FK/integrity/quick checks pass after each migration.
+- [ ] Candidate Manifest checksums match exact committed SQL bytes.
+- [ ] B-01 files/runtime/security gates remain unchanged.
+
+## 9. Current conclusion
+
+WP02-A is partially frozen: topology, table ownership, explicit field-level definitions, source-explicit constraints, and the separation between SQL and application validation are now fixed for candidate generation.
+
+WP02 is not yet final-SQL-ready. The remaining gates are narrow and explicit rather than a blanket prohibition on all SQL work. Proceed with candidate generation and exact-runtime execution in the isolated candidate area; do not label candidates as production migrations until the acceptance checklist passes.
