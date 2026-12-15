@@ -359,3 +359,98 @@ def _free_local(advapi32: Any, pointer: Any) -> None:
 
 def _last_error(message: str) -> WindowsStagingError:
     return WindowsStagingError(f"{message}: Win32 error {ctypes.get_last_error()}")
+
+
+def verify_parent_directory_protection(
+    parent: PinnedWindowsDirectory, user_sid: str
+) -> None:
+    """Reject parent DACLs that let another principal replace staging entries.
+
+    This is deliberately conservative: any non-user/non-SYSTEM allow ACE that
+    grants deletion, ACL/owner changes, or generic write is rejected, even if
+    a later deny ACE might narrow the effective rights.
+    """
+    advapi32 = _advapi32()
+    owner = ctypes.c_void_p()
+    group = ctypes.c_void_p()
+    dacl = ctypes.c_void_p()
+    descriptor = ctypes.c_void_p()
+    status = advapi32.GetSecurityInfo(
+        ctypes.c_void_p(parent.handle), 1,
+        0x00000001 | 0x00000004,  # OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION
+        ctypes.byref(owner), ctypes.byref(group), ctypes.byref(dacl),
+        None, ctypes.byref(descriptor),
+    )
+    if status != 0:
+        raise WindowsStagingError(f"GetSecurityInfo(parent) failed: Win32 error {status}")
+    try:
+        owner_sid = _sid_to_string(advapi32, owner)
+        if owner_sid not in (user_sid, "S-1-5-18"):
+            raise WindowsStagingError("target parent owner is neither current user nor SYSTEM")
+        control = ctypes.c_uint16()
+        revision = ctypes.c_uint32()
+        if not advapi32.GetSecurityDescriptorControl(
+            descriptor, ctypes.byref(control), ctypes.byref(revision)
+        ):
+            raise _last_error("GetSecurityDescriptorControl(parent) failed")
+        present = ctypes.c_int()
+        defaulted = ctypes.c_int()
+        actual_dacl = ctypes.c_void_p()
+        if not advapi32.GetSecurityDescriptorDacl(
+            descriptor, ctypes.byref(present), ctypes.byref(actual_dacl),
+            ctypes.byref(defaulted),
+        ) or not present.value or not actual_dacl.value:
+            raise WindowsStagingError("target parent has no explicit DACL")
+        acl_info = ACL_SIZE_INFORMATION()
+        if not advapi32.GetAclInformation(
+            actual_dacl, ctypes.byref(acl_info), ctypes.sizeof(acl_info), 2
+        ):
+            raise _last_error("GetAclInformation(parent) failed")
+        dangerous = 0x00010000 | 0x00000040 | 0x00040000 | 0x00080000 | 0x40000000 | 0x10000000
+        for index in range(acl_info.AceCount):
+            ace_pointer = ctypes.c_void_p()
+            if not advapi32.GetAce(actual_dacl, index, ctypes.byref(ace_pointer)):
+                raise _last_error("GetAce(parent) failed")
+            header = ctypes.cast(ace_pointer, ctypes.POINTER(ACE_HEADER)).contents
+            if header.AceType not in (0, 1):  # ACCESS_ALLOWED_ACE / ACCESS_DENIED_ACE
+                raise WindowsStagingError("target parent DACL contains unsupported ACE type")
+            if header.AceType == 1:
+                continue
+            ace = ctypes.cast(ace_pointer, ctypes.POINTER(ACCESS_ALLOWED_ACE)).contents
+            sid_pointer = ctypes.c_void_p(
+                ace_pointer.value + ACCESS_ALLOWED_ACE.SidStart.offset
+            )
+            principal = _sid_to_string(advapi32, sid_pointer)
+            if principal in (user_sid, "S-1-5-18"):
+                continue
+            if ace.Mask & dangerous:
+                raise WindowsStagingError(
+                    "target parent grants an untrusted principal staging replacement rights"
+                )
+    finally:
+        if descriptor.value:
+            _kernel32().LocalFree(descriptor)
+
+
+def _sid_to_string(advapi32: Any, sid: Any) -> str:
+    sid_text = ctypes.c_wchar_p()
+    if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(sid_text)):
+        raise _last_error("ConvertSidToStringSidW failed while inspecting ACL")
+    try:
+        return sid_text.value
+    finally:
+        _kernel32().LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
+
+
+def _revalidate_directory_path(parent: PinnedWindowsDirectory) -> None:
+    """Resolve the retained parent path again and require the same file ID."""
+    from host.clea_host.infrastructure.windows_native_path_guard import (
+        open_pinned_local_ntfs_parent,
+    )
+    probe = ntpath.join(parent.path, ".clea-parent-identity-probe")
+    reopened, _ = open_pinned_local_ntfs_parent(probe)
+    try:
+        if reopened.identity != parent.identity:
+            raise WindowsStagingError("target parent path now resolves to a different directory")
+    finally:
+        reopened.close()
