@@ -102,7 +102,7 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 | `host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json` | `96808d369f8adbbe81d5dcf52aa1221e190530d7` | — | machine-readable fresh/empty six-version profile; legacy profile intentionally withheld |
 | `tests/test_wp02_migration_manifest.py` | `f6673b0715a4267197d532f4183d24879be99b50` | 13 | strict WP02 Manifest v2 loading, fresh/legacy profile selection, path/checksum/schema-kind/parameter/FK-threshold validation |
 | `host/clea_host/infrastructure/wp02_sqlite_migration_runner.py` | `c04decd1f86e0096402d577af02965bb6cba3dba` | — | isolated one-version-per-transaction WP02 runner; exact profile selection from Ledger source fingerprint; FK-check threshold; parameterized-upgrade refusal; ledger/user_version/schema_format_version/fingerprint postflight; COMMIT outcome classification |
-| `tests/test_wp02_sqlite_migration_runner.py` | `7a45959c542fc7dc89e22e92f00592cc268cbf86` | 7 | file-backed v1→v6 upgrade, idempotence, empty/unknown/tampered fail-closed behavior, injected DDL rollback |
+| `tests/test_wp02_sqlite_migration_runner.py` | `0663ad8160248c08e3a1508fa03640faf3b7e883` | 7 | file-backed v1→v6 upgrade, idempotence, empty/unknown/tampered fail-closed behavior, injected DDL rollback at each upgrade version v2–v6 |
 | `host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py` | `5951c06d4b59d44246ffc211bee22b5f198fe8ab` | — | separate WP02 whole-database Fresh Init; one transaction across v1-v6; Host-bound installation metadata; per-version fingerprint/integrity/quick/FK postflight; COMMIT outcome inspection |
 | `tests/test_wp02_sqlite_fresh_init_runner.py` | `952140188bf35a9a22923e34448796fe2ebadd18` | 3 | file-backed v1-v6 Fresh Init, final inventory/Genesis metadata, full rollback after injected failure at each version, non-empty database refusal |
 
@@ -127,15 +127,15 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 All six fresh/legacy candidate migration-version SQL paths now exist, and the fresh v1→v6 SQL sequence passes the test-only migration harness. This is not yet a released migration system.
 
-1. Complete exact-runtime verification of the isolated WP02 MigrationRunner and WP02 Fresh Init Runner candidates. The existing B-01 runner remains unchanged.
+1. Runner candidates now pass exact-runtime success-path and Fresh Init rollback tests. Complete the expanded per-version file-backed upgrade rollback rerun, then bind the final released manifest to production Runner behavior. The existing B-01 runner remains unchanged.
 2. Implement Runner-level legacy digest recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation.
 3. Complete the legacy v1→v6 path, including the required legacy `task.received` audit event and `RECEIVED` Projection import. The current legacy test proves v1/v2 import only; it does not claim the complete legacy path.
 4. Implement EventStore runtime five-event transaction-group ordering, hash-chain append/head updates and failure atomicity from WP03.
 5. Freeze proposed non-audit diagnostic identifiers/error strings into the authoritative error catalog.
-6. Expand file-backed production Runner failure injection to every version and verify rollback/postflight behavior on real database files, not only the in-memory candidate harness.
+6. The WP02 Fresh Init Runner is file-backed and rolls back the whole database at every version. The upgrade Runner now has file-backed rollback injection for each v2–v6; exact-runtime rerun is pending.
 7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
 
-The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates now exist, but their new file-backed tests have not yet passed the exact-runtime gate. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
+The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates now exist, and passed exact SQLite 3.37.0 CI in run 49463822063. The expanded per-version upgrade rollback test is pending run 49464195888. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
 
 ## 7. Safety boundary
 
