@@ -160,15 +160,16 @@ The current v2 SQL test proves only v1/v2 data movement. It does not claim full 
 
 ## 5. Current verified state
 
-The test-only candidate harness has already passed on exact SQLite 3.37.0:
+The test-only candidate harness passed on exact SQLite 3.37.0 in run `49459864369`:
 - full fresh v1→v6 SQL sequence;
 - per-version migration rollback;
-- a separate one-transaction Fresh Init success/whole-database rollback matrix is being added;
+- one-transaction Fresh Init success with all six versions and Genesis/profile metadata;
+- whole-database rollback to empty when failure is injected at each version;
 - Genesis/hash fixed vectors;
 - 22-table/29-trigger fresh final inventory;
 - exact SQL artifact SHA-256 checksums.
 
-This does not mean the production B-01 runner has been adapted. B-01 files and behavior remain unchanged.
+This does not mean the production B-01 runner has been adapted. B-01 files and behavior remain unchanged. The current B-01 runner's exact incompatibilities are listed in §2 and must be resolved in a separate WP02 implementation.
 
 ## 6. Non-goals
 
