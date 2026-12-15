@@ -45,6 +45,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                     )
                     self.assertEqual(len(staging.database_identity.file_id), 16)
                     self.assertTrue(staging.database_handle)
+                    staging.revalidate()
                     sid = _current_user_sid(_advapi32(), _kernel32())
                     _verify_protected_dacl(_advapi32(), staging.database_handle, sid)
 
