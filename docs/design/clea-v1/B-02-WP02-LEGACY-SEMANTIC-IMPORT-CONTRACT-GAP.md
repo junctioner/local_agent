@@ -1,6 +1,6 @@
 # WP02 Legacy TaskStore Semantic Import Contract Gap
 
-- Status: `NARROW_UPSTREAM_CONTRACT_GAP / LEGACY_PROFILE_NOT_RUNNABLE`
+- Status: `REQUEST_ID_RULE_RESOLVED / LEGACY_EVENTSTORE_IMPLEMENTATION_REMAINING`
 - Branch: `design/clea-v1-b01-ddl`
 - Date: 2026-12-15
 - Scope: the remaining semantic gap after the exact SQLite 3.37.0 schema-only legacy v1→v6 path passed.
@@ -45,9 +45,9 @@ The authoritative M2.9.6 `task.received` contract requires:
 
 The legacy source schema contains no `request_id` field. The v2 import creates revision 1 but cannot recover the original transport request identity. Therefore the following mapping must not be silently invented:
 
-**G-LEGACY-01 — migration request identity:** Should the importer allocate a fresh Host-owned `request_id` for each imported task (with the event explicitly marked `source_type='legacy_migration'`), or is there another authoritative identity mapping? The legacy source has no original request ID to preserve.
+**G-LEGACY-01 is resolved** by the M2.9.6 §3.2.1 Legacy TaskStore Migration Request Identity Addendum. Host allocates a fresh typed `RequestId` through `IdGenerator.new_request_id()` for each imported task. This ID identifies the migration observation, not the original historical request. It is never derived from task_id, digest, conflict key or timestamp. The event remains explicitly tagged `source_type='legacy_migration'`; original legacy timestamps remain on the imported task/revision, while the migration event uses the Host migration time.
 
-A generated migration request ID would identify the import observation, not the original historical request. It must not be represented as if it were recovered from legacy data. The exact dedupe/retry semantics must remain consistent with the M2.9.6 request_id+digest rule and MigrationRunner COMMIT-outcome classification.
+The additive Host Port/adapter implementation is committed in `IdGenerator.new_request_id()` and `SecureIdGenerator.new_request_id()`, with dedicated tests. Exact-runtime verification of that Port addition is pending the next B-01 suite run.
 
 ## 3. Event and Projection rules already explicit
 
@@ -76,11 +76,11 @@ The migration must be idempotent at the whole-version boundary. On a COMMIT erro
 
 ## 5. Explicit non-decisions
 
-Until G-LEGACY-01 is resolved by an authoritative Host/Protocol rule:
-- do not derive request_id from task_id, payload digest, conflict key or timestamp;
-- do not insert placeholder/empty request_id;
-- do not publish the legacy source profile as runnable in `manifest-wp02-candidate-v2.json`;
-- do not add synthetic event or projection rows merely to satisfy the FK;
+G-LEGACY-01 is now resolved, but the legacy profile remains non-runnable until the event/projection implementation is complete:
+- allocate one Host-owned RequestId per imported task using `IdGenerator.new_request_id()`;
+- keep the event explicitly marked `source_type='legacy_migration'`; never claim the ID is the original transport request;
+- do not publish the legacy source profile as runnable in `manifest-wp02-candidate-v2.json` until EventStore/Projection integration and full tests pass;
+- do not use SQL-only INSERTs that bypass EventStore or create synthetic events solely to satisfy an FK;
 - do not treat the schema-only fingerprint chain as proof of semantic legacy import.
 
 ## 6. Acceptance tests
@@ -94,3 +94,10 @@ Until G-LEGACY-01 is resolved by an authoritative Host/Protocol rule:
 - no historical result, authorization, execution or side-effect events are fabricated;
 - exact SQLite 3.37.0 full legacy v1→v6 file-backed run passes all integrity and fingerprint checks.
 
+
+
+## 7. Request identity rule resolution
+
+M2.9.6 §3.2.1 now authoritatively specifies the Host-generated migration-observation RequestId. The Host Port and secure generator expose `new_request_id()`; the source legacy row is not claimed to contain or recover that ID.
+
+The remaining work is implementation, not an unresolved request identity decision: use the new Host-generated ID in the `task.received` event, append it through WP03 EventStore under `transaction_purpose='schema_migration'`, and update the `RECEIVED` Projection in the same v5 migration UoW.
