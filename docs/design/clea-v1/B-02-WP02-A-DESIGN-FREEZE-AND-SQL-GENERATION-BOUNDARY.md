@@ -261,3 +261,18 @@ Exact SQLite 3.37.0 runs:
 - `49455968550`: verifies latest fixed fingerprint assertion, valid preexisting v6 Results path and fresh-source v2 no-op/ledger path; pending at the time of this update.
 
 All six versions are candidate artifacts only. A real MigrationRunner full-path test, legacy event/projection import, Recovery Session guards, Genesis/hash initialization, final artifact checksums and WP02 runtime fingerprint remain release gates.
+
+
+## 15. Recovery, R3/R4 and Genesis candidate implementation
+
+The current SQL candidate now maps additional upstream WP03 contracts:
+- v3 adds an INSERT guard requiring a risk snapshot for R3/R4 and validating same authorization + challenge identity; the same-authorization composite FK remains the relational enforcement.
+- v5 adds the six Recovery Session status values, six trigger values, terminal field combinations, the nine allowed state edges, immutable identity/start fields, terminal timestamp/digest immutability and DELETE prohibition.
+- v1 Fresh Init accepts Host-bound `installation_id`, `database_created_at_utc`, and `applied_at_utc` parameters, then initializes Genesis version/hash, empty ledger head, JCS/hash profile versions and the initial sequence-1 profile range in the same v1 transaction.
+- v1 protects `genesis_version` and `audit_hash_profile_range:*` metadata rows against UPDATE/DELETE. `last_event_sequence`, `last_event_hash`, and `schema_format_version` remain updateable by their controlled UoWs.
+
+The Genesis hash is recomputed from UTF-8 `CLEA-AUDIT-GENESIS-V1` and compared with the authoritative constant. The profile value is stored as the exact JCS object specified by WP03. No Genesis event or synthetic historical business event is inserted.
+
+Run `49456942058` passed the Recovery Session and R3/R4 additions on exact SQLite 3.37.0, including the 20-test v1/v5 integration suite and fresh v1-v6 candidate harness. Run `49457726610` adds Host-bound Genesis/profile initialization and append-only metadata tests; pending completion.
+
+Remaining WP03 gate: verify the full 894-byte canonical event/hash fixed vector and implement EventStore transaction-group/head updates; schema initialization alone does not prove runtime hash-chain correctness.
