@@ -167,7 +167,7 @@ WP00 E1
 - WP03 明确要求 `audit_events` 是唯一权威事件事实。
 - WP02 v4 的职责包含 Audit Transaction/Event；WP02 v5 包含 Projections。
 - B-01 `v0001.sql` 是未发布 candidate，不是已发布 Migration。
-- WP02 的列级原始 DDL 仍需在 WP02 E1 中以 M2.9.2 原件核验。
+- M2.9.2 原始 DDL 已完成静态列级核对；WP02 E1 仍需将实际 v1–v6 Migration SQL、Manifest、索引和触发器与原始设计逐项核验。
 
 因此本 crosswalk 的状态为 **PROPOSED / DECISION_REQUIRED**，B02-R09/R10 尚未关闭。
 
@@ -234,7 +234,7 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 
 ### M2.9.2 独有表
 
-`task_revisions`、`task_conflicts`、`authorization_requests`、`risk_notice_snapshots`、`confirmation_views`、`execution_attempts`、`idempotency_keys`、`audit_transactions`、`audit_events`、`task_state_projection`、`authorization_state_projection`、`attempt_state_projection`、`result_state_projection`、`evidence_state_projection`、`evidence`，以及其余被列为 M2.9.2 独有的表项以本节清单为准。
+`task_revisions`、`task_conflicts`、`authorization_requests`、`risk_notice_snapshots`、`confirmation_views`、`execution_attempts`、`idempotency_keys`、`audit_transactions`、`audit_events`、`task_state_projection`、`authorization_state_projection`、`attempt_state_projection`、`result_state_projection`、`evidence_state_projection`、`evidence`。
 
 ### B-01 candidate 独有表
 
