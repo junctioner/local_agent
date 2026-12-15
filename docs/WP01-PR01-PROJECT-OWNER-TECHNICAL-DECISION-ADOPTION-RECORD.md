@@ -222,6 +222,21 @@ Key conditional finding: if Path C/C1 is approved, legacy snapshot rows must nev
 This is a conditional project-owner audit, not technical approval of C1 and not a new error taxonomy or API. M2.9.2 deferred-state semantics, M2.9.3 exact-read admission contract, taxonomy mapping and Host gate remain open. No implementation or test is authorized.
 
 
+## 2O. Fresh-only new-schema deployment and historical-data boundary
+
+The project owner has directed that the implementation use the new schema only and not make historical table layouts or historical TaskStore data a prerequisite. This direction is adopted as the project-level scope boundary for WP01 PR01:
+
+1. The active Host database for this implementation is a newly created database using the approved new-schema baseline.
+2. Historical TaskStore rows are not imported, re-labeled, backfilled, or promoted into active TaskRevision, Task, conflict, event, or projection records.
+3. The old database, if present, is outside the active data path and must not be silently opened, modified, migrated, or used as a fallback by the new Host.
+4. The implementation must fail closed if the configured active database identity resolves to a historical database or if new-database initialization/validation fails; it must not switch databases or fall back to legacy data.
+5. The exact new database identity/path, creation-versus-open behavior, migration manifest/lineage and anti-fallback fencing remain M2.9.2/Host technical-owner design work. This adoption does not invent a filesystem path or migration artifact identity.
+6. Any future historical import or compatibility viewer is a separate, explicitly approved project and is outside current implementation scope.
+
+This project-owner scope decision supersedes any assumption that current TaskStore history must be migrated to make the new implementation usable. It does not authorize DDL, migration, code, adapter, or runtime changes.
+
+Attribution: project-owner direction, not a claim of personal technical-owner approval by `bjw`. M2.9.2/M2.9.3 technical clause approval and independent review remain pending.
+
 ## 2N. C-01 — DIG-04–DIG-06 byte-exact TaskRevision digest adoption
 
 The project owner explicitly adopts the single normative contract in `docs/WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md`:
