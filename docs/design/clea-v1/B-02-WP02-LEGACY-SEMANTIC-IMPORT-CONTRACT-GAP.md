@@ -47,7 +47,7 @@ The legacy source schema contains no `request_id` field. The v2 import creates r
 
 **G-LEGACY-01 is resolved** by the M2.9.6 §3.2.1 Legacy TaskStore Migration Request Identity Addendum. Host allocates a fresh typed `RequestId` through `IdGenerator.new_request_id()` for each imported task. This ID identifies the migration observation, not the original historical request. It is never derived from task_id, digest, conflict key or timestamp. The event remains explicitly tagged `source_type='legacy_migration'`; original legacy timestamps remain on the imported task/revision, while the migration event uses the Host migration time.
 
-The additive Host Port/adapter implementation is committed in `IdGenerator.new_request_id()` and `SecureIdGenerator.new_request_id()`, with dedicated tests. Exact-runtime verification of that Port addition is pending the next B-01 suite run.
+The additive Host Port/adapter implementation is committed in `IdGenerator.new_request_id()` and `SecureIdGenerator.new_request_id()`. Both dedicated tests passed in exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126), as part of the 301-test B-01 suite.
 
 ## 3. Event and Projection rules already explicit
 
@@ -101,3 +101,6 @@ G-LEGACY-01 is now resolved, but the legacy profile remains non-runnable until t
 M2.9.6 §3.2.1 now authoritatively specifies the Host-generated migration-observation RequestId. The Host Port and secure generator expose `new_request_id()`; the source legacy row is not claimed to contain or recover that ID.
 
 The remaining work is implementation, not an unresolved request identity decision: use the new Host-generated ID in the `task.received` event, append it through WP03 EventStore under `transaction_purpose='schema_migration'`, and update the `RECEIVED` Projection in the same v5 migration UoW.
+
+
+The latest verification run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) passed 301 B-01 tests and 99 WP02 tests. The RequestId contract and generator are verified. Only the EventStore/TransactionCoordinator and Projection implementation remains for the legacy semantic path.
