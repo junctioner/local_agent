@@ -61,22 +61,20 @@ WP03 对特定 execution.start_failed UoW 明确要求测试 Evidence 是 Host �
 
 M2.9.2 物理定义：
 - recovery_session_id NOT NULL；
-- task_id、execution_attempt_id、evidence_id 均可 NULL；
-- 三个可选对象引用各自有独立单列 FK；
+- task_id、execution_attempt_id、evidence_id 在物理 DDL 初稿中声明为 nullable；
+- 三个对象引用各自有独立单列 FK；
 - observation_type、observation_json、recorded_at_utc NOT NULL；
 - Recovery Observation 是追加/不可变记录，禁止 UPDATE/DELETE。
 
-现有权威物理定义没有规定三个可选引用的全局配对关系，也没有要求每条 Observation 必须关联 task、attempt 或 evidence 中的任意一个。
+M2.9.7 §3.3 明确：每条通过 execution.recovery_observation_recorded 事件持久化的 Observation 必须关联一个已登记 Evidence。M2.10.13 WP08 §3.3 再次明确每条持久化 Observation 必须关联已登记 Evidence。因此，虽然 M2.9.2 初稿把 evidence_id 声明为 nullable，最终业务持久化不变量要求 evidence_id NOT NULL。推荐在 WP02 DDL 中直接改为 NOT NULL；不可只依赖调用方自律。
 
 结论：
-- recovery_session_id 保持 NOT NULL，并保留 FK。
-- task_id、execution_attempt_id、evidence_id 保持独立 nullable，并保留各自单列 FK。
-- 不增加“至少一个业务引用非 NULL”CHECK。
-- 不增加三列全空/全非空 CHECK。
-- 不增加 attempt_id 非空时 task_id 必须非空的全局 CHECK。
-- 当同一 Observation 同时填写 task_id 和 execution_attempt_id 时，要求 Attempt.task_id 与 observation.task_id 一致。
-- 当同一 Observation 同时填写 task_id 和 evidence_id 时，只有在 Evidence.task_id 非 NULL 时，才能验证同 Task；Evidence.task_id 为 NULL 时不能从现有列证明归属，不得将 NULL 当作匹配成功。
-- observation_type 对引用组合的进一步限制，必须来自逐事件/逐 observation Registry；本轮不猜测。
+- recovery_session_id NOT NULL，并保留 FK。
+- task_id、execution_attempt_id 继续可空，代表精确关联仅在适用时填写。
+- evidence_id 对每条正式持久化 Observation 必须非 NULL，且必须引用已登记 Evidence；该 Evidence 可以 unverified，存在引用不提升可信度。
+- 不增加 task_id 与 execution_attempt_id 的全空/全非空 CHECK；仅当二者同时非 NULL 时验证 Attempt 属于该 Task。
+- observation_type 固定枚举由 M2.9.7 §3.3 定义；事件级 JSON Schema 和因果约束由 Coordinator/UoW 执行。
+- 未提交的内存对象不属于数据库持久化行，不构成 evidence_id 为空的例外。
 
 ## 3. 可纳入 SQL 的约束建议
 
@@ -116,6 +114,8 @@ SQLite 对任一子键列为 NULL 的复合 FK 不执行父行匹配。因此复
 - execution_attempts(execution_attempt_id, task_id)
 - evidence(evidence_id, task_id)
 
+并将 recovery_observations.evidence_id 从 M2.9.2 初稿 nullable 修订为 NOT NULL，以落实 M2.9.7 / M2.10.13 已有的持久化不变量。
+
 条件归属规则：
 1. task_id 与 execution_attempt_id 均非 NULL 时，Attempt 必须属于该 task。
 2. task_id 与 evidence_id 均非 NULL 时，Evidence.task_id 必须非 NULL 且等于该 task；若 Evidence.task_id 为 NULL，则该组合无法证明同 Task，按保守策略拒绝将其用于需要 task 归属的 Observation。
@@ -151,16 +151,16 @@ SQLite 对任一子键列为 NULL 的复合 FK 不执行父行匹配。因此复
 
 ### 4.2 Recovery Observation
 
-| task_id | execution_attempt_id | evidence_id | 当前权威允许性 | SQL 处理 |
+| task_id | execution_attempt_id | evidence_id | 正式持久化允许性 | SQL 处理 |
 |---|---|---|---|---|
-| NULL | NULL | NULL | 允许存在 session-scoped observation 的可能；Registry 待核 | 保留，不加至少一个引用 CHECK |
-| 非 NULL | NULL | NULL | 未被禁止 | task 单列 FK |
-| NULL | 非 NULL | NULL | 未被禁止 | attempt 单列 FK |
-| NULL | NULL | 非 NULL | 未被禁止 | evidence 单列 FK |
-| 非 NULL | 非 NULL | NULL | 可验证 | 同 Task 条件关系 |
-| 非 NULL | NULL | 非 NULL | 仅当 Evidence.task_id 可证明同 Task | 条件关系；Evidence.task_id NULL 时拒绝此需归属场景 |
-| NULL | 非 NULL | 非 NULL | 两对象存在；两者关系未定义 | 不强制 attempt/evidence 一致 |
-| 非 NULL | 非 NULL | 非 NULL | 可验证 task/attempt；Evidence 同 Task 取决于 Evidence.task_id | 仅执行可证明关系；其余由 Registry |
+| NULL | NULL | NULL | **禁止**：每条持久化 Observation 必须关联 Evidence | evidence_id NOT NULL |
+| 非 NULL | NULL | NULL | **禁止** | evidence_id NOT NULL |
+| NULL | 非 NULL | NULL | **禁止** | evidence_id NOT NULL |
+| NULL | NULL | 非 NULL | 允许；session-scoped observation | Evidence 单列 FK |
+| 非 NULL | 非 NULL | NULL | **禁止** | evidence_id NOT NULL；若 task/attempt 均有值则同 Task |
+| 非 NULL | NULL | 非 NULL | 允许；Evidence 的 task 归属按可证明关系核验 | 单列 FK + 条件同 Task 校验 |
+| NULL | 非 NULL | 非 NULL | 允许；不推断 Evidence 必须绑定该 Attempt | 各自单列 FK；不强制 Attempt/Evidence 等价 |
+| 非 NULL | 非 NULL | 非 NULL | 允许；Task/Attempt 必须同 Task；Evidence 归属另行核验 | 单列 FK + 条件同 Task 校验 |
 
 ## 5. Event Registry 与 UoW 特定约束
 
@@ -185,8 +185,8 @@ WP03 已明确的相关规则：
 - source_type 全部枚举及其允许的引用组合；
 - 各 evidence.registered / evidence.digest_verified / execution.start_failed 事件版本的 payload schema；
 - Recovery Observation 的 observation_type 全部枚举；
-- 每个 observation_type 对 task_id、execution_attempt_id、evidence_id 的必填/可空规则；
-- ABANDONED 的 MANUAL_DECISION_RECORDED observation 对应的 evidence_type/source_type 和引用要求；
+- M2.9.7 已明确所有持久化 Observation 的 evidence_id 必填；各 observation_type 对 task_id、execution_attempt_id 的精细适用条件仍须按其严格 observation_json Schema 核验；
+- ABANDONED 的 MANUAL_DECISION_RECORDED Observation 必须先登记 Evidence；M2.10.13 WP08 §9.3 明确该 Evidence 使用 source_type=user_interaction。当前读取的权威段落没有指定其 evidence_type，不得猜定；
 - observation 与 session.host_session_id 的关联是否需要由 payload 或额外物理列保证。
 
 不得以本表格中的“当前未被禁止”替代上述 Registry 的正式允许矩阵。
@@ -213,7 +213,7 @@ WP03 已明确的相关规则：
 | EN-06 | Recovery Observation session | session_id 必填且父 session 必须存在 |
 | EN-07 | Recovery Observation task/attempt | 同 Task 通过，跨 Task 拒绝，attempt 单独非 NULL 仍验证存在 |
 | EN-08 | Recovery Observation task/evidence | Evidence.task_id 匹配通过；Evidence.task_id NULL 时按需归属场景拒绝 |
-| EN-09 | Recovery Observation NULL 矩阵 | 八种组合按物理 DDL可插入性测试；Registry 级禁止组合由服务/Coordinator 拒绝 |
+| EN-09 | Recovery Observation NULL 矩阵 | evidence_id=NULL 必须拒绝；task_id/attempt_id 的四种 NULL 组合按适用性测试 |
 | EN-10 | Append-only | Evidence 与 Observation 的 UPDATE/DELETE 全部拒绝 |
 | EN-11 | UoW | start_failed 的 Evidence、事件、Projection 原子提交/回滚 |
 | EN-12 | IntegrityChecker | 人为制造跨 Task 关系后检查器报告不一致 |
