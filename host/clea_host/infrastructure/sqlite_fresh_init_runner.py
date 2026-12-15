@@ -1,6 +1,7 @@
 """Atomic Fresh Init runner for the CLEA v1 candidate database."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -178,8 +179,6 @@ class SQLiteFreshInitRunner:
 
     @staticmethod
     def _assert_fresh_empty(connection: sqlite3.Connection) -> None:
-        if connection.in_transaction is False:
-            pass
         user_objects = connection.execute(
             "SELECT type, name FROM sqlite_schema "
             "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL "
@@ -223,7 +222,7 @@ class SQLiteFreshInitRunner:
 
     @staticmethod
     def _insert_metadata(connection: sqlite3.Connection, genesis: GenesisEvent) -> None:
-        payload = __import__("json").loads(genesis.payload_json)
+        payload = json.loads(genesis.payload_json)
         connection.execute(
             """INSERT INTO installation_metadata (
                 singleton_id,installation_id,database_id,created_at_utc,
@@ -300,7 +299,6 @@ class SQLiteFreshInitRunner:
             "SELECT installation_id,database_id,created_at_utc,last_event_sequence,"
             "last_event_hash,baseline_id,metadata_version FROM installation_metadata"
         ).fetchall()
-        import json
         payload = json.loads(genesis.payload_json)
         expected_metadata = [(
             payload["installation_id"],
