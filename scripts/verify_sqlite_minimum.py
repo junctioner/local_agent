@@ -11,7 +11,6 @@ import argparse
 import ctypes
 import tempfile
 from pathlib import Path
-from typing import Any
 
 
 SQLITE_OK = 0
@@ -48,6 +47,8 @@ class SQLiteApi:
         self.lib.sqlite3_prepare_v2.restype = ctypes.c_int
         self.lib.sqlite3_step.argtypes = [ctypes.c_void_p]
         self.lib.sqlite3_step.restype = ctypes.c_int
+        self.lib.sqlite3_column_count.argtypes = [ctypes.c_void_p]
+        self.lib.sqlite3_column_count.restype = ctypes.c_int
         self.lib.sqlite3_column_text.argtypes = [ctypes.c_void_p, ctypes.c_int]
         self.lib.sqlite3_column_text.restype = ctypes.c_char_p
         self.lib.sqlite3_finalize.argtypes = [ctypes.c_void_p]
@@ -98,18 +99,13 @@ class SQLiteApi:
                     break
                 if rc != SQLITE_ROW:
                     raise RuntimeError(f"sqlite3_step failed ({rc}): {self.error(db)}")
-                # All audit queries below return text or integer scalar values.
                 # SQLite's column_text converts numeric values to their text form.
                 row: list[str | None] = []
-                for index in range(16):
+                for index in range(self.lib.sqlite3_column_count(statement)):
                     value = self.lib.sqlite3_column_text(statement, index)
-                    if value is None:
-                        if index == 0:
-                            row.append(None)
-                            break
-                        row.append(None)
-                    else:
-                        row.append(value.decode("utf-8", errors="replace"))
+                    row.append(
+                        value.decode("utf-8", errors="replace") if value is not None else None
+                    )
                 result.append(tuple(row))
         finally:
             self.lib.sqlite3_finalize(statement)
