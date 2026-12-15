@@ -11,6 +11,7 @@
 # v1 Fresh Init now seeds WP03 Genesis/hash profile metadata with bound Host values.
 # R5 is explicitly denied from confirmation and token issuance.
 # WP03 Genesis and canonical-event hash fixed vectors are verified byte-for-byte.
+# Fresh Init now verifies v1-v6 plus Genesis in one atomic transaction with full rollback at each version.
 # Orphan legacy fixture binds the same Host initialization parameters as v1.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
