@@ -1,9 +1,10 @@
 # WP02 Legacy task.received Event / RECEIVED Projection Contract Gap
 
-- Status: `CONTRACT_RESOLVED / WP03_IMPLEMENTATION_STAGE_GATED`
+> **Retired historical note:** This document records an abandoned prior-schema import design. WP02 now supports fresh/empty database creation only. Nothing in this document is a current requirement, supported behavior, runnable migration, or release acceptance criterion. See `B-02-WP02-FRESH-ONLY-SCHEMA-DECISION.md`.
+
+- Status: `RETIRED / HISTORICAL ONLY / NOT IMPLEMENTED`
 - Scope: v5 semantic import for legacy TaskStore tasks
 - Related: `B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md`
-- Current schema-only test: `tests/test_wp02_full_candidate_migration_sqlite3370.py::test_legacy_taskstore_schema_only_v1_v6_path_executes_all_ddl`
 
 ## 1. Authoritative requirements already established
 
