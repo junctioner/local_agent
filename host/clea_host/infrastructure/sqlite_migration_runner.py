@@ -79,8 +79,7 @@ class SQLiteMigrationRunner:
                 schema_fingerprint=fingerprint,
             )
         finally:
-            if not connection_closed:
-                connection.close()
+            connection.close()
 
     def migrate_to_latest(self, database_path: str | Path) -> MigrationRunResult:
         path = Path(database_path)
