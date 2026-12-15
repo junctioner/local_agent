@@ -4,11 +4,12 @@ from typing import Protocol
 from host.clea_host.domain.identifiers import (
     AuthorizationRequestId, ChallengeId, DatabaseId, EventId, EvidenceId,
     ExecutionAttemptId, HostSessionId, IdempotencyKeyId, InstallationId,
-    PolicyEvaluationId, RecoverySessionId, ResultId, TokenId, TransactionId,
+    PolicyEvaluationId, RecoverySessionId, RequestId, ResultId, TokenId, TransactionId,
 )
 
 
 class IdGenerator(Protocol):
+    def new_request_id(self) -> RequestId: ...
     def new_authorization_request_id(self) -> AuthorizationRequestId: ...
     def new_challenge_id(self) -> ChallengeId: ...
     def new_token_id(self) -> TokenId: ...
