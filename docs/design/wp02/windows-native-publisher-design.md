@@ -258,3 +258,22 @@ The Windows workflow now runs this integration suite in addition to the path-gua
 - The factory's existence check is an early refusal only. The no-replace native rename remains authoritative against a target created after the check.
 - The Windows implementation's security boundary remains the documented one: it protects against other principals through DACLs, not hostile processes running as the current user or local administrators.
 - This publisher is one-shot. A publisher instance cannot be reused after publish, abort, or preservation.
+
+## 14. Post-integration Windows handle-lifetime correction and exact-runtime evidence
+
+The first real Windows runner integration exposed a file-sharing issue that the primitive-only tests could not detect:
+
+- The initial staging database HANDLE had been opened with `DELETE` access before SQLite opened the staging pathname.
+- On the Windows Server 2022 runner, the real SQLite connection then failed with `sqlite3.OperationalError: unable to open database file`.
+- The path-guard suite (6 tests), native staging/publication suite (4 tests), existing-target refusal test, and migration-failure preservation test all passed in that run. Only the successful end-to-end SQLite open/publish test exposed the handle-lifetime conflict.
+
+The staging handle contract has been corrected:
+
+1. The retained database identity HANDLE is now opened with `GENERIC_READ | GENERIC_WRITE`, without `DELETE`, while SQLite is building the database.
+2. After the runner has closed every SQLite connection, checkpointed WAL, switched to DELETE journal mode, and rejected sidecars, the publisher revalidates the retained file identity and DACL.
+3. Only then does `ProtectedStaging.open_for_publication()` acquire a second HANDLE with `DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES`; it verifies that HANDLE against the original volume/file identity and protected DACL, then releases the old identity HANDLE.
+4. `NtSetInformationFile(FileRenameInformationEx)` uses this post-SQLite HANDLE.
+
+This is a substantive correctness fix, not a test-only workaround. The end-to-end Windows success case must be rerun before considering B-02.5 verified.
+
+**Exact SQLite evidence:** GitHub Actions run `49512556929` completed successfully. Its job was named “Python 3.10.12 linked to SQLite 3.37.0”; it built SQLite 3.37.0, proved the Python sqlite3 module linked to exactly `(3, 37, 0)`, and passed the complete B-01 suite plus the WP02 file-backed Fresh Init, v1–v6 migration and rollback matrix. This establishes the exact SQLite 3.37.0 runtime gate for that tested commit. It does not establish Windows native Publisher correctness, which remains a separate platform integration gate.
