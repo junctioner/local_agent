@@ -12,17 +12,19 @@
 |---|---|---|---|---|
 | v1 | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `c6858ba59a416223e069476c67b502f5f8ce3980` | PARTIAL | 7 source-explicit v1 tables + explicit results index; immutable triggers intentionally absent pending stable trigger contract |
 | v2 | — | — | BLOCKED | Legacy import DML and read-only snapshot guards withheld until exact supported legacy table set/fingerprint and fixtures are fixed |
-| v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `8c52ed654eba772ef5c739f16a6ec6fdacb9836f` | PARTIAL | 4 authorization/confirmation tables; no same-auth snapshot guard, no guessed token transition trigger |
+| v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | candidate trigger update `bb4667fb5e535dc77ed376aff1ea8d018b9850db` | PARTIAL | 4 tables + 7 candidate guards: risk/confirmation immutability, token identity immutability, terminal state transitions and no-delete; same-auth snapshot binding still unresolved |
 | v4 | [v0004_attempt_idempotency_and_audit_schema.sql](./v0004_attempt_idempotency_and_audit_schema.sql) | `e896c97caea5ab52760a1b0d0538d8ca17feb494` | PARTIAL | 4 attempt/idempotency/audit tables, 4 source-explicit audit immutable triggers, 4 explicit indexes; cross-object composite guards and Genesis/profile initialization not included |
-| v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `ee83baacdb0258dd09eaac7ee482b62b804d3bd7` | PARTIAL | 5 projections + 2 recovery tables; recovery state checks/triggers and payload identity guards withheld |
+| v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | candidate trigger update `ce9b08c4f328dd9c43d8a6a05a3cc486044b0407` | PARTIAL | 5 projections + 2 recovery tables + 2 observation append-only guards; Recovery session state/identity guards remain withheld pending contract reconciliation |
 | v6 | — | — | BLOCKED | Results preflight and final INSERT/UPDATE/DELETE guards withheld until final guard body, error precedence, and atomic v1→v6 replacement are frozen and runtime-tested |
 
 ## 2. Test artifacts
 
+Candidate trigger inventory now includes 21 explicit triggers across v1/v3/v4/v5 (8 + 7 + 4 + 2). The 17 new non-audit trigger bodies use the proposed stable diagnostic identifiers from the Trigger Catalog; these remain candidate diagnostics pending final error-contract acceptance. The integration test asserts the exact candidate trigger-name set and exercises immutable facts and token lifecycle boundaries.
+
 | Test | Commit | What it checks |
 |---|---|---|
 | `tests/test_wp02_v1_sql_candidate_sqlite3370.py` | `d57913f7ede8cf80e482ba67e27607008da98a74` | v1 7-table inventory, deferred task/revision FK, source/digest checks, forward FK metadata, results index |
-| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `f86504efc4e719d74a0e61861f6dfe492df8155f` | v1+v3+v4+v5 exact 22-table inventory, STRICT flags, explicit index/trigger inventory, schema FK/integrity checks, cross-version FK fixture graph, observation Evidence requirement, audit append-only triggers |
+| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `bfda3978a8a57c4ab731ecb255980f4f2b8f629b` | v1+v3+v4+v5 exact 22-table inventory, STRICT flags, explicit index/21-trigger inventory, schema FK/integrity checks, cross-version FK fixture graph, observation Evidence requirement, immutable fact guards, token state lifecycle guards |
 
 Exact SQLite 3.37.0 CI includes both tests in workflow commit `64d71e6bd20872cc83a37bcd0875aef012a5a125`. Current run: [49452521103](https://github.com/junctioner/local_agent/actions/runs/49452521103). Do not treat the tests as passed until the run completes successfully.
 
