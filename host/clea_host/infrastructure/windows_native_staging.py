@@ -628,10 +628,21 @@ def publish_no_replace(
 
     staging.revalidate()
     kernel32 = staging._kernel32
-    kernel32.SetFileInformationByHandle.argtypes = [
-        ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32,
+    class IO_STATUS_BLOCK(ctypes.Structure):
+        _fields_ = [
+            ("Status", ctypes.c_void_p),
+            ("Information", ctypes.c_size_t),
+        ]
+
+    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
+    ntdll.NtSetInformationFile.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(IO_STATUS_BLOCK),
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+        ctypes.c_int,
     ]
-    kernel32.SetFileInformationByHandle.restype = ctypes.c_int
+    ntdll.NtSetInformationFile.restype = ctypes.c_long
 
     encoded_name = target_basename.encode("utf-16-le")
     buffer_size = ctypes.sizeof(FILE_RENAME_INFO_EX) + len(encoded_name)
@@ -646,20 +657,20 @@ def publish_no_replace(
         encoded_name,
         len(encoded_name),
     )
-    # Keep a trailing UTF-16 NUL in the allocated payload; FileNameLength excludes it.
+    iosb = IO_STATUS_BLOCK()
     try:
-        renamed = kernel32.SetFileInformationByHandle(
+        ntstatus = ntdll.NtSetInformationFile(
             ctypes.c_void_p(staging.database_handle),
-            22,  # FileRenameInfoEx
+            ctypes.byref(iosb),
             ctypes.cast(buffer, ctypes.c_void_p),
             buffer_size,
+            65,  # FileRenameInformationEx (NT FILE_INFORMATION_CLASS)
         )
-        rename_error = ctypes.get_last_error() if not renamed else 0
     finally:
         kernel32.CloseHandle(ctypes.c_void_p(root_handle))
-    if not renamed:
+    if ntstatus < 0:
         raise WindowsPublicationError(
-            f"FileRenameInfoEx no-replace publication failed: Win32 error {rename_error}"
+            f"NtSetInformationFile FileRenameInformationEx failed: NTSTATUS 0x{ntstatus & 0xFFFFFFFF:08X}"
         )
 
     target_path = ntpath.join(staging.parent.path, target_basename)
