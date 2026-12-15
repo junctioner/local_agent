@@ -66,6 +66,51 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
 
+    def test_revalidation_rejects_replaced_staging_file_identity(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, _ = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    original = Path(staging.database_path)
+                    moved = original.with_name("database.original")
+                    os.rename(original, moved)
+                    original.write_bytes(b"replacement object")
+                    with self.assertRaises(WindowsStagingError):
+                        staging.revalidate()
+                    self.assertTrue(moved.is_file())
+                    self.assertEqual(original.read_bytes(), b"replacement object")
+            finally:
+                parent.close()
+
+    def test_revalidation_rejects_replaced_staging_directory_identity(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, _ = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    original_dir = Path(staging.directory.path)
+                    moved_dir = original_dir.with_name(original_dir.name + ".original")
+                    os.rename(original_dir, moved_dir)
+                    original_dir.mkdir()
+                    with self.assertRaises(WindowsStagingError):
+                        staging.revalidate()
+                    self.assertTrue((moved_dir / "database.sqlite3").is_file())
+                    self.assertTrue(original_dir.is_dir())
+            finally:
+                parent.close()
+
+    def test_rejects_parent_symlink_component(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            root = Path(temp)
+            real_parent = root / "real"
+            real_parent.mkdir()
+            link_parent = root / "linked"
+            try:
+                os.symlink(real_parent, link_parent, target_is_directory=True)
+            except OSError as exc:
+                self.skipTest(f"directory symlink creation is unavailable: {exc}")
+            with self.assertRaises(Exception):
+                open_pinned_local_ntfs_parent(link_parent / "fresh.sqlite3")
+
     def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, basename, target = self._open_parent(temp)
