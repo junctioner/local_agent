@@ -16,6 +16,7 @@
 # Manifest v2 tests also verify legacy source-profile selection.
 # Legacy TaskStore schema-only v1-v6 DDL path is executed separately from semantic event/projection import.
 # Its fixture imports the exact shared LEGACY_DDL tuple used by the frozen source fingerprint test.
+# Artifact checksum inventory canonicalizes UTF-8 line endings without importing package modules.
 # Orphan legacy fixture binds the same Host initialization parameters as v1.
 # 2026-12-15 follow-up: every v1 setup in the legacy preflight suite binds Host initialization values.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
