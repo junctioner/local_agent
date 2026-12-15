@@ -125,6 +125,23 @@ class TaskLifecycleTriggerTests(unittest.TestCase):
             ("REJECTED", NOW),
         )
 
+    def test_authorized_timestamp_cannot_be_cleared_after_authorization(self) -> None:
+        self.insert_task()
+        self.update_status("PENDING_AUTHORIZATION")
+        self.update_status("AUTHORIZED", authorized=True)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "authorized_at_utc"):
+            self.db.execute(
+                "UPDATE tasks SET authorized_at_utc=NULL WHERE task_id='task-1'"
+            )
+
+    def test_terminal_task_completion_timestamp_cannot_be_cleared(self) -> None:
+        self.insert_task()
+        self.update_status("REJECTED", completed=True)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "completed_at_utc"):
+            self.db.execute(
+                "UPDATE tasks SET completed_at_utc=NULL WHERE task_id='task-1'"
+            )
+
     def test_task_identity_fields_are_immutable(self) -> None:
         self.insert_task()
         mutations = {
