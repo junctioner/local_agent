@@ -169,6 +169,37 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         self.assertEqual(len(strict_flags), 22)
         self.assertTrue(all(flag == 1 for flag in strict_flags.values()))
 
+    def test_source_explicit_index_and_audit_trigger_inventory(self) -> None:
+        indexes = {
+            row[0] for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        self.assertEqual(
+            indexes,
+            {
+                "idx_results_task_recorded",
+                "idx_audit_events_task_sequence",
+                "idx_audit_events_auth_sequence",
+                "idx_audit_events_attempt_sequence",
+                "idx_audit_events_type_sequence",
+            },
+        )
+        triggers = {
+            row[0] for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            )
+        }
+        self.assertEqual(
+            triggers,
+            {
+                "audit_events_no_update",
+                "audit_events_no_delete",
+                "audit_transactions_no_update",
+                "audit_transactions_no_delete",
+            },
+        )
+
     def test_all_declared_foreign_keys_resolve_and_schema_is_consistent(self) -> None:
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
