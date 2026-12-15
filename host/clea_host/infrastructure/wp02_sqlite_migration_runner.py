@@ -104,7 +104,7 @@ class WP02SQLiteMigrationRunner:
                     )
                 if entry.parameter_names:
                     raise WP02MigrationRunnerError(
-                        "parameterized WP02 migration cannot run as an upgrade; use the dedicated Fresh/Legacy Init path"
+                        "parameterized WP02 migration cannot run as an upgrade; use the dedicated Fresh Init path"
                     )
 
                 connection.execute("BEGIN IMMEDIATE")
