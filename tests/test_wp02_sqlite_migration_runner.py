@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from host.clea_host.domain.identifiers import HostSessionId
 from host.clea_host.infrastructure.clock import SystemClock
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
@@ -60,7 +61,7 @@ class WP02SQLiteMigrationRunnerTests(unittest.TestCase):
         self.runner = WP02SQLiteMigrationRunner(
             connection_factory=self.connection_factory,
             manifest=self.manifest,
-            clock=SystemClock(),
+            clock=SystemClock(HostSessionId("host-session-wp02-runner-test")),
         )
 
     def tearDown(self) -> None:
