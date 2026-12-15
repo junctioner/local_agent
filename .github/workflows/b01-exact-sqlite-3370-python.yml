@@ -3,6 +3,7 @@
 # The v1 isolated fixture supplies the exact composite v4 parent key.
 # Legacy v2 is tested only against the exact three-table TaskStore v0 fixture.
 # The v2 SQL preflight rejects orphan conflict rows and malformed digests.
+# v6 Results guards are tested as one atomic replacement of v1 guards.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
@@ -83,6 +84,9 @@ jobs:
       - name: Run WP02 v2 legacy TaskStore import candidate on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v2_legacy_taskstore_import_sqlite3370.py" -v
+      - name: Run WP02 v6 Results final guard candidate on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v6_results_guards_sqlite3370.py" -v
       - name: Verify v0001 target fingerprint on exact runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
