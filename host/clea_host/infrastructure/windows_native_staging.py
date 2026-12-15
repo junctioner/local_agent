@@ -65,7 +65,12 @@ def create_protected_staging(
     """
     if os.name != "nt" or sys.platform != "win32" or struct.calcsize("P") != 8:
         raise WindowsPublisherUnsupportedError("protected staging requires Windows x64")
-    if (not target_basename or target_basename in (".", "..")\n            or ntpath.basename(target_basename) != target_basename\n            or any(ch in target_basename for ch in "\\\\/:")):
+    if (
+        not target_basename
+        or target_basename in (".", "..")
+        or ntpath.basename(target_basename) != target_basename
+        or any(ch in target_basename for ch in "\\\\/:")
+    ):
         raise WindowsStagingError("target basename is not a simple filename")
 
     advapi32 = _advapi32()
