@@ -23,6 +23,7 @@ from host.clea_host.infrastructure.windows_native_path_guard import (
     WindowsPublisherUnsupportedError,
     _kernel32,
     _query_file_identity,
+    _assert_directory_not_reparse,
 )
 
 
@@ -51,6 +52,7 @@ class ProtectedStaging:
         _verify_protected_dacl(_advapi32(), self.directory.handle, self.user_sid)
         reopened_dir = _open_staging_directory(self._kernel32, self.directory.path)
         try:
+            _assert_directory_not_reparse(self._kernel32, _handle_value(reopened_dir), self.directory.path)
             if _query_file_identity(self._kernel32, _handle_value(reopened_dir)) != self.directory.identity:
                 raise WindowsStagingError("staging directory path resolves to a different object")
             _verify_protected_dacl(_advapi32(), reopened_dir, self.user_sid)
@@ -136,6 +138,7 @@ def create_protected_staging(
     try:
         _revalidate_directory_path(parent)
         directory_handle = _open_staging_directory(kernel32, directory_path)
+        _assert_directory_not_reparse(kernel32, _handle_value(directory_handle), directory_path)
         _verify_protected_dacl(advapi32, directory_handle, user_sid)
         directory_identity = _query_file_identity(kernel32, _handle_value(directory_handle))
         if directory_identity.volume_serial_number != parent.identity.volume_serial_number:
