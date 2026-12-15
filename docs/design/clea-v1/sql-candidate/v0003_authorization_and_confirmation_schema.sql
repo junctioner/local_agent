@@ -73,3 +73,64 @@ CREATE TABLE capability_tokens (
         OR (token_state <> 'CONSUMED' AND consumed_at_utc IS NULL)
     )
 ) STRICT;
+
+
+-- Candidate trigger bodies follow WP02 trigger catalog TRG-011..017.
+-- Error identifiers are proposed stable diagnostics, not a released API.
+CREATE TRIGGER clea_risk_notice_snapshots_no_update
+BEFORE UPDATE ON risk_notice_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_risk_notice_snapshots_no_delete
+BEFORE DELETE ON risk_notice_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+CREATE TRIGGER clea_confirmation_views_no_update
+BEFORE UPDATE ON confirmation_views
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_confirmation_views_no_delete
+BEFORE DELETE ON confirmation_views
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+CREATE TRIGGER clea_capability_tokens_identity_immutable
+BEFORE UPDATE ON capability_tokens
+WHEN
+       NEW.token_id IS NOT OLD.token_id
+    OR NEW.authorization_request_id IS NOT OLD.authorization_request_id
+    OR NEW.token_hash IS NOT OLD.token_hash
+    OR NEW.task_digest IS NOT OLD.task_digest
+    OR NEW.resource_digest IS NOT OLD.resource_digest
+    OR NEW.policy_version IS NOT OLD.policy_version
+    OR NEW.issued_at_utc IS NOT OLD.issued_at_utc
+    OR NEW.expires_at_utc IS NOT OLD.expires_at_utc
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_TOKEN_001');
+END;
+
+-- Only ISSUED may transition, and only to one of the three terminal states.
+-- Terminal states cannot roll back, switch to one another, or be re-consumed.
+CREATE TRIGGER clea_capability_tokens_state_transition
+BEFORE UPDATE ON capability_tokens
+WHEN NEW.token_state <> OLD.token_state
+ AND NOT (
+     OLD.token_state = 'ISSUED'
+     AND NEW.token_state IN ('CONSUMED', 'EXPIRED', 'REVOKED')
+ )
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_TOKEN_002');
+END;
+
+CREATE TRIGGER clea_capability_tokens_no_delete
+BEFORE DELETE ON capability_tokens
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_TOKEN_003');
+END;
