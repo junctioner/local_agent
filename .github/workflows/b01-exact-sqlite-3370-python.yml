@@ -9,6 +9,7 @@
 # Full fresh v1-v6 candidate sequence and per-version rollback are also exercised.
 # Recovery Session nine-edge and R3/R4 snapshot binding guards are validated on 3.37.0.
 # v1 Fresh Init now seeds WP03 Genesis/hash profile metadata with bound Host values.
+# R5 is explicitly denied from confirmation and token issuance.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
