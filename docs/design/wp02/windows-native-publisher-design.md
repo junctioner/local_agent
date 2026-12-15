@@ -332,7 +332,7 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 
 ## 18. W01–W22 acceptance status after expanded Windows CI
 
-**Current Windows run:** [49517878250](https://github.com/junctioner/local_agent/actions/runs/49517878250) — success, Windows Server 2022 x64 / NTFS. The job ran 13 path tests, 12 staging/native-publication tests and 8 real WP02 Publisher integration tests (33 total).
+**Current Windows run:** [49518135463](https://github.com/junctioner/local_agent/actions/runs/49518135463) — success, Windows Server 2022 x64 / NTFS. The job ran 13 path tests, 12 staging/native-publication tests and 9 real WP02 Publisher integration tests (34 total).
 
 | ID | Coverage in current implementation | Status |
 |---|---|---|
@@ -357,16 +357,12 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 | W19 | Destination collision preserves original target bytes and staging file | **PASS** |
 | W20 | UNC/device/network-style paths are refused lexically before native publication | **PASS — path gate** |
 | W21 | x64 FILE_RENAME_INFO_EX offsets are asserted in the native publish path; Unicode publication exercises UTF-16 filename handling | **PASS** |
-| W22 | Ambiguous commit and generic lifecycle failure preserve staging; process termination/power interruption around checkpoint and rename is not simulated | **PARTIAL** |
+| W22 | Child process terminated at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename and post-rename/pre-cleanup; each resulting state is inspected | **PASS — process-crash gate**; physical power loss remains untested |
 
 ### Remaining acceptance work
 
-The next slice should close the partial/unrun cases without weakening the security boundary:
-
-1. Add a reparse-point staging object substitution test after initial creation (W13).
-2. Add a deterministic unsupported-filesystem test seam (W14).
-3. Add process-crash injection at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename, and post-rename/pre-cleanup boundaries (W22). Power-loss durability remains a separate physical test and must not be inferred from process-kill tests.
-4. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
+1. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
+2. Perform a separate physical power-loss/durability experiment if the product requires a claim about directory-entry persistence. The process-termination tests below do not prove power-loss durability.
 ## 19. Expanded W13/W14 validation
 
 The Windows workflow was expanded again after Section 18:
@@ -374,8 +370,22 @@ The Windows workflow was expanded again after Section 18:
 - W13: the staging database pathname is replaced with a symlink to an external file after staging creation; `ProtectedStaging.revalidate()` rejects the reparse-point substitution.
 - W14: local-volume validation was factored into a deterministic probe seam. Tests verify both a fixed exFAT volume and a remote drive type are rejected before publication.
 
-**GitHub Actions run:** [49517878250](https://github.com/junctioner/local_agent/actions/runs/49517878250) — success, Windows Server 2022 x64 / NTFS.
+**GitHub Actions run:** [49518135463](https://github.com/junctioner/local_agent/actions/runs/49518135463) — success, Windows Server 2022 x64 / NTFS.
 
-Final counts: 13 path tests + 12 staging/native-publication tests + 8 full WP02 Publisher integration tests = **33 passing tests**. The current Windows test line now covers all W01–W21 requirements either directly or with an explicitly identified partial/contract test. W22 process-interruption behavior and Windows 11 acceptance remain open.
+Final counts: 13 path tests + 12 staging/native-publication tests + 9 full WP02 Publisher integration tests = **34 passing tests**. The current Windows test line covers W01–W22 process-crash behavior. Windows 11 acceptance and physical power-loss durability remain open.
 
-The exact SQLite 3.37.0 runtime workflow was also triggered for the newer code line; its latest run at the time of this update is still in progress. The previous exact-runtime run `49514529730` remains a completed passing result for the WP02 v1–v6 Fresh Init and rollback matrix.
+The exact SQLite 3.37.0 runtime workflow was triggered again for the expanded crash-test code line; run `49518135270` is still in progress. The previous exact-runtime run `49514529730` remains a completed passing result for the WP02 v1–v6 Fresh Init and rollback matrix.
+## 20. W22 process-crash boundary validation
+
+The Windows runner integration now starts a separate child process for each crash point and terminates it with `os._exit`, deliberately bypassing Python cleanup:
+
+- after the first migration SQL executes but before COMMIT;
+- after COMMIT returns but before WAL checkpoint/finalization;
+- after WAL checkpoint/DELETE journal finalization but before native rename;
+- immediately after native no-replace rename succeeds but before Publisher cleanup.
+
+The parent test process verifies the observed target/staging state after each abrupt process termination. Before rename, the target remains absent and the staging database remains available. After rename, the target exists, passes `PRAGMA integrity_check`, and has `user_version=6`; the now-empty staging directory remains as expected because cleanup was interrupted.
+
+**GitHub Actions run:** [49518135463](https://github.com/junctioner/local_agent/actions/runs/49518135463) — success. The WP02 Windows integration suite now contains 9 tests, including all four crash points.
+
+This is process-crash evidence only. It does not simulate sudden power removal, storage-controller cache loss, filesystem metadata loss, or guarantee directory-entry durability.
