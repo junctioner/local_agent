@@ -75,6 +75,25 @@ def validate_local_ntfs_target_path(target_path: str | os.PathLike[str]) -> tupl
         raise WindowsPublisherPathError("target must have a simple filename")
     if basename.endswith((" ", ".")):
         raise WindowsPublisherPathError("target filename has a Win32-ambiguous trailing character")
+    if any(ord(character) < 32 or character in '<>"|?*' for character in basename):
+        raise WindowsPublisherPathError("target filename contains a Win32-invalid character")
+    # Win32 DOS device names remain reserved even when an extension is added.
+    # Include the superscript digit aliases recognized by Windows.
+    device_stem = basename.split(".", 1)[0].casefold()
+    reserved_devices = {
+        "con", "prn", "aux", "nul", "conin$", "conout$",
+        *(f"com{digit}" for digit in "123456789¹²³"),
+        *(f"lpt{digit}" for digit in "123456789¹²³"),
+    }
+    if device_stem in reserved_devices:
+        raise WindowsPublisherPathError("target filename uses a reserved Win32 device name")
+    if len(basename.encode("utf-16-le")) // 2 > 255:
+        raise WindowsPublisherPathError("target filename exceeds the 255 UTF-16-unit component limit")
+    # This implementation intentionally uses ordinary drive paths, not the
+    # extended-length namespace. Refuse rather than rely on process manifest
+    # or machine-wide long-path policy for >= MAX_PATH paths.
+    if len(raw) >= 260:
+        raise WindowsPublisherUnsupportedError("paths at or above MAX_PATH are not yet supported")
     return parent, basename
 
 
