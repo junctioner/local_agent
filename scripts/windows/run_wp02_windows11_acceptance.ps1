@@ -19,8 +19,8 @@ try {
     Write-Host "Build: $($OperatingSystem.BuildNumber)"
     Write-Host "ProductType: $($OperatingSystem.ProductType)"
 
-    if ($OperatingSystem.Caption -notmatch "Windows 11" -or [int]$OperatingSystem.ProductType -ne 1) {
-        throw "This acceptance runner requires Windows 11 client, not Windows Server."
+    if ($OperatingSystem.Caption -notmatch "Windows 11" -or [int]$OperatingSystem.ProductType -ne 1 -or [int]$OperatingSystem.BuildNumber -lt 22000) {
+        throw "This acceptance runner requires Windows 11 client (build 22000 or later). Detected: $($OperatingSystem.Caption), version $($OperatingSystem.Version), build $($OperatingSystem.BuildNumber), ProductType $($OperatingSystem.ProductType)."
     }
     if ([Environment]::Is64BitOperatingSystem -ne $true) {
         throw "This acceptance runner requires 64-bit Windows."
