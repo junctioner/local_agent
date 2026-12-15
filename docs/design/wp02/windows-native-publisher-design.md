@@ -1,6 +1,6 @@
 # WP02 Fresh Init — Windows Native Publisher Design
 
-Status: **design only**. No Windows publisher implementation or Windows test execution is included.
+Status: **partial implementation**. The Windows path guard and protected staging primitives are present; no complete Publisher or handle-relative publication is available yet.
 
 ## 1. Architecture decision
 
@@ -180,3 +180,18 @@ The Windows path-guard workflow passed its five tests. This is only a path/paren
 ## 9. Non-claims
 
 This is not executable Windows support. It does not prove native API structures, filesystem behavior, or power-loss durability. It does not claim Windows 11 tests or exact SQLite 3.37.0 runtime tests have passed. Linux tests do not validate Windows behavior.
+
+
+## 10. Implementation progress — protected staging slice
+
+The following code has been added after the path-guard slice:
+
+- `host/clea_host/infrastructure/windows_native_staging.py` obtains the current process user SID from the process token.
+- It creates a uniquely named staging child directory below the pinned target parent, using a protected DACL with exactly two allow ACEs: SYSTEM and the current user SID.
+- It reopens the directory without following reparse points, verifies the DACL is protected from inheritance, checks that the ACE set is exactly the two expected principals with `FILE_ALL_ACCESS`, and checks the volume serial against the pinned target parent.
+- It creates `database.sqlite3` with `CREATE_NEW`, applies the same protected DACL, retains the database HANDLE, verifies the DACL and regular-file attributes, and records the volume serial and 128-bit file ID.
+- The Windows CI workflow now includes `tests/test_windows_native_staging.py`.
+
+Security boundary: this DACL protects against other Windows principals; it does not protect against a hostile process running as the same user. A failed or ambiguous native operation preserves the staging path for inspection; automatic recursive cleanup is intentionally not attempted by this slice.
+
+**Not yet proven:** the staging implementation has not yet passed its Windows CI run. The module is not yet integrated with the WP02 publisher factory or SQLite runner. The code does not yet implement staging identity revalidation after SQLite closes, protected cleanup, or `FileRenameInfoEx` no-replace publication. Until the Windows job succeeds and those layers are implemented, this remains an implementation slice, not a production Publisher.
