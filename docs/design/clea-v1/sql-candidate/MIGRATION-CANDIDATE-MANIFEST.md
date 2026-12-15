@@ -113,8 +113,9 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 - SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
 - B-01: 299 tests, 0 failures, 0 errors.
-- WP02 tests in this run: 75 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 4 full migration/Fresh Init). This run predates the additional Manifest v2, legacy schema-only and file-backed Runner test steps now present in the workflow.
-- Added after this run and pending exact-runtime execution: 13 Manifest v2 tests, 1 additional legacy schema-only v1→v6 test, 7 file-backed WP02 MigrationRunner tests, and 3 file-backed WP02 Fresh Init Runner tests. The workflow includes dedicated exact-runtime steps for all three suites. Expected expanded WP02 suite: 99 tests if all new tests pass.
+- Run [49463386143](https://github.com/junctioner/local_agent/actions/runs/49463386143): 96 WP02 tests passed (11 + 14 FK experiments; 9 v1; 2 Genesis/hash vector; 13 Manifest v2; 7 file-backed MigrationRunner; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 5 full fresh/legacy schema-only migration tests).
+- Run [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055) failed only because the new Fresh Init test expected 28 final triggers while the actual v1→v6 schema correctly contains 29 (v6 replaces two v1 Results guards with three). The assertion was corrected to 29.
+- Exact-runtime rerun [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) adds the corrected 3-test file-backed Fresh Init Runner suite and is pending. If all pass, WP02 exact-runtime total becomes 99 tests.
 - Full fresh v1→v6 candidate path passed.
 - Fresh Init applied v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolled the entire database back to empty.
 - Per-version upgrade harness also verified DDL, ledger and user_version rollback.
