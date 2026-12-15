@@ -26,6 +26,11 @@ MIGRATIONS = (
     (6, "results_final_guards", ROOT / "v0006_results_final_guards.sql"),
 )
 TS = "2026-12-15T00:00:00.000Z"
+INIT_PARAMS = {
+    "installation_id": "inst_test_full_migration_0001",
+    "database_created_at_utc": TS,
+    "applied_at_utc": TS,
+}
 EXPECTED_TABLES = {
     "schema_migrations", "installation_metadata", "tasks", "task_revisions",
     "task_conflicts", "results", "evidence", "authorization_requests",
@@ -70,6 +75,7 @@ def apply_migration(
     path: Path,
     *,
     fail_after_statement: int | None = None,
+    parameters: dict[str, str] | None = None,
 ) -> tuple[str, str]:
     source_fingerprint = fingerprint_connection(db)
     checksum = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -77,9 +83,13 @@ def apply_migration(
     db.execute("BEGIN IMMEDIATE")
     try:
         for index, statement in enumerate(statements, start=1):
-            db.execute(statement)
+            db.execute(statement, parameters or {})
             if fail_after_statement == index:
                 raise RuntimeError(f"injected failure after SQL statement {index}")
+        db.execute(
+            "UPDATE installation_metadata SET value=? WHERE key='schema_format_version'",
+            (str(version),),
+        )
         db.execute(
             "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
             (version, name, checksum, TS, 0, source_fingerprint),
@@ -109,7 +119,8 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
         try:
             fingerprints = []
             for version, name, path in MIGRATIONS:
-                source, target = apply_migration(db, version, name, path)
+                params = INIT_PARAMS if version == 1 else None
+                source, target = apply_migration(db, version, name, path, parameters=params)
                 fingerprints.append((version, source, target))
                 self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], version)
                 self.assertEqual(
@@ -131,6 +142,18 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0], "ok")
+            metadata = dict(db.execute("SELECT key, value FROM installation_metadata"))
+            genesis_hash = hashlib.sha256(b"CLEA-AUDIT-GENESIS-V1").hexdigest()
+            self.assertEqual(metadata["genesis_version"], "clea-audit-genesis-v1")
+            self.assertEqual(metadata["last_event_sequence"], "0")
+            self.assertEqual(metadata["last_event_hash"], genesis_hash)
+            self.assertEqual(metadata["canonicalization_version"], "clea-event-jcs-v1")
+            self.assertEqual(metadata["hash_algorithm_version"], "clea-event-hash-v1")
+            self.assertEqual(metadata["schema_format_version"], "6")
+            self.assertEqual(
+                metadata["audit_hash_profile_range:0000000000000000001"],
+                '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}',
+            )
             for version, name, path in MIGRATIONS:
                 row = db.execute(
                     "SELECT checksum_sha256 FROM schema_migrations WHERE version=?",
@@ -150,7 +173,8 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                     for version, name, path in MIGRATIONS:
                         if version >= failed_version:
                             break
-                        apply_migration(db, version, name, path)
+                        params = INIT_PARAMS if version == 1 else None
+                        apply_migration(db, version, name, path, parameters=params)
                     before_fingerprint = fingerprint_connection(db)
                     before_version = db.execute("PRAGMA user_version").fetchone()[0]
                     before_rows = db.execute(
@@ -160,6 +184,7 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                         apply_migration(
                             db, failed_version, failed_name, failed_path,
                             fail_after_statement=1,
+                            parameters=INIT_PARAMS if failed_version == 1 else None,
                         )
                     self.assertEqual(fingerprint_connection(db), before_fingerprint)
                     self.assertEqual(
