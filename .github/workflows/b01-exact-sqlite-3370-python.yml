@@ -21,13 +21,14 @@ jobs:
     name: Python 3.10.12 linked to SQLite 3.37.0
     runs-on: ubuntu-22.04
     timeout-minutes: 45
-    env:
-      SQLITE_PREFIX: ${{ runner.temp }}/sqlite-3370000
-      PYTHON_PREFIX: ${{ runner.temp }}/python310-sqlite337
-      LD_LIBRARY_PATH: ${{ runner.temp }}/python310-sqlite337/lib:${{ runner.temp }}/sqlite-3370000/lib
     steps:
       - name: Check out repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set build paths
+        run: |
+          echo "SQLITE_PREFIX=$RUNNER_TEMP/sqlite-3370000" >> "$GITHUB_ENV"
+          echo "PYTHON_PREFIX=$RUNNER_TEMP/python310-sqlite337" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/python310-sqlite337/lib:$RUNNER_TEMP/sqlite-3370000/lib" >> "$GITHUB_ENV"
       - name: Install CPython and SQLite build dependencies
         run: |
           sudo apt-get update
@@ -51,7 +52,7 @@ jobs:
           make install
       - name: Prove the Python sqlite3 module uses exact SQLite 3.37.0
         run: |
-          "$PYTHON_PREFIX/bin/python3.10" -c 'import sqlite3,sys; print("Python:",sys.version); print("SQLite:",sqlite3.sqlite_version); assert sqlite3.sqlite_version_info == (3,37,0); assert sqlite3.connect(":memory:").execute("SELECT json_valid(\"{}\")").fetchone()[0] == 1'
+          "$PYTHON_PREFIX/bin/python3.10" -c 'import sqlite3,sys; print("Python:",sys.version); print("SQLite:",sqlite3.sqlite_version); assert sqlite3.sqlite_version_info == (3,37,0); assert sqlite3.connect(":memory:").execute("SELECT json_valid(?)", ("{}",)).fetchone()[0] == 1'
       - name: Install pinned canonical JSON dependency
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
