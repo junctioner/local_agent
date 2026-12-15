@@ -180,13 +180,13 @@ WP03 已明确的相关规则：
 
 ## 6. 待补充的 Registry 规范
 
-由于本轮未能定位完整的 Recovery Observation Registry 和独立 Evidence Registry，以下事项仍是明确缺口：
+本轮已定位 M2.9.7 Recovery 规范、M2.10.13 WP08 与 M2.10.12 WP07；固定枚举和通用必填规则已可确认，但逐类型 JSON Schema 与 EvidenceType 交叉矩阵仍有以下缺口：
 - evidence_type 全部枚举及其 task/attempt/result 引用要求；
-- source_type 全部枚举及其允许的引用组合；
+- Evidence source_type allowlist 已由 WP07 §7.1 明确为 native_host、firefox_extension、user_interaction、executor_observation、imported、mock、chatgpt_dom；仍需按 evidence_type 确定允许来源组合；
 - 各 evidence.registered / evidence.digest_verified / execution.start_failed 事件版本的 payload schema；
-- Recovery Observation 的 observation_type 全部枚举；
-- M2.9.7 已明确所有持久化 Observation 的 evidence_id 必填；各 observation_type 对 task_id、execution_attempt_id 的精细适用条件仍须按其严格 observation_json Schema 核验；
-- ABANDONED 的 MANUAL_DECISION_RECORDED Observation 必须先登记 Evidence；M2.10.13 WP08 §9.3 明确该 Evidence 使用 source_type=user_interaction。当前读取的权威段落没有指定其 evidence_type，不得猜定；
+- M2.9.7 §3.3 已冻结 observation_type 枚举：DATABASE_OPENED、SCHEMA_CHECKED、AUDIT_CHECKED、TRANSACTION_GROUP_CHECKED、BASE_RECORDS_CHECKED、PROJECTION_CHECKED、PROCESS_IDENTITY_OBSERVED、PROCESS_EXIT_OBSERVED、RESULT_RECEIVED、RESULT_VERIFIED、EVIDENCE_VERIFIED、EXTERNAL_STATEMENT_RECORDED、BACKUP_VERIFIED、RESTORE_DIFF_COMPUTED、MANUAL_DECISION_RECORDED；
+- 每种 observation_type 对 task_id / execution_attempt_id 的精细适用条件及 observation_json 严格 Schema 尚需逐项映射；evidence_id 对所有持久化 Observation 已确定必填；
+- ABANDONED 的 MANUAL_DECISION_RECORDED Observation 必须先登记 Evidence；M2.10.13 WP08 §9.3 明确先登记 user_interaction Evidence；M2.9.7 §10.1 的 ABANDON_RECOVERY_SESSION 是人工处置类别，MANUAL_DECISION_RECORDED 是 Observation 类型。当前读取的权威段落没有指定该 Evidence 的 evidence_type，也没有给出完整 task_id/attempt_id 组合规则，不得猜定；
 - observation 与 session.host_session_id 的关联是否需要由 payload 或额外物理列保证。
 
 不得以本表格中的“当前未被禁止”替代上述 Registry 的正式允许矩阵。
