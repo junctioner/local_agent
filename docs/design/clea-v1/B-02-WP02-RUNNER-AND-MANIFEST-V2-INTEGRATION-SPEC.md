@@ -251,3 +251,17 @@ The latest exact-runtime result [49464195873](https://github.com/junctioner/loca
 The missing original `request_id` in legacy TaskStore v0 is resolved by M2.9.6 §3.2.1: the Host allocates a new typed `RequestId` through `IdGenerator.new_request_id()` for each imported task. It identifies the migration observation, not the historical transport request. The event remains tagged `source_type='legacy_migration'`; it is not derived from task_id, digest or timestamps.
 
 The Port and `SecureIdGenerator` implementation plus a two-test suite are committed. Exact SQLite 3.37.0 CI [49464899702](https://github.com/junctioner/local_agent/actions/runs/49464899702) is pending to verify the additive Host Port change against the full protected B-01 test suite. The legacy profile remains withheld until WP03 EventStore/TransactionCoordinator appends the event and `RECEIVED` Projection atomically in the v5 migration UoW.
+
+
+## 16. Legacy semantic import contract reconciliation
+
+The earlier seven-item legacy receipt gap is now partially resolved by M2.10.8 §12 and M2.9.6 §3.2.1. The authoritative reconciliation is recorded in [Legacy task.received Event / Projection Contract Gap](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md) §6.
+
+Resolved: one Host-generated RequestId per imported task; one shared `schema_migration` transaction group for all task.received events in a v5 migration; Host migration time for event occurrence; active v5 UoW for events, Projection, Audit Transaction, ledger head and migration Ledger; no synthetic historical events.
+
+Still open:
+- M2.9.2 §6.4 requires old legacy created_at_utc in the task.received payload, but strict task.received@1 currently allows only request_id/task_digest/source_type. This needs a versioned registry/schema decision or an explicit correction to the earlier requirement.
+- `task_state_projection.updated_at_utc` has no authoritative source rule.
+- Freeze the migration actor_id literal and whether event occurred_at_utc is captured once per batch or per task.
+
+Therefore the legacy source profile remains intentionally absent from the runnable Manifest. The WP03 implementation stage gate also remains binding; no EventStore implementation is authorized until WP00 E1, WP01 E1 and WP02 E1 pass.
