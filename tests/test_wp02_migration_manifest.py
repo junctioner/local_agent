@@ -66,7 +66,7 @@ class WP02MigrationManifestTests(unittest.TestCase):
             profile["migrations"][0]["source_schema_kind"] = "legacy_taskstore/v0"
             profile["migrations"][0]["source_schema_fingerprint"] = profile["source_schema_fingerprint"]
             path.write_text(json.dumps(document), encoding="utf-8")
-            with self.assertRaisesRegex(WP02MigrationManifestError, "only the empty/v0"):
+            with self.assertRaisesRegex(WP02MigrationManifestError, "not a supported WP02 schema kind"):
                 WP02MigrationManifest.load(path, repository_root=root)
 
     def test_rejects_unknown_source_profile(self) -> None:
@@ -107,23 +107,24 @@ class WP02MigrationManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(WP02MigrationManifestError, "empty-schema vector"):
                 WP02MigrationManifest.load(path, repository_root=root)
 
-    def test_rejects_duplicate_profile_id_and_source_pair(self) -> None:
+    def test_rejects_multiple_profiles_even_when_ids_or_source_pairs_differ(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path, root = _write_fixture(Path(directory))
             document = json.loads(path.read_text(encoding="utf-8"))
-            document["profiles"].append(document["profiles"][0])
+            duplicate = json.loads(json.dumps(document["profiles"][0]))
+            document["profiles"].append(duplicate)
             path.write_text(json.dumps(document), encoding="utf-8")
-            with self.assertRaisesRegex(WP02MigrationManifestError, "profile_id"):
+            with self.assertRaisesRegex(WP02MigrationManifestError, "exactly one empty/v0"):
                 WP02MigrationManifest.load(path, repository_root=root)
 
         with tempfile.TemporaryDirectory() as directory:
             path, root = _write_fixture(Path(directory))
             document = json.loads(path.read_text(encoding="utf-8"))
-            duplicate = json.loads(json.dumps(document["profiles"][0]))
-            duplicate["profile_id"] = "another_profile"
-            document["profiles"].append(duplicate)
+            additional = json.loads(json.dumps(document["profiles"][0]))
+            additional["profile_id"] = "another_profile"
+            document["profiles"].append(additional)
             path.write_text(json.dumps(document), encoding="utf-8")
-            with self.assertRaisesRegex(WP02MigrationManifestError, "source kind/fingerprint"):
+            with self.assertRaisesRegex(WP02MigrationManifestError, "exactly one empty/v0"):
                 WP02MigrationManifest.load(path, repository_root=root)
 
     def test_rejects_unsafe_artifact_path(self) -> None:
