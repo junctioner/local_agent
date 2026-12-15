@@ -133,6 +133,19 @@ class AuthorizationConfirmationTriggerTests(unittest.TestCase):
                 self.db.execute("ROLLBACK TO " + savepoint)
                 self.db.execute("RELEASE " + savepoint)
 
+    def test_pending_confirmation_rejects_prepopulated_decision_timestamp(self) -> None:
+        self.insert_authorization()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                """INSERT INTO confirmations (
+                    confirmation_id,task_id,authorization_id,decision,operation_id,
+                    resource_scope_json,request_digest,policy_version,created_at_utc,
+                    expires_at_utc,decided_at_utc,confirmation_source,reason_code
+                ) VALUES ('confirmation-1','task-1','auth-1','PENDING','operation-1',
+                    '{}',?,1,?,?,?,'test',NULL)""",
+                (HASH_A, NOW, LATER, NOW),
+            )
+
     def test_pending_confirmation_can_transition_to_approved(self) -> None:
         self.insert_authorization()
         self.insert_confirmation()
