@@ -83,6 +83,8 @@ WP03 explicitly defines a different WP02 Genesis/hash profile. The WP02 model in
 
 Introduce a distinct manifest format/profile, without changing `manifest-v1.json`.
 
+Implemented candidate loader: `host/clea_host/infrastructure/wp02_migration_manifest.py`; fresh profile manifest: `host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json`. It is intentionally separate from the B-01 loader.
+
 Required top-level fields:
 - manifest format version;
 - baseline/profile ID distinct from `clea-v1`;
