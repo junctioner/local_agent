@@ -14,6 +14,40 @@
 -- 4. every payload digest is independently recomputed and matches payload_json;
 -- 5. source row counts and PK sets are captured before migration.
 --
+-- SQL-enforced preflight: reject orphan conflict rows and malformed digest
+-- strings before any canonical target row is written. Cryptographic digest
+-- recomputation and row/PK-set reconciliation remain Runner responsibilities.
+CREATE TEMP TABLE _wp02_v2_preflight (
+    ok INTEGER NOT NULL CHECK (ok = 1)
+) STRICT;
+
+INSERT INTO _wp02_v2_preflight(ok)
+SELECT CASE
+    WHEN EXISTS (
+        SELECT 1 FROM legacy_task_conflicts AS lc
+        LEFT JOIN legacy_tasks AS lt ON lt.task_id = lc.task_id
+        WHERE lt.task_id IS NULL
+    ) THEN 0
+    WHEN EXISTS (
+        SELECT 1 FROM legacy_tasks
+        WHERE length(payload_sha256) <> 64
+           OR payload_sha256 GLOB '*[^0-9a-f]*'
+    ) THEN 0
+    WHEN EXISTS (
+        SELECT 1 FROM legacy_task_conflicts
+        WHERE length(attempted_sha256) <> 64
+           OR attempted_sha256 GLOB '*[^0-9a-f]*'
+    ) THEN 0
+    WHEN EXISTS (
+        SELECT 1 FROM legacy_task_results
+        WHERE length(result_sha256) <> 64
+           OR result_sha256 GLOB '*[^0-9a-f]*'
+    ) THEN 0
+    ELSE 1
+END;
+
+DROP TABLE _wp02_v2_preflight;
+
 -- schema_version 'legacy-taskstore-v0' and reason_code
 -- 'legacy_task_conflict_imported' are candidate import labels; they are not
 -- application protocol enums.
