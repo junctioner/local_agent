@@ -219,7 +219,14 @@ class SQLiteFreshInitRunner:
             "ORDER BY type, name"
         ).fetchall()
         user_version = connection.execute("PRAGMA user_version").fetchone()[0]
-        return not user_objects and user_version == 0
+        integrity = connection.execute("PRAGMA integrity_check").fetchone()
+        foreign_key_violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+        return (
+            not user_objects
+            and user_version == 0
+            and integrity == ("ok",)
+            and not foreign_key_violations
+        )
 
     @staticmethod
     def _assert_fresh_empty(connection: sqlite3.Connection) -> None:
