@@ -45,6 +45,8 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
             execute_sql_file(self.db, path)
         self.db.commit()
         self._seed_parent_graph()
+
+    def _apply_v6(self) -> None:
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V6)
         self.db.commit()
@@ -91,6 +93,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         )
 
     def test_v6_replaces_v1_update_guard_with_exact_three_result_guards(self) -> None:
+        self._apply_v6()
         names = {
             row[0] for row in self.db.execute(
                 "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='results'"
@@ -106,6 +109,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         )
 
     def test_valid_mock_and_executor_observation_inserts(self) -> None:
+        self._apply_v6()
         self._insert_result("result-mock", "mock", None, 1)
         self._insert_result("result-executor", "executor_observation", "attempt-1", 0)
         self.db.commit()
@@ -115,6 +119,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         )
 
     def test_insert_binding_errors_are_checked_before_foreign_key_errors(self) -> None:
+        self._apply_v6()
         cases = (
             ("result-bad-mock", "mock", "attempt-1", 1),
             ("result-bad-executor", "executor_observation", None, 0),
@@ -126,6 +131,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
             self.assertIn("CLEA_DB_RESULT_001", str(ctx.exception))
 
     def test_update_binding_error_precedes_immutable_error(self) -> None:
+        self._apply_v6()
         self._insert_result("result-update", "host_internal", None, 0)
         self.db.commit()
         with self.assertRaises(sqlite3.IntegrityError) as ctx:
@@ -136,6 +142,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         self.assertIn("CLEA_DB_RESULT_001", str(ctx.exception))
 
     def test_validly_bound_update_is_rejected_as_immutable(self) -> None:
+        self._apply_v6()
         self._insert_result("result-immutable", "host_internal", None, 0)
         self.db.commit()
         with self.assertRaises(sqlite3.IntegrityError) as ctx:
@@ -145,6 +152,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         self.assertIn("CLEA_DB_RESULT_002", str(ctx.exception))
 
     def test_result_delete_is_rejected(self) -> None:
+        self._apply_v6()
         self._insert_result("result-delete", "mock", None, 1)
         self.db.commit()
         with self.assertRaises(sqlite3.IntegrityError) as ctx:
@@ -152,8 +160,6 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         self.assertIn("CLEA_DB_RESULT_003", str(ctx.exception))
 
     def test_failed_preflight_rolls_back_v1_guard_replacement(self) -> None:
-        self._insert_result("result-corrupt", "mock", None, 1)
-        self.db.commit()
         self.db.execute("PRAGMA foreign_keys=OFF")
         self.db.execute("PRAGMA ignore_check_constraints=ON")
         self.db.execute(
