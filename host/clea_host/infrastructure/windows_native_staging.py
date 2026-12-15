@@ -195,8 +195,6 @@ def _advapi32() -> Any:
     lib.GetAclInformation.restype = ctypes.c_int
     lib.GetAce.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
     lib.GetAce.restype = ctypes.c_int
-    lib.LocalFree.argtypes = [ctypes.c_void_p]
-    lib.LocalFree.restype = ctypes.c_void_p
     return lib
 
 
@@ -222,7 +220,7 @@ def _current_user_sid(advapi32: Any, kernel32: Any) -> str:
         try:
             return sid_text.value
         finally:
-            advapi32.LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
+            kernel32.LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
     finally:
         kernel32.CloseHandle(token)
 
@@ -293,12 +291,12 @@ def _verify_protected_dacl(advapi32: Any, handle: Any, user_sid: str) -> None:
             try:
                 found.add(sid_text.value)
             finally:
-                advapi32.LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
+                _kernel32().LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
         if found != {"S-1-5-18", user_sid}:
             raise WindowsStagingError("staging DACL principals differ from SYSTEM and current user")
     finally:
         if descriptor.value:
-            advapi32.LocalFree(descriptor)
+            _kernel32().LocalFree(descriptor)
 
 
 class ACE_HEADER(ctypes.Structure):
