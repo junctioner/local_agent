@@ -9,6 +9,7 @@ from pathlib import Path
 from host.clea_host.domain.identifiers import HostSessionId
 from host.clea_host.infrastructure.backup_service import (
     SQLiteBackupError,
+    SQLiteBackupPublishedDurabilityUnconfirmed,
     SQLiteBackupService,
 )
 from host.clea_host.infrastructure.clock import SystemClock
@@ -28,6 +29,12 @@ class FailingAfterCopyBackupService(SQLiteBackupService):
         if label == "created backup":
             raise SQLiteBackupError("injected post-copy validation failure")
         return super()._validate(path, label)
+
+
+class FailingDirectoryFlushBackupService(SQLiteBackupService):
+    @staticmethod
+    def _fsync_directory(path: Path) -> None:
+        raise OSError("injected directory fsync failure")
 
 
 class SQLiteBackupServiceTests(unittest.TestCase):
@@ -141,6 +148,33 @@ class SQLiteBackupServiceTests(unittest.TestCase):
             failing_service.create_backup(self.source, self.backup)
         self.assertFalse(self.backup.exists())
         self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
+
+    def test_bs_11_directory_flush_failure_reports_backup_already_published(self) -> None:
+        failing_service = FailingDirectoryFlushBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaises(SQLiteBackupPublishedDurabilityUnconfirmed) as raised:
+            failing_service.create_backup(self.source, self.backup)
+        self.assertEqual(raised.exception.operation, "backup")
+        self.assertEqual(raised.exception.destination, self.backup)
+        self.assertTrue(self.backup.is_file())
+        self.assertEqual(self.validator.validate_database(self.backup).current_version, 1)
+        self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
+
+    def test_bs_12_directory_flush_failure_reports_restore_already_published(self) -> None:
+        self.service.create_backup(self.source, self.backup)
+        failing_service = FailingDirectoryFlushBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaises(SQLiteBackupPublishedDurabilityUnconfirmed) as raised:
+            failing_service.restore_backup(self.backup, self.restored)
+        self.assertEqual(raised.exception.operation, "restore")
+        self.assertEqual(raised.exception.destination, self.restored)
+        self.assertTrue(self.restored.is_file())
+        self.assertEqual(self.validator.validate_database(self.restored).current_version, 1)
+        self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
 
 
 if __name__ == "__main__":
