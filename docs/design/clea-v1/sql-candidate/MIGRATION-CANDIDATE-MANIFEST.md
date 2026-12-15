@@ -81,11 +81,11 @@ Remaining gates:
 1. Implement a real MigrationRunner path that selects the exact source kind/fingerprint and applies v1→v6 in version order.
 2. Run the complete fresh/empty v1→v6 path and the exact legacy TaskStore v1→v6 path through that Runner, with migration ledger, user_version, checksums and fingerprints committed atomically.
 3. Implement Runner-level SHA-256 recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation for v2.
-4. Complete v5 legacy task.received event and RECEIVED Projection import under the authoritative WP03 EventStore/Genesis/hash contract.
+4. Complete v5 legacy task.received event and RECEIVED Projection import under the now-verified WP03 Genesis/hash profile and authoritative EventStore contract.
 5. Resolve Recovery Session status/field semantics and implement its CHECK/identity/state/delete guards.
 6. Resolve R3/R4 mandatory risk snapshot semantics; same-auth snapshot ownership is already enforced by a candidate composite FK.
 7. Freeze candidate diagnostic identifiers/error strings into the authoritative error catalog.
-8. Complete Genesis/hash profile initialization and transaction-group verification from WP03; do not borrow B-01 values or invent missing event payloads.
+8. Implement EventStore runtime transaction-group ordering, hash-chain append/head updates, and failure atomicity from WP03; do not invent missing event payloads.
 9. Compute exact artifact SHA-256 checksums from committed SQL bytes and the final WP02 runtime Schema Fingerprint; bind both into the released manifest.
 10. Add failure injection at every migration version and verify full rollback, postflight `foreign_key_check`, `integrity_check`, `quick_check`, user_version, ledger and fingerprint consistency.
 
