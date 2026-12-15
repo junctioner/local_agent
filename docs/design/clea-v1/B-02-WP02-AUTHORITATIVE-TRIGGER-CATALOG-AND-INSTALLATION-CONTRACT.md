@@ -44,7 +44,9 @@ Trigger 目录必须满足：
 - `CLEA_DB_PROJECTION_001`：Projection checkpoint / object binding 不一致；
 - `CLEA_DB_RESULT_001`：result 与 attempt/task 绑定不合法；
 - `CLEA_DB_RESULT_002`：result UPDATE 被禁止；
-- `CLEA_DB_RESULT_003`：result DELETE 被禁止。
+- `CLEA_DB_RESULT_003`：result DELETE 被禁止；
+- `CLEA_DB_METADATA_001`：genesis/profile metadata UPDATE 被禁止；
+- `CLEA_DB_METADATA_002`：genesis/profile metadata DELETE 被禁止。
 
 四个 audit Trigger 的既有 SQL 错误文本按权威原文保留，不替换为上述候选标识。其他 Trigger 的最终错误文本/码需在 SQL freeze 前统一决议。
 
@@ -62,6 +64,8 @@ Trigger 目录必须满足：
 | TRG-006 | `clea_results_no_delete_v1` | results | BEFORE DELETE | result 不可删除；v6 保留语义并使用最终稳定名称 | IMMUTABLE_002 | DDL-007/012 |
 | TRG-007 | `clea_evidence_no_update` | evidence | BEFORE UPDATE | Evidence 事实不可修改 | IMMUTABLE_001 | DDL-007 |
 | TRG-008 | `clea_evidence_no_delete` | evidence | BEFORE DELETE | Evidence 事实不可删除 | IMMUTABLE_002 | DDL-007 |
+| TRG-031 | `clea_installation_metadata_profile_no_update` | installation_metadata | BEFORE UPDATE | genesis_version 与 audit_hash_profile_range:* 不可更新或改名 | METADATA_001 | DDL-011 |
+| TRG-032 | `clea_installation_metadata_profile_no_delete` | installation_metadata | BEFORE DELETE | genesis_version 与 audit_hash_profile_range:* 不可删除 | METADATA_002 | DDL-011 |
 
 ### 3.2 v2 — legacy import snapshot
 
@@ -166,7 +170,7 @@ v6 必须在一个 Migration transaction 内完成：
 
 ## 6. Catalog 完整性审计
 
-当前已能形成 30 个规范 Trigger 项（TRG-001–030），但不是所有最终实例都已完全确定：
+当前已能形成 32 个规范 Trigger 项（TRG-001–032），但不是所有最终实例都已完全确定：
 - TRG-009/010 的实际数量依赖 legacy snapshot 表 catalog；
 - TRG-001–017、TRG-022–026 的稳定错误文本与最终 SQL body 尚未全部冻结；
 - Confirmation 绑定优先采用复合 FK，是否仍需额外 Trigger 由最终 DDL 复核；
