@@ -9,6 +9,7 @@ on:
       - "docs/design/clea-v1/database/**"
       - "host/clea_host/infrastructure/schema_fingerprint.py"
       - "scripts/run_b01_tests.py"
+      - "scripts/verify_sqlite_minimum.py"
       - "tests/test_schema_fingerprint.py"
       - "tests/test_migration_atomicity.py"
       - "tests/test_connection_pragmas.py"
