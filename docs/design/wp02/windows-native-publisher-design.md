@@ -174,7 +174,7 @@ Implemented and exercised on GitHub Actions Windows Server 2022 (x64, local NTFS
 - query and retain the final parent directory HANDLE and its `FILE_ID_INFO` identity;
 - declare explicit 64-bit ctypes signatures for the Win32 APIs.
 
-The Windows path-guard workflow has passed six path tests. The subsequent protected-staging slice adds protected DACL verification, staging directory/database creation, retained handles, and identity revalidation. These primitives still do not publish through `FileRenameInfoEx`; they are not yet a usable database Publisher.
+The Windows path-guard workflow has passed six path tests. The subsequent protected-staging slice adds protected DACL verification, staging directory/database creation, retained handles, and identity revalidation. The later publication slice now uses `NtSetInformationFile(FileRenameInformationEx)` for handle-relative no-replace rename; these pieces are still not integrated as a production database Publisher.
 
 ## 9. Non-claims
 
@@ -195,7 +195,7 @@ Security boundary: this DACL protects against other Windows principals; it does 
 
 **Windows CI evidence:** run `49509125025` completed successfully on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the protected-staging suite passed 2 tests, including exact DACL principal/mask verification, same-volume identity, exclusive `CREATE_NEW` behavior, and ambiguous-basename rejection. This verifies the exercised Windows APIs on that runner, not every Windows 11 filesystem/ACL configuration.
 
-**Remaining security and integration gaps:** the module is not integrated with the WP02 publisher factory or SQLite runner. The parent ACL gate and callable staging identity revalidation are now implemented and exercised in Windows CI, but the caller must still invoke `ProtectedStaging.revalidate()` after SQLite closes. Protected cleanup and `FileRenameInfoEx` no-replace publication remain outstanding. This remains an implementation slice, not a production Publisher.
+**Remaining security and integration gaps:** the module is not integrated with the WP02 publisher factory or SQLite runner. The parent ACL gate and callable staging identity revalidation are now implemented and exercised in Windows CI, but the caller must still invoke `ProtectedStaging.revalidate()` after SQLite closes. Protected cleanup and production runner/lifecycle integration remain outstanding; handle-relative no-replace rename is implemented in the native staging module. This remains an implementation slice, not a production Publisher.
 
 
 ## 11. Implementation progress — parent ACL and identity revalidation
@@ -213,7 +213,7 @@ The Windows staging implementation now also:
 
 **Windows CI evidence:** run `49510755343` succeeded on Windows Server 2022 x64 / NTFS. The path guard passed 6 tests and the protected-staging suite passed 2 tests. The staging test now exercises the full parent-chain ACL check and `ProtectedStaging.revalidate()`. Its test directory is created below the runner user's profile rather than the shared temporary directory; a permissive shared-temp ACL correctly failed closed during earlier test runs.
 
-**Remaining:** this does not yet make path-based SQLite opens race-free against same-user processes or local administrators. It does not implement handle-relative creation via `NtCreateFile`, `FileRenameInfoEx`, the complete W01–W22 matrix, or production publisher/lifecycle integration. Windows Server 2022 CI is not a substitute for the required Windows 11 acceptance run.
+**Remaining:** this does not yet make path-based SQLite opens race-free against same-user processes or local administrators. It does not implement handle-relative staging-directory creation via `NtCreateFile`, the complete W01–W22 matrix, or production publisher/lifecycle integration. Windows Server 2022 CI is not a substitute for the required Windows 11 acceptance run.
 
 
 ## 12. Implementation progress — handle-relative no-replace publication
