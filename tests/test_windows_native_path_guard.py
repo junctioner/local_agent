@@ -1,0 +1,52 @@
+"""Portable contract tests for Windows WP02 path primitives."""
+from __future__ import annotations
+
+import os
+import unittest
+
+from host.clea_host.infrastructure.windows_native_path_guard import (
+    WindowsPublisherPathError,
+    WindowsPublisherUnsupportedError,
+    open_pinned_local_ntfs_parent,
+    validate_local_ntfs_target_path,
+)
+
+
+class WindowsNativePathGuardTests(unittest.TestCase):
+    def test_rejects_relative_path(self) -> None:
+        with self.assertRaises(WindowsPublisherPathError):
+            validate_local_ntfs_target_path("relative\\db.sqlite3")
+
+    def test_rejects_unc_and_device_paths(self) -> None:
+        for value in (
+            r"\\server\share\db.sqlite3",
+            r"\\?\C:\data\db.sqlite3",
+            r"\\.\PhysicalDrive0",
+        ):
+            with self.subTest(value=value), self.assertRaises(WindowsPublisherUnsupportedError):
+                validate_local_ntfs_target_path(value)
+
+    def test_rejects_missing_filename_and_ambiguous_basename(self) -> None:
+        for value in (r"C:\data\", r"C:\data\db.sqlite3."):
+            with self.subTest(value=value), self.assertRaises(WindowsPublisherPathError):
+                validate_local_ntfs_target_path(value)
+
+    def test_splits_absolute_drive_path(self) -> None:
+        parent, basename = validate_local_ntfs_target_path(r"C:\data\fresh.sqlite3")
+        self.assertEqual(parent, r"C:\data")
+        self.assertEqual(basename, "fresh.sqlite3")
+
+    @unittest.skipUnless(os.name == "nt", "native HANDLE validation runs only on Windows")
+    def test_opens_and_pins_current_temp_parent_on_ntfs(self) -> None:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            parent, basename = open_pinned_local_ntfs_parent(Path(directory) / "new.sqlite3")
+            try:
+                self.assertEqual(basename, "new.sqlite3")
+                self.assertEqual(parent.identity.volume_serial_number > 0, True)
+                self.assertEqual(len(parent.identity.file_id), 16)
+                self.assertTrue(parent.handle)
+            finally:
+                parent.close()
