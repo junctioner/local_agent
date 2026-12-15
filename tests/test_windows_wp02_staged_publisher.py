@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -147,6 +150,86 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
         self.assertFalse(self.target.exists())
         self.assertTrue(sidecar.is_file())
         self.assertTrue(publisher.staging_path.is_file())
+    def test_process_crash_boundaries_preserve_observable_database_state(self) -> None:
+        worker = Path(self.temp_dir.name) / "crash_worker.py"
+        worker.write_text(textwrap.dedent(r'''
+            import os, sys
+            from pathlib import Path
+            sys.path.insert(0, sys.argv[3])
+            from host.clea_host.domain.identifiers import HostSessionId, InstallationId
+            from host.clea_host.infrastructure.clock import SystemClock
+            from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
+            from host.clea_host.infrastructure.windows_staged_database_publisher import WindowsStagedDatabasePublisherFactory
+            import host.clea_host.infrastructure.windows_staged_database_publisher as publisher_module
+            from host.clea_host.infrastructure.wp02_migration_manifest import WP02MigrationManifest
+            from host.clea_host.infrastructure.wp02_sqlite_fresh_init_runner import WP02SQLiteFreshInitRunner
+            class Ids:
+                def new_installation_id(self):
+                    return InstallationId("inst_wp02_crash_worker_0001")
+            root = Path(sys.argv[3])
+            phase = sys.argv[1]
+            target = Path(sys.argv[2])
+            runner = WP02SQLiteFreshInitRunner(
+                connection_factory=SQLiteConnectionFactory(),
+                manifest=WP02MigrationManifest.load(root / "host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json", repository_root=root),
+                id_generator=Ids(),
+                clock=SystemClock(HostSessionId("wp02-crash-worker")),
+                publisher_factory=WindowsStagedDatabasePublisherFactory(),
+            )
+            if phase == "pre_commit":
+                original = runner._execute_artifact
+                def stop_after_first_migration(connection, entry, parameters):
+                    original(connection, entry, parameters)
+                    if entry.version == 1: os._exit(71)
+                runner._execute_artifact = stop_after_first_migration
+            elif phase == "post_commit_pre_checkpoint":
+                runner._finalize_staging_database = lambda _path: os._exit(72)
+            elif phase == "post_checkpoint_pre_rename":
+                publisher_module.WindowsStagedDatabasePublisher.publish = lambda _self: os._exit(73)
+            elif phase == "post_rename_pre_cleanup":
+                original = publisher_module.publish_no_replace
+                def stop_after_rename(staging, basename):
+                    original(staging, basename)
+                    os._exit(74)
+                publisher_module.publish_no_replace = stop_after_rename
+            runner.initialize(target)
+            os._exit(0)
+        '''), encoding="utf-8")
+        phases = (
+            ("pre_commit", 71, False),
+            ("post_commit_pre_checkpoint", 72, False),
+            ("post_checkpoint_pre_rename", 73, False),
+            ("post_rename_pre_cleanup", 74, True),
+        )
+        repo_root = str(Path(__file__).resolve().parents[1])
+        for phase, expected_exit, target_published in phases:
+            with self.subTest(phase=phase):
+                target = Path(self.temp_dir.name) / (phase + ".sqlite3")
+                completed = subprocess.run(
+                    [sys.executable, str(worker), phase, str(target), repo_root],
+                    cwd=repo_root, capture_output=True, text=True, timeout=60,
+                )
+                self.assertEqual(completed.returncode, expected_exit, completed.stdout + completed.stderr)
+                self.assertEqual(target.exists(), target_published)
+                staging_dirs = list(Path(self.temp_dir.name).glob(".clea-staging-*"))
+                matching = [item for item in staging_dirs if (item / "database.sqlite3").exists()]
+                if target_published:
+                    self.assertTrue(target.is_file())
+                    self.assertEqual(len(staging_dirs), 1)
+                    self.assertEqual(list(staging_dirs[0].iterdir()), [])
+                    connection = SQLiteConnectionFactory().open_ro(target)
+                    try:
+                        self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 6)
+                        self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+                    finally:
+                        connection.close()
+                else:
+                    self.assertEqual(len(matching), 1)
+                    self.assertTrue((matching[0] / "database.sqlite3").is_file())
+                for item in staging_dirs:
+                    for child in item.iterdir():
+                        if child.is_file(): child.unlink()
+                    item.rmdir()
     def test_migration_failure_never_publishes_and_preserves_staging(self) -> None:
         original_execute = self.runner._execute_artifact
 
