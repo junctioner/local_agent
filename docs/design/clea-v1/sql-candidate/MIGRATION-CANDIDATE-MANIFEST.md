@@ -22,7 +22,7 @@
 | Test | Commit | What it checks |
 |---|---|---|
 | `tests/test_wp02_v1_sql_candidate_sqlite3370.py` | `627a681549fa984c1e551d3c23d5a3ce1362f52b` | v1 7-table inventory, deferred task/revision FK, source/digest checks, forward FK metadata, results index |
-| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `f0d28a27081772895989ef965fabd8312d076321` | v1+v3+v4+v5 22-table inventory, schema FK/integrity checks, cross-version FK fixture graph, observation Evidence requirement, audit append-only triggers |
+| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `ff243c3b9433f07ab035383a9b398a811f23046c` | v1+v3+v4+v5 22-table inventory, schema FK/integrity checks, cross-version FK fixture graph, observation Evidence requirement, audit append-only triggers |
 
 Exact SQLite 3.37.0 CI includes both tests in workflow commit `64d71e6bd20872cc83a37bcd0875aef012a5a125`. Current run: [49451964143](https://github.com/junctioner/local_agent/actions/runs/49451964143). Do not treat the tests as passed until the run completes successfully.
 
