@@ -16,8 +16,9 @@ CREATE TABLE authorization_requests (
     confirmation_level       TEXT NOT NULL,
     created_at_utc           TEXT NOT NULL,
     expires_at_utc            TEXT,
-    FOREIGN KEY (task_id, request_revision)
-        REFERENCES task_revisions(task_id, request_revision)
+    UNIQUE (authorization_request_id, task_id, request_revision),
+    FOREIGN KEY (task_id, request_revision, task_digest)
+        REFERENCES task_revisions(task_id, request_revision, task_digest)
 ) STRICT;
 
 CREATE TABLE risk_notice_snapshots (
@@ -31,6 +32,7 @@ CREATE TABLE risk_notice_snapshots (
     digest_sha256            TEXT NOT NULL CHECK (length(digest_sha256) = 64),
     created_at_utc           TEXT NOT NULL,
     UNIQUE (authorization_request_id, challenge_id),
+    UNIQUE (risk_notice_snapshot_id, authorization_request_id),
     FOREIGN KEY (authorization_request_id)
         REFERENCES authorization_requests(authorization_request_id)
 ) STRICT;
@@ -49,8 +51,8 @@ CREATE TABLE confirmation_views (
     UNIQUE (authorization_request_id, challenge_id),
     FOREIGN KEY (authorization_request_id)
         REFERENCES authorization_requests(authorization_request_id),
-    FOREIGN KEY (source_risk_snapshot_id)
-        REFERENCES risk_notice_snapshots(risk_notice_snapshot_id)
+    FOREIGN KEY (source_risk_snapshot_id, authorization_request_id)
+        REFERENCES risk_notice_snapshots(risk_notice_snapshot_id, authorization_request_id)
 ) STRICT;
 
 CREATE TABLE capability_tokens (
