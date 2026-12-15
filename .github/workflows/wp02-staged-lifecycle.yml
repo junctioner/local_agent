@@ -7,7 +7,13 @@ on:
     paths:
       - ".github/workflows/wp02-staged-lifecycle.yml"
       - "host/clea_host/infrastructure/staged_fresh_init_lifecycle.py"
+      - "host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py"
+      - "host/clea_host/infrastructure/sqlite_connection_factory.py"
+      - "host/clea_host/infrastructure/schema_fingerprint.py"
+      - "host/clea_host/infrastructure/wp02_migration_manifest.py"
+      - "host/clea_host/infrastructure/migrations/**"
       - "tests/test_staged_fresh_init_lifecycle.py"
+      - "tests/test_wp02_sqlite_fresh_init_runner.py"
   workflow_dispatch:
 
 permissions:
@@ -24,3 +30,5 @@ jobs:
           python-version: "3.12"
       - name: Run staged lifecycle unit tests
         run: python -m unittest discover -s tests -p "test_staged_fresh_init_lifecycle.py" -v
+      - name: Run staged WP02 Fresh Init integration tests
+        run: python -m unittest discover -s tests -p "test_wp02_sqlite_fresh_init_runner.py" -v
