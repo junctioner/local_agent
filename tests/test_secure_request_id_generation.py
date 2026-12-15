@@ -1,4 +1,7 @@
-"""Host RequestId generation used for legacy migration observations."""
+"""Host RequestId generation used for legacy migration observations.
+
+Registered explicitly in the protected B-01 verification orchestrator.
+"""
 from __future__ import annotations
 
 import unittest
