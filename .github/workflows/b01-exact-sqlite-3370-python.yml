@@ -12,6 +12,7 @@ on:
       - "scripts/compute_b01_manifest_values.py"
       - "requirements-canonicalization.txt"
       - "docs/design/clea-v1/database/**"
+      - "docs/design/clea-v1/sql-candidate/**"
 
 permissions:
   contents: read
@@ -65,6 +66,9 @@ jobs:
       - name: Run isolated WP02 v1-child/v4-parent dependency experiment on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_child_v4_parent_sqlite3370.py" -v
+      - name: Run WP02 v1 SQL candidate tests on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_sql_candidate_sqlite3370.py" -v
       - name: Verify v0001 target fingerprint on exact runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
