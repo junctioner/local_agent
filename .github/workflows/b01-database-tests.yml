@@ -6,6 +6,7 @@ on:
       - design/clea-v1-b01-ddl
     paths:
       - ".github/workflows/b01-database-tests.yml"
+      - ".github/workflows/b01-trigger-behavior.yml"
       - "docs/design/clea-v1/database/**"
       - "host/clea_host/infrastructure/schema_fingerprint.py"
       - "scripts/run_b01_tests.py"
