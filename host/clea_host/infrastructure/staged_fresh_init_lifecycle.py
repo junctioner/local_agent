@@ -42,6 +42,13 @@ class StagedFreshInitResult(Generic[T]):
 
 
 @runtime_checkable
+class StagedDatabasePublisherFactory(Protocol):
+    """Create a publisher after checking the target without opening it in SQLite."""
+
+    def create(self, target_path: Path) -> "StagedDatabasePublisher": ...
+
+
+@runtime_checkable
 class StagedDatabasePublisher(Protocol):
     @property
     def staging_path(self) -> Path: ...
