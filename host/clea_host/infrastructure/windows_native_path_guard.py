@@ -167,7 +167,7 @@ def _last_error(message: str) -> WindowsPublisherPathError:
 def _open_directory_handle(kernel32: Any, path: str) -> int:
     handle = kernel32.CreateFileW(
         path,
-        0x00000080,  # FILE_READ_ATTRIBUTES
+        0x00020000 | 0x00000080,  # READ_CONTROL | FILE_READ_ATTRIBUTES
         0x00000001 | 0x00000002 | 0x00000004,  # share read/write/delete
         None,
         3,  # OPEN_EXISTING
