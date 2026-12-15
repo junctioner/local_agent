@@ -354,7 +354,7 @@ def _handle_value(handle: Any) -> int | None:
 
 def _free_local(advapi32: Any, pointer: Any) -> None:
     if pointer:
-        advapi32.LocalFree(pointer)
+        _kernel32().LocalFree(pointer)
 
 
 def _last_error(message: str) -> WindowsStagingError:
