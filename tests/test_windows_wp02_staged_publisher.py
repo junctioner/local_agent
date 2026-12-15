@@ -11,11 +11,11 @@ from host.clea_host.infrastructure.clock import SystemClock
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
 from host.clea_host.infrastructure.windows_staged_database_publisher import (
     WindowsStagedDatabasePublisherFactory,
-    WindowsStagedPublisherError,
 )
 from host.clea_host.infrastructure.wp02_migration_manifest import WP02MigrationManifest
 from host.clea_host.infrastructure.wp02_sqlite_fresh_init_runner import (
     WP02FreshInitError,
+    WP02FreshInitRefusedError,
     WP02SQLiteFreshInitRunner,
 )
 
