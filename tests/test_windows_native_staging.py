@@ -13,6 +13,7 @@ from host.clea_host.infrastructure.windows_native_path_guard import (
 )
 from host.clea_host.infrastructure.windows_native_staging import (
     WindowsPublicationError,
+    FILE_RENAME_INFO_EX,
     WindowsStagingError,
     _advapi32,
     _current_user_sid,
@@ -63,6 +64,46 @@ class WindowsNativeStagingTests(unittest.TestCase):
                     value = ctypes.cast(collision, ctypes.c_void_p).value if collision else None
                     self.assertIn(value, (None, ctypes.c_void_p(-1).value))
                     self.assertIn(ctypes.get_last_error(), (80, 183))
+            finally:
+                parent.close()
+
+
+    def test_diagnostic_file_rename_info_ex_absolute_path(self) -> None:
+        """Isolate the Win32 info class/ABI from RootDirectory-relative lookup."""
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, target = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    encoded = str(target).encode("utf-16-le")
+                    size = ctypes.sizeof(FILE_RENAME_INFO_EX) + len(encoded)
+                    buffer = ctypes.create_string_buffer(size)
+                    info = ctypes.cast(
+                        buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)
+                    ).contents
+                    info.Flags = 0
+                    info.RootDirectory = None
+                    info.FileNameLength = len(encoded)
+                    ctypes.memmove(
+                        ctypes.addressof(buffer) + FILE_RENAME_INFO_EX.FileName.offset,
+                        encoded,
+                        len(encoded),
+                    )
+                    kernel32 = _kernel32()
+                    kernel32.SetFileInformationByHandle.argtypes = [
+                        ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32,
+                    ]
+                    kernel32.SetFileInformationByHandle.restype = ctypes.c_int
+                    ok = kernel32.SetFileInformationByHandle(
+                        ctypes.c_void_p(staging.database_handle),
+                        22,
+                        ctypes.cast(buffer, ctypes.c_void_p),
+                        size,
+                    )
+                    self.assertTrue(
+                        ok,
+                        f"absolute-path FileRenameInfoEx diagnostic failed: {ctypes.get_last_error()}",
+                    )
+                    self.assertTrue(target.is_file())
             finally:
                 parent.close()
 
