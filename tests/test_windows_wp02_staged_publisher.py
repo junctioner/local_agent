@@ -115,6 +115,38 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
         for suffix in ("-wal", "-shm", "-journal"):
             self.assertFalse(Path(str(self.target) + suffix).exists())
 
+    def test_target_created_after_factory_precheck_is_not_replaced(self) -> None:
+        original_publish = None
+        publisher = self.runner._publisher_factory.create(self.target)
+        original_publish = publisher.publish
+
+        def create_collision_then_publish():
+            self.target.write_bytes(b"late competing writer")
+            return original_publish()
+
+        publisher.publish = create_collision_then_publish
+        self.runner._publisher_factory.create = lambda _target: publisher
+        with self.assertRaises(WP02FreshInitError):
+            self.runner.initialize(self.target)
+        self.assertEqual(self.target.read_bytes(), b"late competing writer")
+        self.assertTrue(publisher.staging_path.is_file())
+
+    def test_leftover_sidecar_refuses_publish_and_preserves_staging(self) -> None:
+        publisher = self.runner._publisher_factory.create(self.target)
+        original_publish = publisher.publish
+        sidecar = Path(str(publisher.staging_path) + "-wal")
+
+        def create_sidecar_then_publish():
+            sidecar.write_bytes(b"injected sidecar")
+            return original_publish()
+
+        publisher.publish = create_sidecar_then_publish
+        self.runner._publisher_factory.create = lambda _target: publisher
+        with self.assertRaises(WP02FreshInitError):
+            self.runner.initialize(self.target)
+        self.assertFalse(self.target.exists())
+        self.assertTrue(sidecar.is_file())
+        self.assertTrue(publisher.staging_path.is_file())
     def test_migration_failure_never_publishes_and_preserves_staging(self) -> None:
         original_execute = self.runner._execute_artifact
 
