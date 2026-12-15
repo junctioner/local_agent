@@ -39,7 +39,7 @@ def _normalized_legacy_utc(value: object, *, field: str) -> str:
         return value[:-1] + ".000Z"
     if _MILLIS_UTC.fullmatch(value):
         try:
-            datetime.strptime(value, "%Y-%m-%dT%H:%M.%fZ")
+            datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%fZ")
         except ValueError as exc:
             raise WP02LegacyReconciliationError(f"{field} is not a valid UTC timestamp") from exc
         return value
