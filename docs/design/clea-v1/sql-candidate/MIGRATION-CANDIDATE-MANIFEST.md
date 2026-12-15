@@ -24,8 +24,8 @@ The SHA-256 values above were emitted from the committed SQL bytes by `scripts/p
 
 ## 1.1 Machine-readable WP02 Manifest v2
 
-- [`manifest-wp02-candidate-v2.json`](../../../host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json): fresh/empty source profile with six ordered migration entries, exact checksums and source/target fingerprints.
-- [`wp02_migration_manifest.py`](../../../host/clea_host/infrastructure/wp02_migration_manifest.py): strict WP02-specific loader; validates source-profile uniqueness, schema-kind chain, artifact checksum, named SQL parameter contract and FK-check threshold.
+- [`manifest-wp02-candidate-v2.json`](../../../../host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json): fresh/empty source profile with six ordered migration entries, exact checksums and source/target fingerprints.
+- [`wp02_migration_manifest.py`](../../../../host/clea_host/infrastructure/wp02_migration_manifest.py): strict WP02-specific loader; validates source-profile uniqueness, schema-kind chain, artifact checksum, named SQL parameter contract and FK-check threshold.
 - It is deliberately separate from the protected B-01 `migration_manifest.py` and `manifest-v1.json`. The committed JSON currently contains the fresh profile only; the legacy profile is not runnable until its complete v1→v6 fingerprint chain and legacy event/Projection import are closed.
 
 ## 2. Exact legacy source contract
