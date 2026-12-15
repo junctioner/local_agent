@@ -1,6 +1,6 @@
 # WP02 Legacy task.received Event / RECEIVED Projection Contract Gap
 
-- Status: `PARTIALLY_RESOLVED / PAYLOAD_AND_PROJECTION_TIMESTAMP_GAPS_REMAIN`
+- Status: `CONTRACT_RESOLVED / WP03_IMPLEMENTATION_STAGE_GATED`
 - Scope: v5 semantic import for legacy TaskStore tasks
 - Related: `B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md`
 - Current schema-only test: `tests/test_wp02_full_candidate_migration_sqlite3370.py::test_legacy_taskstore_schema_only_v1_v6_path_executes_all_ddl`
@@ -119,3 +119,24 @@ Exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/
 The schema-only legacy v1→v6 path also passed in this run. Its final fingerprint remains `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`. This does not close LEG-01, LEG-03, LEG-05 or LEG-07 and does not make the legacy profile runnable.
 
 No EventStore implementation has been started: the WP03 stage gate remains binding until WP00 E1, WP01 E1 and WP02 E1 pass.
+
+
+## 7. Contract closure (supersedes §6 open items)
+
+M2.9.6 §3.2.2 and M2.10.8 §12.1 now close LEG-01 through LEG-07. The earlier §6 table remains as the historical gap assessment; the following is the current contract:
+
+| Item | Frozen contract |
+|---|---|
+| Payload legacy timestamp | Current writer is `task.received@2`; `legacy_created_at_utc` is required iff `source_type=legacy_migration`, forbidden for `extension_request` and `host_import`; v1 remains historical read-only. |
+| RequestId | One Host-generated typed RequestId per imported task; identifies migration observation only. |
+| Actor/source | `actor_type=host`, `actor_id=native_host`, `source=migration`; use the actual current `host_session_id`. |
+| Transaction grouping | One shared Host-generated transaction_id for all task.received events in one v5 batch; `transaction_purpose=schema_migration`. |
+| Occurrence time | One Host Clock-captured `migration_occurred_at_utc` per batch, used for all task.received events in that batch. |
+| Recorded time | Coordinator reads `recorded_at_utc` once in the UoW; all events and the Audit Transaction share it. |
+| Projection updated time | `task_state_projection.updated_at_utc = causative event.occurred_at_utc`; deterministic on rebuild. |
+| Atomicity | Events, Audit Transaction, Projection rows, ledger head and v5 migration Ledger row commit on the same active connection/UoW. |
+| Empty source | Zero imported tasks means no append call, no empty transaction group, no dummy event and no Projection. |
+
+The event registry grows from 77 to 78 event_type@version entries. Current writer set becomes 62@v1 + 8@v2; `task.received@1` remains readable but is no longer the current write version.
+
+**Status distinction:** the design contract is closed. Implementation remains BLOCKED by the WP03 stage gate until WP00 E1, WP01 E1 and WP02 E1 pass. The legacy Manifest profile remains non-runnable until EventStore/Reducer integration, one-to-one event/Projection reconciliation, and exact SQLite 3.37.0 file-backed tests pass. No SQL-only event inserts are permitted.
