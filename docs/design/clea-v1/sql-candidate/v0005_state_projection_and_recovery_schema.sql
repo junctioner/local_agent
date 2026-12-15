@@ -75,11 +75,35 @@ CREATE TABLE evidence_state_projection (
 CREATE TABLE recovery_sessions (
     recovery_session_id TEXT PRIMARY KEY,
     host_session_id     TEXT NOT NULL,
-    trigger             TEXT NOT NULL,
-    status              TEXT NOT NULL,
+    trigger             TEXT NOT NULL CHECK (
+        trigger IN (
+            'host_startup', 'session_restart', 'commit_uncertain',
+            'integrity_check_failure', 'manual_request', 'unknown_attempt'
+        )
+    ),
+    status              TEXT NOT NULL CHECK (
+        status IN ('CREATED', 'SCANNING', 'CLASSIFYING', 'COMPLETED', 'BLOCKED', 'ABANDONED')
+    ),
     started_at_utc      TEXT NOT NULL,
     completed_at_utc    TEXT,
-    classification_digest TEXT
+    classification_digest TEXT,
+    CHECK (
+        (
+            status IN ('CREATED', 'SCANNING', 'CLASSIFYING')
+            AND completed_at_utc IS NULL
+            AND classification_digest IS NULL
+        )
+        OR (
+            status = 'COMPLETED'
+            AND completed_at_utc IS NOT NULL
+            AND classification_digest IS NOT NULL
+        )
+        OR (
+            status IN ('BLOCKED', 'ABANDONED')
+            AND completed_at_utc IS NOT NULL
+            AND classification_digest IS NULL
+        )
+    )
 ) STRICT;
 
 CREATE TABLE recovery_observations (
@@ -115,4 +139,46 @@ CREATE TRIGGER clea_recovery_observations_no_delete
 BEFORE DELETE ON recovery_observations
 BEGIN
     SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+
+-- Recovery Session identity/state guards follow the authoritative WP03
+-- state values and the nine-edge consolidated WP02 proposal.
+CREATE TRIGGER clea_recovery_sessions_identity_immutable
+BEFORE UPDATE ON recovery_sessions
+WHEN
+       NEW.recovery_session_id IS NOT OLD.recovery_session_id
+    OR NEW.host_session_id IS NOT OLD.host_session_id
+    OR NEW.trigger IS NOT OLD.trigger
+    OR NEW.started_at_utc IS NOT OLD.started_at_utc
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_RECOVERY_001');
+END;
+
+CREATE TRIGGER clea_recovery_sessions_state_transition
+BEFORE UPDATE ON recovery_sessions
+WHEN
+    (
+        NEW.status <> OLD.status
+        AND NOT (
+            (OLD.status = 'CREATED' AND NEW.status IN ('SCANNING', 'BLOCKED', 'ABANDONED'))
+            OR (OLD.status = 'SCANNING' AND NEW.status IN ('CLASSIFYING', 'BLOCKED', 'ABANDONED'))
+            OR (OLD.status = 'CLASSIFYING' AND NEW.status IN ('COMPLETED', 'BLOCKED', 'ABANDONED'))
+        )
+    )
+    OR (
+        OLD.completed_at_utc IS NOT NULL
+        AND (
+            NEW.completed_at_utc IS NOT OLD.completed_at_utc
+            OR NEW.classification_digest IS NOT OLD.classification_digest
+        )
+    )
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_RECOVERY_002');
+END;
+
+CREATE TRIGGER clea_recovery_sessions_no_delete
+BEFORE DELETE ON recovery_sessions
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_RECOVERY_003');
 END;
