@@ -38,7 +38,7 @@
 | CFK-14 | authorization_state_projection → audit_events | (last_event_id,last_sequence_no,authorization_request_id) | 同列 | 全部 NOT NULL | 父 UNIQUE + 复合 FK | 推荐纳入 |
 | CFK-15 | attempt_state_projection → audit_events | (last_event_id,last_sequence_no,execution_attempt_id) | 同列 | 全部 NOT NULL | 父 UNIQUE + 复合 FK | 推荐纳入 |
 | CFK-16 | result/evidence projections → audit_events | event id + sequence | event id + sequence | 全部 NOT NULL | 复合 FK + Reducer payload validator | 不能仅靠 FK 验对象归属 |
-| CFK-17 | recovery_observations → attempts/evidence | 依现有列 | 依现有列 | 多列可空 | 复合 FK + NULL matrix | 需确认 observation 语义与字段名 |
+| CFK-17 | recovery_observations → attempts/evidence | (execution_attempt_id,task_id)；(evidence_id,task_id) | 对应父键 | task_id/attempt 可空；evidence_id NOT NULL | 单列 FK + 条件复合 FK；Coordinator 验证 observation_type | 业务证据要求已由 M2.9.7/WP08 明确 |
 
 ## 3. 父表候选 UNIQUE 键
 
@@ -280,15 +280,16 @@ result_state_projection 和 evidence_state_projection 的对象 ID 当前仅存�
 
 ## 6. Recovery observations：本轮不做臆断
 
-Recovery observations 的字段包含 session、task、attempt、evidence 等可空对象引用。其引用归属必须满足：
-- 非 NULL 的 recovery_session_id 必须指向存在的 session。
-- 若同时提供 task_id 与 attempt_id，attempt 必须属于同 task。
-- 若同时提供 task_id 与 evidence_id，evidence 必须属于同 task（但当前 evidence 的 task_id 可能 NULL，需先关闭 Evidence 规则）。
-- 若 attempt/evidence 非 NULL 而 task_id NULL，复合 FK 可能跳过匹配，不能证明引用存在；保留单列 FK 可证明对象存在，再由复合关系在可用列时验证归属。
-- observation_type 与可用对象组合由 Recovery Observation Registry 决定；不得假设每条 observation 都必须带 task/attempt/evidence。
+Recovery observations 的引用语义已由 M2.9.7 §3.3 与 M2.10.13 WP08 §3.3 进一步明确：
+- recovery_session_id NOT NULL，必须指向存在的 session。
+- evidence_id 对每条正式持久化 Observation 必须 NOT NULL，且指向已登记 Evidence；Evidence 可以是 unverified，不因被引用而提升可信度。
+- task_id 与 execution_attempt_id 仅在适用时填写；若同时非 NULL，Attempt 必须属于同一 Task。
+- task_id 与 evidence_id 同时非 NULL 时，若 Evidence.task_id 非 NULL，则必须同 Task；若 Evidence.task_id 为 NULL，不能将其当作匹配成功。
+- execution_attempt_id 与 evidence_id 同时非 NULL、但 task_id 为 NULL 时，不推断二者必须互相绑定；保留单列 FK 证明两个对象各自存在。
+- M2.9.7 固定了 observation_type 枚举；各类型的严格 observation_json Schema 与 task/attempt 适用条件由 Coordinator/Registry 验证。
 - recovery_observations append-only Trigger 继续保留。
 
-由于本轮未回读完整 Recovery Observation Event Registry，具体父键/子键新增项暂不冻结。
+因此，CFK-17 的 evidence_id NULL 组合现已关闭；ObservationType 的细粒度引用映射仍需逐项核验。
 
 ## 7. 不应新增的冗余约束
 
@@ -326,7 +327,7 @@ Recovery observations 的字段包含 session、task、attempt、evidence 等可
 
 | 决议 | 本文覆盖 | 尚需关闭 |
 |---|---|---|
-| DDL-DEC-04 | CFK-01 至 CFK-12、NULL 矩阵、ON DELETE/UPDATE | Evidence NULL 组合、Recovery Observation Registry、SQLite 3.37.0 父键实测 |
+| DDL-DEC-04 | CFK-01 至 CFK-12、Evidence 条件同 Task、Recovery Observation evidence_id NOT NULL | EvidenceType 逐类引用矩阵、ObservationType 精细 Schema、SQLite 3.37.0 父键实测 |
 | DDL-DEC-05 | CFK-13 至 CFK-16 | audit_events 复合父键可实现性、Projection 对象事件映射、Reducer 测试 |
 | DDL-DEC-07 | CFK-03 | 风险等级字面值、R3/R4 CHECK/guard 的权威映射与测试 |
 | DDL-DEC-01 | 间接相关 | v1 子表引用 v4 父表的真实 3.37.0 测试仍独立阻断 |
@@ -336,8 +337,8 @@ Recovery observations 的字段包含 session、task、attempt、evidence 等可
 ### SQL 生成前必须完成
 
 - [ ] 逐项接受/拒绝 CFK-01 至 CFK-17。
-- [ ] Evidence 的 task/attempt/result NULL 组合由上位契约明确。
-- [ ] Recovery Observation 的引用组合由 Registry 明确。
+- [ ] Evidence 的 task/attempt/result NULL 组合由 EvidenceType Catalog 逐类明确（全局禁止臆造配对 CHECK）。
+- [x] Recovery Observation evidence_id NOT NULL 已由 M2.9.7 / M2.10.13 明确；task_id/attempt_id 适用条件仍需按 observation_type Schema 映射。
 - [ ] R3/R4 等级字面值从授权权威文档核实。
 - [ ] audit_events 复合父键在 SQLite 3.37.0 上验证可用于 FK。
 - [ ] 复核新增 UNIQUE 的最小集合，避免重复唯一索引。
@@ -349,7 +350,7 @@ Recovery observations 的字段包含 session、task、attempt、evidence 等可
 已完成：
 - 对 authorization/revision digest、confirmation/risk snapshot、attempt/auth/token、previous attempt、idempotency/attempt、results/attempt、audit task/revision 的字段级关系设计。
 - 列出父 UNIQUE、子 FK、NULL 规则、ON UPDATE/DELETE 和正负向测试。
-- 将 Evidence、Recovery Observation 中尚无权威 NULL 矩阵的关系明确保留待决。
+- Evidence 的全局 NULL 配对不作臆造；Recovery Observation 的 evidence_id 必填规则已按 M2.9.7 / M2.10.13 收敛。
 - 将 Projection 的可物理 FK 与必须由 Reducer 校验的 payload 归属分开。
 - 对 SQLite 3.37.0 复合父键行为保留真实测试要求。
 
@@ -360,4 +361,4 @@ Recovery observations 的字段包含 session、task、attempt、evidence 等可
 - 未解决 Recovery 字段组合/迁移边冲突。
 - 未改变安全门禁。
 
-**建议下一步：** 回读 WP03 Event Registry 与 M2.9.2 Evidence/Recovery Observation 的逐字段权威定义，专门关闭 Evidence 与 Recovery Observation 的 NULL 组合；其余已能从现有字段关系明确表达的复合键可并行准备测试夹具。
+**建议下一步：** 将已关闭的约束同步到 Field-Level DDL / Schema Catalog，并建立 SQLite 3.37.0 复合 FK 实验夹具；继续核对 EvidenceType 与 ObservationType 的逐类 JSON Schema。
