@@ -38,17 +38,17 @@ The runner executes the 20 explicitly registered B-01 test modules (currently 27
 7. Production SQLite ConnectionFactory
 8. Production Fresh Init Runner
 9. Production MigrationRunner
-10. Production online backup and new-path restore
-11. Trigger inventory
-12. Foundational trigger behavior
-13. Task lifecycle
-14. Attempt and capability lifecycle
-15. Authorization and confirmation
-16. Artifact, delivery, recovery, and idempotency
-17. Result immutability
-18. Aggregate checkpoints
-19. Task/Attempt terminal interactions
-20. Reserved B-01 integration regression
+10. Production online backup service
+11. Online backup/restore regression
+12. Trigger inventory
+13. Foundational trigger behavior
+14. Task lifecycle
+15. Attempt and capability lifecycle
+16. Authorization and confirmation
+17. Artifact, delivery, recovery, and idempotency
+18. Result immutability
+19. Aggregate checkpoints
+20. Task/Attempt terminal interactions
 
 The registry is deliberately explicit. When a B-01 test module is added or removed, update `TEST_MODULES` in `scripts/run_b01_tests.py` and this document in the same change.
 
