@@ -70,6 +70,10 @@ def create_protected_staging(
 
     advapi32 = _advapi32()
     kernel32 = _kernel32()
+    kernel32.CreateDirectoryW.argtypes = [ctypes.c_wchar_p, ctypes.POINTER(SECURITY_ATTRIBUTES)]
+    kernel32.CreateDirectoryW.restype = ctypes.c_int
+    kernel32.GetCurrentProcess.argtypes = []
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     user_sid = _current_user_sid(advapi32, kernel32)
     descriptor = _build_security_descriptor(advapi32, user_sid)
     security_attributes = SECURITY_ATTRIBUTES(
