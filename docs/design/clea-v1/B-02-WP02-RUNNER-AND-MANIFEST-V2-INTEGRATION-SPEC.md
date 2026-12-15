@@ -250,7 +250,7 @@ The latest exact-runtime result [49464195873](https://github.com/junctioner/loca
 
 The missing original `request_id` in legacy TaskStore v0 is resolved by M2.9.6 §3.2.1: the Host allocates a new typed `RequestId` through `IdGenerator.new_request_id()` for each imported task. It identifies the migration observation, not the historical transport request. The event remains tagged `source_type='legacy_migration'`; it is not derived from task_id, digest or timestamps.
 
-The Port and `SecureIdGenerator` implementation plus a two-test suite are committed. Exact SQLite 3.37.0 CI [49464899702](https://github.com/junctioner/local_agent/actions/runs/49464899702) is pending to verify the additive Host Port change against the full protected B-01 test suite. The legacy profile remains withheld until WP03 EventStore/TransactionCoordinator appends the event and `RECEIVED` Projection atomically in the v5 migration UoW.
+The Port and `SecureIdGenerator` implementation plus a two-test suite are committed and passed in exact SQLite 3.37.0 CI [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126), which passed 301 B-01 tests and 99 WP02 tests. The legacy profile remains withheld until WP03 EventStore/TransactionCoordinator appends the event and `RECEIVED` Projection atomically in the v5 migration UoW.
 
 
 ## 16. Legacy semantic import contract reconciliation
