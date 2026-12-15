@@ -22,6 +22,12 @@
 
 The SHA-256 values above were emitted from the committed SQL bytes by `scripts/print_wp02_candidate_checksums.py` in exact-runtime CI run [49458769905](https://github.com/junctioner/local_agent/actions/runs/49458769905). Git blob SHA-1 is included only as a repository content identity, not as a migration checksum.
 
+## 1.1 Machine-readable WP02 Manifest v2
+
+- [`manifest-wp02-candidate-v2.json`](../../../host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json): fresh/empty source profile with six ordered migration entries, exact checksums and source/target fingerprints.
+- [`wp02_migration_manifest.py`](../../../host/clea_host/infrastructure/wp02_migration_manifest.py): strict WP02-specific loader; validates source-profile uniqueness, schema-kind chain, artifact checksum, named SQL parameter contract and FK-check threshold.
+- It is deliberately separate from the protected B-01 `migration_manifest.py` and `manifest-v1.json`. The committed JSON currently contains the fresh profile only; the legacy profile is not runnable until its complete v1→v6 fingerprint chain and legacy event/Projection import are closed.
+
 ## 2. Exact legacy source contract
 
 The supported legacy TaskStore v0 schema is exactly these three tables:
@@ -74,6 +80,8 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 | `tests/test_wp02_v6_results_guards_sqlite3370.py` | `109e960d25cbf47050f2585ee02f9d57a1859c51` | 8 | v6 preflight, exact trigger replacement, insert binding, update precedence, delete rejection, valid/invalid historical row handling |
 | `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `08da4e58e1e627508b7087ff08ec1dfb8e021f79` | 4 | fresh v1→v6 sequence, per-version ledger/checksum/user_version, one-UoW Fresh Init, Genesis metadata, FK/integrity/quick checks, per-version and whole-database rollback |
 | `scripts/print_wp02_candidate_checksums.py` | `34bc2dd65499921cf45bd7384e8a30f653b4212e` | — | prints exact SHA-256 checksums for all eight SQL artifacts |
+| `tests/test_wp02_migration_manifest.py` | `f6673b0715a4267197d532f4183d24879be99b50` | 13 | strict WP02 Manifest v2 loading, fresh/legacy profile selection, path/checksum/schema-kind/parameter/FK-threshold validation |
+
 
 ## 5. Exact SQLite 3.37.0 CI result
 
@@ -81,7 +89,7 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 - SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
 - B-01: 299 tests, 0 failures, 0 errors.
-- WP02 tests: 75 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 4 full migration/Fresh Init).
+- WP02 tests: 75 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 4 full migration/Fresh Init). The new WP02 Manifest v2 suite is being added to the next run.
 - Full fresh v1→v6 candidate path passed.
 - Fresh Init applied v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolled the entire database back to empty.
 - Per-version upgrade harness also verified DDL, ledger and user_version rollback.
