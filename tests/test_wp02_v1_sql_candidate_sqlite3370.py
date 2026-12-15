@@ -41,6 +41,9 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
         self.connection.execute("DELETE FROM task_revisions")
         self.connection.execute("DELETE FROM tasks")
 
+    def tearDown(self) -> None:
+        self.connection.rollback()
+
     def test_candidate_has_exact_v1_table_inventory(self) -> None:
         names = {
             row[0]
