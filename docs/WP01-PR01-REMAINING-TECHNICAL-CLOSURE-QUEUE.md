@@ -177,6 +177,32 @@ Required review scope:
 
 **Exit criterion:** reviewer appointment is recorded with source/authority; reviewer issues a reasoned `APPROVE`, `REJECT`, or `NEEDS REVISION` against exact commit and document revisions.
 
+## 2A. Current ordered execution batch — 2026-12-15
+
+The project owner has directed the following ordered route to implementation readiness:
+1. C-02 error classification and consumer scenarios;
+2. C-03 Schema finalization;
+3. F01/F02/F05/F08 technical decisions;
+4. one cross-document consistency audit;
+5. explicit implementation authorization, then modular code generation.
+
+Author-side deliverables now published on this branch:
+- C-02 exact-read dual-UoW candidate v3: `docs/WP01-PR01-C02-TASKREVISION-EXACT-READ-PORT-UOW-CONTRACT-CANDIDATE-v3.md`.
+- C-02 error/consumer closure candidate v3: `docs/WP01-PR01-C02-TASKREVISION-ERROR-TAXONOMY-AND-CONSUMER-CLOSURE-CANDIDATE-v3.md`.
+- C-03 schema/migration alignment candidate v2: `docs/WP01-PR01-C03-TASKREVISION-SCHEMA-AND-MIGRATION-ALIGNMENT-CANDIDATE-v2.md`.
+- F01/F02/F05/F08 consolidated decision packet v1: `docs/WP01-PR01-F01-F02-F05-F08-CONSOLIDATED-TECHNICAL-DECISION-PACKET-v1.md`.
+- Cross-document consistency audit v2: `docs/WP01-PR01-CROSS-DOCUMENT-CONSISTENCY-AUDIT-v2.md`.
+
+Corrections made during this batch:
+- C-02 immutable stored record now contains all seven M2.9.2 TaskRevision fields, including source_type and created_at_utc; these two metadata fields are not C-01 digest inputs.
+- C-02 WP06 text now correctly records that AUTH-31.4.1–4.3 do not define a PolicyEvaluation read Repository/Port, exact query, lookup index or physical uniqueness proof. WP06 admission remains blocked until the owner defines the read capability and same-Write-UoW enlistment.
+- The project-owner adoption record §2O now explicitly establishes fresh-only new-schema deployment: no historical TaskStore import, old database outside the active path, and no legacy fallback.
+- C-03 and the F01/F02/F05/F08 packet are aligned to that fresh-only boundary.
+
+Audit v2 is an author-side consistency review, not an independent review. It records the remaining owner gates: M2.9.3 C-02 error/read/binding contract; WP06 PolicyEvaluation read capability; M2.9.2 new-baseline identity/manifest/no-fallback contract; F05 encoding policy and byte-round-trip evidence; F01/F02 technical clause approval; and formal independent review.
+
+**Current state:** author-side preparation for all five ordered stages is materially advanced, but C-02 and C-03 remain OPEN; F01/F02 technical approvals and F05/F08 owner details remain pending; WP01 E1 is NOT PASSED; implementation authorization is NOT GRANTED. No code/DDL/migration/tests were authorized or generated.
+
 ## 3. Execution order and dependencies
 
 1. C-01 owner decision/specification is closed; include its normative contract and corrected vector in the WP01 E1 evidence package.
