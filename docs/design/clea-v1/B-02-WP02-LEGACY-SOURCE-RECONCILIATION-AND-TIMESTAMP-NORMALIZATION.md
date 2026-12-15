@@ -1,6 +1,6 @@
 # WP02 Legacy TaskStore Source Reconciliation and Timestamp Normalization
 
-- Status: `CANDIDATE_IMPLEMENTED / EXACT_RUNTIME_TEST_PENDING`
+- Status: `CANDIDATE_IMPLEMENTED / EXACT_SQLITE_3_37_0_VERIFIED`
 - Scope: legacy TaskStore v0 v2 import, before v2 transaction commit
 - Related:
   - `B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md`
@@ -82,7 +82,7 @@ The legacy source profile is not yet present in the runnable candidate Manifest.
 - legacy result digest mismatch rejection and no promotion to canonical Results;
 - empty legacy source with no synthetic rows.
 
-The exact SQLite 3.37.0 workflow runs this suite. Until the run completes successfully, this implementation remains a candidate and must not be called exact-runtime verified.
+Exact SQLite 3.37.0 + JSON1 / CPython 3.10.12 run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590) passed all 7 tests in this suite. The suite is exact-runtime verified; the overall legacy source profile nevertheless remains non-runnable until WP03 EventStore/Projection integration is complete.
 
 ## 7. Safety and scope
 
@@ -91,3 +91,16 @@ The exact SQLite 3.37.0 workflow runs this suite. Until the run completes succes
 - No result snapshot is promoted or interpreted as verified execution.
 - The protected B-01 runner, manifest and migration artifacts remain unchanged.
 - `execution_enabled=false`; no Executor, token consumption, attempt, process or external side effect is enabled.
+
+
+## 8. Exact-runtime evidence
+
+Run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590) passed:
+- 301 protected B-01 tests;
+- 106 WP02 tests, including all 7 reconciler tests;
+- exact SQLite 3.37.0 + JSON1 and CPython 3.10.12 linkage.
+
+Updated legacy v2 SQL artifact checksum:
+`6609db0c7e63c36044f0d3d4de78231369266bbd848236f615dc09e54d56c95d`.
+
+This verifies the v2 SQL transform and reconciliation helper. It does not verify legacy task.received@2 EventStore append or RECEIVED Projection creation.
