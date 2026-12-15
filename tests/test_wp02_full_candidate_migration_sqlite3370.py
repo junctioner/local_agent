@@ -14,6 +14,8 @@ import sqlite3
 import unittest
 from pathlib import Path
 
+from test_wp02_legacy_taskstore_fingerprint_sqlite3370 import LEGACY_DDL
+
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
 
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
@@ -258,32 +260,8 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
         """Schema-only path: task.received event/RECEIVED Projection import remains a separate gate."""
         db = self._new_db()
         try:
-            legacy_ddl = (
-                """CREATE TABLE IF NOT EXISTS tasks (
-                    task_id TEXT PRIMARY KEY,
-                    payload_json TEXT NOT NULL,
-                    payload_sha256 TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK(status = 'received'),
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL
-                )""",
-                """CREATE TABLE IF NOT EXISTS task_conflicts (
-                    conflict_key TEXT PRIMARY KEY,
-                    task_id TEXT NOT NULL,
-                    attempted_sha256 TEXT NOT NULL,
-                    detected_at TEXT NOT NULL
-                )""",
-                """CREATE TABLE IF NOT EXISTS task_results (
-                    task_id TEXT PRIMARY KEY,
-                    result_id TEXT NOT NULL UNIQUE,
-                    result_json TEXT NOT NULL,
-                    result_sha256 TEXT NOT NULL,
-                    recorded_at TEXT NOT NULL,
-                    FOREIGN KEY(task_id) REFERENCES tasks(task_id)
-                )""",
-            )
             db.execute("BEGIN IMMEDIATE")
-            for statement in legacy_ddl:
+            for statement in LEGACY_DDL:
                 db.execute(statement)
             payload = '{"text":"legacy task"}'
             payload_digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
