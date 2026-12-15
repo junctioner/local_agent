@@ -15,6 +15,7 @@ on:
       - "requirements-canonicalization.txt"
       - "tests/test_staged_fresh_init_lifecycle.py"
       - "tests/test_wp02_sqlite_fresh_init_runner.py"
+      - "tests/test_wp02_migration_manifest.py"
   workflow_dispatch:
 
 permissions:
