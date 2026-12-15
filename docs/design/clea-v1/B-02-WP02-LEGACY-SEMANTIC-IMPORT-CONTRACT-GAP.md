@@ -109,3 +109,21 @@ The latest verification run [49465432126](https://github.com/junctioner/local_ag
 ## 8. Superseded by the detailed contract-gap register
 
 This early gap note is retained as history. Its RequestId resolution remains valid, but its event-payload summary is incomplete because M2.9.2 §6.4 requires legacy created_at_utc to be retained in the task.received payload while strict task.received@1 does not declare that property. Use [B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md) as the current authoritative WP02 gap register for LEG-01 through LEG-07.
+
+
+## 8. Final contract closure
+
+The former unresolved legacy receipt payload and Projection timestamp rules are now closed by:
+- M2.9.6 §3.2.2 — `task.received@2`, conditional `legacy_created_at_utc`, Host actor/source, batch occurrence time, and event-time Projection semantics;
+- M2.10.8 §12.1 — EventStore/Reducer and active v5 UoW mapping;
+- WP02 Legacy task.received Event / RECEIVED Projection Contract Gap §7 — consolidated acceptance boundary.
+
+Current event registry totals: 70 event types / 78 event_type@version schemas; 62@v1 + 8@v2 current write versions; 8 historical v1 validators remain read-only.
+
+The remaining work is implementation and verification, not unresolved contract design:
+1. after the WP03 stage gate is met, implement task.received@2 through EventSchemaRegistry/TransactionCoordinator;
+2. integrate it with the active v5 migration UoW and build the RECEIVED Projection through the Reducer;
+3. verify exact one-to-one task/event/Projection coverage, digest/source reconciliation, transaction group, hash head and Ledger state;
+4. publish a legacy source profile only after exact SQLite 3.37.0 file-backed success.
+
+Until then, legacy TaskStore v0 remains schema-only and the legacy Manifest profile remains non-runnable.
