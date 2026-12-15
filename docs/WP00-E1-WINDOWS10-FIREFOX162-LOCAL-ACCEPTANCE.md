@@ -102,3 +102,52 @@ Windows ESU / 操作系统安全维护覆盖状态继续作为生产启用前的
 用户本次提供的输出在 HotFix 列表后结束；ESU licensing query、工具版本、Firefox 文件版本及仓库 HEAD/工作区状态未包含在本次可见证据中，因此均记为 NOT PROVIDED / NOT VERIFIED，不作推断。HotFix 列表本身不能证明 ESU enrollment，也不能证明 LTSC servicing channel。
 
 本次只读环境采集不等于 Python 3.12 本机测试，不改变此前 Python 3.10.1 的历史记录，也不关闭 WP00 E1-14。WP00 E1 总体仍为 BLOCKED / NOT CLOSED，直到规定的本机基线和其他退出证据齐备。
+
+
+## 7. 2026-12-15 只读环境证据补充（完整输出）
+
+用户补充了同一次 `scripts/collect_wp00_windows10_evidence.ps1` 采集的 ESU、工具版本、Firefox 和仓库状态输出。以下内容均为用户提供的本机只读采集结果；远程未独立访问该 Windows 主机。
+
+### 7.1 ESU 授权查询
+
+采集输出列出的 Client ESU Year 1–6（KMSCLIENT / MAK）以及 Client-IoT-ESU-Year 1–6（KMSCLIENT / MAK）授权项，其 `LicenseStatus` 均为 `0 (Unlicensed)`，`GracePeriodRemaining` 均为 `0`。
+
+结论仅限于本次查询列出的授权项：**未发现处于 Licensed 或 Grace 状态的 ESU add-on 项**。此查询结果不单独证明组织是否存在其他授权或服务安排，也不用于推断 Windows servicing channel。LTSC / General Availability 仍须依据已授权 Windows 版本/渠道文件或组织记录确认；不得仅由 Build 19045 推断。
+
+### 7.2 工具与运行时版本
+
+| 检查项 | 本机采集值 |
+|---|---|
+| Git | 2.43.0.windows.1 |
+| Node.js | v22.22.1 |
+| 默认 Python | 3.10.1，`C:\\Python310\\python.exe` |
+| Python 3.12（py launcher） | 3.12.7，`D:\\Develop\\Python312\\python.exe` |
+| Python 3.10（py launcher） | 3.10.1 |
+| Python Launcher 其他安装 | 3.6、2.7、Astral/CPython 3.11.15 |
+| Firefox ProductVersion / FileVersion | 162.0 / 162.0 |
+
+因此，**Python 3.12.7 已安装并可由 `py -3.12` 定位**。这只是环境存在性证据，不代表已经运行项目 Python 3.12 编译、单元测试或 WP00 本机验收；这些测试仍须有实际执行输出。
+
+### 7.3 仓库状态快照
+
+| 字段 | 采集值 |
+|---|---|
+| HEAD | `bb82c7eca69165deff7ad23d67133ff009fba7be` |
+| 未跟踪路径 | `artifacts/` |
+| 未跟踪文件 | `docs/design/clea-v1/database/v0000.sql` |
+| `.python-version` | `3.12` |
+| `.node-version` | `22` |
+
+上述是采集时的本机工作区快照，不是远程分支当前 HEAD 的独立证明。两个未跟踪路径未包含在该 HEAD 提交中；特别是 `v0000.sql` 不得视为已提交、已审查或已通过迁移验证的正式交付物。不得自动删除、覆盖或提交这些本机未跟踪内容。
+
+### 7.4 WP00 状态更新
+
+- Windows 10 Enterprise 22H2 x64 Client / Build 19045.6456：环境身份已确认。
+- Git、Node、Python 3.12.7、Firefox 162.0：版本存在性已确认。
+- ESU 查询列出的授权项：全部 Unlicensed；生产安全维护覆盖仍为独立风险/启用门禁，需结合正式授权与服务记录确认。
+- LTSC / General Availability servicing channel：**NOT VERIFIED**。
+- Python 3.12.7 本机项目测试：**NOT RUN / NOT VERIFIED**。
+- 仓库未跟踪内容：已记录，未修改。
+- WP00 E1 总体状态：**仍为 BLOCKED / NOT CLOSED**；本次采集不构成 Python 3.12 测试、完整 E1-14 证据或生产执行授权。
+
+安全约束继续保持：`execution_enabled=false`；所有 Executors disabled；Production Credential Issuer disabled。
