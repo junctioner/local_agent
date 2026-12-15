@@ -99,6 +99,9 @@ jobs:
       - name: Run WP02 file-backed production MigrationRunner tests on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_sqlite_migration_runner.py" -v
+      - name: Run WP02 file-backed whole-database Fresh Init tests on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_sqlite_fresh_init_runner.py" -v
       - name: Run WP02 v1-v5 candidate integration tests on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_v5_sql_candidates_sqlite3370.py" -v
