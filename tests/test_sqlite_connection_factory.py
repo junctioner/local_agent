@@ -5,6 +5,8 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -138,6 +140,46 @@ class SQLiteConnectionFactoryTests(unittest.TestCase):
             )
         finally:
             configured.close()
+
+    def test_cf_12_busy_timeout_waits_for_writer_then_acquires_lock(self) -> None:
+        lock_acquired = threading.Event()
+        release_lock = threading.Event()
+        worker_errors: list[BaseException] = []
+
+        def hold_writer_lock() -> None:
+            connection = self.factory.open_rw(self.db_path)
+            try:
+                connection.execute("BEGIN IMMEDIATE")
+                lock_acquired.set()
+                if not release_lock.wait(timeout=3):
+                    raise TimeoutError("test did not release writer lock")
+                connection.execute("COMMIT")
+            except BaseException as exc:
+                worker_errors.append(exc)
+            finally:
+                connection.close()
+
+        worker = threading.Thread(target=hold_writer_lock, daemon=True)
+        worker.start()
+        self.assertTrue(lock_acquired.wait(timeout=2), "writer thread did not acquire lock")
+
+        waiting = self.factory.open_rw(self.db_path)
+        try:
+            releaser = threading.Timer(0.15, release_lock.set)
+            releaser.start()
+            started = time.monotonic()
+            waiting.execute("BEGIN IMMEDIATE")
+            elapsed = time.monotonic() - started
+            waiting.execute("ROLLBACK")
+            releaser.join(timeout=2)
+        finally:
+            release_lock.set()
+            waiting.close()
+            worker.join(timeout=2)
+
+        self.assertFalse(worker.is_alive(), "writer thread did not terminate")
+        self.assertEqual(worker_errors, [])
+        self.assertGreaterEqual(elapsed, 0.05, "writer lock was not actually waited on")
 
     def test_cf_11_uncommitted_wal_transaction_is_rolled_back_after_abrupt_process_exit(self) -> None:
         initialized = self.factory.open_rw(self.db_path, enable_wal=True)
