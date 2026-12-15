@@ -1,9 +1,9 @@
 -- CLEA WP02 v3 candidate: authorization_and_confirmation_schema
 -- Source: B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md §§3.8-3.11.
 -- Status: CANDIDATE / NOT RELEASED / PARTIAL.
--- Explicit table fields, PK/UNIQUE, basic CHECK and source-explicit FKs only.
--- Same-authorization confirmation snapshot guard and token transition trigger
--- remain pending their upstream contract/decision; they are not guessed here.
+-- Explicit table fields, PK/UNIQUE, basic CHECK, FKs, and candidate trigger
+-- guards TRG-011..017. Same-authorization confirmation snapshot binding remains
+-- pending its final composite key/FK closure.
 -- Migration ledger row and PRAGMA user_version=3 belong to the Runner transaction.
 
 CREATE TABLE authorization_requests (
