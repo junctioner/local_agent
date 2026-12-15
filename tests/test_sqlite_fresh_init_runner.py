@@ -255,6 +255,8 @@ class FreshInitTests(unittest.TestCase):
         with self.assertRaises(FreshInitCommitNotCommitted):
             runner.initialize(self.db_path)
         self._assert_empty_after_failure()
+        retry = self._runner().initialize(self.db_path)
+        self.assertEqual(retry.migration_version, 1)
 
     def test_fi_13_commit_error_with_inconsistent_persisted_state_is_unknown(self) -> None:
         factory = CommitFaultFactory(mode="inconsistent", database_path=self.db_path)
