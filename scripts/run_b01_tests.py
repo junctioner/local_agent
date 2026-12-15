@@ -18,6 +18,7 @@ TESTS = ROOT / "tests"
 # and reviewable. The order follows the B-01 verification layers.
 TEST_MODULES = (
     "test_schema_fingerprint.py",
+    "test_migration_manifest.py",
     "test_migration_atomicity.py",
     "test_connection_pragmas.py",
     "test_sqlite_connection_factory.py",
