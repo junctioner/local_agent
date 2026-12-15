@@ -265,3 +265,18 @@ Still open:
 - Freeze the migration actor_id literal and whether event occurred_at_utc is captured once per batch or per task.
 
 Therefore the legacy source profile remains intentionally absent from the runnable Manifest. The WP03 implementation stage gate also remains binding; no EventStore implementation is authorized until WP00 E1, WP01 E1 and WP02 E1 pass.
+
+
+## 17. Legacy receipt contract is now design-closed
+
+M2.9.6 §3.2.2 and M2.10.8 §12.1 now resolve the previous payload/timestamp ambiguities:
+- `task.received@2` is the current write schema; v1 remains historical read-only.
+- `legacy_created_at_utc` is required only for `source_type=legacy_migration`.
+- actor/source are fixed to Host / `native_host` / `migration`; actual Host session ID is used.
+- one batch migration occurrence timestamp; one Coordinator recorded timestamp for the transaction group.
+- Projection `updated_at_utc` equals the causative event's `occurred_at_utc`.
+- one shared `schema_migration` transaction group and one active v5 UoW; zero-task source produces no event batch.
+
+The registry is now 70 event types / 78 event_type@version schemas: current writers 62@v1 + 8@v2, with 8 historical read-only v1 validators.
+
+This closes the contract-design gap, not the implementation gate. The legacy profile remains absent from the runnable Manifest until the WP03 EventStore/Reducer path is implemented after WP00 E1, WP01 E1 and WP02 E1, then passes exact-runtime file-backed reconciliation tests.
