@@ -34,6 +34,16 @@ The script verifies:
   - protected staging/native publication;
   - full WP02 runner integration, including concurrency, target races, sidecars and process-crash boundaries.
 
+## If the available machine is Windows 10
+
+The separate exploratory runner is available for Windows 10 client builds 19041 and later:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\run_wp02_windows10_exploratory.ps1
+```
+
+Its transcript is written under `artifacts/windows10-exploratory/`. This run is useful for detecting Windows 10 compatibility regressions on the current machine, but it is explicitly **not Windows 11 acceptance** and does not relax the Windows 11 build gate above.
+
 ## Evidence output
 
 The script writes a timestamped PowerShell transcript under:
@@ -52,5 +62,6 @@ Keep the transcript unchanged. If a test fails, preserve the complete transcript
 ## Current status
 
 - Windows Server 2022 / NTFS hosted CI: 34 tests passed (GitHub Actions run 49518135463).
-- Exact SQLite 3.37.0 runtime and WP02 v1–v6 migration/rollback matrix: previously passed (run 49514529730); a newer rerun was pending when this runbook was authored.
-- Windows 11 local acceptance: **awaiting execution on the Windows 11 machine**.
+- Exact SQLite 3.37.0 runtime: passed on run [49525228310](https://github.com/junctioner/local_agent/actions/runs/49525228310), including 301 B-01 tests and 92 WP02 tests; the fresh-only v1–v6 success and per-version rollback cases passed.
+- Windows 11 local acceptance: **awaiting execution on a Windows 11 client**.
+- Windows 10 exploratory runner: available separately; results must not be reported as Windows 11 acceptance.
