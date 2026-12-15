@@ -21,10 +21,7 @@ ROOT = (
 )
 ARTIFACTS = (
     "v0001_baseline_core_schema.sql",
-    "v0001_legacy_taskstore_source_prepare.sql",
-    "v0001_legacy_taskstore_baseline_bundle.sql",
     "v0002_fresh_source_noop.sql",
-    "v0002_legacy_taskstore_import.sql",
     "v0003_authorization_and_confirmation_schema.sql",
     "v0004_attempt_idempotency_and_audit_schema.sql",
     "v0005_state_projection_and_recovery_schema.sql",
