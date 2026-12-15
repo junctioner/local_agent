@@ -91,8 +91,8 @@ CREATE TABLE results (
     mock_only          INTEGER NOT NULL CHECK (mock_only IN (0, 1)),
     recorded_at_utc    TEXT NOT NULL,
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
-    FOREIGN KEY (execution_attempt_id)
-        REFERENCES execution_attempts(execution_attempt_id),
+    FOREIGN KEY (execution_attempt_id, task_id)
+        REFERENCES execution_attempts(execution_attempt_id, task_id),
     CHECK (
         source_type NOT IN ('mock', 'imported', 'host_internal', 'unknown')
         OR execution_verified = 0
@@ -124,6 +124,8 @@ CREATE TABLE evidence (
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
     FOREIGN KEY (execution_attempt_id)
         REFERENCES execution_attempts(execution_attempt_id),
+    FOREIGN KEY (execution_attempt_id, task_id)
+        REFERENCES execution_attempts(execution_attempt_id, task_id),
     FOREIGN KEY (result_id) REFERENCES results(result_id)
 ) STRICT;
 
