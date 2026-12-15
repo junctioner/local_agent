@@ -355,6 +355,18 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                 1,
             )
             self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM legacy_tasks").fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM legacy_task_conflicts").fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM task_conflicts").fetchone()[0],
+                1,
+            )
+            self.assertEqual(
                 db.execute("SELECT COUNT(*) FROM task_revisions").fetchone()[0],
                 1,
             )
@@ -368,6 +380,10 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                 0,
             )
             self.assertEqual(db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0],
+                35,
+            )
             self.assertEqual(
                 db.execute("SELECT value FROM installation_metadata WHERE key='schema_format_version'").fetchone()[0],
                 "6",
