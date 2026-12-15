@@ -142,7 +142,9 @@ The digest formula is deliberately not changed by this proposal.
 
 If the eventual adopted envelope includes `request_revision`, then the digest is revision-bound and cannot itself serve as the F02 same-content duplicate lookup key across proposed revisions.
 
-The existing `UNIQUE(task_id, task_digest)` constraint is therefore **not** the F02 duplicate detector. Its remaining purpose must be stated precisely during DDL freeze: it can detect a repeated digest value within one task, including an unexpected collision or contradictory write. Because the candidate digest includes revision, this uniqueness rule may be structurally close to redundant with the composite primary key for normal inputs; retain it only if the owner and schema review confirm its integrity value and test the conflict behavior. Do not claim it alone enforces F02.
+The project owner has already adopted retention of `UNIQUE(task_id, task_digest)`. This candidate does not reopen or remove that decision. The constraint is **not** the F02 duplicate detector: the authoritative duplicate predicate remains the pre-allocation exact tuple lookup in §3.
+
+The eventual DDL review must document the constraint's integrity role under the final approved digest envelope and test its conflict path. If the final envelope makes the constraint logically redundant with another key, that observation alone does not authorize dropping an owner-adopted constraint; any change requires an explicit owner decision.
 
 If insertion encounters this uniqueness constraint despite the pre-allocation exact tuple lookup returning no duplicate, fail closed as an integrity contradiction unless an existing approved taxonomy explicitly defines another disposition. Do not reinterpret the constraint conflict as an ordinary duplicate without re-running the exact tuple verification.
 
