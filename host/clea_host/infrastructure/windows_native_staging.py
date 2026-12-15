@@ -607,7 +607,7 @@ def publish_no_replace(
     kernel32.SetFileInformationByHandle.restype = ctypes.c_int
 
     encoded_name = target_basename.encode("utf-16-le")
-    buffer_size = FILE_RENAME_INFO_EX.FileName.offset + len(encoded_name)
+    buffer_size = ctypes.sizeof(FILE_RENAME_INFO_EX) + len(encoded_name)
     buffer = ctypes.create_string_buffer(buffer_size)
     info = ctypes.cast(buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)).contents
     info.Flags = 0  # no FILE_RENAME_REPLACE_IF_EXISTS
@@ -621,7 +621,7 @@ def publish_no_replace(
     if not kernel32.SetFileInformationByHandle(
         ctypes.c_void_p(staging.database_handle),
         22,  # FileRenameInfoEx
-        ctypes.byref(buffer),
+        ctypes.cast(buffer, ctypes.c_void_p),
         buffer_size,
     ):
         raise WindowsPublicationError(
