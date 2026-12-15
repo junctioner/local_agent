@@ -109,3 +109,13 @@ The imported `tasks.created_at_utc` and revision provenance remain authoritative
 The RequestId Port, one-transaction grouping, active-UoW integration, event source and semantic no-fabrication boundary are now design-resolved. The legacy Manifest profile nevertheless remains non-runnable until LEG-01 and LEG-07 are resolved, actor_id/time cardinality is made explicit, and the EventStore/Reducer implementation is authorized by WP03's stage gate.
 
 The WP03 stage gate remains binding: WP03 code implementation cannot start until WP00 E1, WP01 E1 and WP02 E1 pass. This addendum is design reconciliation only; it does not claim EventStore or legacy semantic import has been implemented.
+
+
+
+### 6.3 Exact-runtime evidence update (2026-12-15)
+
+Exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) passed 301 B-01 tests and 99 WP02 tests. The two Host RequestId generation tests passed; the additive `IdGenerator.new_request_id()` contract is therefore implemented and exact-runtime verified.
+
+The schema-only legacy v1→v6 path also passed in this run. Its final fingerprint remains `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`. This does not close LEG-01, LEG-03, LEG-05 or LEG-07 and does not make the legacy profile runnable.
+
+No EventStore implementation has been started: the WP03 stage gate remains binding until WP00 E1, WP01 E1 and WP02 E1 pass.
