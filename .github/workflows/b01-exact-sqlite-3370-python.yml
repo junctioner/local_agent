@@ -1,24 +1,8 @@
-# WP02 candidate validation is intentionally run on the same exact 3.37.0 runtime.
-# Candidate FK/trigger integration fixtures are part of the exact-runtime gate.
-# The v1 isolated fixture supplies the exact composite v4 parent key.
-# Legacy v2 is tested only against the exact three-table TaskStore v0 fixture.
-# The v2 SQL preflight rejects orphan conflict rows and malformed digests.
-# v6 Results guards are tested as one atomic replacement of v1 guards.
-# Final fixtures pin legacy source fingerprint and test valid preexisting v6 rows.
-# Fresh-source v2 is a tested no-op that still advances the migration ledger.
-# Full fresh v1-v6 candidate sequence and per-version rollback are also exercised.
-# Recovery Session nine-edge and R3/R4 snapshot binding guards are validated on 3.37.0.
-# v1 Fresh Init now seeds WP03 Genesis/hash profile metadata with bound Host values.
-# R5 is explicitly denied from confirmation and token issuance.
-# WP03 Genesis and canonical-event hash fixed vectors are verified byte-for-byte.
-# Fresh Init now verifies v1-v6 plus Genesis in one atomic transaction with full rollback at each version.
-# WP02-specific manifest v2 is loaded/validated separately from protected B-01 manifest v1.
-# Manifest v2 tests also verify legacy source-profile selection.
-# Legacy TaskStore schema-only v1-v6 DDL path is executed separately from semantic event/projection import.
-# Its fixture imports the exact shared LEGACY_DDL tuple used by the frozen source fingerprint test.
-# Artifact checksum inventory canonicalizes UTF-8 line endings without importing package modules.
-# Orphan legacy fixture binds the same Host initialization parameters as v1.
-# 2026-12-15 follow-up: every v1 setup in the legacy preflight suite binds Host initialization values.
+# Authoritative WP02 scope: fresh/empty database creation only; no legacy schema import.
+# All WP02 schema and Runner checks below execute on the exact SQLite 3.37.0 runtime.
+# The supported Manifest contains only the empty/fresh source profile.
+# Fresh v1-v6 and whole-database rollback are exercised; retired legacy fixtures are excluded.
+# Recovery, R3/R4 snapshot binding, Genesis, and canonical hash vectors are validated here.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
@@ -105,24 +89,17 @@ jobs:
       - name: Run WP02 v1-v5 candidate integration tests on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_v5_sql_candidates_sqlite3370.py" -v
-      - name: Fingerprint supported legacy TaskStore v0 source on exact runtime
-        run: |
-          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_legacy_taskstore_fingerprint_sqlite3370.py" -v
-      - name: Run WP02 v2 legacy TaskStore import candidate on exact SQLite 3.37.0
-        run: |
-          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v2_legacy_taskstore_import_sqlite3370.py" -v
-      - name: Run WP02 legacy TaskStore digest and row/PK reconciliation on exact SQLite 3.37.0
-        run: |
-          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_legacy_taskstore_reconciler_sqlite3370.py" -v
       - name: Run WP02 v6 Results final guard candidate on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v6_results_guards_sqlite3370.py" -v
-      - name: Run full fresh WP02 v1-v6 candidate migration and rollback matrix
+      - name: Run fresh-only WP02 v1-v6 migration and rollback tests
+        env:
+          PYTHONPATH: tests
         run: |
-          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_full_candidate_migration_sqlite3370.py" -v
-      - name: Print exact WP02 candidate SQL SHA-256 checksums
-        run: |
-          "$PYTHON_PREFIX/bin/python3.10" scripts/print_wp02_candidate_checksums.py
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest -v \
+            test_wp02_full_candidate_migration_sqlite3370.WP02FullCandidateMigrationTests.test_fresh_source_applies_actual_v1_through_v6_candidate_sql \
+            test_wp02_full_candidate_migration_sqlite3370.WP02FullCandidateMigrationTests.test_fresh_init_commits_all_six_versions_and_genesis_in_one_uow \
+            test_wp02_full_candidate_migration_sqlite3370.WP02FullCandidateMigrationTests.test_fresh_init_failure_at_each_version_rolls_back_the_entire_database
       - name: Verify v0001 target fingerprint on exact runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
