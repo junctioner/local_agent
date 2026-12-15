@@ -17,6 +17,8 @@ from pathlib import Path
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
 
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
+LEGACY_V1_BUNDLE = ROOT / "v0001_legacy_taskstore_baseline_bundle.sql"
+LEGACY_V2 = ROOT / "v0002_legacy_taskstore_import.sql"
 MIGRATIONS = (
     (1, "baseline_core_schema", ROOT / "v0001_baseline_core_schema.sql"),
     (2, "fresh_source_noop", ROOT / "v0002_fresh_source_noop.sql"),
@@ -251,6 +253,131 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                     self.assertEqual(fingerprint_connection(db), empty_fingerprint)
                 finally:
                     db.close()
+
+    def test_legacy_taskstore_schema_only_v1_v6_path_executes_all_ddl(self) -> None:
+        """Schema-only path: task.received event/RECEIVED Projection import remains a separate gate."""
+        db = self._new_db()
+        try:
+            legacy_ddl = (
+                """CREATE TABLE tasks (
+                    task_id TEXT PRIMARY KEY,
+                    payload_json TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status = 'received'),
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )""",
+                """CREATE TABLE task_conflicts (
+                    conflict_key TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    attempted_sha256 TEXT NOT NULL,
+                    detected_at TEXT NOT NULL
+                )""",
+                """CREATE TABLE task_results (
+                    task_id TEXT PRIMARY KEY,
+                    result_id TEXT NOT NULL UNIQUE,
+                    result_json TEXT NOT NULL,
+                    result_sha256 TEXT NOT NULL,
+                    recorded_at TEXT NOT NULL,
+                    FOREIGN KEY(task_id) REFERENCES tasks(task_id)
+                )""",
+            )
+            db.execute("BEGIN IMMEDIATE")
+            for statement in legacy_ddl:
+                db.execute(statement)
+            payload = '{"text":"legacy task"}'
+            payload_digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+            db.execute(
+                "INSERT INTO tasks VALUES(?,?,?,?,?,?)",
+                ("legacy-task-1", payload, payload_digest, "received", TS, TS),
+            )
+            db.execute(
+                "INSERT INTO task_conflicts VALUES(?,?,?,?)",
+                ("conflict-1", "legacy-task-1", "b" * 64, TS),
+            )
+            result_json = '{"legacy_result":true}'
+            result_digest = hashlib.sha256(result_json.encode("utf-8")).hexdigest()
+            db.execute(
+                "INSERT INTO task_results VALUES(?,?,?,?,?)",
+                ("legacy-task-1", "legacy-result-1", result_json, result_digest, TS),
+            )
+            db.commit()
+            self.assertEqual(
+                fingerprint_connection(db),
+                "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5",
+            )
+
+            # v1: source fingerprint preflight, rename + baseline bundle, ledger.
+            source = fingerprint_connection(db)
+            checksum = hashlib.sha256(LEGACY_V1_BUNDLE.read_bytes()).hexdigest()
+            db.execute("BEGIN IMMEDIATE")
+            for statement in sql_statements(LEGACY_V1_BUNDLE):
+                db.execute(statement, INIT_PARAMS)
+            db.execute(
+                "UPDATE installation_metadata SET value='1' WHERE key='schema_format_version'"
+            )
+            db.execute(
+                "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                (1, "legacy_taskstore_v1_bundle", checksum, TS, 0, source),
+            )
+            db.execute("PRAGMA user_version=1")
+            db.commit()
+            v1_target = fingerprint_connection(db)
+
+            # v2: import canonical task facts; legacy Results remain a read-only snapshot.
+            source = fingerprint_connection(db)
+            checksum = hashlib.sha256(LEGACY_V2.read_bytes()).hexdigest()
+            db.execute("BEGIN IMMEDIATE")
+            for statement in sql_statements(LEGACY_V2):
+                db.execute(statement)
+            db.execute(
+                "UPDATE installation_metadata SET value='2' WHERE key='schema_format_version'"
+            )
+            db.execute(
+                "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                (2, "legacy_taskstore_import", checksum, TS, 0, source),
+            )
+            db.execute("PRAGMA user_version=2")
+            db.commit()
+            v2_target = fingerprint_connection(db)
+
+            remaining = []
+            for version, name, path in MIGRATIONS[2:]:
+                source, target = apply_migration(db, version, name, path)
+                remaining.append((version, source, target))
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 6)
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0], "ok")
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM task_revisions").fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM legacy_task_results").fetchone()[0],
+                1,
+            )
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM results").fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM task_state_projection").fetchone()[0],
+                0,
+            )
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT value FROM installation_metadata WHERE key='schema_format_version'").fetchone()[0],
+                "6",
+            )
+            print("WP02 legacy schema-only v1-v6 fingerprint:", fingerprint_connection(db))
+            print("WP02 legacy v1 target fingerprint:", v1_target)
+            print("WP02 legacy v2 target fingerprint:", v2_target)
+            print("WP02 legacy v3-v6 source/target fingerprints:", remaining)
+        finally:
+            db.close()
 
     def test_each_version_rolls_back_ddl_ledger_and_user_version_on_failure(self) -> None:
         for failed_version, failed_name, failed_path in MIGRATIONS:
