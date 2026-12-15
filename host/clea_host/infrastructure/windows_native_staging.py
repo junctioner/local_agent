@@ -109,6 +109,7 @@ def create_protected_staging(
         not target_basename
         or target_basename in (".", "..")
         or ntpath.basename(target_basename) != target_basename
+        or target_basename.endswith((" ", "."))
         or any(ch in target_basename for ch in "\\\\/:")
     ):
         raise WindowsStagingError("target basename is not a simple filename")
