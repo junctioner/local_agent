@@ -296,3 +296,17 @@ Observed test results from the job log:
 The previously observed SQLite open failure is resolved by deferring DELETE access until after SQLite closes. The integration workflow installs the pinned `rfc8785==0.1.4` dependency using the repository's hash-pinned requirements file.
 
 **Verified scope:** this establishes the Windows Server 2022 / NTFS implementation path for the tested cases. It does not yet establish Windows 11 acceptance, concurrent-initializer race coverage, power-loss durability, ReFS, or hostile same-user-process resistance. Exact SQLite 3.37.0 is a separate runtime workflow; the current exact-runtime rerun for the newer commit is still running and must be checked independently.
+
+## 16. Concurrent initializer acceptance
+
+The integration suite now includes a two-thread race against the same initially absent target. Both initializers use independent runner instances and independent SQLite connections, synchronized at entry.
+
+**GitHub Actions run:** [49514928552](https://github.com/junctioner/local_agent/actions/runs/49514928552) — **success**, Windows Server 2022 x64 / NTFS.
+
+Results:
+- Path guard: 6/6 passed.
+- Protected staging and native no-replace publication: 4/4 passed.
+- Full WP02 runner integration: 4/4 passed, including the concurrent initializer race.
+- The race produced exactly one published database and one refusal; the resulting target passed `PRAGMA integrity_check` and had `user_version=6`. No SQLite sidecars remained.
+
+This validates the no-replace publication boundary for the tested two-initializer race. It does not replace broader stress testing, process-crash injection, or Windows 11 acceptance.
