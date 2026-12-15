@@ -208,5 +208,64 @@ class V1ChildV4ParentSQLite3370Tests(unittest.TestCase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
 
+class AuditEventCompositeParentKeySQLite3370Tests(unittest.TestCase):
+    """Isolated SQLite 3.37.0 proof for the audit event projection parent key."""
+
+    def setUp(self) -> None:
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.assertEqual(self.db.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        self.db.executescript("""
+            CREATE TABLE audit_events (
+                event_id TEXT PRIMARY KEY,
+                sequence_no INTEGER NOT NULL UNIQUE,
+                task_id TEXT,
+                request_revision INTEGER,
+                UNIQUE (event_id, sequence_no)
+            ) STRICT;
+            CREATE TABLE event_projection (
+                projection_id TEXT PRIMARY KEY,
+                last_event_id TEXT NOT NULL,
+                last_sequence_no INTEGER NOT NULL,
+                FOREIGN KEY (last_event_id, last_sequence_no)
+                    REFERENCES audit_events(event_id, sequence_no)
+                    ON UPDATE RESTRICT ON DELETE RESTRICT
+            ) STRICT;
+        """)
+
+    def tearDown(self) -> None:
+        self.db.close()
+
+    def test_runtime_is_exact_sqlite_3370(self) -> None:
+        self.assertEqual(sqlite3.sqlite_version_info, (3, 37, 0))
+
+    def test_matching_event_id_and_sequence_is_accepted(self) -> None:
+        self.db.execute("INSERT INTO audit_events VALUES ('event-a', 1, 'task-a', 1)")
+        self.db.execute("INSERT INTO event_projection VALUES ('projection-a','event-a',1)")
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+    def test_existing_event_id_with_wrong_sequence_is_rejected(self) -> None:
+        self.db.execute("INSERT INTO audit_events VALUES ('event-a', 1, 'task-a', 1)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO event_projection VALUES ('projection-a','event-a',2)")
+
+    def test_existing_sequence_with_wrong_event_id_is_rejected(self) -> None:
+        self.db.execute("INSERT INTO audit_events VALUES ('event-a', 1, 'task-a', 1)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO event_projection VALUES ('projection-a','missing-event',1)")
+
+    def test_projection_cannot_reference_nonexistent_event(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO event_projection VALUES ('projection-a','missing-event',99)")
+
+    def test_parent_event_identity_is_append_only_for_referenced_projection(self) -> None:
+        self.db.execute("INSERT INTO audit_events VALUES ('event-a', 1, 'task-a', 1)")
+        self.db.execute("INSERT INTO event_projection VALUES ('projection-a','event-a',1)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE audit_events SET sequence_no=2 WHERE event_id='event-a'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("DELETE FROM audit_events WHERE event_id='event-a'")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
