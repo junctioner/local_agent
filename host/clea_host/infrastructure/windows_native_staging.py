@@ -573,6 +573,33 @@ def _ensure_parent_rename_access(
     kernel32.CloseHandle(ctypes.c_void_p(old_handle))
 
 
+
+def _open_parent_for_rename_root(
+    parent: PinnedWindowsDirectory, kernel32: Any
+) -> int:
+    """Open RootDirectory with the narrow traverse/read-attributes access mask."""
+    handle = kernel32.CreateFileW(
+        parent.path,
+        0x00000020 | 0x00000080,  # FILE_TRAVERSE | FILE_READ_ATTRIBUTES
+        0x00000001 | 0x00000002 | 0x00000004,
+        None,
+        3,
+        0x02000000 | 0x00200000,
+        None,
+    )
+    value = _handle_value(handle)
+    if value is None:
+        raise _last_error("unable to open RootDirectory with traverse/read-attributes")
+    try:
+        _assert_directory_not_reparse(kernel32, value, parent.path)
+        if _query_file_identity(kernel32, value) != parent.identity:
+            raise WindowsStagingError("RootDirectory path resolves to a different parent")
+        return value
+    except BaseException:
+        kernel32.CloseHandle(ctypes.c_void_p(value))
+        raise
+
+
 def publish_no_replace(
     staging: ProtectedStaging, target_basename: str
 ) -> str:
@@ -611,7 +638,8 @@ def publish_no_replace(
     buffer = ctypes.create_string_buffer(buffer_size)
     info = ctypes.cast(buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)).contents
     info.Flags = 0  # no FILE_RENAME_REPLACE_IF_EXISTS
-    info.RootDirectory = ctypes.c_void_p(staging.parent.handle)
+    root_handle = _open_parent_for_rename_root(staging.parent, kernel32)
+    info.RootDirectory = ctypes.c_void_p(root_handle)
     info.FileNameLength = len(encoded_name)
     ctypes.memmove(
         ctypes.addressof(buffer) + FILE_RENAME_INFO_EX.FileName.offset,
@@ -619,14 +647,19 @@ def publish_no_replace(
         len(encoded_name),
     )
     # Keep a trailing UTF-16 NUL in the allocated payload; FileNameLength excludes it.
-    if not kernel32.SetFileInformationByHandle(
-        ctypes.c_void_p(staging.database_handle),
-        22,  # FileRenameInfoEx
-        ctypes.cast(buffer, ctypes.c_void_p),
-        buffer_size,
-    ):
+    try:
+        renamed = kernel32.SetFileInformationByHandle(
+            ctypes.c_void_p(staging.database_handle),
+            22,  # FileRenameInfoEx
+            ctypes.cast(buffer, ctypes.c_void_p),
+            buffer_size,
+        )
+        rename_error = ctypes.get_last_error() if not renamed else 0
+    finally:
+        kernel32.CloseHandle(ctypes.c_void_p(root_handle))
+    if not renamed:
         raise WindowsPublicationError(
-            f"FileRenameInfoEx no-replace publication failed: Win32 error {ctypes.get_last_error()}"
+            f"FileRenameInfoEx no-replace publication failed: Win32 error {rename_error}"
         )
 
     target_path = ntpath.join(staging.parent.path, target_basename)
