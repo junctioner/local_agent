@@ -5,9 +5,37 @@ The candidate is not a released migration and has no migration-ledger side effec
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import sqlite3
 import unittest
 from pathlib import Path
+
+
+INIT_PARAMS = {
+    "installation_id": "inst_test_0001",
+    "database_created_at_utc": "2026-12-15T00:00:00.000Z",
+    "applied_at_utc": "2026-12-15T00:00:00.000Z",
+}
+
+
+def execute_sql_file(db: sqlite3.Connection, path: Path, parameters: dict[str, str]) -> None:
+    pending = ""
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        pending += line
+        if sqlite3.complete_statement(pending):
+            meaningful = [
+                item for item in pending.splitlines()
+                if item.strip() and not item.lstrip().startswith("--")
+            ]
+            if meaningful:
+                db.execute(pending, parameters)
+            pending = ""
+    if pending.strip() and any(
+        item.strip() and not item.lstrip().startswith("--")
+        for item in pending.splitlines()
+    ):
+        raise AssertionError("incomplete v1 candidate SQL")
 
 
 SQL_PATH = (
@@ -28,7 +56,9 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
     def setUp(self) -> None:
         self.connection = sqlite3.connect(":memory:")
         self.connection.execute("PRAGMA foreign_keys = ON")
-        self.connection.executescript(self.sql)
+        self.connection.execute("BEGIN IMMEDIATE")
+        execute_sql_file(self.connection, SQL_PATH, INIT_PARAMS)
+        self.connection.commit()
 
     def tearDown(self) -> None:
         self.connection.close()
@@ -72,6 +102,49 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
             ).fetchone()[0],
             1,
         )
+
+    def test_genesis_and_hash_profile_metadata_match_wp03_constants(self) -> None:
+        metadata = dict(
+            self.connection.execute("SELECT key, value FROM installation_metadata")
+        )
+        genesis_hash = hashlib.sha256(b"CLEA-AUDIT-GENESIS-V1").hexdigest()
+        self.assertEqual(
+            genesis_hash,
+            "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8",
+        )
+        self.assertEqual(metadata["genesis_version"], "clea-audit-genesis-v1")
+        self.assertEqual(metadata["last_event_sequence"], "0")
+        self.assertEqual(metadata["last_event_hash"], genesis_hash)
+        self.assertEqual(metadata["canonicalization_version"], "clea-event-jcs-v1")
+        self.assertEqual(metadata["hash_algorithm_version"], "clea-event-hash-v1")
+        profile = json.loads(metadata["audit_hash_profile_range:0000000000000000001"])
+        self.assertEqual(
+            profile,
+            {
+                "canonicalization_version": "clea-event-jcs-v1",
+                "hash_algorithm_version": "clea-event-hash-v1",
+                "start_sequence": 1,
+            },
+        )
+        self.assertEqual(metadata["installation_id"], INIT_PARAMS["installation_id"])
+        self.assertEqual(metadata["database_created_at_utc"], INIT_PARAMS["database_created_at_utc"])
+        self.assertEqual(metadata["schema_format_version"], "1")
+
+    def test_genesis_and_hash_profile_metadata_are_immutable(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.connection.execute(
+                "UPDATE installation_metadata SET value='changed' WHERE key='genesis_version'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.connection.execute(
+                "DELETE FROM installation_metadata "
+                "WHERE key='audit_hash_profile_range:0000000000000000001'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.connection.execute(
+                "UPDATE installation_metadata SET key='other' "
+                "WHERE key='audit_hash_profile_range:0000000000000000001'"
+            )
 
     def test_task_revision_rejects_unknown_source_type(self) -> None:
         self.connection.execute(
