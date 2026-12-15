@@ -114,3 +114,33 @@ if (-not (Test-Path -Path "dist/sidebar" -PathType Container)) { throw "dist/sid
 E1-14 全部完成且证据可追溯后，才可请求关闭 WP00 E1。单独的 CI 通过、Python 3.10 测试通过、或 Firefox 可加载均不足以关闭。
 
 WP00 E1 关闭后，才允许启动 WP01 E1。关闭 WP00 E1 不自动启用 Executor 或生产凭证。
+
+## 8. 2026-12-15 WP02 Windows 10 Publisher 探索性测试结果（用户报告）
+
+用户在本机执行 `scripts/windows/run_wp02_windows10_exploratory.ps1`，并报告脚本运行的测试全部通过。可见输出确认：
+
+| 项目 | 本机结果 |
+|---|---|
+| OS | Windows 10 Enterprise |
+| Version / Build | 10.0.19045 / 19045 |
+| ProductType | 1（Client） |
+| 仓库卷 | D:，DriveType=3（本地固定卷），NTFS |
+| Python | 3.12.7 |
+| Python 链接 SQLite | 3.45.3 |
+| 哈希固定依赖 | rfc8785 0.1.4，已满足 |
+| Windows Native Path Guard 测试 | PASS（用户报告） |
+| Windows Native Staging 测试 | PASS（用户报告） |
+| WP02 Staged Publisher 测试 | PASS（用户报告） |
+
+三组测试均由探索脚本逐组执行；用户明确报告“测试都通过”。本次粘贴的日志片段未包含 unittest 的逐项输出、精确测试计数、进程退出码、采集时间、仓库 HEAD 或 Transcript 文件，因此这些字段不作补写，也不将本次记录描述为远程独立复测。
+
+SQLite 3.45.3 满足该探索脚本的最低版本门槛（>= 3.37.0）；它不是精确 SQLite 3.37.0 运行时证据。精确 3.37.0 的迁移/数据库测试仍以独立 GitHub Actions 工作流结果为准。
+
+### 8.1 结论与限制
+
+- Windows 10 Enterprise 22H2 x64 Client / Build 19045 / 本地 NTFS：**EXPLORATORY ENVIRONMENT CONFIRMED**。
+- 三组 Windows 原生路径、暂存及发布器定向测试：**PASS（基于用户报告）**。
+- 该结果补充 Windows Server 2022 CI 证据，但不替代 Windows 11 客户端验收；也不证明物理断电后的目录项持久性。
+- 本次探索性测试不等于 WP00 E1-14 全部完成，不关闭 WP00 E1，也不改变生产安全资格门禁。
+- 继续保持 `execution_enabled=false`、所有 Executor disabled、Production Credential Issuer disabled。
+
