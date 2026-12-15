@@ -97,9 +97,11 @@ class SQLiteDatabaseLifecycle:
         raise DatabaseLifecycleError("database state changed repeatedly during startup classification")
 
     def _classify(self, path: Path) -> Literal["fresh", "initialized"]:
+        if path.is_symlink():
+            raise DatabaseLifecycleError("database path must not be a symbolic link")
         if not path.exists():
             return "fresh"
-        if path.is_symlink() or not path.is_file():
+        if not path.is_file():
             raise DatabaseLifecycleError("database path must be a regular file, not a symlink or directory")
         try:
             if path.stat().st_size == 0:
