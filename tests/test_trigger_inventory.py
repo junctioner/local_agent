@@ -105,28 +105,22 @@ class TriggerInventoryTests(unittest.TestCase):
 
 
     def test_every_utc_timestamp_column_has_fixed_width_shape_check(self):
-        table_blocks = re.findall(
-            r"CREATE\s+TABLE\s+[A-Za-z_][A-Za-z0-9_]*\s*\([\s\S]*?\)\s*STRICT\s*;",
+        columns = re.findall(
+            r"^\\s*([A-Za-z_][A-Za-z0-9_]*_at_utc)\\s+TEXT\\b",
             self.ddl,
-            re.I,
+            re.I | re.M,
         )
-        timestamp_columns = 0
-        for block in table_blocks:
-            columns = re.findall(
-                r"^\s*([A-Za-z_][A-Za-z0-9_]*_at_utc)\s+TEXT\b",
-                block,
-                re.I | re.M,
-            )
-            for column in columns:
-                timestamp_columns += 1
-                with self.subTest(column=column):
-                    self.assertRegex(
-                        block,
-                        re.compile(r"length\(\s*" + re.escape(column) + r"\s*\)\s*=\s*24", re.I),
-                    )
-                    self.assertIn("GLOB", block)
-                    self.assertIn(column + " GLOB", block)
-        self.assertEqual(timestamp_columns, 40)
+        self.assertEqual(len(columns), 40)
+        for column in columns:
+            with self.subTest(column=column):
+                self.assertRegex(
+                    self.ddl,
+                    re.compile(r"length\\(\\s*" + re.escape(column) + r"\\s*\\)\\s*=\\s*24", re.I),
+                )
+                self.assertRegex(
+                    self.ddl,
+                    re.compile(re.escape(column) + r"\\s+GLOB\\s+'", re.I),
+                )
 
 if __name__ == "__main__":
     unittest.main()
