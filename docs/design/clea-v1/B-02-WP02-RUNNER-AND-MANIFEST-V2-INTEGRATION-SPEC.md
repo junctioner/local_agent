@@ -233,7 +233,7 @@ Run [49463822063](https://github.com/junctioner/local_agent/actions/runs/4946382
 - 99 WP02 tests passed, including 13 Manifest v2 tests, 7 file-backed upgrade Runner tests, and 3 file-backed Fresh Init Runner tests;
 - Fresh Init one-UoW v1→v6, final 22-table/29-trigger inventory, Genesis/profile metadata, integrity/FK/quick checks, and failure rollback at each of six versions passed.
 
-The upgrade Runner's file-backed failure-injection test has since been expanded from one version to every upgrade version v2–v6. Exact-runtime run [49464195888](https://github.com/junctioner/local_agent/actions/runs/49464195888) is pending for that expansion.
+The upgrade Runner's file-backed failure-injection test has since been expanded from one version to every upgrade version v2–v6. Exact-runtime run [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) is pending for that expansion.
 
 Still open:
 1. Full legacy semantic import: emit authoritative `task.received` facts with `source_type=legacy_migration` and build the `RECEIVED` task Projection; the schema-only legacy v1→v6 path is not a runnable profile.
