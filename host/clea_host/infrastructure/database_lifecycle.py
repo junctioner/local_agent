@@ -125,6 +125,12 @@ class SQLiteDatabaseLifecycle:
                 for kind, name in objects
             )
             if not objects and user_version == 0:
+                integrity = connection.execute("PRAGMA integrity_check").fetchone()
+                foreign_key_violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+                if integrity != ("ok",) or foreign_key_violations:
+                    raise DatabaseLifecycleError(
+                        "empty-looking database failed integrity/foreign-key checks"
+                    )
                 return "fresh"
             if has_ledger:
                 return "initialized"
