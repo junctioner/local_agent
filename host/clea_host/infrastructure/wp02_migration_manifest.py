@@ -6,6 +6,7 @@ preserving strict path, checksum, fingerprint and contiguous-version checks.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from dataclasses import dataclass
@@ -14,8 +15,10 @@ from typing import Any
 
 from host.clea_host.infrastructure.migration_manifest import (
     ARTIFACT_CHECKSUM_PROFILE,
+    EMPTY_SCHEMA_FINGERPRINT,
     MINIMUM_SQLITE_VERSION,
     SCHEMA_FINGERPRINT_ALGORITHM,
+    MigrationManifestError,
     canonical_migration_bytes,
 )
 
@@ -117,6 +120,7 @@ class WP02MigrationManifest:
 
         profiles: list[WP02SourceProfile] = []
         seen_profile_ids: set[str] = set()
+        seen_source_pairs: set[tuple[str, str]] = set()
         for profile_index, profile_data in enumerate(profiles_data, start=1):
             _require_exact_keys(
                 profile_data,
@@ -134,6 +138,12 @@ class WP02MigrationManifest:
             source_fingerprint = _digest(
                 profile_data["source_schema_fingerprint"], "source_schema_fingerprint"
             )
+            source_pair = (source_kind, source_fingerprint)
+            if source_pair in seen_source_pairs:
+                raise WP02MigrationManifestError("WP02 source kind/fingerprint pairs must be unique")
+            seen_source_pairs.add(source_pair)
+            if source_kind == "empty/v0" and source_fingerprint != EMPTY_SCHEMA_FINGERPRINT:
+                raise WP02MigrationManifestError("empty/v0 source fingerprint must equal the empty-schema vector")
             fk_from = profile_data["foreign_key_check_valid_from_version"]
             if type(fk_from) is not int or fk_from < 1:
                 raise WP02MigrationManifestError("foreign_key_check_valid_from_version must be a positive integer")
@@ -177,14 +187,16 @@ class WP02MigrationManifest:
                 seen_paths.add(artifact_path)
                 try:
                     artifact_file = (root / Path(*relative.parts)).resolve(strict=True)
-                    artifact_bytes = canonical_migration_bytes(artifact_file)
-                except Exception as exc:
-                    raise WP02MigrationManifestError(f"WP02 migration artifact cannot be loaded: {exc}") from exc
+                except (OSError, ValueError) as exc:
+                    raise WP02MigrationManifestError(f"WP02 migration artifact path cannot be resolved: {exc}") from exc
                 if not artifact_file.is_file() or not artifact_file.is_relative_to(root):
                     raise WP02MigrationManifestError("WP02 migration artifact must be a file inside repository root")
+                try:
+                    artifact_bytes = canonical_migration_bytes(artifact_file)
+                except (OSError, UnicodeError, MigrationManifestError) as exc:
+                    raise WP02MigrationManifestError(f"WP02 migration artifact cannot be loaded: {exc}") from exc
 
                 checksum = _digest(item["checksum_sha256"], "checksum_sha256")
-                import hashlib
                 if hashlib.sha256(artifact_bytes).hexdigest() != checksum:
                     raise WP02MigrationManifestError(
                         f"WP02 migration v{expected_version:04d} artifact checksum mismatch"
@@ -208,6 +220,12 @@ class WP02MigrationManifest:
                     raise WP02MigrationManifestError("parameter_names must be an array of non-empty strings")
                 if len(set(parameters)) != len(parameters):
                     raise WP02MigrationManifestError("parameter_names must be unique")
+                sql_text = artifact_bytes.decode("utf-8")
+                placeholders = set(re.findall(r"(?<!:):([A-Za-z_][A-Za-z0-9_]*)", sql_text))
+                if set(parameters) != placeholders:
+                    raise WP02MigrationManifestError(
+                        "parameter_names must exactly match named SQL placeholders"
+                    )
                 entries.append(
                     WP02MigrationEntry(
                         version=expected_version,
