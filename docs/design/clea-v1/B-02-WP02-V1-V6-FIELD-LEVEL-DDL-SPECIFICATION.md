@@ -157,12 +157,12 @@ key/value 目录（Genesis、hash profile、sequence/head 等）由 WP03 规范�
 | request_revision | INTEGER | 否 | 与 task_id 复合 FK |
 | task_digest | TEXT | 否 | CHECK(length = 64) |
 | policy_version | TEXT | 否 | policy 版本 |
-| risk_level | TEXT | 否 | 风险等级；枚举由授权契约定义 |
-| confirmation_level | TEXT | 否 | 确认等级；枚举由授权契约定义 |
+| risk_level | TEXT | 否 | CHECK IN R0/R1/R2/R3/R4/R5 |
+| confirmation_level | TEXT | 否 | CHECK IN single/double；R1/R2→single，R3/R4→double |
 | created_at_utc | TEXT | 否 | UTC RFC 3339 |
 | expires_at_utc | TEXT | 是 | UTC RFC 3339 |
 
-原始 FK：`(task_id,request_revision) → task_revisions(task_id,request_revision)`。task_digest 与 revision digest 的一致性尚未由原始 DDL 表达，见 §5.2。
+candidate FK：`(task_id,request_revision,task_digest) → task_revisions(task_id,request_revision,task_digest)`，并以授权请求复合父键绑定 Attempt。R5 可记录为拒绝原因，但禁止进入 confirmation_views 或签发 capability_token。
 
 ### 3.9 v3 — risk_notice_snapshots
 
