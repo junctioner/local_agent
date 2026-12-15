@@ -120,7 +120,7 @@ def create_protected_staging(
     kernel32.GetCurrentProcess.argtypes = []
     kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     user_sid = _current_user_sid(advapi32, kernel32)
-    _ensure_parent_add_file_access(parent, kernel32)
+    _ensure_parent_rename_access(parent, kernel32)
     verify_directory_chain_protection(parent, user_sid)
     _revalidate_directory_path(parent)
     descriptor = _build_security_descriptor(advapi32, user_sid)
@@ -544,13 +544,13 @@ class FILE_RENAME_INFO_EX(ctypes.Structure):
     ]
 
 
-def _ensure_parent_add_file_access(
+def _ensure_parent_rename_access(
     parent: PinnedWindowsDirectory, kernel32: Any
 ) -> None:
     """Reopen the pinned parent with the directory right needed for rename."""
     handle = kernel32.CreateFileW(
         parent.path,
-        0x00020000 | 0x00000080 | 0x00000020 | 0x00000002,  # READ_CONTROL | READ_ATTRIBUTES | FILE_TRAVERSE | FILE_ADD_FILE
+        0x00020000 | 0x00000080 | 0x00000020,  # READ_CONTROL | READ_ATTRIBUTES | FILE_TRAVERSE
         0x00000001 | 0x00000002 | 0x00000004,
         None,
         3,  # OPEN_EXISTING
@@ -559,7 +559,7 @@ def _ensure_parent_add_file_access(
     )
     value = _handle_value(handle)
     if value is None:
-        raise _last_error("unable to open target parent with FILE_ADD_FILE")
+        raise _last_error("unable to open target parent with FILE_TRAVERSE")
     try:
         _assert_directory_not_reparse(kernel32, value, parent.path)
         identity = _query_file_identity(kernel32, value)
