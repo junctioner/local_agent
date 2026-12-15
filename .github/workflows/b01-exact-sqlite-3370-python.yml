@@ -111,6 +111,9 @@ jobs:
       - name: Run WP02 v2 legacy TaskStore import candidate on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v2_legacy_taskstore_import_sqlite3370.py" -v
+      - name: Run WP02 legacy TaskStore digest and row/PK reconciliation on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_legacy_taskstore_reconciler_sqlite3370.py" -v
       - name: Run WP02 v6 Results final guard candidate on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v6_results_guards_sqlite3370.py" -v
