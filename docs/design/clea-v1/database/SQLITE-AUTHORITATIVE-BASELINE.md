@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现；在提交 `43bb57c6f3757837ebf51e948792463001b49d3c` 上，Database Tests 与 Python 3.10.12 / SQLite 3.37.2 Near-Minimum Runtime 均通过 289 项测试；SQLite Verification（Ubuntu、Windows、精确 SQLite 3.37.0 候选 DDL）通过；且完整 Python 3.10.12 + 精确 SQLite 3.37.0 运行时工作流（Actions run `49432956813`）通过全部 289 项测试与 fingerprint 核验
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner、DatabaseLifecycle、Backup/Restore 和 COMMIT 结果只读分类均已实现。此前代码提交 `43bb57c` 的 289 项测试已在精确 SQLite 3.37.0 完整运行时通过；本轮代码提交 `846ecb29e8be163f62f328517a4d1c037fbad031` 新增备份发布结果分类、目录 flush 故障注入及真实 writer contention 测试，Database Tests 与 Python 3.10.12 / SQLite 3.37.2 Near-Minimum Runtime 均已通过 292 项测试。该提交的精确 SQLite 3.37.0 完整运行时仍在运行（Actions run `49434595042`）；本次 SQLite Verification run `49434595051` 已取消，不能记作通过。
 
 ## 1. 目的与权威性
 
@@ -224,7 +224,7 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Manifest 的前置版本、source_schema_kind、source fingerprint、artifact checksum 彼此一致。
 
 ### 运行时验证
-- 生产 ConnectionFactory、MigrationRunner、Fresh Init Runner 的最低版本完整运行时验证已通过：Actions run `49432956813` 在 Python 3.10.12 实际链接 SQLite 3.37.0 的环境中运行完整 B-01 套件（289 tests，0 failures/errors/skipped），并核验 v0001 target fingerprint。该结果与单独的候选 DDL 探针（run `49426211663`）区分记录。
+- 生产 ConnectionFactory、MigrationRunner、Fresh Init Runner 的最低版本完整运行时验证在代码提交 `43bb57c` 上已通过：Actions run `49432956813` 在 Python 3.10.12 实际链接 SQLite 3.37.0 的环境中运行完整 B-01 套件（289 tests，0 failures/errors/skipped），并核验 v0001 target fingerprint。对本轮代码提交 `846ecb29` 的 292 项新测试，精确 SQLite 3.37.0 完整运行时验证正在 Actions run `49434595042` 中执行，尚未取得最终结果。
 - SQLite 当前支持版本回归。
 - Fresh Init 单事务原子性和各步骤失败注入。
 - Migration checksum、连续版本、Ledger、user_version、fingerprint 一致性。
@@ -243,7 +243,7 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。精确 SQLite 3.37.0 完整运行时验证已于 Actions run `49432956813` 通过（详见 B-01.10.35）。提交 `43bb57c6f3757837ebf51e948792463001b49d3c` 上，完整 289 项测试已在 Python 3.12 和 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；SQLite Verification 的 Ubuntu、Windows 和精确 SQLite 3.37.0 候选 DDL job 均通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复与未提交事务回滚、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、竞争初始化/迁移者重分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明。
+仍未完成：操作系统崩溃/断电条件下的 WAL 持久性证明、存储缓存/介质故障证明、Windows 目录项持久性，以及更广泛的生产运行运维验证。此前代码提交 `43bb57c` 的 289 项测试已在精确 SQLite 3.37.0 完整运行时通过（详见 B-01.10.35）。本轮代码提交 `846ecb29` 的 Database Tests（Python 3.12 / SQLite 3.46.1）和 Near-Minimum Runtime（Python 3.10.12 / SQLite 3.37.2）均通过 292 项测试；新增测试覆盖 writer contention 下的 busy timeout，以及备份/恢复发布后目录 fsync 失败的结果分类。详见 B-01.10.36。该代码提交的精确 SQLite 3.37.0 完整运行时 CI 仍在运行；本次 SQLite Verification run 已取消，不能视为通过。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
 
@@ -263,7 +263,7 @@ Accordingly, B-01's remaining durability gate is explicitly **unverified** for O
 
 - [B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md](B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md) now records both committed-WAL recovery and uncommitted-WAL rollback after abrupt process exit. Both tests are process-termination tests with the operating system still running.
 - [B-01.10.34-WINDOWS-DIRECTORY-FLUSH-BOUNDARY.md](B-01.10.34-WINDOWS-DIRECTORY-FLUSH-BOUNDARY.md) records why the current Windows path does not claim directory-entry durability: Microsoft documents opening directory handles with `FILE_FLAG_BACKUP_SEMANTICS`, but does not explicitly document `FlushFileBuffers` as a supported directory-handle flush operation. The implementation therefore continues to skip Windows directory fsync.
-- Current tested code commit: `43bb57c6f3757837ebf51e948792463001b49d3c`. Database Tests and Near-Minimum Runtime passed 289 tests; SQLite Verification passed Ubuntu, Windows, and the exact SQLite 3.37.0 DDL probe. The exact Python 3.10.12 + SQLite 3.37.0 complete-runtime workflow subsequently completed successfully: 289 tests passed, the v0001 target fingerprint matched, `integrity_check=ok`, and `foreign_key_check` was empty (Actions run `49432956813`; see B-01.10.35).
-- Prior documentation-only commit recording the Windows directory-flush boundary: `1e5a97c26ad20f15fecc4c057958d629702688d3`. The exact-minimum runtime evidence was added in the subsequent B-01.10.35 and baseline documentation commits.
+- Previously verified code commit: `43bb57c6f3757837ebf51e948792463001b49d3c` (289 tests passed on exact SQLite 3.37.0; Actions run `49432956813`; see B-01.10.35). Latest code commit: `846ecb29e8be163f62f328517a4d1c037fbad031`. For the latest code commit, Database Tests run `49434595030` and Near-Minimum Runtime run `49434595110` both passed 292 tests, 0 failures/errors/skips; exact SQLite 3.37.0 runtime run `49434595042` remains in progress; SQLite Verification run `49434595051` was cancelled and is not a pass.
+- B-01.10.36 code/test changes: `3930ad2d5a642914b4b3af72ed6a7505718b013c` (publication outcome classification), `cc2647cf58542984afd509fdd5f3fa840223bdcd` (backup/restore fault-injection tests), and `846ecb29e8be163f62f328517a4d1c037fbad031` (busy-timeout contention test). Subsequent documentation commits record the audit and CI state; they do not change the tested code SHA.
 
 B-01 remains **PARTIAL / BLOCKED**. OS crash, power loss, storage cache loss, and filesystem/media failure remain unverified. Windows directory-entry durability remains unverified. Do not close B-01 or start B-02.
