@@ -220,8 +220,12 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                 db = self._new_db()
                 try:
                     db.execute("BEGIN IMMEDIATE")
+                    empty_db = sqlite3.connect(":memory:")
+                    empty_fingerprint = fingerprint_connection(empty_db)
+                    empty_db.close()
                     with self.assertRaises(RuntimeError):
                         for version, name, path in MIGRATIONS:
+                            source_fingerprint = fingerprint_connection(db)
                             params = INIT_PARAMS if version == 1 else {}
                             for statement in sql_statements(path):
                                 db.execute(statement, params)
@@ -232,11 +236,10 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                                 "WHERE key='schema_format_version'",
                                 (str(version),),
                             )
-                            source = fingerprint_connection(db)
                             checksum = hashlib.sha256(path.read_bytes()).hexdigest()
                             db.execute(
                                 "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
-                                (version, name, checksum, TS, 0, source),
+                                (version, name, checksum, TS, 0, source_fingerprint),
                             )
                             db.execute(f"PRAGMA user_version={version}")
                     db.rollback()
@@ -245,9 +248,7 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                     ).fetchall()
                     self.assertEqual(remaining, [])
                     self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
-                    self.assertEqual(fingerprint_connection(db), fingerprint_connection(
-                        sqlite3.connect(":memory:")
-                    ))
+                    self.assertEqual(fingerprint_connection(db), empty_fingerprint)
                 finally:
                     db.close()
 
