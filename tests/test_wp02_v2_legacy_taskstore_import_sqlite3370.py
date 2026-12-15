@@ -135,6 +135,32 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             with self.subTest(sql=sql), self.assertRaises(sqlite3.IntegrityError):
                 self.db.execute(sql)
 
+    def test_orphan_legacy_conflict_fails_preflight_before_import(self) -> None:
+        db = sqlite3.connect(":memory:")
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            create_legacy_source(db)
+            db.execute(
+                "INSERT INTO task_conflicts VALUES(?,?,?,?)",
+                ("orphan-conflict", "missing-task", "b" * 64, TS),
+            )
+            db.commit()
+            db.execute("BEGIN IMMEDIATE")
+            execute_sql_file(db, PREPARE)
+            execute_sql_file(db, V1)
+            db.commit()
+            db.execute("BEGIN IMMEDIATE")
+            with self.assertRaises(sqlite3.IntegrityError):
+                execute_sql_file(db, V2)
+            db.rollback()
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0], 0)
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM legacy_task_conflicts").fetchone()[0],
+                1,
+            )
+        finally:
+            db.close()
+
     def test_v2_replay_fails_closed_without_partial_import(self) -> None:
         self._apply_v1_and_v2()
         before = self.db.execute("SELECT COUNT(*) FROM tasks").fetchone()[0]
