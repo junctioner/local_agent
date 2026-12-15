@@ -43,26 +43,31 @@ class WP02MigrationManifestTests(unittest.TestCase):
                 entry.checksum_sha256,
             )
 
-    def test_loader_supports_distinct_legacy_source_profile(self) -> None:
+    def test_loader_rejects_any_additional_source_profile(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path, root = _write_fixture(Path(directory))
             document = json.loads(path.read_text(encoding="utf-8"))
-            legacy = json.loads(json.dumps(document["profiles"][0]))
-            legacy["profile_id"] = "wp02_legacy_taskstore_v0"
-            legacy["source_schema_kind"] = "legacy_taskstore/v0"
-            legacy["source_schema_fingerprint"] = (
+            duplicate = json.loads(json.dumps(document["profiles"][0]))
+            duplicate["profile_id"] = "another_profile"
+            document["profiles"].append(duplicate)
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with self.assertRaisesRegex(WP02MigrationManifestError, "exactly one empty/v0"):
+                WP02MigrationManifest.load(path, repository_root=root)
+
+    def test_loader_rejects_legacy_source_kind(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path, root = _write_fixture(Path(directory))
+            document = json.loads(path.read_text(encoding="utf-8"))
+            profile = document["profiles"][0]
+            profile["source_schema_kind"] = "legacy_taskstore/v0"
+            profile["source_schema_fingerprint"] = (
                 "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5"
             )
-            legacy["migrations"][0]["source_schema_kind"] = "legacy_taskstore/v0"
-            legacy["migrations"][0]["source_schema_fingerprint"] = legacy["source_schema_fingerprint"]
-            document["profiles"].append(legacy)
+            profile["migrations"][0]["source_schema_kind"] = "legacy_taskstore/v0"
+            profile["migrations"][0]["source_schema_fingerprint"] = profile["source_schema_fingerprint"]
             path.write_text(json.dumps(document), encoding="utf-8")
-            manifest = WP02MigrationManifest.load(path, repository_root=root)
-            profile = manifest.select_profile(
-                "legacy_taskstore/v0",
-                "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5",
-            )
-            self.assertEqual(profile.profile_id, "wp02_legacy_taskstore_v0")
+            with self.assertRaisesRegex(WP02MigrationManifestError, "only the empty/v0"):
+                WP02MigrationManifest.load(path, repository_root=root)
 
     def test_rejects_unknown_source_profile(self) -> None:
         manifest = WP02MigrationManifest.load(MANIFEST, repository_root=ROOT)
