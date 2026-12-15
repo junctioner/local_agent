@@ -344,3 +344,10 @@ Exact-runtime CI runs triggered for these additions:
 - [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055): adds Fresh Init Runner suite.
 
 At the time of this update both exact SQLite 3.37.0 runs were still building their pinned runtime. Their outcomes must be checked before marking either Runner candidate verified. The previously passed run [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369) remains the 75-test fresh SQL candidate baseline and does not include these new file-backed Runner tests.
+
+
+The exact-runtime result for the first two Runner additions is now available:
+- [49463386143](https://github.com/junctioner/local_agent/actions/runs/49463386143) passed: 299 B-01 tests and 96 WP02 tests, including the 13-test Manifest v2 suite and 7 file-backed WP02 upgrade Runner tests.
+- The same run executed the schema-only legacy v1→v6 path and emitted the full legacy fingerprint chain. Its final schema-only fingerprint is `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`. The chain is recorded in the Candidate Manifest §2.1. This is not a runnable legacy profile because the required `task.received` Audit Event and `RECEIVED` Projection are intentionally absent.
+- [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055) exposed one test expectation error: the new Fresh Init test expected 28 final triggers; the exact runtime observed 29, consistent with the v6 two-to-three Results guard replacement. The test expectation has been corrected.
+- [49463822063](https://github.com/junctioner/local_agent/actions/runs/49463822063) is the exact-runtime rerun with the corrected 29-trigger assertion and the complete three-test Fresh Init Runner suite; pending completion at this update.
