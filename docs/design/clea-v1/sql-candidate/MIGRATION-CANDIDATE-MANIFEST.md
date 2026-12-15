@@ -155,3 +155,14 @@ The schema-only legacy v1→v6 path passes exact SQLite 3.37.0, with its complet
 
 The missing request identity is resolved by the authoritative M2.9.6 §3.2.1 addendum: Host allocates a typed `RequestId` with `IdGenerator.new_request_id()`; it identifies the migration observation, not the historical request. The Port and secure generator passed dedicated tests in the 301-test B-01 suite in run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126). The remaining work is the WP03 EventStore/TransactionCoordinator append and `RECEIVED` Projection in the same v5 migration UoW; no SQL-only bypass or fabricated historical event is allowed. See [WP02 Legacy Semantic Import Contract Gap](../B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md).
 
+
+
+### 8.1 Legacy receipt gap reconciliation
+
+The prior seven-item gap register is superseded by the current disposition in [Legacy task.received Event / Projection Contract Gap](../B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md) §6:
+- LEG-02 RequestId cardinality, LEG-04 one shared v5 `schema_migration` transaction group, and LEG-06 same active v5 UoW are resolved by M2.9.6 §3.2.1 and M2.10.8 §12.
+- LEG-01 remains a direct conflict: M2.9.2 requires legacy created_at in the event payload, while strict task.received@1 currently has only request_id/task_digest/source_type. No unregistered payload field may be added.
+- LEG-03 migration actor_id literal, LEG-05 batch-vs-per-task occurred timestamp capture, and LEG-07 Projection updated_at_utc source remain to be frozen.
+- The legacy source profile remains excluded from the runnable Manifest until these contract issues and EventStore/Reducer implementation are closed.
+
+Exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) completed successfully after the Host RequestId Port addition: 301 B-01 tests and 99 WP02 tests passed; exact SQLite 3.37.0 + JSON1 and CPython 3.10.12 linkage verified; all dedicated Manifest, file-backed MigrationRunner, Fresh Init Runner, v1-v5, legacy v2, v6 and full migration/rollback suites passed. Fresh WP02 final Schema Fingerprint: `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`. Protected B-01 fingerprint remains unchanged.
