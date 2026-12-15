@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 import rfc8785
 
+from host.clea_host.domain.identifiers import DatabaseId, EventId, InstallationId
 from host.clea_host.domain.value_objects import UtcTimestamp
 
 
@@ -150,44 +151,45 @@ def calculate_event_hash(event: Mapping[str, Any]) -> str:
 
 def create_genesis_event(
     *,
-    event_id: str,
-    installation_id: str,
-    database_id: str,
-    timestamp_utc: str,
+    event_id: EventId,
+    installation_id: InstallationId,
+    database_id: DatabaseId,
+    timestamp_utc: UtcTimestamp,
 ) -> GenesisEvent:
     """Create the fixed SYSTEM_GENESIS envelope for a fresh CLEA v1 database."""
-    for value, label in (
-        (event_id, "event_id"),
-        (installation_id, "installation_id"),
-        (database_id, "database_id"),
-    ):
-        _non_empty_string(value, label)
-        try:
-            value.encode("ascii", errors="strict")
-        except UnicodeEncodeError as exc:
-            raise EventHashError(f"{label} must contain ASCII only") from exc
-    UtcTimestamp(timestamp_utc)
+    if not isinstance(event_id, EventId):
+        raise TypeError("event_id must be EventId")
+    if not isinstance(installation_id, InstallationId):
+        raise TypeError("installation_id must be InstallationId")
+    if not isinstance(database_id, DatabaseId):
+        raise TypeError("database_id must be DatabaseId")
+    if not isinstance(timestamp_utc, UtcTimestamp):
+        raise TypeError("timestamp_utc must be UtcTimestamp")
 
+    event_id_value = event_id.value
+    installation_id_value = installation_id.value
+    database_id_value = database_id.value
+    timestamp_value = timestamp_utc.value
     payload = {
         "baseline_id": "clea-v1",
-        "database_id": database_id,
-        "installation_id": installation_id,
+        "database_id": database_id_value,
+        "installation_id": installation_id_value,
         "schema_version": 1,
     }
     payload_json, payload_sha = payload_digest(payload)
     event = {
         "event_sequence": 1,
-        "event_id": event_id,
+        "event_id": event_id_value,
         "event_type": "SYSTEM_GENESIS",
         "event_version": 1,
         "aggregate_type": "SYSTEM",
         "aggregate_id": "system",
         "task_id": None,
         "attempt_id": None,
-        "correlation_id": event_id,
+        "correlation_id": event_id_value,
         "causation_event_id": None,
-        "occurred_at_utc": timestamp_utc,
-        "recorded_at_utc": timestamp_utc,
+        "occurred_at_utc": timestamp_value,
+        "recorded_at_utc": timestamp_value,
         "payload": payload,
         "payload_sha256": payload_sha,
         "previous_hash": ZERO_EVENT_HASH,
@@ -195,17 +197,17 @@ def create_genesis_event(
     event_hash = calculate_event_hash(event)
     return GenesisEvent(
         event_sequence=1,
-        event_id=event_id,
+        event_id=event_id_value,
         event_type="SYSTEM_GENESIS",
         event_version=1,
         aggregate_type="SYSTEM",
         aggregate_id="system",
         task_id=None,
         attempt_id=None,
-        correlation_id=event_id,
+        correlation_id=event_id_value,
         causation_event_id=None,
-        occurred_at_utc=timestamp_utc,
-        recorded_at_utc=timestamp_utc,
+        occurred_at_utc=timestamp_value,
+        recorded_at_utc=timestamp_value,
         payload_json=payload_json,
         payload_sha256=payload_sha,
         previous_hash=ZERO_EVENT_HASH,
