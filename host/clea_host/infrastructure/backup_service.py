@@ -56,7 +56,7 @@ class SQLiteBackupService:
         overwrite: bool = False,
     ) -> SQLiteBackupResult:
         source = Path(source_path).resolve(strict=True)
-        destination = Path(backup_path).resolve(strict=False)
+        destination = self._destination_path(backup_path)
         self._assert_distinct_paths(source, destination)
         self._assert_destination_parent(destination)
         if destination.exists() and not overwrite:
@@ -71,7 +71,10 @@ class SQLiteBackupService:
             backup_state = self._validate(temporary, "created backup")
             self._assert_same_state(source_state, backup_state)
             self._fsync_file(temporary)
-            os.replace(temporary, destination)
+            if overwrite:
+                os.replace(temporary, destination)
+            else:
+                self._publish_without_replace(temporary, destination)
             self._fsync_directory(destination.parent)
             return SQLiteBackupResult(
                 database_path=destination,
@@ -91,7 +94,7 @@ class SQLiteBackupService:
         restored_path: str | Path,
     ) -> SQLiteBackupResult:
         backup = Path(backup_path).resolve(strict=True)
-        destination = Path(restored_path).resolve(strict=False)
+        destination = self._destination_path(restored_path)
         self._assert_distinct_paths(backup, destination)
         self._assert_destination_parent(destination)
         if destination.exists() or destination.is_symlink():
@@ -109,7 +112,7 @@ class SQLiteBackupService:
             # Recheck immediately before atomic publication; restore never overwrites.
             if destination.exists() or destination.is_symlink():
                 raise SQLiteBackupError("restore target appeared during operation; refusing replacement")
-            os.replace(temporary, destination)
+            self._publish_without_replace(temporary, destination)
             self._fsync_directory(destination.parent)
             return SQLiteBackupResult(
                 database_path=destination,
@@ -166,6 +169,30 @@ class SQLiteBackupService:
                 raise SQLiteBackupError("source and destination refer to the same file")
         except OSError:
             pass
+
+
+    @staticmethod
+    def _destination_path(value: str | Path) -> Path:
+        raw = Path(value)
+        if raw.is_symlink():
+            raise SQLiteBackupError("destination path must not be a symbolic link")
+        if not raw.name or raw.name in {".", ".."}:
+            raise SQLiteBackupError("destination must name a file")
+        try:
+            parent = raw.parent.resolve(strict=True)
+        except OSError as exc:
+            raise SQLiteBackupError("destination parent directory must already exist") from exc
+        return parent / raw.name
+
+    @staticmethod
+    def _publish_without_replace(temporary: Path, destination: Path) -> None:
+        # Both paths are in the same directory. Hard-link creation is atomic and
+        # fails if the destination already exists, avoiding a check/replace race.
+        try:
+            os.link(temporary, destination)
+        except FileExistsError as exc:
+            raise SQLiteBackupError("destination appeared during operation; refusing replacement") from exc
+        temporary.unlink()
 
     @staticmethod
     def _assert_destination_parent(destination: Path) -> None:
