@@ -256,3 +256,58 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 以上数量是对两个当前文档中可见 `CREATE TABLE` 语句的静态提取结果，不是数据库运行时 `sqlite_schema` 检查，也不代表两套 SQL 已在同一 SQLite 版本上成功执行。M2.9.2 文件中如存在被引用但未内嵌的迁移 SQL/外部工件，仍需由 WP02 E1 的 Manifest 和实际 Migration 文件补齐核验。
 
 这一全量清单进一步证明：当前问题是整个物理 Schema 代际分叉，而非仅把 `events` 重命名为 `audit_events`。WP02 E1 必须先选定唯一目标表集，再逐项定义 B-01 candidate 的合并、替代或退役。
+
+
+## 4.6 领域表逐组映射：列、状态、关系与处置建议
+
+以下映射基于 M2.9.2 原始 DDL 与 B-01 `v0001.sql` 可见的完整 `CREATE TABLE` 定义。这里的“建议”不是已批准变更。
+
+### 4.6.1 核心领域映射矩阵
+
+| WP02 表 | B-01 对应候选 | 关键差异 | 建议处置 |
+|---|---|---|---|
+| `tasks` + `task_revisions` | `tasks` | WP02 将不可变请求版本、digest、canonical payload 放入 task_revisions；tasks 仅保存当前 revision 和创建/更新时间。B-01 tasks 单行保存 request_id、payload_sha256、operation_id、状态、优先级、生命周期时间和 last_event_sequence。 | 采用 WP02 双表模型；B-01 单行状态字段迁入事件/Projection 设计，payload 进入 revision。 |
+| `task_conflicts` | 无直接对应 | WP02 以 conflict_id 为主键，保留 existing/incoming digest、legacy_conflict_key 和 reason_code。B-01 `ingress_receipts` 记录消息/协议块接收及重复状态，不保存冲突两侧摘要。 | 两种事实不可合并；保留 task_conflicts 语义。B-01 ingress_receipts 若仍需要，作为独立接入审计表另行决定。 |
+| `authorization_requests` | `authorization_decisions` | WP02 表示授权请求上下文、request_revision、task_digest、policy_version、risk_level、confirmation_level 和有效期；B-01 表示最终 ALLOWED/DENIED 决定、policy_id、operation/resource scope、request_digest、reason 和 decided_at。生命周期阶段不同。 | WP02 authorization_requests 为主模型；B-01 决策字段需拆分为事件/Projection 或明确追加的决策实体，不可直接改名映射。 |
+| `risk_notice_snapshots` | `confirmations`（部分概念重叠） | WP02 保存 Host 生成的不可变风险说明快照，含 challenge/schema/template/locale/canonical_json/digest；B-01 confirmations 是 PENDING/APPROVED/REJECTED/EXPIRED/REVOKED 的用户决定记录。 | 不可合并。保留快照实体；B-01 confirmation 决策状态由 WP02 授权事件/Projection 表达。 |
+| `confirmation_views` | `confirmations`（部分概念重叠） | WP02 保存 Host 实际呈现给用户的不可变确认视图及其风险快照引用；B-01 confirmations 保存审批决定，未持久化呈现视图正文、模板/locale/digest。 | 不可合并。保留独立 confirmation view；审批结果是另一个事实。 |
+| `capability_tokens` | `capability_tokens` | WP02 token 主键为 token_id，关联 authorization_request_id，状态 ISSUED/CONSUMED/EXPIRED/REVOKED，绑定 task/resource digest 和 policy_version。B-01 用 capability_token_id，直接绑定 attempt_id + task_id、authorization_id + task_id、executor、operation、resource scope、parameter digest，状态 ACTIVE/CONSUMED/REVOKED/EXPIRED。 | 以 WP02 token 设计为基础；必须在授权请求与 attempt 之间建立明确、唯一的消费绑定。B-01 executor/operation/resource/parameter 约束应在 WP03 Event Envelope / authorization contract 中逐项安置，不得丢弃。 |
+| `execution_attempts` | `attempts` | WP02 基础表仅存 attempt identity、task revision、authorization request、token、previous attempt、attempt_no、created_at；状态/进程/结果生命周期在事件与 attempt_state_projection。B-01 attempts 将状态、executor、nonce、input digest、heartbeat、process id、exit/failure 和 last_event_sequence 全部放入主表。 | 采用 WP02 事实/Projection 分离。B-01 运行观察字段应按“不可变 attempt identity / 事件事实 / 可重建 Projection”拆分，不得把 Projection 当作权威事实。 |
+| `idempotency_keys` | `operation_idempotency` | WP02 以 installation_id + key_digest 唯一，保存 scope_digest、task_id、execution_attempt_id；B-01 以 attempt_id + operation_key 唯一，保存 operation_id、parameter_digest、PENDING/COMPLETED/FAILED/OUTCOME_UNKNOWN、result_digest/failure。两者幂等作用域及状态语义不同。 | 需统一幂等业务键规范。建议保留 WP02 installation-scoped key identity，并把 B-01 operation_key/operation_id/parameter_digest/result/failure 状态归入独立幂等结果实体或事件/Projection；不能只用一个 scope_digest 代替所有字段。 |
+| `audit_transactions` + `audit_events` | `events` | 事务分组、字段、Genesis、hash profile 不兼容。 | 采用 WP03 唯一账本；B-01 events 不直接迁移。 |
+| `task_state_projection` | `tasks.status` | WP02 投影绑定 request_revision、last_event_id、last_sequence_no；B-01 tasks.status/last_event_sequence 直接存于任务主表。 | WP02 projection 为唯一可重建状态；删除/废弃 B-01 主表状态权威性。 |
+| `authorization_state_projection` | `authorization_decisions` + `confirmations` | WP02 projection 保存 authorization_state/token_state 和 last_event checkpoint；B-01 分成决定和确认状态表，字段不完整表达事件驱动的全状态。 | WP02 projection 为状态读取面；B-01 决策/确认内容拆成不可变事实、快照与事件。 |
+| `attempt_state_projection` | `attempts.status` | WP02 projection 以 execution_attempt_id + last_event checkpoint 重建；B-01 attempts.status 直接更新。 | WP02 projection 为状态读取面；进程观测和状态转移需分别建模。 |
+| `results` | `results` | WP02 result_id/task_id、execution_attempt_id 可空、source_type、result_kind、payload_json/digest、execution_verified/mock_only、recorded_at；B-01 强制 attempt_id NOT NULL UNIQUE，content_json 可空、result_type、content_sha256、created_at。 | 采用 WP02 来源分类和真实性约束；B-01 强制 attempt 绑定过窄，不能覆盖 host_internal/mock/imported/unknown 历史结果。 |
+| `result_state_projection` | 无独立对应（B-01 results 有内容字段） | WP02 把 verified/unverified/rejected 状态和 last_event checkpoint 独立投影；B-01 没有结果验证状态 Projection。 | 保留 WP02 Projection；不能从 B-01 results.content 存在推定 verified。 |
+| `evidence` | `artifacts`（仅部分重叠） | WP02 evidence 是来源/内容证据元数据，task/attempt/result 可选关联，含 evidence_type/source_type/content_digest/storage_ref；B-01 artifact 是结果附件文件，含 storage_key、size、media_type、STAGING/AVAILABLE/EXPIRED/REVOKED/DELETED 生命周期。 | 不可直接合并。若需要附件，应在 evidence 与 artifact 之间建立明确关系，定义二者各自权威性与保留规则。 |
+| `evidence_state_projection` | 无独立对应 | B-01 artifacts.status 是文件可用性，不是 evidence verification state。 | 保留 WP02 evidence Projection；artifact lifecycle 另行建模。 |
+| `recovery_sessions` | `recovery_sessions` | WP02 保存 host_session_id、trigger、status、started/completed、classification_digest；B-01 保存 recovery_type、host_instance_id、scope_json、observations_count、failure_code、last_event_sequence，状态集合不同。 | 以 WP02 recovery session 为基础，补齐必要的 B-01 运行恢复范围/分类字段；状态迁移由事件/Projection 决定。 |
+| `recovery_observations` | `recovery_observations` | WP02 使用可空 task_id/execution_attempt_id/evidence_id 的强类型 FK，并保存 observation_json/recorded_at；B-01 使用 subject_type/subject_id 多态引用、outcome、evidence_json/digest/source/observed_at。 | 优先采用 WP02 强类型 FK，避免无法由 FK 验证的多态 subject_id；B-01 outcome/source 字段纳入 observation schema。 |
+
+### 4.6.2 状态枚举和权威性差异
+
+不能把状态字符串按字面直接互译：
+
+- Task：B-01 `tasks.status` 的 11 个状态不等于 WP02 `task_state_projection.task_state` 的事件派生状态；必须以 WP03 状态机与 Event Registry 为准。
+- Authorization：B-01 `authorization_decisions.decision` 只有 ALLOWED/DENIED；B-01 `confirmations.decision` 是 PENDING/APPROVED/REJECTED/EXPIRED/REVOKED；WP02 authorization request + projection 表示请求、风险/确认上下文和授权生命周期。它们不是同一个枚举域。
+- Capability Token：B-01 `ACTIVE` 与 WP02 `ISSUED` 可能表达相似可用阶段，但状态机、绑定键和消费时机必须重新定义；不得在 migration 中仅做字符串替换。
+- Attempt：B-01 `CREATED/PREPARED/STARTING/RUNNING/.../OUTCOME_UNKNOWN` 与 WP02 attempt_state_projection 的状态域需以 M2.7/M2.8 状态机为权威；WP02 attempt 基础表本身不承载 status。
+- Result：B-01 result row 的存在不代表 verified；WP02 通过 source_type、execution_verified、mock_only 和 result_state_projection 区分真实性与验证状态。
+- Artifact：B-01 artifact 文件生命周期状态与 WP02 evidence verification_state（unverified/verified/rejected）属于不同维度。
+
+### 4.6.3 外键和身份绑定的关键差异
+
+1. WP02 以 `(task_id, request_revision)` 作为授权、attempt 和 projection 的核心请求身份绑定；B-01 多数外键只绑定 task_id，attempt 使用 `(attempt_id, task_id)`。WP02 的 revision 绑定不能在迁移时丢失。
+2. WP02 execution_attempts 通过 authorization_request_id 与 token_id 绑定授权请求和一次性 token；B-01 attempts 绑定 authorization_id，capability_tokens 再绑定 attempt_id/task_id。两者关系方向和生命周期不同，需由统一事务不变量决定。
+3. WP02 results.execution_attempt_id 可空，允许 host_internal/mock/imported/unknown；executor_observation 必须绑定 attempt。B-01 results.attempt_id NOT NULL UNIQUE 不支持这些来源语义。
+4. WP02 recovery_observations 的 task/attempt/evidence 关联由真实 FK 验证；B-01 subject_type/subject_id 不能保证引用存在或类型匹配。
+5. WP02 五类 Projection 均引用最后应用的 audit_event 和 sequence；B-01 多个实体表的 last_event_sequence 不构成等价的每 Projection checkpoint。
+
+### 4.6.4 本轮领域映射结论
+
+- **可直接同名复用：0 张。** 同名表也有物理/语义差异，必须按目标 DDL 重建或显式适配。
+- **有概念重叠但不可直接映射：** tasks、authorization、confirmation、capability token、attempt、idempotency、results、recovery、artifacts/evidence。
+- **WP02 特有且必须保留其语义：** task_revisions、risk_notice_snapshots、confirmation_views、audit_transactions/audit_events、五类 Projection、evidence。
+- **B-01 特有且需单独裁决：** ingress_receipts、artifacts、deliveries，以及 executor/operation 绑定字段；不能在统一过程中静默删除。
+- **当前无历史数据库转换授权。** 这份 crosswalk 只决定目标模型的推荐结构，不生成转换 SQL、不认定任何真实数据库可自动升级。
