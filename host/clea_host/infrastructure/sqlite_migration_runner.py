@@ -205,7 +205,8 @@ class SQLiteMigrationRunner:
                 schema_fingerprint=current_fingerprint,
             )
         finally:
-            connection.close()
+            if not connection_closed:
+                connection.close()
 
     def _validate_manifest_object(self) -> None:
         if self._manifest.baseline_id != "clea-v1" or not self._manifest.migrations:
