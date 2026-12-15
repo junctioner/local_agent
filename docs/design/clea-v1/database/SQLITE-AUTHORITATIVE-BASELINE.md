@@ -243,6 +243,6 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。完整 285 项测试已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；精确 SQLite 3.37.0 DDL 执行探针也已通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明，也不代表 Python 已直接链接到精确 SQLite 3.37.0。
+仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。完整 285 项测试已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；精确 SQLite 3.37.0 DDL 执行探针也已通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、竞争初始化/迁移者重分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明，也不代表 Python 已直接链接到精确 SQLite 3.37.0。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
