@@ -81,7 +81,7 @@ B-02 可以继续进行设计收敛、契约核对和隔离测试准备；不得
 4. 当前分支已有 `jcs_canonicalizer.py` 和 `ports/canonicalizer.py`，可以作为 RFC 8785 实现候选；但必须先通过 WP01 E1 的固定向量与统一契约验收，再由 WP03 adapter 显式接入。不得因存在同名/相似实现就跳过 WP01。
 5. B-01 Fresh Init DDL 的 `events`/Genesis 结构，与 M2.9.2/WP02 v1–v6 设计中 `audit_events`、`audit_transactions` 的目标结构，需要在 WP02 E1 之前完成正式 Schema crosswalk。不能在 B-02 中私自创建第二套并行事件表，也不能直接改写已提交的 B-01 DDL。
 
-**裁定：** 新增阻断风险 B02-R09（Hash Profile 不兼容）与 B02-R10（事件表/Schema 模型映射缺口）。在 WP02 E1 中明确唯一权威物理 Schema、Migration 版本和历史事件兼容策略之前，PR03-C 及后续数据库写入集成保持 BLOCKED。PR03-A/B 只有在 WP01 E1 通过且明确使用 WP03 Profile 的独立测试向量时，才可进入实现。
+**裁定：** 新增阻断风险 B02-R09（Hash Profile 不兼容）与 B02-R10（事件表/Schema 模型映射缺口）。在 WP02 E1 中明确唯一权威物理 Schema、Migration 版本和历史事件兼容策略之前，PR03-C 及后续数据库写入集成保持 BLOCKED。PR03-A/B 同样受 WP00 E1、WP01 E1、WP02 E1 全部通过的 WP03 总门禁约束；门禁通过后，才可使用 WP03 Profile 的独立测试向量进入实现。
 
 
 ## 3. B-02 范围
