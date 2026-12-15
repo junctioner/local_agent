@@ -24,7 +24,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
     def test_rejects_ambiguous_target_basename(self) -> None:
         from host.clea_host.infrastructure.windows_native_staging import WindowsStagingError
 
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, _ = open_pinned_local_ntfs_parent(Path(temp) / "target.sqlite3")
             try:
                 with self.assertRaises(WindowsStagingError):
