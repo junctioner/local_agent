@@ -23,6 +23,13 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "host" / "clea_host" / "infrastructure" / "migrations" / "manifest-v1.json"
 
 
+class FailingAfterCopyBackupService(SQLiteBackupService):
+    def _validate(self, path: Path, label: str):
+        if label == "created backup":
+            raise SQLiteBackupError("injected post-copy validation failure")
+        return super()._validate(path, label)
+
+
 class SQLiteBackupServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory(prefix="clea-backup-service-")
@@ -125,11 +132,13 @@ class SQLiteBackupServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(SQLiteBackupError, "different"):
             self.service.restore_backup(self.backup, self.backup)
 
-    def test_bs_10_failed_backup_cleans_temporary_artifacts(self) -> None:
-        bad_source = self.root / "bad.sqlite3"
-        bad_source.write_bytes(b"invalid")
-        with self.assertRaises(SQLiteBackupError):
-            self.service.create_backup(bad_source, self.backup)
+    def test_bs_10_failed_post_copy_validation_cleans_temporary_artifacts(self) -> None:
+        failing_service = FailingAfterCopyBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaisesRegex(SQLiteBackupError, "post-copy validation"):
+            failing_service.create_backup(self.source, self.backup)
         self.assertFalse(self.backup.exists())
         self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
 
