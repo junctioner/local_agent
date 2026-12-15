@@ -4,7 +4,7 @@ import secrets
 from host.clea_host.domain.identifiers import (
     AuthorizationRequestId, ChallengeId, DatabaseId, EventId, EvidenceId,
     ExecutionAttemptId, HostSessionId, IdempotencyKeyId, InstallationId,
-    PolicyEvaluationId, RecoverySessionId, ResultId, TokenId, TransactionId,
+    PolicyEvaluationId, RecoverySessionId, RequestId, ResultId, TokenId, TransactionId,
 )
 
 
@@ -14,6 +14,9 @@ class SecureIdGenerator:
     @staticmethod
     def _value() -> str:
         return secrets.token_urlsafe(24)
+
+    def new_request_id(self) -> RequestId:
+        return RequestId(self._value())
 
     def new_authorization_request_id(self) -> AuthorizationRequestId:
         return AuthorizationRequestId(self._value())
