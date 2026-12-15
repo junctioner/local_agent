@@ -5,6 +5,7 @@
 # The v2 SQL preflight rejects orphan conflict rows and malformed digests.
 # v6 Results guards are tested as one atomic replacement of v1 guards.
 # Final fixtures pin legacy source fingerprint and test valid preexisting v6 rows.
+# Fresh-source v2 is a tested no-op that still advances the migration ledger.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
