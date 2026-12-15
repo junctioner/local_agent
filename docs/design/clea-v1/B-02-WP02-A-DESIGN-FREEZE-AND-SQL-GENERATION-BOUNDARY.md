@@ -297,3 +297,15 @@ This closes the fresh-path SQL candidate generation and exact-runtime verificati
 
 
 The existing B-01 `SQLiteFreshInitRunner`, `SQLiteMigrationRunner` and `manifest-v1.json` are not compatible with WP02 as-is. Their baseline identity, metadata/event representation, bound-parameter handling and FK postflight timing differ. The separate [WP02 Runner/Manifest v2 Integration Spec](./B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md) records the exact adapter/new-runner contract. B-01 remains unchanged.
+
+
+## 17. Manifest v2 and legacy source path expansion
+
+The separate WP02 Manifest v2 loader and fresh profile manifest are now committed:
+- `host/clea_host/infrastructure/wp02_migration_manifest.py`
+- `host/clea_host/infrastructure/migrations/manifest-wp02-candidate-v2.json`
+- `tests/test_wp02_migration_manifest.py`
+
+The loader validates a distinct `clea-wp02-v1` baseline, exact source kind/fingerprint selection, contiguous schema-kind/fingerprint chain, canonical artifact checksums, named SQL parameter declarations, safe repository-relative paths and the v4 FK-check threshold. It does not alter the protected B-01 loader.
+
+A combined legacy v1 artifact now exists at `sql-candidate/v0001_legacy_taskstore_baseline_bundle.sql`, so the rename and baseline can be one transaction and one checksum unit. A schema-only legacy v1→v6 test has also been added. The first exact-runtime run exposed a fixture fingerprint mismatch because the test duplicated the legacy DDL with different SQL text; the test now imports the canonical `LEGACY_DDL` tuple from the frozen source-fingerprint test. Exact-runtime rerun is pending. This schema-only test intentionally does not claim the required legacy `task.received` event and `RECEIVED` Projection import.
