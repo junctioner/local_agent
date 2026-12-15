@@ -100,7 +100,7 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
                 connection.execute(
                     "SELECT COUNT(*) FROM sqlite_schema WHERE type='trigger'"
                 ).fetchone()[0],
-                28,
+                29,
             )
         finally:
             connection.close()
