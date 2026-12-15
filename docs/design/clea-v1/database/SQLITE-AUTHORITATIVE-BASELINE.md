@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行（Actions run `49426211663`）；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner 均已实现并通过 CI（最新完整运行 Actions run `49428621349`）；commit outcome classifier 与精确 SQLite 3.37.0 Python runtime 集成验证仍未完成
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行（Actions run `49426211663`）；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner 均已实现并通过 CI（最新完整运行 Actions run `49428621349`）；commit outcome classifier 已实现并通过 CI；精确 SQLite 3.37.0 Python runtime 集成验证仍未完成
 
 ## 1. 目的与权威性
 
@@ -243,6 +243,6 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：Fresh Init/MigrationRunner commit outcome unknown 的只读分类与恢复测试、生产 ConnectionFactory/Fresh Init/MigrationRunner 在精确 SQLite 3.37.0 Python runtime 下的集成验证、WAL/synchronous 持久性与生产连接生命周期验证，以及完整状态机测试。候选 DDL 在 SQLite 3.37.0 上的最低版本执行验证已完成，但不代表生产 Python 运行时集成验证完成。
+仍未完成：生产 ConnectionFactory/Fresh Init/MigrationRunner 在精确 SQLite 3.37.0 Python runtime 下的集成验证、WAL/synchronous 持久性与生产连接生命周期验证，以及完整状态机测试。Fresh Init/MigrationRunner 的 COMMIT 结果只读分类已实现并通过失败注入测试。候选 DDL 在 SQLite 3.37.0 上的最低版本执行验证已完成，但不代表生产 Python 运行时集成验证完成。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
