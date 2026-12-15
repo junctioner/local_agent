@@ -19,11 +19,15 @@ CREATE TABLE execution_attempts (
     UNIQUE (task_id, attempt_no),
     FOREIGN KEY (task_id, request_revision)
         REFERENCES task_revisions(task_id, request_revision),
-    FOREIGN KEY (authorization_request_id)
-        REFERENCES authorization_requests(authorization_request_id),
-    FOREIGN KEY (token_id) REFERENCES capability_tokens(token_id),
-    FOREIGN KEY (previous_attempt_id)
-        REFERENCES execution_attempts(execution_attempt_id)
+    UNIQUE (execution_attempt_id, task_id),
+    UNIQUE (execution_attempt_id, task_id, request_revision),
+    FOREIGN KEY (authorization_request_id, task_id, request_revision)
+        REFERENCES authorization_requests(authorization_request_id, task_id, request_revision),
+    FOREIGN KEY (token_id, authorization_request_id)
+        REFERENCES capability_tokens(token_id, authorization_request_id),
+    FOREIGN KEY (previous_attempt_id, task_id)
+        REFERENCES execution_attempts(execution_attempt_id, task_id),
+    CHECK (previous_attempt_id IS NULL OR previous_attempt_id <> execution_attempt_id)
 ) STRICT;
 
 CREATE TABLE idempotency_keys (
@@ -36,8 +40,8 @@ CREATE TABLE idempotency_keys (
     created_at_utc        TEXT NOT NULL,
     UNIQUE (installation_id, key_digest),
     FOREIGN KEY (task_id) REFERENCES tasks(task_id),
-    FOREIGN KEY (execution_attempt_id)
-        REFERENCES execution_attempts(execution_attempt_id)
+    FOREIGN KEY (execution_attempt_id, task_id)
+        REFERENCES execution_attempts(execution_attempt_id, task_id)
 ) STRICT;
 
 CREATE TABLE audit_transactions (
@@ -80,7 +84,15 @@ CREATE TABLE audit_events (
     FOREIGN KEY (authorization_request_id)
         REFERENCES authorization_requests(authorization_request_id),
     FOREIGN KEY (execution_attempt_id)
-        REFERENCES execution_attempts(execution_attempt_id)
+        REFERENCES execution_attempts(execution_attempt_id),
+    CHECK (
+        (task_id IS NULL AND request_revision IS NULL)
+        OR (task_id IS NOT NULL AND request_revision IS NOT NULL)
+    ),
+    UNIQUE (event_id, sequence_no),
+    UNIQUE (event_id, sequence_no, task_id, request_revision),
+    UNIQUE (event_id, sequence_no, authorization_request_id),
+    UNIQUE (event_id, sequence_no, execution_attempt_id)
 ) STRICT;
 
 CREATE INDEX idx_audit_events_task_sequence
