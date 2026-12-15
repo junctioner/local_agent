@@ -9,6 +9,7 @@ from pathlib import Path
 from host.clea_host.domain.identifiers import HostSessionId
 from host.clea_host.infrastructure.backup_service import (
     SQLiteBackupError,
+    SQLiteBackupPublishedCleanupUnconfirmed,
     SQLiteBackupPublishedDurabilityUnconfirmed,
     SQLiteBackupService,
 )
@@ -43,11 +44,16 @@ class FailingFileFlushBackupService(SQLiteBackupService):
         raise OSError("injected file fsync failure")
 
 
-class RacingRestoreDestinationBackupService(SQLiteBackupService):
+class FailingTemporaryCleanupBackupService(SQLiteBackupService):
     @staticmethod
-    def _publish_without_replace(temporary: Path, destination: Path) -> None:
+    def _unlink_temporary_after_publication(temporary: Path) -> None:
+        raise OSError("injected temporary cleanup failure")
+
+
+class RacingRestoreDestinationBackupService(SQLiteBackupService):
+    def _publish_without_replace(self, temporary: Path, destination: Path) -> None:
         destination.write_bytes(b"created concurrently")
-        SQLiteBackupService._publish_without_replace(temporary, destination)
+        SQLiteBackupService._publish_without_replace(self, temporary, destination)
 
 
 class SQLiteBackupServiceTests(unittest.TestCase):
@@ -208,6 +214,27 @@ class SQLiteBackupServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(SQLiteBackupError, "backup restore failed"):
             failing_service.restore_backup(self.backup, self.restored)
         self.assertFalse(self.restored.exists())
+        self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
+
+    def test_bs_16_backup_publication_cleanup_failure_reports_already_published(self) -> None:
+        failing_service = FailingTemporaryCleanupBackupService(connection_factory=self.factory, validator=self.validator)
+        with self.assertRaises(SQLiteBackupPublishedCleanupUnconfirmed) as raised:
+            failing_service.create_backup(self.source, self.backup)
+        self.assertEqual(raised.exception.operation, "backup")
+        self.assertEqual(raised.exception.destination, self.backup.resolve())
+        self.assertTrue(self.backup.is_file())
+        self.assertEqual(self.validator.validate_database(self.backup).current_version, 1)
+        self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
+
+    def test_bs_17_restore_publication_cleanup_failure_reports_already_published(self) -> None:
+        self.service.create_backup(self.source, self.backup)
+        failing_service = FailingTemporaryCleanupBackupService(connection_factory=self.factory, validator=self.validator)
+        with self.assertRaises(SQLiteBackupPublishedCleanupUnconfirmed) as raised:
+            failing_service.restore_backup(self.backup, self.restored)
+        self.assertEqual(raised.exception.operation, "restore")
+        self.assertEqual(raised.exception.destination, self.restored.resolve())
+        self.assertTrue(self.restored.is_file())
+        self.assertEqual(self.validator.validate_database(self.restored).current_version, 1)
         self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
 
     def test_bs_15_restore_refuses_destination_created_during_publication(self) -> None:
