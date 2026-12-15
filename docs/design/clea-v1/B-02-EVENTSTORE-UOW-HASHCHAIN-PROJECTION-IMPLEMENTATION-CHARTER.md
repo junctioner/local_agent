@@ -265,3 +265,15 @@ B-02 Schema Crosswalk 已扩展到领域表字段、状态、FK 和保留/退役
 核心建议：以 WP02/M2.9.2 的 revision + event facts + rebuildable projections 为目标权威模型；对 B-01 主表中混合保存的事实、状态和运行观察字段进行拆分。B-01 独有 ingress receipt、artifact、delivery 不得静默删除，需按产品范围决定是否纳入目标 Schema。
 
 当前状态仍是 **静态设计 crosswalk 完成到建议级，DDL/索引/触发器及 Migration 实现级核验未完成**。不声称 WP02 E1 通过；B02-R09/R10 保持 OPEN。没有修改 DDL、Migration、Hash 实现或运行时代码。
+
+
+### WP02 实际 Migration 工件盘点（2026-12-15）
+
+新增 crosswalk §4.10：当前分支仅发现 B-01 `manifest-v1.json` 的单一 migration entry（`empty/v0 -> clea/v1`），其 artifact 是 B-01 candidate `docs/design/clea-v1/database/v0001.sql`。未发现 WP02 v1–v6 对应的六个 Migration SQL 工件或独立 Manifest。
+
+因此新增阻断项：
+- WP02-ART-01：缺少可执行 WP02 v1–v6 Migration SQL/Manifest；
+- WP02-ART-02：B-01 clea/v1 与 WP02 目标 schema 尚无版本/迁移关系决议；
+- WP02-ART-03：Fresh Init 目标冲突（B-01 events + 固定列 metadata；WP02 audit_transactions/audit_events + key/value metadata）。
+
+现有 B-01 Manifest 的 v1 不得解释为 WP02 v1；其 target fingerprint 也不得解释为 WP02 目标 schema fingerprint。WP02 E1 仍未通过，B02-R09/R10 继续 OPEN，PR03 运行时代码仍受依赖门禁阻断。
