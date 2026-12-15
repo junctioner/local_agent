@@ -19,11 +19,40 @@ from host.clea_host.infrastructure.migration_manifest import MigrationEntry, Mig
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
 from host.clea_host.infrastructure.sqlite_fresh_init_runner import SQLiteFreshInitRunner
+from host.clea_host.infrastructure.sqlite_migration_runner import SQLiteMigrationRunner
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "host" / "clea_host" / "infrastructure" / "migrations" / "manifest-v1.json"
 V2_SQL = b"CREATE TABLE lifecycle_v2_probe(id INTEGER PRIMARY KEY) STRICT;\n"
+
+
+
+class RacingConnection(sqlite3.Connection):
+    def execute(self, sql, parameters=()):
+        if sql == "BEGIN IMMEDIATE" and not self.racing_factory.race_triggered:
+            self.racing_factory.race_triggered = True
+            self.racing_factory.race_action(self.database_path)
+        return super().execute(sql, parameters)
+
+
+class RacingFactory(SQLiteConnectionFactory):
+    def __init__(self, *, race_action):
+        super().__init__()
+        self.race_action = race_action
+        self.race_triggered = False
+
+    def open_rw(self, path, *, enable_wal: bool = False):
+        self._assert_supported_runtime()
+        connection = sqlite3.connect(
+            str(path),
+            timeout=self._busy_timeout_ms / 1000,
+            isolation_level=None,
+            factory=RacingConnection,
+        )
+        connection.racing_factory = self
+        connection.database_path = Path(path)
+        return self._configure_and_verify(connection, enable_wal=enable_wal)
 
 
 class SQLiteDatabaseLifecycleTests(unittest.TestCase):
@@ -138,6 +167,56 @@ class SQLiteDatabaseLifecycleTests(unittest.TestCase):
         connection.close()
         with self.assertRaises(Exception):
             self._lifecycle().initialize_or_upgrade(self.db_path)
+
+    def test_dl_09_competing_fresh_initializer_is_reclassified_safely(self) -> None:
+        def competing_initializer(path: Path) -> None:
+            SQLiteFreshInitRunner(
+                connection_factory=self.factory,
+                manifest=self.manifest,
+                id_generator=self.generator,
+                clock=self.clock,
+            ).initialize(path)
+
+        racing_factory = RacingFactory(race_action=competing_initializer)
+        lifecycle = SQLiteDatabaseLifecycle(
+            connection_factory=racing_factory,
+            manifest=self.manifest,
+            id_generator=self.generator,
+            clock=self.clock,
+        )
+        result = lifecycle.initialize_or_upgrade(self.db_path)
+        self.assertTrue(racing_factory.race_triggered)
+        self.assertEqual(result.action, "already_current")
+        self.assertEqual(result.current_version, 1)
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("SELECT count(*) FROM events").fetchone()[0], 1)
+        finally:
+            connection.close()
+
+    def test_dl_10_competing_migrator_is_reclassified_safely(self) -> None:
+        self._lifecycle().initialize_or_upgrade(self.db_path)
+        manifest_v2 = self._manifest_v2()
+
+        def competing_migrator(path: Path) -> None:
+            SQLiteMigrationRunner(
+                connection_factory=self.factory,
+                manifest=manifest_v2,
+                clock=self.clock,
+            ).migrate_to_latest(path)
+
+        racing_factory = RacingFactory(race_action=competing_migrator)
+        lifecycle = SQLiteDatabaseLifecycle(
+            connection_factory=racing_factory,
+            manifest=manifest_v2,
+            id_generator=self.generator,
+            clock=self.clock,
+        )
+        result = lifecycle.initialize_or_upgrade(self.db_path)
+        self.assertTrue(racing_factory.race_triggered)
+        self.assertEqual(result.action, "already_current")
+        self.assertEqual(result.current_version, 2)
+        self.assertEqual(result.applied_versions, ())
 
 
 if __name__ == "__main__":
