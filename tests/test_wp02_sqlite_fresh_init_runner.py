@@ -1,6 +1,7 @@
 """File-backed tests for the WP02 whole-database Fresh Init runner."""
 from __future__ import annotations
 
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -15,6 +16,33 @@ from host.clea_host.infrastructure.wp02_sqlite_fresh_init_runner import (
     WP02FreshInitRefusedError,
     WP02SQLiteFreshInitRunner,
 )
+
+
+class _TestStagedPublisher:
+    def __init__(self, target: Path, staging: Path) -> None:
+        self.target = target
+        self.staging_path = staging
+
+    def publish(self) -> Path:
+        os.link(self.staging_path, self.target)
+        self.staging_path.unlink()
+        return self.target
+
+    def preserve_for_inspection(self) -> Path:
+        return self.staging_path
+
+    def abort(self) -> None:
+        self.staging_path.unlink(missing_ok=True)
+
+
+class _TestStagedPublisherFactory:
+    def create(self, target_path: Path) -> _TestStagedPublisher:
+        target = Path(target_path)
+        if target.exists():
+            raise FileExistsError(target)
+        fd, name = tempfile.mkstemp(prefix=".clea-stage-", suffix=".sqlite3", dir=target.parent)
+        os.close(fd)
+        return _TestStagedPublisher(target, Path(name))
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +75,7 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
             manifest=self.manifest,
             id_generator=FixedIdGenerator(),
             clock=SystemClock(HostSessionId("host-session-wp02-fresh-test")),
+            publisher_factory=_TestStagedPublisherFactory(),
         )
 
     def tearDown(self) -> None:
@@ -115,6 +144,7 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
                     manifest=self.manifest,
                     id_generator=FixedIdGenerator(),
                     clock=SystemClock(HostSessionId(f"host-session-wp02-fresh-{fail_version}")),
+                    publisher_factory=_TestStagedPublisherFactory(),
                 )
 
                 def execute_then_fail(
@@ -132,20 +162,9 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
                 with self.assertRaises(WP02FreshInitError):
                     runner.initialize(path)
 
-                check = sqlite3.connect(path)
-                try:
-                    objects = check.execute(
-                        "SELECT type,name FROM sqlite_schema "
-                        "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL"
-                    ).fetchall()
-                    self.assertEqual(objects, [])
-                    self.assertEqual(check.execute("PRAGMA user_version").fetchone()[0], 0)
-                    self.assertEqual(
-                        check.execute("SELECT COUNT(*) FROM sqlite_schema WHERE type='table'").fetchone()[0],
-                        0,
-                    )
-                finally:
-                    check.close()
+                self.assertFalse(path.exists(), "failed staging build must never publish target")
+                preserved = list(Path(self.temp_dir.name).glob(".clea-stage-*.sqlite3"))
+                self.assertTrue(preserved, "failed staging database must be preserved for inspection")
 
     def test_nonempty_database_is_refused_without_mutation(self) -> None:
         connection = sqlite3.connect(self.database_path)
