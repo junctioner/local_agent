@@ -233,7 +233,7 @@ Run [49463822063](https://github.com/junctioner/local_agent/actions/runs/4946382
 - 99 WP02 tests passed, including 13 Manifest v2 tests, 7 file-backed upgrade Runner tests, and 3 file-backed Fresh Init Runner tests;
 - Fresh Init one-UoW v1→v6, final 22-table/29-trigger inventory, Genesis/profile metadata, integrity/FK/quick checks, and failure rollback at each of six versions passed.
 
-The upgrade Runner's file-backed failure-injection test has since been expanded from one version to every upgrade version v2–v6. Exact-runtime run [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) is pending for that expansion.
+The upgrade Runner's file-backed failure-injection test was expanded from one version to every upgrade version v2–v6. Exact-runtime run [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) passed the expanded suite.
 
 Still open:
 1. Full legacy semantic import: emit authoritative `task.received` facts with `source_type=legacy_migration` and build the `RECEIVED` task Projection; the schema-only legacy v1→v6 path is not a runnable profile.
@@ -241,3 +241,6 @@ Still open:
 3. WP03 EventStore five-event transaction-group ordering, canonical hash-chain append/head update and atomic failure semantics.
 4. Final stable diagnostic identifiers/text and released manifest binding to the production runner.
 5. Do not modify the protected B-01 runner/manifest or change `execution_enabled=false`.
+
+
+The latest exact-runtime result [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) passed 99 WP02 tests plus 299 B-01 tests. The file-backed upgrade Runner now proves rollback at each v2–v6 version; Fresh Init proves whole-database rollback at each v1–v6 version. These are exact-runtime verified candidates, not a released migration package. The legacy semantic import gap is separately specified in [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md).
