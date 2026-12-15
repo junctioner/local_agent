@@ -110,6 +110,9 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
         self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
+        self.db.execute(
+            "UPDATE installation_metadata SET value='2' WHERE key='schema_format_version'"
+        )
         self.db.commit()
 
     def test_imports_tasks_revisions_and_conflicts_but_not_results(self) -> None:
@@ -165,6 +168,9 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             db.execute("BEGIN IMMEDIATE")
             execute_sql_file(db, FRESH_V2)
             db.execute(
+                "UPDATE installation_metadata SET value='2' WHERE key='schema_format_version'"
+            )
+            db.execute(
                 "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
                 (2, "fresh_source_noop", "2" * 64, TS, 0, before),
             )
@@ -172,6 +178,10 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             db.commit()
             self.assertEqual(fingerprint_connection(db), before)
             self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                db.execute("SELECT value FROM installation_metadata WHERE key='schema_format_version'").fetchone()[0],
+                "2",
+            )
             self.assertEqual(
                 db.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(),
                 [(1,), (2,)],
