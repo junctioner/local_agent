@@ -92,3 +92,17 @@ CREATE TABLE recovery_observations (
         REFERENCES execution_attempts(execution_attempt_id),
     FOREIGN KEY (evidence_id) REFERENCES evidence(evidence_id)
 ) STRICT;
+
+
+-- Candidate trigger bodies follow WP02 trigger catalog TRG-025..026.
+CREATE TRIGGER clea_recovery_observations_no_update
+BEFORE UPDATE ON recovery_observations
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_recovery_observations_no_delete
+BEFORE DELETE ON recovery_observations
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
