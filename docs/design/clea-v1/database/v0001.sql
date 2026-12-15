@@ -259,8 +259,18 @@ CREATE TABLE capability_tokens (
         length(expires_at_utc) = 24
         AND expires_at_utc GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'
     ),
-    consumed_at_utc       TEXT,
-    revoked_at_utc        TEXT,
+    consumed_at_utc       TEXT CHECK (
+        consumed_at_utc IS NULL OR (
+            length(consumed_at_utc) = 24
+            AND consumed_at_utc GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'
+        )
+    ),
+    revoked_at_utc        TEXT CHECK (
+        revoked_at_utc IS NULL OR (
+            length(revoked_at_utc) = 24
+            AND revoked_at_utc GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9][0-9]Z'
+        )
+    ),
     FOREIGN KEY (attempt_id, task_id) REFERENCES attempts(attempt_id, task_id),
     FOREIGN KEY (authorization_id, task_id)
         REFERENCES authorization_decisions(authorization_id, task_id),
