@@ -374,3 +374,21 @@ The expanded upgrade rollback matrix has passed. Exact SQLite 3.37.0 run [494641
 - all candidate SQL, legacy schema-only path, Genesis/hash vectors, FK and integrity checks.
 
 This closes the immediate fresh-path candidate and Runner rollback verification stage. It does not close the legacy semantic import. The remaining precise gap is that the legacy source has no original `request_id`, while `task.received` requires one; see [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md). Do not publish the legacy Manifest profile until the Host-owned migration request identity rule and WP03 EventStore/Projection integration are implemented and tested.
+
+
+
+## 20. Legacy RequestId rule resolved; latest exact-runtime verification
+
+The Host migration request identity gap is now resolved by the authoritative M2.9.6 §3.2.1 addendum:
+- Legacy TaskStore v0 has no original request_id.
+- Host allocates a fresh typed `RequestId` through `IdGenerator.new_request_id()` for each imported task.
+- The generated ID identifies the migration observation, not the historical transport request.
+- The event remains explicitly tagged `source_type='legacy_migration'`; it is not derived from task_id, digest, conflict key or timestamp.
+- The IdGenerator Port, SecureIdGenerator implementation, and two dedicated tests are committed.
+
+Latest exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) passed:
+- 301 B-01 tests, including both RequestId generation tests;
+- 99 WP02 tests, including Manifest v2, file-backed upgrade Runner, whole-database Fresh Init Runner, full fresh v1→v6 and legacy schema-only v1→v6 tests;
+- exact SQL checksums, target fingerprint, FK/integrity/quick checks and all per-version rollback assertions.
+
+The only major remaining WP02 release blocker is no longer a RequestId design question. It is implementation of the WP03 EventStore/TransactionCoordinator path that appends one `task.received` migration-observation event per imported task and creates the matching `RECEIVED` Projection atomically in the v5 legacy migration UoW. The legacy Manifest profile remains withheld until this semantic path, source/target reconciliation and exact-runtime tests pass.
