@@ -4,7 +4,13 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from host.clea_host.infrastructure.migration_manifest import canonical_migration_bytes
+def canonical_migration_bytes(path: Path) -> bytes:
+    raw = path.read_bytes()
+    if raw.startswith(b"\\xef\\xbb\\xbf"):
+        raise ValueError(f"{path.name}: UTF-8 BOM is not allowed")
+    text = raw.decode("utf-8", errors="strict")
+    return text.replace("\\r\\n", "\\n").replace("\\r", "\\n").encode("utf-8")
+
 
 ROOT = (
     Path(__file__).resolve().parents[1]
