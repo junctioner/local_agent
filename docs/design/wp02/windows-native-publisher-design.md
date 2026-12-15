@@ -139,19 +139,26 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 | W21 | SDK structure ABI | x64 offsets, alignment, buffer sizing and Unicode name validated |
 | W22 | Process/power interruption around finalize/rename | Record observed outcomes; make no undocumented durability claim |
 
-## 6. Implementation sequence
+## 6. Implementation sequence and status
 
-1. Add a platform-neutral staged lifecycle module and deterministic fake-publisher tests.
-2. Refactor the WP02 runner to build only in a publisher-owned staging path; never open the target with SQLite.
-3. Implement Windows x64 HANDLE, DACL and reparse-point checks.
+1. **Completed:** platform-neutral staged lifecycle module and deterministic fake-publisher tests. GitHub Actions: 10/10 tests passed.
+2. **Completed:** WP02 runner builds only in a publisher-owned staging path; the requested target path is never opened by SQLite. The runner finalizes WAL and DELETE journal state before publication.
+3. **Next:** implement Windows x64 HANDLE, DACL and reparse-point checks.
 4. Implement same-volume staging and handle-relative no-replace rename.
 5. Add Windows x64 W01–W22 tests and run them on Windows 11 / NTFS.
 6. Integrate the Windows publisher with the lifecycle and real WP02 runner.
-7. Execute all five real migrations on the exact SQLite 3.37.0 runtime.
+7. Execute the whole-database Fresh Init suite on the exact SQLite 3.37.0 runtime.
 
-## 7. Repository state observed during this design update
+The runner/lifecycle integration currently has 10 lifecycle tests and 3 file-backed WP02 integration tests passing on the near-minimum SQLite 3.37.2 runtime. This does not establish Windows Publisher correctness or exact SQLite 3.37.0 success.
 
-At the time of this update, the target branch contains the original \`wp02_sqlite_fresh_init_runner.py\`, which opens the requested target path directly through \`SQLiteConnectionFactory.open_rw\` before refusing non-empty databases. The branch did not contain the previously discussed \`staged_fresh_init_lifecycle.py\` or \`exclusive_database_publisher.py\` at their proposed infrastructure paths. Therefore this document is a corrected design, not an implementation or integration claim.
+## 7. Current repository implementation boundary
+
+The branch now contains:
+- `host/clea_host/infrastructure/staged_fresh_init_lifecycle.py`: platform-neutral lifecycle and publisher/factory protocols;
+- `host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py`: staging-only build, COMMIT outcome classification, WAL checkpoint, DELETE journal transition, sidecar rejection, and publication only after successful finalization;
+- `tests/test_staged_fresh_init_lifecycle.py` and `tests/test_wp02_sqlite_fresh_init_runner.py`: fake publisher lifecycle tests and file-backed runner integration tests.
+
+The test suite currently injects a test-only publisher. There is no production Windows or Linux publisher implementation connected to the runner yet. The next implementation must satisfy the Windows native design above and must not silently fall back to path-based replacement, copy, cross-volume moves, or direct writes to the target database.
 
 ## 8. Non-claims
 
