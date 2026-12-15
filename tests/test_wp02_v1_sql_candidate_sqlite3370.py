@@ -96,7 +96,9 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
     def test_results_source_and_mock_constraints(self) -> None:
         # Simulate the v4 parent table; v1-v3 do not permit canonical result writes.
         self.connection.execute(
-            "CREATE TABLE execution_attempts(execution_attempt_id TEXT PRIMARY KEY) STRICT"
+            "CREATE TABLE execution_attempts("
+            "execution_attempt_id TEXT NOT NULL, task_id TEXT NOT NULL, "
+            "PRIMARY KEY(execution_attempt_id), UNIQUE(execution_attempt_id, task_id)) STRICT"
         )
         self.connection.execute(
             "INSERT INTO tasks VALUES('task-4',1,'t0','t0')"
