@@ -69,7 +69,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         )
         c.execute(
             "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
-            ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
+            ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "single", TS, None),
         )
         c.execute(
             "INSERT INTO risk_notice_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
@@ -343,7 +343,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         self._seed_full_graph()
         self.db.execute(
             "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
-            ("auth-2", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
+            ("auth-2", "task-1", 1, DIGEST, "policy-v1", "R1", "single", TS, None),
         )
         self.db.execute(
             "INSERT INTO risk_notice_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
@@ -362,7 +362,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
                 "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
-                ("auth-bad", "task-1", 1, "d" * 64, "policy-v1", "R1", "L1", TS, None),
+                ("auth-bad", "task-1", 1, "d" * 64, "policy-v1", "R1", "single", TS, None),
             )
 
     def test_task_projection_checkpoint_rejects_event_for_another_task(self) -> None:
