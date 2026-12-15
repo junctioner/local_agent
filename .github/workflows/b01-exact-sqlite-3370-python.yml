@@ -14,6 +14,7 @@
 # Fresh Init now verifies v1-v6 plus Genesis in one atomic transaction with full rollback at each version.
 # WP02-specific manifest v2 is loaded/validated separately from protected B-01 manifest v1.
 # Manifest v2 tests also verify legacy source-profile selection.
+# Legacy TaskStore schema-only v1-v6 DDL path is executed separately from semantic event/projection import.
 # Orphan legacy fixture binds the same Host initialization parameters as v1.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
