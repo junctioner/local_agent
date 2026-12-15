@@ -66,7 +66,7 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         )
         self.db.execute(
             "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
-            ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
+            ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "single", TS, None),
         )
         self.db.execute(
             "INSERT INTO capability_tokens VALUES(?,?,?,?,?,?,?,?,?,?)",
