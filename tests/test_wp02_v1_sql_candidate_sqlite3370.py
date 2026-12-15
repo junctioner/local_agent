@@ -24,26 +24,14 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.sql = SQL_PATH.read_text(encoding="utf-8")
-        cls.connection = sqlite3.connect(":memory:")
-        cls.connection.execute("PRAGMA foreign_keys = ON")
-        cls.connection.executescript(cls.sql)
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cls.connection.close()
 
     def setUp(self) -> None:
-        self.connection = self.__class__.connection
+        self.connection = sqlite3.connect(":memory:")
         self.connection.execute("PRAGMA foreign_keys = ON")
-        self.connection.execute("DELETE FROM evidence")
-        self.connection.execute("DELETE FROM results")
-        self.connection.execute("DELETE FROM task_conflicts")
-        self.connection.execute("DELETE FROM task_revisions")
-        self.connection.execute("DELETE FROM tasks")
-        self.connection.commit()
+        self.connection.executescript(self.sql)
 
     def tearDown(self) -> None:
-        self.connection.rollback()
+        self.connection.close()
 
     def test_candidate_has_exact_v1_table_inventory(self) -> None:
         names = {
