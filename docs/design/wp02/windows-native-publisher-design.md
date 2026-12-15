@@ -1,6 +1,6 @@
 # WP02 Fresh Init — Windows Native Publisher Design
 
-Status: **integrated implementation; Windows Server 2022 / NTFS CI passed**. The production Windows Publisher is connected to the WP02 Fresh Init runner, uses protected same-volume staging and handle-relative no-replace publication, and has passed the current Windows CI matrix. Windows 11 acceptance, interruption testing and several race/fault-injection cases remain open.
+Status: **integrated implementation; Windows Server 2022 / NTFS CI passed**. The production Windows Publisher is connected to the WP02 Fresh Init runner, uses protected same-volume staging and handle-relative no-replace publication, and has passed the current Windows CI matrix. Windows 11 acceptance and physical power-loss durability remain open; the four defined process-crash boundaries have been exercised.
 
 ## 1. Architecture decision
 
