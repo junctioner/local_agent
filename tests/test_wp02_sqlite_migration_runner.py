@@ -14,6 +14,7 @@ from host.clea_host.infrastructure.wp02_migration_manifest import WP02MigrationM
 from host.clea_host.infrastructure.wp02_sqlite_migration_runner import (
     WP02DatabaseStateMismatchError,
     WP02FreshInitRequiredError,
+    WP02MigrationRunnerError,
     WP02SQLiteMigrationRunner,
 )
 
@@ -126,6 +127,65 @@ class WP02SQLiteMigrationRunnerTests(unittest.TestCase):
             self.assertEqual(connection.execute("PRAGMA quick_check").fetchone(), ("ok",))
         finally:
             connection.close()
+
+    def test_failed_upgrade_rolls_back_schema_ledger_and_version(self) -> None:
+        self._create_v1_database()
+        connection = sqlite3.connect(self.database_path, isolation_level=None)
+        try:
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("BEGIN IMMEDIATE")
+            entry = self.profile.migration(2)
+            execute_candidate(connection, entry.artifact_bytes)
+            connection.execute(
+                """INSERT INTO schema_migrations (
+                    version,name,checksum_sha256,applied_at_utc,execution_ms,source_schema
+                ) VALUES (?,?,?,?,?,?)""",
+                (
+                    2,
+                    entry.name,
+                    entry.checksum_sha256,
+                    INIT_PARAMS["applied_at_utc"],
+                    0,
+                    entry.source_schema_fingerprint,
+                ),
+            )
+            connection.execute("UPDATE installation_metadata SET value='2' WHERE key='schema_format_version'")
+            connection.execute("PRAGMA user_version=2")
+            connection.commit()
+        finally:
+            connection.close()
+
+        original_execute = self.runner._execute_artifact
+
+        def execute_then_fail(connection: sqlite3.Connection, entry: object) -> None:
+            original_execute(connection, entry)
+            raise RuntimeError("injected failure after candidate DDL")
+
+        self.runner._execute_artifact = execute_then_fail  # type: ignore[method-assign]
+        with self.assertRaises(WP02MigrationRunnerError):
+            self.runner.migrate_to_latest(self.database_path)
+
+        check = self.connection_factory.open_ro(self.database_path)
+        try:
+            self.assertEqual(check.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(
+                check.execute(
+                    "SELECT value FROM installation_metadata WHERE key='schema_format_version'"
+                ).fetchone()[0],
+                "2",
+            )
+            self.assertEqual(
+                check.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall(),
+                [(1,), (2,)],
+            )
+            self.assertIsNone(
+                check.execute(
+                    "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='authorization_requests'"
+                ).fetchone()
+            )
+            self.assertEqual(check.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+        finally:
+            check.close()
 
     def test_runner_is_idempotent_when_already_at_latest_version(self) -> None:
         self._create_v1_database()
