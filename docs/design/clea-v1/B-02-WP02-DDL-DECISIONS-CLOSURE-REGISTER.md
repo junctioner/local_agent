@@ -277,10 +277,10 @@ R5 denial is now also expressed in candidate SQL: authorization requests may rec
 
 ## 8. Legacy TaskStore migration RequestId contract (2026-12-15)
 
-- Status: `SOURCE_EXPLICIT / IMPLEMENTATION_IN_PROGRESS`.
+- Status: `SOURCE_EXPLICIT / HOST_PORT_IMPLEMENTED_AND_EXACT_RUNTIME_VERIFIED`.
 - Source: M2.9.6 §3.2.1 Legacy TaskStore Migration Request Identity Addendum.
 - Decision: because the exact legacy TaskStore v0 source has no original request_id, Host allocates a new typed `RequestId` using `IdGenerator.new_request_id()` for each imported task. The value identifies the migration observation only; it is not claimed to be the historical transport request.
 - Event payload remains `task.received` with `source_type='legacy_migration'`, the imported revision-1 task_digest, and accepted outcome.
 - Original legacy created_at remains on task/revision. The migration observation uses Host migration time.
-- The additive IdGenerator Port and SecureIdGenerator method are committed; dedicated tests are included in exact-runtime B-01 CI run `49464899702` (pending at this register update).
+- The additive IdGenerator Port and SecureIdGenerator method are committed; both dedicated tests passed in exact-runtime B-01 CI run `49465432126` (301 B-01 tests total).
 - This resolves the request_id mapping gap only. It does not make the legacy Manifest profile runnable; WP03 EventStore/TransactionCoordinator append and RECEIVED Projection integration remain required.
