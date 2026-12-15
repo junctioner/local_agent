@@ -277,3 +277,22 @@ The staging handle contract has been corrected:
 This is a substantive correctness fix, not a test-only workaround. The end-to-end Windows success case must be rerun before considering B-02.5 verified.
 
 **Exact SQLite evidence:** GitHub Actions run `49512556929` completed successfully. Its job was named “Python 3.10.12 linked to SQLite 3.37.0”; it built SQLite 3.37.0, proved the Python sqlite3 module linked to exactly `(3, 37, 0)`, and passed the complete B-01 suite plus the WP02 file-backed Fresh Init, v1–v6 migration and rollback matrix. This establishes the exact SQLite 3.37.0 runtime gate for that tested commit. It does not establish Windows native Publisher correctness, which remains a separate platform integration gate.
+
+## 15. Windows Server 2022 integration verification
+
+The handle-lifetime correction was exercised by the full Windows workflow on commit `5252713c2b351e56f2cc51dc9989437bfc897836`.
+
+**GitHub Actions run:** [49514589342](https://github.com/junctioner/local_agent/actions/runs/49514589342) — **success**, Windows Server 2022 x64 / NTFS.
+
+Observed test results from the job log:
+
+- Windows native path guard: **6 tests passed**.
+- Protected staging and native no-replace publication: **4 tests passed**.
+- Real WP02 runner + Windows Publisher integration: **3 tests passed**:
+  - existing target refused without modifying its bytes;
+  - migration failure leaves target unpublished and preserves the staging database;
+  - all six WP02 migrations complete, the database is published at the requested target, and the empty staging directory plus SQLite sidecars are absent.
+
+The previously observed SQLite open failure is resolved by deferring DELETE access until after SQLite closes. The integration workflow installs the pinned `rfc8785==0.1.4` dependency using the repository's hash-pinned requirements file.
+
+**Verified scope:** this establishes the Windows Server 2022 / NTFS implementation path for the tested cases. It does not yet establish Windows 11 acceptance, concurrent-initializer race coverage, power-loss durability, ReFS, or hostile same-user-process resistance. Exact SQLite 3.37.0 is a separate runtime workflow; the current exact-runtime rerun for the newer commit is still running and must be checked independently.
