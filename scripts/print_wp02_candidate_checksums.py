@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+from host.clea_host.infrastructure.migration_manifest import canonical_migration_bytes
+
 ROOT = (
     Path(__file__).resolve().parents[1]
     / "docs"
@@ -25,5 +27,5 @@ ARTIFACTS = (
 
 for name in ARTIFACTS:
     path = ROOT / name
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256(canonical_migration_bytes(path)).hexdigest()
     print(f"{name}  {digest}")
