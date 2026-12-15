@@ -1,7 +1,6 @@
-"""Isolated integration smoke tests for current WP02 SQL candidates v1/v3/v4/v5.
+"""Isolated integration tests for current WP02 SQL candidates v1/v3/v4/v5.
 
-v2 (legacy import) and v6 (final result guards) are intentionally not applied:
-their SQL is withheld until exact legacy fingerprint and final guard decisions close.
+v2 import and v6 Results guard migrations have separate exact-runtime suites.
 """
 from __future__ import annotations
 
@@ -17,10 +16,17 @@ CANDIDATES = (
     ROOT / "v0005_state_projection_and_recovery_schema.sql",
 )
 TS = "2026-12-15T00:00:00.000Z"
+INIT_PARAMS = {
+    "installation_id": "inst_test_0001",
+    "database_created_at_utc": TS,
+    "applied_at_utc": TS,
+}
 DIGEST = "a" * 64
 
 
-def execute_sql_file_in_transaction(db: sqlite3.Connection, path: Path) -> None:
+def execute_sql_file_in_transaction(
+    db: sqlite3.Connection, path: Path, parameters: dict[str, str] | None = None
+) -> None:
     """Execute complete SQL statements without executescript's implicit COMMIT."""
     pending = ""
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
@@ -31,7 +37,7 @@ def execute_sql_file_in_transaction(db: sqlite3.Connection, path: Path) -> None:
                 if item.strip() and not item.lstrip().startswith("--")
             ]
             if meaningful:
-                db.execute(pending)
+                db.execute(pending, parameters or {})
             pending = ""
     if pending.strip() and any(
         item.strip() and not item.lstrip().startswith("--")
@@ -46,7 +52,8 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("BEGIN IMMEDIATE")
         for path in CANDIDATES:
-            execute_sql_file_in_transaction(self.db, path)
+            params = INIT_PARAMS if path.name == "v0001_baseline_core_schema.sql" else None
+            execute_sql_file_in_transaction(self.db, path, params)
         self.db.commit()
 
     def tearDown(self) -> None:
@@ -157,7 +164,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         try:
             db.execute("PRAGMA foreign_keys=ON")
             db.execute("BEGIN IMMEDIATE")
-            execute_sql_file_in_transaction(db, CANDIDATES[0])
+            execute_sql_file_in_transaction(db, CANDIDATES[0], INIT_PARAMS)
             with self.assertRaises(sqlite3.OperationalError):
                 db.execute("CREATE TABLE tasks(duplicate_column TEXT) STRICT")
             db.rollback()
@@ -234,6 +241,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "SELECT name FROM sqlite_master WHERE type='trigger'"
             )
         }
+        self.assertEqual(len(triggers), 27)
         self.assertEqual(
             triggers,
             {
@@ -241,6 +249,8 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "audit_events_no_delete",
                 "audit_transactions_no_update",
                 "audit_transactions_no_delete",
+                "clea_installation_metadata_profile_no_update",
+                "clea_installation_metadata_profile_no_delete",
                 "clea_task_revisions_no_update",
                 "clea_task_revisions_no_delete",
                 "clea_task_conflicts_no_update",
