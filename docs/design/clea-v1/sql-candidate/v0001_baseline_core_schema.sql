@@ -129,3 +129,56 @@ CREATE TABLE evidence (
 
 CREATE INDEX idx_results_task_recorded
     ON results(task_id, recorded_at_utc);
+
+
+-- Candidate trigger bodies follow the WP02 trigger catalog TRG-001..008.
+-- Error identifiers are proposed stable diagnostics, not a released API.
+CREATE TRIGGER clea_task_revisions_no_update
+BEFORE UPDATE ON task_revisions
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_task_revisions_no_delete
+BEFORE DELETE ON task_revisions
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+CREATE TRIGGER clea_task_conflicts_no_update
+BEFORE UPDATE ON task_conflicts
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_task_conflicts_no_delete
+BEFORE DELETE ON task_conflicts
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+-- Temporary v1 UPDATE guard; v6 must atomically replace this exact trigger
+-- with results_attempt_binding_update_guard after its binding preflight.
+CREATE TRIGGER clea_results_no_update_v1
+BEFORE UPDATE ON results
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_results_no_delete_v1
+BEFORE DELETE ON results
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
+
+CREATE TRIGGER clea_evidence_no_update
+BEFORE UPDATE ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_001');
+END;
+
+CREATE TRIGGER clea_evidence_no_delete
+BEFORE DELETE ON evidence
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
+END;
