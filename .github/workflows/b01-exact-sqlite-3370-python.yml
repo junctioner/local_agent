@@ -2,6 +2,7 @@
 # Candidate FK/trigger integration fixtures are part of the exact-runtime gate.
 # The v1 isolated fixture supplies the exact composite v4 parent key.
 # Legacy v2 is tested only against the exact three-table TaskStore v0 fixture.
+# The v2 SQL preflight rejects orphan conflict rows and malformed digests.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
