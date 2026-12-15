@@ -1,10 +1,10 @@
 -- CLEA WP02 v4 candidate: attempt_idempotency_and_audit_schema
 -- Source: B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md §§3.12-3.15, 4.1, 5.8.
 -- Status: CANDIDATE / NOT RELEASED / PARTIAL.
--- Only source-explicit keys, checks, FKs, indexes and the four audit immutable
--- triggers with source-specified names/messages are included.
--- Token/auth/attempt composite binding, transaction group runtime validation,
--- Genesis/hash profile initialization and additional guards remain separate.
+-- Includes source-explicit keys, candidate composite identity FKs, indexes,
+-- and four audit immutable triggers with source-specified names/messages.
+-- Transaction group runtime validation, Genesis/hash profile initialization,
+-- and full audit event ordering remain EventStore/Runner responsibilities.
 -- Migration ledger row and PRAGMA user_version=4 belong to the Runner transaction.
 
 CREATE TABLE execution_attempts (
