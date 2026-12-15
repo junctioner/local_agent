@@ -246,3 +246,14 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明，以及更完整的生产连接生命周期/运行运维验证。完整 285 项测试已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时通过；精确 SQLite 3.37.0 DDL 执行探针也已通过。Fresh Init → Migration → Backup → Restore → 再启动的端到端集成测试已通过。WAL abrupt-process-exit 提交恢复、COMMIT 结果只读分类、DatabaseLifecycle 状态分类、竞争初始化/迁移者重分类、SQLite online backup 和新路径 restore 均已实现并通过测试，但这不等于断电或存储故障证明，也不代表 Python 已直接链接到精确 SQLite 3.37.0。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
+
+
+## 10. B-01.10.32 durability/failure-model clarification
+
+See [B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md](B-01.10.32-DURABILITY-AND-FAILURE-MODEL.md) for the explicit evidence matrix.
+
+The committed-WAL abrupt-process-exit test proves recovery after a child process exits without cleanup while the OS remains running. It does not simulate an OS crash, power loss, storage-controller cache loss, or media failure. `synchronous=FULL` is configured and verified, but lower storage layers must honor flush semantics for its durability contract to hold.
+
+Online backup/restore flushes the temporary database file and atomically publishes it; POSIX additionally fsyncs the destination directory. The current Windows implementation skips directory fsync. No universal power-loss guarantee is claimed for backup publication.
+
+Accordingly, B-01's remaining durability gate is explicitly **unverified** for OS crash, sudden power loss, storage cache loss, and filesystem/media failure. A process-exit test must not be used as a substitute for those failure models.
