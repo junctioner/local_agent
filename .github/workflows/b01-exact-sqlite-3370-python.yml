@@ -1,6 +1,7 @@
 # WP02 candidate validation is intentionally run on the same exact 3.37.0 runtime.
 # Candidate FK/trigger integration fixtures are part of the exact-runtime gate.
 # The v1 isolated fixture supplies the exact composite v4 parent key.
+# Legacy v2 is tested only against the exact three-table TaskStore v0 fixture.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
@@ -75,6 +76,12 @@ jobs:
       - name: Run WP02 v1-v5 candidate integration tests on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_v5_sql_candidates_sqlite3370.py" -v
+      - name: Fingerprint supported legacy TaskStore v0 source on exact runtime
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_legacy_taskstore_fingerprint_sqlite3370.py" -v
+      - name: Run WP02 v2 legacy TaskStore import candidate on exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v2_legacy_taskstore_import_sqlite3370.py" -v
       - name: Verify v0001 target fingerprint on exact runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
