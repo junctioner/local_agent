@@ -1,0 +1,64 @@
+name: B-01 Exact Python SQLite 3.37.0 Runtime
+
+on:
+  push:
+    branches:
+      - design/clea-v1-b01-ddl
+    paths:
+      - ".github/workflows/b01-exact-sqlite-3370-python.yml"
+      - "host/clea_host/**"
+      - "tests/**"
+      - "scripts/run_b01_tests.py"
+      - "scripts/compute_b01_manifest_values.py"
+      - "requirements-canonicalization.txt"
+      - "docs/design/clea-v1/database/**"
+
+permissions:
+  contents: read
+
+jobs:
+  exact-python-sqlite-runtime:
+    name: Python 3.10.12 linked to SQLite 3.37.0
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      SQLITE_PREFIX: ${{ runner.temp }}/sqlite-3370000
+      PYTHON_PREFIX: ${{ runner.temp }}/python310-sqlite337
+      LD_LIBRARY_PATH: ${{ runner.temp }}/python310-sqlite337/lib:${{ runner.temp }}/sqlite-3370000/lib
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install CPython and SQLite build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl libssl-dev zlib1g-dev libbz2-dev libreadline-dev libffi-dev liblzma-dev libncursesw5-dev libgdbm-dev libnss3-dev uuid-dev pkg-config
+      - name: Build SQLite 3.37.0 with JSON1
+        run: |
+          curl -fsSLO https://www.sqlite.org/2021/sqlite-autoconf-3370000.tar.gz
+          tar -xzf sqlite-autoconf-3370000.tar.gz
+          cd sqlite-autoconf-3370000
+          CFLAGS="-O2 -DSQLITE_ENABLE_JSON1 -DSQLITE_THREADSAFE=1" ./configure --prefix="$SQLITE_PREFIX" --enable-shared
+          make -j2
+          make install
+          "$SQLITE_PREFIX/bin/sqlite3" --version
+      - name: Build CPython 3.10.12 against the custom SQLite library
+        run: |
+          curl -fsSLO https://www.python.org/ftp/python/3.10.12/Python-3.10.12.tgz
+          tar -xzf Python-3.10.12.tgz
+          cd Python-3.10.12
+          PKG_CONFIG_PATH="$SQLITE_PREFIX/lib/pkgconfig" CPPFLAGS="-I$SQLITE_PREFIX/include" LDFLAGS="-L$SQLITE_PREFIX/lib" LD_RUN_PATH="$SQLITE_PREFIX/lib" ./configure --prefix="$PYTHON_PREFIX" --enable-shared --with-ensurepip=install
+          make -j2
+          make install
+      - name: Prove the Python sqlite3 module uses exact SQLite 3.37.0
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -c 'import sqlite3,sys; print("Python:",sys.version); print("SQLite:",sqlite3.sqlite_version); assert sqlite3.sqlite_version_info == (3,37,0); assert sqlite3.connect(":memory:").execute("SELECT json_valid(\"{}\")").fetchone()[0] == 1'
+      - name: Install pinned canonical JSON dependency
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
+      - name: Run complete B-01 suite on exact SQLite 3.37.0 Python runtime
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" scripts/run_b01_tests.py
+      - name: Verify v0001 target fingerprint on exact runtime
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" scripts/compute_b01_manifest_values.py | tee manifest-values.txt
+          grep -q "v0001 target Schema Fingerprint: 11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b" manifest-values.txt
