@@ -406,7 +406,7 @@ The remaining design work is narrowed to:
 
 - WP00 E1: **PASS / CLOSED**, per `docs/WP00-E1-FINAL-ENGINEERING-ACCEPTANCE.md`.
 - WP01 E1: **NOT YET PASSED**; C-01/C-02/C-03 project-owner design baselines are adopted, but the technical closure items in §6.2 remain.
-- WP02 E1: **PASS — fresh/empty profile only**, per the WP02 branch exit review and exact SQLite 3.37.0 run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590).
+- WP02 E1: **PASS — fresh/empty profile only**, per the [WP02 E1 Fresh-Profile Exit Review](https://github.com/junctioner/local_agent/blob/design/clea-v1-b01-ddl/docs/design/clea-v1/B-02-WP02-E1-FRESH-PROFILE-EXIT-REVIEW.md) and exact SQLite 3.37.0 run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590).
 - WP03 implementation: **BLOCKED until WP01 E1 passes**. Do not bypass the stage gate.
 
 This addendum supersedes the earlier statement that C-01/C-02/C-03 have no candidate contract. It does not authorize runtime implementation, migrations, EventStore, TaskRevision persistence, Executor activation, or production credentials.
