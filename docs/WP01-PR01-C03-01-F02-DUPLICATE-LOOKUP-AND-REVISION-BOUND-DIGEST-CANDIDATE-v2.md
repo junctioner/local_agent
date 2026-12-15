@@ -58,34 +58,42 @@ The predicate is not:
 
 ### 3.1 Candidate lookup
 
-Within the active Write UoW, use the TaskId-leading composite primary-key access path to restrict the candidate set to that TaskId, then compare the complete ContractVersion and canonical payload.
+The authoritative adapter must not rely on SQL TEXT comparison alone as proof of canonical UTF-8 byte identity. The F05 application-level adapter invariant is authoritative.
 
-A SQL shape for discussion only (not normative DDL or final SQL):
+Candidate query shape (illustrative only; not normative SQL):
 
 ```sql
-SELECT request_revision, schema_version, canonical_payload_json, task_digest
+SELECT
+    request_revision,
+    schema_version,
+    canonical_payload_json,
+    typeof(canonical_payload_json) AS canonical_payload_storage_class,
+    task_digest
 FROM task_revisions
 WHERE task_id = ?
-  AND schema_version COLLATE BINARY = ?
-  AND canonical_payload_json COLLATE BINARY = ?
-ORDER BY request_revision
-LIMIT 2;
+ORDER BY request_revision;
 ```
 
-The exact adapter must additionally verify:
-- returned SQLite storage class for canonical payload is TEXT;
-- strict UTF-8 encoding of the exact returned text equals the incoming canonical UTF-8 bytes;
-- no normalization, parse/reserialize, trimming, pretty-printing, newline conversion, BOM change, or lossy decoding occurred.
+The query uses the existing TaskRevision primary-key prefix `(task_id, request_revision)` to scan only the revisions for the target TaskId. It introduces no payload-derived index or persisted lookup field.
 
-BINARY collation is a candidate SQL restriction, not proof of original byte identity. F05's application-level byte-round-trip invariant remains authoritative.
+For each row, the adapter/application boundary must:
+- compare the complete ContractVersion selector exactly, with no aliasing or case folding;
+- require `typeof(canonical_payload_json) = 'text'`;
+- obtain the exact text through the supported SQLite driver without lossy decoding;
+- strictly encode that exact returned text as UTF-8;
+- compare the resulting bytes with the incoming canonical JCS UTF-8 bytes.
 
-The query uses the existing TaskRevision primary key prefix `(task_id, request_revision)`. No additional payload index or persisted lookup field is proposed. Query cost grows with the number of revisions for one task; before schema freeze, confirm an authoritative bound or measure the query plan against the expected maximum history. Correctness must not be weakened for performance.
+A driver decoding error, non-TEXT storage class, or strict encoding failure is a read/integrity failure. It must not be converted into an empty query result or valid duplicate absence. Do not use `CAST(TEXT AS BLOB)` or `PRAGMA encoding` as the acceptance oracle.
+
+The TaskId-prefix scan relies on the existing primary-key access path. M2.9.2 also lists a descending index over the same key columns; its redundancy and the per-task scan cost must be evaluated before schema freeze. No maximum per-task revision count is currently established, so do not assume one. See `WP01-PR01-C05-F05-TASKREVISION-TEXT-ADAPTER-CONTRACT-CANDIDATE-v1.md` for the proposed adapter boundary and evidence matrix.
 
 ### 3.2 Lookup result classification
 
 - **Zero rows:** no duplicate exists in this stable write transaction; proceed to revision allocation.
 - **Exactly one row and exact tuple equality verified:** return that stored revision and stored task_digest as the F02 duplicate; do not allocate or mutate.
-- **One candidate row but any exact fact disagrees:** not a duplicate; if the mismatch is a digest/identity contradiction, fail closed using the existing authoritative integrity-error mapping. Do not silently overwrite.
+- **No exact tuple match:** proceed only if all rows needed for the authoritative TaskId scan were successfully read and validated; any malformed/unreadable row fails closed rather than becoming absence.
+- **A matching digest with differing payload or ContractVersion facts:** fail closed as an integrity contradiction using the existing authoritative mapping. Do not silently overwrite.
+- **More than one exact tuple match:** persisted duplicate-invariant contradiction; fail closed.
 - **More than one row:** stored-state invariant contradiction; fail closed. Do not select an arbitrary row or treat the first result as authoritative.
 
 The complete Application error mapping remains open until the existing authoritative error taxonomy is located and confirmed. This candidate invents no new ReasonCode or DomainError identifier.
@@ -175,7 +183,7 @@ The earlier v1 candidate is retained as historical design discussion only and mu
 - [ ] Explicitly approve the exact pre-allocation duplicate tuple as F02's authoritative predicate.
 - [ ] Explicitly bind TaskRevision command to M2.9.3 §7.2 / M2.10.8 BEGIN IMMEDIATE sequence.
 - [ ] Confirm the TaskRevision per-task revision-count bound or measure query cost for the TaskId-prefix scan.
-- [ ] Complete F05 exact UTF-8 TEXT adapter contract and later produce same-connection, close/reopen, read-only, and backup/restore byte-round-trip evidence.
+- [ ] Adopt/complete the F05 TaskRevision TEXT adapter contract and later produce same-connection, close/reopen, read-only, and backup/restore byte-round-trip evidence.
 - [ ] Decide the exact DIG-04–DIG-06 byte envelope and golden vector; the existing Digest Envelope Candidate v1 is not adopted.
 - [ ] Confirm whether `UNIQUE(task_id, task_digest)` remains necessary and define its integrity-conflict mapping.
 - [ ] Map integrity contradictions and CommitOutcomeUnknown to existing authoritative Application error/recovery taxonomy; do not invent identifiers.
