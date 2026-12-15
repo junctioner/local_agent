@@ -94,6 +94,10 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
         connection = self.connection_factory.open_ro(self.database_path)
         try:
             self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(
+                str(connection.execute("PRAGMA journal_mode").fetchone()[0]).lower(),
+                "delete",
+            )
             self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
             self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone(), ("ok",))
             self.assertEqual(connection.execute("PRAGMA quick_check").fetchone(), ("ok",))
@@ -133,6 +137,11 @@ class WP02SQLiteFreshInitRunnerTests(unittest.TestCase):
             )
         finally:
             connection.close()
+        for suffix in ("-wal", "-shm", "-journal"):
+            self.assertFalse(
+                Path(str(self.database_path) + suffix).exists(),
+                f"published database must not retain {suffix} sidecar",
+            )
 
     def test_failure_after_each_version_rolls_the_whole_database_back_to_empty(self) -> None:
         original_execute = self.runner._execute_artifact
