@@ -343,3 +343,56 @@ M2.9.2 §4.2 定义为 key/value 结构：`key TEXT PRIMARY KEY, value TEXT NOT 
 - 是否存在已部署/已写入 B-01 数据库的证据。
 
 因此，“领域模型映射”已达到设计决策建议级，但**完整 DDL/触发器/索引级验收尚未完成**。不得把本 crosswalk 标记为 WP02 E1 已通过。
+
+
+## 4.10 仓库实际 Migration 工件盘点（区别于设计文档）
+
+本次进一步检查了分支目录：
+- `host/clea_host/infrastructure/migrations/`
+- `host/clea_host/infrastructure/`
+- `docs/design/clea-v1/database/`
+
+当前可见工件：
+
+| 工件 | 当前实际状态 | 说明 |
+|---|---|---|
+| `host/clea_host/infrastructure/migrations/manifest-v1.json` | 存在 | Manifest version=1，只有一个 migration entry |
+| `docs/design/clea-v1/database/v0001.sql` | 存在 | B-01 candidate v0001 SQL，作为唯一 Manifest artifact |
+| `host/clea_host/infrastructure/migration_manifest.py` | 存在 | 严格加载 Manifest、校验 artifact checksum、schema version chain 和 fingerprint |
+| `host/clea_host/infrastructure/sqlite_fresh_init_runner.py` | 存在 | 只接受 empty/v0，创建 clea/v1，写入 B-01 SYSTEM_GENESIS 与固定列 metadata |
+| `host/clea_host/infrastructure/sqlite_migration_runner.py` | 存在 | 只按当前 Manifest 连续版本前进；Manifest 目前只有 v1 |
+| WP02 v1–v6 的独立 Migration SQL 文件 | 当前分支未发现 | WP02 六阶段仍为设计计划，未形成六个可执行 migration artifact |
+| WP02 v1–v6 对应的 Migration Manifest | 当前分支未发现 | 现有 manifest-v1.json 是 B-01 clea-v1 manifest，不是 WP02 v1–v6 manifest |
+
+当前 Manifest v1 的关键值：
+- baseline_id：`clea-v1`
+- minimum_sqlite_version：`3.37.0`
+- schema fingerprint algorithm：`clea-sqlite-schema-fingerprint/v1`
+- artifact checksum profile：`clea-sql-migration-bytes/v1`
+- 唯一条目：version=1 / name=`v0001`
+- source schema kind：`empty/v0`
+- target schema kind：`clea/v1`
+- target fingerprint：`11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`
+- v0001 artifact checksum：`7f561b77869d49a7e8040eec12d6ea49b67c0faeadbb05d69e8fd2b44e4d15fe`
+
+因此必须区分：
+1. B-01 当前实现的 migration version 1（`empty/v0 -> clea/v1`）；
+2. WP02 设计规划的 migration v1–v6（目标为 M2.9.2 物理 Schema）；
+3. WP03 EventStore / Hash Chain 的逻辑事件协议。
+
+它们目前没有已证明的一对一版本映射。尤其不能把现有 B-01 `manifest-v1.json` 中的 version=1 解释成 WP02 v1，也不能把 B-01 的 `clea/v1` target fingerprint 解释成 M2.9.2/WP02 目标 schema fingerprint。
+
+### 4.10.1 对 WP02 E1 的新增阻断项
+
+- **WP02-ART-01：** 缺少可执行的 WP02 v1–v6 Migration SQL/Manifest 工件，无法完成实际工件与 M2.9.2 设计 DDL 的 checksum、schema fingerprint、Ledger 和 user_version 对照。
+- **WP02-ART-02：** 尚无经裁决的 B-01 `clea/v1` 到 WP02 目标 schema 的迁移/退役策略。当前 B-01 runner 只能识别其自身 Manifest 和 fingerprint；不能假定它能接续 WP02 schema。
+- **WP02-ART-03：** Fresh Init 目标尚未统一。B-01 Fresh Init 会写入 `events.SYSTEM_GENESIS` 并初始化固定列 `installation_metadata`；M2.9.2 目标则采用 `audit_transactions/audit_events` 和 key/value metadata。若不先统一，两个初始化器不能作为同一数据库产品的互换入口。
+
+关闭证据必须至少包括：
+1. 唯一目标 Schema 决议及其完整 DDL；
+2. 与目标 Schema 匹配的不可变 Migration Manifest 和 v1–v6 工件（或明确裁决重建全新版本链，而非沿用数字）；
+3. 每个 Migration 的源/目标 fingerprint、checksum、schema kind、Ledger 与 user_version 验收；
+4. B-01 candidate 的退役/兼容政策，以及 Fresh Init 唯一入口；
+5. 隔离数据库上的从空库到最新版本全链迁移测试。
+
+本节只基于当前分支目录和文件盘点；没有声称仓库所有历史分支均不存在其他工件，也没有执行 Migration。
