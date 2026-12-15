@@ -83,6 +83,7 @@ Trigger 目录必须满足：
 | TRG-015 | `clea_capability_tokens_identity_immutable` | capability_tokens | BEFORE UPDATE | token_id、authorization_request_id、token_hash、task_digest、resource_digest、policy_version、issued_at_utc、expires_at_utc 不可修改 | TOKEN_001 | DDL-008 |
 | TRG-016 | `clea_capability_tokens_state_transition` | capability_tokens | BEFORE UPDATE | 仅允许 ISSUED→CONSUMED/EXPIRED/REVOKED；终态不可回退/互转；REVOKED 仅可从未消费 ISSUED 进入 | TOKEN_002 | DDL-008 |
 | TRG-017 | `clea_capability_tokens_no_delete` | capability_tokens | BEFORE DELETE | token 事实不可删除 | TOKEN_003 | DDL-008 |
+| TRG-030 | `clea_confirmation_views_snapshot_binding_guard` | confirmation_views | BEFORE INSERT | R3/R4 必须有风险快照；非空 snapshot 必须与 authorization_request_id、challenge_id 一致 | CONFIRMATION_001 | DDL-011 |
 
 token_state 与 consumed_at_utc CHECK 必须同时保留：CONSUMED iff consumed_at_utc NOT NULL。状态 Trigger 不得自行引入 token 续期、重签发、恢复或二次消费路径。Token 更新与 attempt/idempotency/five-event/projection/head 必须由同一 UoW 保证；行 Trigger 不能证明完整事务组。
 
@@ -165,7 +166,7 @@ v6 必须在一个 Migration transaction 内完成：
 
 ## 6. Catalog 完整性审计
 
-当前已能形成 29 个规范 Trigger 项（TRG-001–029），但不是所有最终实例都已完全确定：
+当前已能形成 30 个规范 Trigger 项（TRG-001–030），但不是所有最终实例都已完全确定：
 - TRG-009/010 的实际数量依赖 legacy snapshot 表 catalog；
 - TRG-001–017、TRG-022–026 的稳定错误文本与最终 SQL body 尚未全部冻结；
 - Confirmation 绑定优先采用复合 FK，是否仍需额外 Trigger 由最终 DDL 复核；
