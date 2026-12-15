@@ -250,3 +250,18 @@ PR03-A/B 可以在依赖门禁通过后并行；PR03-C 必须等待 A/B；D 依�
 当前裁定：B02-R09/R10 **仍 OPEN**，crosswalk 为 PROPOSED / DECISION_REQUIRED。未修改 DDL、Hash 实现、Migration Manifest 或运行时代码；未创建第二套并行事件表。
 
 下一步必须在 WP02 E1 中裁决唯一物理 Schema、Migration 版本图、Genesis/Hash Profile 初始化规则和历史数据兼容策略。WP00/WP01/WP02 E1 全部通过前，PR03-A 至 PR03-G 继续保持代码实现阻断。
+
+
+### 本轮继续审查补充（2026-12-15）
+
+B-02 Schema Crosswalk 已扩展到领域表字段、状态、FK 和保留/退役建议，覆盖：
+- task/task_revision 与 B-01 单行 tasks；
+- authorization request/decision、risk snapshot、confirmation view/decision；
+- capability token、execution attempt、idempotency；
+- task/authorization/attempt/result/evidence 五类 Projection；
+- result、evidence/artifact、recovery session/observation；
+- B-01 独有 ingress_receipts、artifacts、deliveries。
+
+核心建议：以 WP02/M2.9.2 的 revision + event facts + rebuildable projections 为目标权威模型；对 B-01 主表中混合保存的事实、状态和运行观察字段进行拆分。B-01 独有 ingress receipt、artifact、delivery 不得静默删除，需按产品范围决定是否纳入目标 Schema。
+
+当前状态仍是 **静态设计 crosswalk 完成到建议级，DDL/索引/触发器及 Migration 实现级核验未完成**。不声称 WP02 E1 通过；B02-R09/R10 保持 OPEN。没有修改 DDL、Migration、Hash 实现或运行时代码。
