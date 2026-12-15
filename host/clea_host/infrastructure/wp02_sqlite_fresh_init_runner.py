@@ -305,12 +305,13 @@ class WP02SQLiteFreshInitRunner:
         try:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             ledger = connection.execute(
-                "SELECT version,name,checksum_sha256 FROM schema_migrations ORDER BY version"
+                "SELECT version,name,checksum_sha256,source_schema FROM schema_migrations ORDER BY version"
             ).fetchall()
             schema_format = connection.execute(
                 "SELECT value FROM installation_metadata WHERE key='schema_format_version'"
             ).fetchone()
             integrity = connection.execute("PRAGMA integrity_check").fetchone()
+            quick = connection.execute("PRAGMA quick_check").fetchone()
             fk = connection.execute("PRAGMA foreign_key_check").fetchall()
             return (
                 version == final_version
@@ -319,11 +320,13 @@ class WP02SQLiteFreshInitRunner:
                     row[0] == i
                     and row[1] == profile.migration(i).name
                     and row[2] == profile.migration(i).checksum_sha256
+                    and row[3] == profile.migration(i).source_schema_fingerprint
                     for i, row in enumerate(ledger, start=1)
                 )
                 and schema_format == (str(final_version),)
                 and fingerprint_connection(connection) == final_fingerprint
                 and integrity == ("ok",)
+                and quick == ("ok",)
                 and not fk
             )
         except sqlite3.Error:
