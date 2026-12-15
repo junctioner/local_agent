@@ -14,6 +14,7 @@ from host.clea_host.infrastructure.windows_native_path_guard import (
 from host.clea_host.infrastructure.windows_native_staging import (
     WindowsPublicationError,
     FILE_RENAME_INFO_EX,
+    _open_parent_for_rename_root,
     WindowsStagingError,
     _advapi32,
     _current_user_sid,
@@ -103,6 +104,45 @@ class WindowsNativeStagingTests(unittest.TestCase):
                         ok,
                         f"absolute-path FileRenameInfoEx diagnostic failed: {ctypes.get_last_error()}",
                     )
+                    self.assertTrue(target.is_file())
+            finally:
+                parent.close()
+
+
+    def test_diagnostic_legacy_file_rename_info_with_root_handle(self) -> None:
+        """Compare legacy no-replace class against FileRenameInfoEx root-relative mode."""
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, target = self._open_parent(temp)
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    encoded = basename.encode("utf-16-le")
+                    size = ctypes.sizeof(FILE_RENAME_INFO_EX) + len(encoded)
+                    buffer = ctypes.create_string_buffer(size)
+                    info = ctypes.cast(
+                        buffer, ctypes.POINTER(FILE_RENAME_INFO_EX)
+                    ).contents
+                    info.Flags = 0  # BOOLEAN ReplaceIfExists = FALSE for FileRenameInfo
+                    root_handle = _open_parent_for_rename_root(parent, _kernel32())
+                    info.RootDirectory = ctypes.c_void_p(root_handle)
+                    info.FileNameLength = len(encoded)
+                    ctypes.memmove(
+                        ctypes.addressof(buffer) + FILE_RENAME_INFO_EX.FileName.offset,
+                        encoded,
+                        len(encoded),
+                    )
+                    try:
+                        ok = _kernel32().SetFileInformationByHandle(
+                            ctypes.c_void_p(staging.database_handle),
+                            3,  # FileRenameInfo
+                            ctypes.cast(buffer, ctypes.c_void_p),
+                            size,
+                        )
+                        self.assertTrue(
+                            ok,
+                            f"legacy relative rename diagnostic failed: {ctypes.get_last_error()}",
+                        )
+                    finally:
+                        _kernel32().CloseHandle(ctypes.c_void_p(root_handle))
                     self.assertTrue(target.is_file())
             finally:
                 parent.close()
