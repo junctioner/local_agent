@@ -252,6 +252,9 @@ class MigrationRunnerTests(unittest.TestCase):
         with self.assertRaises(MigrationCommitNotCommitted):
             runner.migrate_to_latest(self.db_path)
         self._assert_still_v1()
+        retry = self._runner(manifest).migrate_to_latest(self.db_path)
+        self.assertEqual(retry.current_version, 2)
+        self.assertEqual(retry.applied_versions, (2,))
 
     def test_mr_12_commit_error_with_inconsistent_persisted_state_is_unknown(self) -> None:
         manifest = self._manifest_v2()
