@@ -35,6 +35,32 @@ class WindowsNativePathGuardTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(WindowsPublisherPathError):
                 validate_local_ntfs_target_path(value)
 
+    def test_rejects_win32_reserved_device_names(self) -> None:
+        for name in ("CON", "nul.txt", "AUX.log", "COM1", "LPT9.csv", "CONIN$"):
+            with self.subTest(name=name), self.assertRaises(WindowsPublisherPathError):
+                validate_local_ntfs_target_path(r"C:\\data\\" + name)
+
+    def test_rejects_win32_invalid_filename_characters(self) -> None:
+        for character in ('<', '>', '"', '|', '?', '*', chr(1)):
+            with self.subTest(character=repr(character)), self.assertRaises(WindowsPublisherPathError):
+                validate_local_ntfs_target_path(r"C:\\data\\bad" + character + ".sqlite3")
+
+    def test_accepts_unicode_and_rejects_overlong_components(self) -> None:
+        parent, basename = validate_local_ntfs_target_path(r"C:\\data\\灵感数据库.sqlite3")
+        self.assertEqual(parent, r"C:\\data")
+        self.assertEqual(basename, "灵感数据库.sqlite3")
+        with self.assertRaises(WindowsPublisherPathError):
+            validate_local_ntfs_target_path(r"C:\\data\\" + ("界" * 256) + ".db")
+
+    def test_rejects_paths_that_require_extended_length_namespace(self) -> None:
+        path = r"C:\\data\\" + ("segment" * 35) + r"\\fresh.sqlite3"
+        with self.assertRaises(WindowsPublisherUnsupportedError):
+            validate_local_ntfs_target_path(path)
+
+    def test_rejects_drive_relative_paths(self) -> None:
+        with self.assertRaises(WindowsPublisherPathError):
+            validate_local_ntfs_target_path(r"C:folder\\fresh.sqlite3")
+
     def test_splits_absolute_drive_path(self) -> None:
         parent, basename = validate_local_ntfs_target_path(r"C:\data\fresh.sqlite3")
         self.assertEqual(parent, r"C:\data")
