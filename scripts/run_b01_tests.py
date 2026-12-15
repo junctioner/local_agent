@@ -20,6 +20,7 @@ TEST_MODULES = (
     "test_schema_fingerprint.py",
     "test_migration_atomicity.py",
     "test_connection_pragmas.py",
+    "test_sqlite_connection_factory.py",
     "test_online_backup_restore.py",
     "test_trigger_inventory.py",
     "test_trigger_behavior.py",
