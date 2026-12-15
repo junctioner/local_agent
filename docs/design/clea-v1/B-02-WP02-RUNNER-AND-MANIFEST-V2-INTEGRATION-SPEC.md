@@ -146,7 +146,7 @@ The legacy path is a distinct source profile:
 - v3–v6 apply the WP02 schema migrations;
 - v5 must additionally emit the authoritative legacy `task.received` audit facts and `RECEIVED` Projection under the WP03 EventStore contract.
 
-The current v2 SQL test proves only v1/v2 data movement. It does not claim full legacy v1→v6 completion.
+The combined legacy v1 artifact and schema-only v1→v6 DDL path now execute in tests, but the required v5 `task.received` audit event and `RECEIVED` Projection data import remain incomplete. The exact upstream contract gaps are recorded in [Legacy task.received Event / Projection Gap](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md).
 
 ## 4. Required test matrix before production integration
 
