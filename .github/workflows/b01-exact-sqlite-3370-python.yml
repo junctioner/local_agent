@@ -1,4 +1,5 @@
 # WP02 candidate validation is intentionally run on the same exact 3.37.0 runtime.
+# Candidate FK/trigger integration fixtures are part of the exact-runtime gate.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
 on:
