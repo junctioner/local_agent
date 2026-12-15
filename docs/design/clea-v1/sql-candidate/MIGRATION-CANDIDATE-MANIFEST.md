@@ -1,0 +1,52 @@
+# WP02 SQL Candidate Manifest
+
+- Branch: `design/clea-v1-b01-ddl`
+- Schema family: CLEA WP02 22-table schema
+- Status: `PARTIAL_CANDIDATE / NOT_RELEASED / NOT_FOR_PRODUCTION`
+- Date: 2026-12-15
+- Governing boundary: `B-02-WP02-A-DESIGN-FREEZE-AND-SQL-GENERATION-BOUNDARY.md`
+
+## 1. Candidate artifacts
+
+| Version | Artifact | Commit | Status | Scope |
+|---|---|---|---|---|
+| v1 | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `c6858ba59a416223e069476c67b502f5f8ce3980` | PARTIAL | 7 source-explicit v1 tables + explicit results index; immutable triggers intentionally absent pending stable trigger contract |
+| v2 | — | — | BLOCKED | Legacy import DML and read-only snapshot guards withheld until exact supported legacy table set/fingerprint and fixtures are fixed |
+| v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `8c52ed654eba772ef5c739f16a6ec6fdacb9836f` | PARTIAL | 4 authorization/confirmation tables; no same-auth snapshot guard, no guessed token transition trigger |
+| v4 | [v0004_attempt_idempotency_and_audit_schema.sql](./v0004_attempt_idempotency_and_audit_schema.sql) | `e896c97caea5ab52760a1b0d0538d8ca17feb494` | PARTIAL | 4 attempt/idempotency/audit tables, 4 source-explicit audit immutable triggers, 4 explicit indexes; cross-object composite guards and Genesis/profile initialization not included |
+| v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `ee83baacdb0258dd09eaac7ee482b62b804d3bd7` | PARTIAL | 5 projections + 2 recovery tables; recovery state checks/triggers and payload identity guards withheld |
+| v6 | — | — | BLOCKED | Results preflight and final INSERT/UPDATE/DELETE guards withheld until final guard body, error precedence, and atomic v1→v6 replacement are frozen and runtime-tested |
+
+## 2. Test artifacts
+
+| Test | Commit | What it checks |
+|---|---|---|
+| `tests/test_wp02_v1_sql_candidate_sqlite3370.py` | `2d22adb431a8f7cc1bf1f95d192129f017c9172e` | v1 7-table inventory, deferred task/revision FK, source/digest checks, forward FK metadata, results index |
+| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `f0d28a27081772895989ef965fabd8312d076321` | v1+v3+v4+v5 22-table inventory, schema FK/integrity checks, cross-version FK fixture graph, observation Evidence requirement, audit append-only triggers |
+
+Exact SQLite 3.37.0 CI includes both tests in workflow commit `64d71e6bd20872cc83a37bcd0875aef012a5a125`. Current run: [49451964143](https://github.com/junctioner/local_agent/actions/runs/49451964143). Do not treat the tests as passed until the run completes successfully.
+
+## 3. Candidate completeness
+
+The current SQL set is not a complete sequential migration:
+- v2 is intentionally absent; an empty-database path may later use a formally specified empty-import implementation, but it must still record the v2 ledger row.
+- v6 is intentionally absent; applying v1-v5 does not establish the final Results invariants.
+- v1, v3, v4 and v5 are partial candidates. Source-explicit table DDL is present, but some explicit immutability requirements remain unimplemented where exact trigger contract is not frozen.
+- The v1-v5 test harness is an isolated candidate integration test, not a full v1-v6 MigrationRunner test and not a production database test.
+
+## 4. Known gates before release
+
+1. Resolve exact SQLite 3.37.0 forward-FK and deferred circular-FK behavior using these actual candidate files.
+2. Complete all source-explicit immutable trigger definitions and trigger inventory.
+3. Freeze composite FK/UNIQUE/NULL behavior relation by relation; do not mechanically require all optional references to be present.
+4. Reconcile Recovery session state and timestamp/digest semantics with the authoritative Recovery contract.
+5. Freeze token state transition allowlist and confirmation R3/R4 snapshot requirements from authoritative upstream contracts.
+6. Freeze Genesis/hash profile initialization and its migration transaction boundary.
+7. Fix exact legacy schema fingerprints and v2 import/snapshot behavior.
+8. Complete v6 preflight, guard replacement, and rollback tests.
+9. Implement a MigrationRunner-level full v1-v6 test with failure injection at every version and postflight FK/integrity/quick checks.
+10. Generate artifact SHA-256 checksums from exact committed file bytes and bind them into the final migration manifest; do not use these documentation commit IDs as migration checksums.
+
+## 5. Safety boundary
+
+These candidate SQL files are not integrated into the protected B-01 production migration path. No user database was accessed. No Executor was enabled, no capability token was issued/consumed, no attempt was created, and no external process was launched. `execution_enabled=false` remains unchanged.
