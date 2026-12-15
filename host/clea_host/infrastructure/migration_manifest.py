@@ -8,9 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from .schema_fingerprint import is_fingerprint
-
-
 EMPTY_SCHEMA_FINGERPRINT = (
     "fbdbe53afdc5577e635bf2d0d308265e1ea252b0d5dba5bf31d228bb052cc14d"
 )
@@ -58,8 +55,11 @@ class MigrationManifest:
         *,
         repository_root: str | Path,
     ) -> "MigrationManifest":
-        root = Path(repository_root).resolve(strict=True)
-        manifest_file = Path(manifest_path).resolve(strict=True)
+        try:
+            root = Path(repository_root).resolve(strict=True)
+            manifest_file = Path(manifest_path).resolve(strict=True)
+        except (OSError, ValueError) as exc:
+            raise MigrationManifestError(f"Manifest path resolution failed: {exc}") from exc
         if not manifest_file.is_file() or not manifest_file.is_relative_to(root):
             raise MigrationManifestError("Manifest must be a file inside the repository root")
 
@@ -138,7 +138,10 @@ class MigrationManifest:
                 raise MigrationManifestError("migration artifact paths must be unique")
             seen_paths.add(artifact_path)
 
-            artifact_file = (root / Path(*relative.parts)).resolve(strict=True)
+            try:
+                artifact_file = (root / Path(*relative.parts)).resolve(strict=True)
+            except (OSError, ValueError) as exc:
+                raise MigrationManifestError(f"migration artifact path cannot be resolved: {exc}") from exc
             if not artifact_file.is_file() or not artifact_file.is_relative_to(root):
                 raise MigrationManifestError("migration artifact must resolve to a file inside the repository")
 
@@ -198,7 +201,10 @@ class MigrationManifest:
 
 
 def canonical_migration_bytes(path: str | Path) -> bytes:
-    raw = Path(path).read_bytes()
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        raise MigrationManifestError(f"unable to read migration artifact: {exc}") from exc
     if raw.startswith(b"\xef\xbb\xbf"):
         raise MigrationManifestError("migration artifact must not contain a UTF-8 BOM")
     try:
