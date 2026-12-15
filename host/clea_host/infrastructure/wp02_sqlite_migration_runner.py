@@ -295,6 +295,9 @@ class WP02SQLiteMigrationRunner:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()
         if integrity != ("ok",):
             raise WP02DatabaseStateMismatchError(f"integrity_check failed: {integrity}")
+        quick = connection.execute("PRAGMA quick_check").fetchone()
+        if quick != ("ok",):
+            raise WP02DatabaseStateMismatchError(f"quick_check failed: {quick}")
         if current_version >= profile.foreign_key_check_valid_from_version:
             violations = connection.execute("PRAGMA foreign_key_check").fetchall()
             if violations:
@@ -314,7 +317,10 @@ class WP02SQLiteMigrationRunner:
                 if statement:
                     connection.execute(statement, {})
                 pending = ""
-        if pending.strip():
+        if pending.strip() and any(
+            line.strip() and not line.lstrip().startswith("--")
+            for line in pending.splitlines()
+        ):
             raise WP02MigrationRunnerError("WP02 migration artifact ends with an incomplete SQL statement")
 
     @staticmethod
