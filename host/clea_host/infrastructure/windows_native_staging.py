@@ -37,6 +37,42 @@ class ProtectedStaging:
     database_path: str
     database_identity: WindowsFileIdentity
     _kernel32: Any
+    parent: PinnedWindowsDirectory
+    user_sid: str
+
+    def revalidate(self) -> None:
+        """Revalidate pinned handles and all pathname identities before publication."""
+        if ntpath.dirname(self.directory.path).casefold() != self.parent.path.casefold():
+            raise WindowsStagingError("staging directory is not a direct child of target parent")
+        _revalidate_directory_path(self.parent)
+        if _query_file_identity(self._kernel32, self.directory.handle) != self.directory.identity:
+            raise WindowsStagingError("pinned staging directory identity changed")
+        _verify_protected_dacl(_advapi32(), self.directory.handle, self.user_sid)
+        reopened_dir = _open_staging_directory(self._kernel32, self.directory.path)
+        try:
+            if _query_file_identity(self._kernel32, _handle_value(reopened_dir)) != self.directory.identity:
+                raise WindowsStagingError("staging directory path resolves to a different object")
+            _verify_protected_dacl(_advapi32(), reopened_dir, self.user_sid)
+        finally:
+            self._kernel32.CloseHandle(ctypes.c_void_p(_handle_value(reopened_dir)))
+
+        if _query_file_identity(self._kernel32, self.database_handle) != self.database_identity:
+            raise WindowsStagingError("pinned staging database identity changed")
+        reopened_file = self._kernel32.CreateFileW(
+            self.database_path, 0x00020000 | 0x00000080,
+            0x00000001 | 0x00000002 | 0x00000004, None, 3,
+            0x00200000, None,
+        )
+        file_value = _handle_value(reopened_file)
+        if file_value is None:
+            raise _last_error("unable to reopen staging database for identity verification")
+        try:
+            if _query_file_identity(self._kernel32, file_value) != self.database_identity:
+                raise WindowsStagingError("staging database path resolves to a different object")
+            _assert_regular_file(self._kernel32, file_value)
+            _verify_protected_dacl(_advapi32(), file_value, self.user_sid)
+        finally:
+            self._kernel32.CloseHandle(ctypes.c_void_p(file_value))
 
     def close_database_handle(self) -> None:
         if self.database_handle is not None:
@@ -80,6 +116,8 @@ def create_protected_staging(
     kernel32.GetCurrentProcess.argtypes = []
     kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     user_sid = _current_user_sid(advapi32, kernel32)
+    verify_parent_directory_protection(parent, user_sid)
+    _revalidate_directory_path(parent)
     descriptor = _build_security_descriptor(advapi32, user_sid)
     security_attributes = SECURITY_ATTRIBUTES(
         ctypes.sizeof(SECURITY_ATTRIBUTES), descriptor, False
@@ -95,7 +133,7 @@ def create_protected_staging(
     directory_handle = None
     database_handle = None
     try:
-        directory_handle = _open_staging_directory(kernel32, directory_path)
+        _revalidate_directory_path(parent)\n        directory_handle = _open_staging_directory(kernel32, directory_path)
         _verify_protected_dacl(advapi32, directory_handle, user_sid)
         directory_identity = _query_file_identity(kernel32, _handle_value(directory_handle))
         if directory_identity.volume_serial_number != parent.identity.volume_serial_number:
