@@ -468,7 +468,7 @@ def verify_parent_directory_protection(
                 continue
             if ace.Mask & dangerous:
                 raise WindowsStagingError(
-                    "target parent grants an untrusted principal staging replacement rights"
+                    f"directory {parent.path!r} grants untrusted SID {principal} mask 0x{ace.Mask:08X} flags 0x{header.AceFlags:02X}"
                 )
     finally:
         if descriptor.value:
