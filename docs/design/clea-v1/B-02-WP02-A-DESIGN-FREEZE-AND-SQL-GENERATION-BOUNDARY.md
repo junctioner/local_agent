@@ -324,3 +324,23 @@ Authoritative current evidence:
 - Fresh target Schema Fingerprint: `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`.
 
 Remaining release gates are precisely those listed in the Candidate Manifest §6. In particular, the successful full fresh-path test harness is not the production MigrationRunner and does not prove the legacy event/Projection semantic import or WP03 EventStore runtime five-event atomicity. No production release claim is made.
+
+
+
+## 19. WP02 production Runner candidates added
+
+Two WP02-only implementation candidates now exist, leaving all protected B-01 migration code untouched:
+
+- `WP02SQLiteMigrationRunner`: one-version-per-transaction upgrade path for an existing WP02 database, with Ledger/profile/fingerprint checks, lock-and-reread, deferred FK postflight threshold, schema_format_version update, and COMMIT outcome inspection.
+- `WP02SQLiteFreshInitRunner`: whole-database v1→v6 Fresh Init in one transaction, Host-bound installation ID/timestamps, per-version fingerprint/integrity/quick/FK postflight, and COMMIT outcome inspection.
+
+File-backed suites were added:
+- `tests/test_wp02_sqlite_migration_runner.py`: 7 tests, including actual v1→v6 artifact upgrade, fail-closed state checks and injected DDL rollback.
+- `tests/test_wp02_sqlite_fresh_init_runner.py`: 3 tests, including whole-database rollback after injected failure at each of six versions and refusal of non-empty databases.
+- The 13-test WP02 Manifest v2 suite and the additional legacy schema-only v1→v6 test are also included in the exact-runtime workflow.
+
+Exact-runtime CI runs triggered for these additions:
+- [49463386143](https://github.com/junctioner/local_agent/actions/runs/49463386143): MigrationRunner + Manifest v2 suites.
+- [49463413055](https://github.com/junctioner/local_agent/actions/runs/49463413055): adds Fresh Init Runner suite.
+
+At the time of this update both exact SQLite 3.37.0 runs were still building their pinned runtime. Their outcomes must be checked before marking either Runner candidate verified. The previously passed run [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369) remains the 75-test fresh SQL candidate baseline and does not include these new file-backed Runner tests.
