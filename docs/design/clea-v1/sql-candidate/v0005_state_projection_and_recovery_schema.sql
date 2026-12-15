@@ -4,7 +4,8 @@
 -- Recovery Session status CHECK/transition rules are intentionally absent
 -- because BLOCKED/ABANDONED field semantics are not reconciled. Recovery
 -- Observation append-only candidate guards TRG-025..026 are included.
--- Projection object ownership beyond declared FKs remains Coordinator/Reducer work.
+-- Task/auth/attempt Projection checkpoints bind event, sequence and object via
+-- composite FKs. Result/Evidence payload object identity remains Reducer work.
 -- Migration ledger row and PRAGMA user_version=5 belong to the Runner transaction.
 
 CREATE TABLE task_state_projection (
