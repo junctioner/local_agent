@@ -17,6 +17,20 @@ class SQLiteBackupError(RuntimeError):
     """Raised when a validated backup or restore cannot be completed safely."""
 
 
+class SQLiteBackupPublishedCleanupUnconfirmed(SQLiteBackupError):
+    """The destination was published, but temporary-name cleanup failed."""
+
+    def __init__(self, *, operation: str, destination: Path, temporary: Path, cause: OSError) -> None:
+        self.operation = operation
+        self.destination = destination
+        self.temporary = temporary
+        self.cause = cause
+        super().__init__(
+            f"{operation} was published at {destination}, but temporary artifact "
+            f"cleanup could not be confirmed at {temporary}: {cause}"
+        )
+
+
 class SQLiteBackupPublishedDurabilityUnconfirmed(SQLiteBackupError):
     """The destination was published, but its directory flush was not confirmed."""
 
@@ -35,6 +49,12 @@ class SQLiteBackupResult:
     database_path: Path
     current_version: int
     schema_fingerprint: str
+
+
+class _TemporaryCleanupAfterPublishError(RuntimeError):
+    def __init__(self, cause: OSError) -> None:
+        self.cause = cause
+        super().__init__(str(cause))
 
 
 class SQLiteBackupService:
@@ -87,7 +107,13 @@ class SQLiteBackupService:
             if overwrite:
                 os.replace(temporary, destination)
             else:
-                self._publish_without_replace(temporary, destination)
+                try:
+                    self._publish_without_replace(temporary, destination)
+                except _TemporaryCleanupAfterPublishError as exc:
+                    raise SQLiteBackupPublishedCleanupUnconfirmed(
+                        operation="backup", destination=destination,
+                        temporary=temporary, cause=exc.cause,
+                    ) from exc
             try:
                 self._fsync_directory(destination.parent)
             except OSError as exc:
@@ -130,7 +156,13 @@ class SQLiteBackupService:
             # Recheck immediately before atomic publication; restore never overwrites.
             if destination.exists() or destination.is_symlink():
                 raise SQLiteBackupError("restore target appeared during operation; refusing replacement")
-            self._publish_without_replace(temporary, destination)
+            try:
+                self._publish_without_replace(temporary, destination)
+            except _TemporaryCleanupAfterPublishError as exc:
+                raise SQLiteBackupPublishedCleanupUnconfirmed(
+                    operation="restore", destination=destination,
+                    temporary=temporary, cause=exc.cause,
+                ) from exc
             try:
                 self._fsync_directory(destination.parent)
             except OSError as exc:
@@ -207,14 +239,20 @@ class SQLiteBackupService:
             raise SQLiteBackupError("destination parent directory must already exist") from exc
         return parent / raw.name
 
-    @staticmethod
-    def _publish_without_replace(temporary: Path, destination: Path) -> None:
+    def _publish_without_replace(self, temporary: Path, destination: Path) -> None:
         # Both paths are in the same directory. Hard-link creation is atomic and
         # fails if the destination already exists, avoiding a check/replace race.
         try:
             os.link(temporary, destination)
         except FileExistsError as exc:
             raise SQLiteBackupError("destination appeared during operation; refusing replacement") from exc
+        try:
+            self._unlink_temporary_after_publication(temporary)
+        except OSError as exc:
+            raise _TemporaryCleanupAfterPublishError(exc) from exc
+
+    @staticmethod
+    def _unlink_temporary_after_publication(temporary: Path) -> None:
         temporary.unlink()
 
     @staticmethod
