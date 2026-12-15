@@ -106,7 +106,7 @@ class TriggerInventoryTests(unittest.TestCase):
 
     def test_every_utc_timestamp_column_has_fixed_width_shape_check(self):
         columns = re.findall(
-            r"^\\s*([A-Za-z_][A-Za-z0-9_]*_at_utc)\\s+TEXT\\b",
+            r"^\s*([A-Za-z_][A-Za-z0-9_]*_at_utc)\s+TEXT\b",
             self.ddl,
             re.I | re.M,
         )
@@ -115,11 +115,11 @@ class TriggerInventoryTests(unittest.TestCase):
             with self.subTest(column=column):
                 self.assertRegex(
                     self.ddl,
-                    re.compile(r"length\\(\\s*" + re.escape(column) + r"\\s*\\)\\s*=\\s*24", re.I),
+                    re.compile(r"length\(\s*" + re.escape(column) + r"\s*\)\s*=\s*24", re.I),
                 )
                 self.assertRegex(
                     self.ddl,
-                    re.compile(re.escape(column) + r"\\s+GLOB\\s+'", re.I),
+                    re.compile(re.escape(column) + r"\s+GLOB\s+'", re.I),
                 )
 
 if __name__ == "__main__":
