@@ -33,7 +33,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_creates_same_volume_staging_with_protected_dacl_and_exclusive_file(self) -> None:
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             target = Path(temp) / "target.sqlite3"
             parent, basename = open_pinned_local_ntfs_parent(target)
             try:
