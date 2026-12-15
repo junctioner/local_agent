@@ -61,7 +61,7 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
     def test_existing_target_is_refused_without_modification(self) -> None:
         original = b"do-not-touch"
         self.target.write_bytes(original)
-        with self.assertRaises(WindowsStagedPublisherError):
+        with self.assertRaises(WP02FreshInitRefusedError):
             self.runner.initialize(self.target)
         self.assertEqual(self.target.read_bytes(), original)
 
