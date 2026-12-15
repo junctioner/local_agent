@@ -56,7 +56,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
              "template-v1", "en-US", "{}", DIGEST, TS),
         )
         c.execute(
-            "INSERT INTO capability_tokens VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO capability_tokens VALUES(?,?,?,?,?,?,?,?,?,?)",
             ("token-1", "auth-1", DIGEST, "ISSUED", DIGEST, DIGEST,
              "policy-v1", TS, "2026-12-16T00:00:00.000Z", None),
         )
