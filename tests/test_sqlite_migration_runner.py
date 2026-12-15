@@ -270,6 +270,18 @@ class MigrationRunnerTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_mr_13_manifest_version_gap_is_rejected(self) -> None:
+        manifest = self._manifest_v2()
+        second = replace(
+            manifest.migration(2),
+            version=3,
+            name="v0003",
+            source_schema_kind="clea/v2",
+        )
+        invalid = replace(manifest, migrations=(manifest.migration(1), second))
+        with self.assertRaises(MigrationRunnerError):
+            self._runner(invalid)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
