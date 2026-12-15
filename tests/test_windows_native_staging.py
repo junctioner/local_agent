@@ -88,6 +88,25 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
 
+    def test_revalidation_rejects_staging_file_reparse_point_substitution(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, _ = self._open_parent(temp)
+            outside = Path(temp) / "outside.sqlite3"
+            outside.write_bytes(b"outside object")
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    original = Path(staging.database_path)
+                    moved = original.with_name("database.original")
+                    os.rename(original, moved)
+                    try:
+                        os.symlink(outside, original)
+                    except OSError as exc:
+                        self.skipTest(f"file symlink creation is unavailable: {exc}")
+                    with self.assertRaises(WindowsStagingError):
+                        staging.revalidate()
+                    self.assertEqual(outside.read_bytes(), b"outside object")
+            finally:
+                parent.close()
     def test_revalidation_rejects_staging_directory_path_identity_mismatch(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, basename, _ = self._open_parent(temp)
