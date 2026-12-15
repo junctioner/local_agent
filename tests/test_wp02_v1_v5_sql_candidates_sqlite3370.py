@@ -20,12 +20,34 @@ TS = "2026-12-15T00:00:00.000Z"
 DIGEST = "a" * 64
 
 
+def execute_sql_file_in_transaction(db: sqlite3.Connection, path: Path) -> None:
+    """Execute complete SQL statements without executescript's implicit COMMIT."""
+    pending = ""
+    for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
+        pending += line
+        if sqlite3.complete_statement(pending):
+            meaningful = [
+                item for item in pending.splitlines()
+                if item.strip() and not item.lstrip().startswith("--")
+            ]
+            if meaningful:
+                db.execute(pending)
+            pending = ""
+    if pending.strip() and any(
+        item.strip() and not item.lstrip().startswith("--")
+        for item in pending.splitlines()
+    ):
+        raise AssertionError(f"incomplete SQL statement at end of {path}")
+
+
 class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
     def setUp(self) -> None:
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.execute("BEGIN IMMEDIATE")
         for path in CANDIDATES:
-            self.db.executescript(path.read_text(encoding="utf-8"))
+            execute_sql_file_in_transaction(self.db, path)
+        self.db.commit()
 
     def tearDown(self) -> None:
         self.db.close()
@@ -129,6 +151,24 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
              "evidence-1", "RESULT_VERIFIED", "{}", TS),
         )
         c.commit()
+
+    def test_candidate_ddl_transaction_rolls_back_all_schema_objects(self) -> None:
+        db = sqlite3.connect(":memory:")
+        try:
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
+            execute_sql_file_in_transaction(db, CANDIDATES[0])
+            with self.assertRaises(sqlite3.OperationalError):
+                db.execute("CREATE TABLE tasks(duplicate_column TEXT) STRICT")
+            db.rollback()
+            remaining = db.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type IN ('table','index','trigger') "
+                "AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+            self.assertEqual(remaining, [])
+        finally:
+            db.close()
 
     def test_candidate_schema_has_22_canonical_tables(self) -> None:
         tables = {
