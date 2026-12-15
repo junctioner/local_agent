@@ -606,8 +606,8 @@ def publish_no_replace(
 ) -> str:
     """Move the retained staging file into the pinned parent without replacement.
 
-    Uses FileRenameInfoEx with Flags=0 and RootDirectory=the pinned target
-    parent HANDLE. No path-based rename, overwrite, or copy fallback exists.
+    Uses NtSetInformationFile(FileRenameInformationEx) with Flags=0 and a
+    pinned parent RootDirectory HANDLE. No path-based rename, overwrite, or copy fallback exists.
     """
     if staging.published:
         raise WindowsPublicationError("staging database has already been published")
