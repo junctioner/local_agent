@@ -41,7 +41,7 @@ B-02 采用既有 M2.10.8 WP03 作为技术权威设计，不另起一套事件�
 
 | 依赖 | B-02 所需能力 | 当前记录状态 | 进入代码实现的条件 |
 |---|---|---|---|
-| WP00 E1 | 工程基线、可重复 CI、目标 Python/Windows 环境 | **BLOCKED / NOT CLOSED**；E1-01–E1-13 CI 部分通过，E1-14 目标 Windows 11 本机验收未闭合 | E1-14 的 Python 3.12 本机验证、OS Build、Firefox 精确版本和 smoke 证据齐全并复核通过 |
+| WP00 E1 | 工程基线、可重复 CI、目标 Python/Windows 环境 | **BLOCKED / NOT CLOSED**；E1-01–E1-13 CI 部分通过，E1-14 目标 Windows 10 本机验收未闭合 | E1-14 的 Python 3.12 本机验证、Windows 10 servicing/security 状态、工具精确版本和 smoke 证据齐全并复核通过 |
 | WP01 E1 | ID/Value Objects、ReasonCode、状态、JCS、Schema Registry、事件契约 | **NOT_REACHED**；被 WP00 E1 阻断 | WP00 E1 CLOSED 后，77 个 event_type@version 注册项及固定契约验证通过 |
 | WP02 E1 | SQLite Connection、Migration、UoW、v1–v6 schema、备份与约束 | **NOT_REACHED**；被 WP00/WP01 E1 顺序门禁阻断 | WP01 E1 CLOSED 后，v1–v6 在隔离数据库通过验收，UoW 接口稳定 |
 | B-01 SQLite 基础设施证据 | 连接/初始化/迁移/备份基础实现及其边界 | B-01 仍 PARTIAL / BLOCKED；具体测试证据须按最新 CI 核验 | 只允许依赖已验证能力；不把未验证的持久性边界写成保证 |
@@ -59,7 +59,7 @@ B-02 可以继续进行设计收敛、契约核对和隔离测试准备；不得
 
 已复核 M2.10.18、M2.10.19、M2.10.22 及 WP01/WP02 设计退出审查记录：
 
-- **WP00 E1：BLOCKED / NOT CLOSED。** E1-01–E1-13 的 CI/工程基线证据有记录；E1-14 目标 Windows 11 本机验收仍未闭合。M2.10.22 明确要求补齐目标机 Python 3.12 本机验证、Windows OS Build、Firefox 精确版本和 smoke 记录。近期单项 Python 3.12 测试输出不能单独替代 E1-14 全部证据。
+- **WP00 E1：BLOCKED / NOT CLOSED。** E1-01–E1-13 的 CI/工程基线证据有记录；E1-14 目标 Windows 10 本机验收仍未闭合。M2.10.22 明确要求补齐目标机 Python 3.12 本机验证、Windows OS Build、Firefox 精确版本和 smoke 记录。近期单项 Python 3.12 测试输出不能单独替代 E1-14 全部证据。
 - **WP01 E1：NOT_REACHED。** WP01 设计退出审查通过，但这只是设计通过，不是 Schema Registry/JCS/共享类型代码验收。
 - **WP02 E1：NOT_REACHED。** WP02 设计退出审查通过，但 Migration v1–v6 尚未执行，SQLite/UoW/Backup 的工作包 E1 未完成。
 - **WP03：IMPLEMENTATION BLOCKED。** M2.10.8 设计退出审查通过，但不得据此启动 PR03-A/B 运行时代码。
