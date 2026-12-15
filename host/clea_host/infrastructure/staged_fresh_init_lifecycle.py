@@ -138,9 +138,12 @@ class StagedFreshInitLifecycle:
                 raise StagedCleanupError(
                     "verified-empty staging could not be removed; preservation requested"
                 ) from exc
-            raise StagedBuildNotCommitted(
+            error = StagedBuildNotCommitted(
                 "staging transaction did not commit; verified-empty staging was removed"
             )
+            if isinstance(outcome.value, BaseException):
+                raise error from outcome.value
+            raise error
 
         if outcome.commit_state is not CommitState.COMMITTED:
             self._preserve(publisher, "builder returned an unsupported commit state")
