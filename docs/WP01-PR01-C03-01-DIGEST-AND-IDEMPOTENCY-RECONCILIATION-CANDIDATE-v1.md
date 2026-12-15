@@ -3,10 +3,15 @@
 - Date: 2026-12-15
 - Repository: `junctioner/local_agent`
 - Branch: `design/clea-v1-b01-ddl`
-- Status: **AUTHOR-SIDE CANDIDATE — PROPOSAL ONLY; NOT ADOPTED; NOT IMPLEMENTATION AUTHORIZATION**
+- Status: **SUPERSEDED HISTORICAL CANDIDATE — NOT ADOPTED; DO NOT USE AS THE ACTIVE RECOMMENDATION**
+- Superseded by: `docs/WP01-PR01-C03-01-F02-DUPLICATE-LOOKUP-AND-REVISION-BOUND-DIGEST-CANDIDATE-v2.md`
 - Scope: Resolve the conflict between the unadopted Digest Envelope Candidate v1 and the project-owner-adopted F02 duplicate semantics.
 - Controlling records: project-owner technical decision adoption record; C-06 current-contract alignment delta; Digest Envelope Candidate v1; C-03 TaskRevision schema alignment delta.
 - This document changes no controlling decision, DDL, migration, runtime code, test expectation, or schema fingerprint.
+
+## Supersession notice (2026-12-15)
+
+The recommendation in this v1 document to remove `request_revision` from the digest envelope is withdrawn as the active recommendation. The active candidate is now v2, which preserves a revision-bound digest candidate and resolves F02 through an exact pre-allocation lookup by `(task_id, complete ContractVersion, exact canonical payload bytes)` inside the existing `BEGIN IMMEDIATE` Write UoW. This v1 remains only as historical design discussion; it is not adopted and must not be used as the current recommendation.
 
 ## 1. Executive decision requested
 
