@@ -92,6 +92,15 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
              DIGEST, 0, mock_only, TS),
         )
 
+    def test_valid_preexisting_result_passes_v6_preflight(self) -> None:
+        self._insert_result("result-preexisting", "host_internal", "attempt-1", 0)
+        self.db.commit()
+        self._apply_v6()
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM results").fetchone()[0],
+            1,
+        )
+
     def test_v6_replaces_v1_update_guard_with_exact_three_result_guards(self) -> None:
         self._apply_v6()
         names = {
