@@ -550,7 +550,7 @@ def _ensure_parent_add_file_access(
     """Reopen the pinned parent with the directory right needed for rename."""
     handle = kernel32.CreateFileW(
         parent.path,
-        0x00020000 | 0x00000080 | 0x00000002,  # READ_CONTROL | READ_ATTRIBUTES | FILE_ADD_FILE
+        0x00020000 | 0x00000080 | 0x00000020 | 0x00000002,  # READ_CONTROL | READ_ATTRIBUTES | FILE_TRAVERSE | FILE_ADD_FILE
         0x00000001 | 0x00000002 | 0x00000004,
         None,
         3,  # OPEN_EXISTING
@@ -618,6 +618,7 @@ def publish_no_replace(
         encoded_name,
         len(encoded_name),
     )
+    # Keep a trailing UTF-16 NUL in the allocated payload; FileNameLength excludes it.
     if not kernel32.SetFileInformationByHandle(
         ctypes.c_void_p(staging.database_handle),
         22,  # FileRenameInfoEx
