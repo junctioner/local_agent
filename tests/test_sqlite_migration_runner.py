@@ -59,12 +59,15 @@ class MigrationRunnerTests(unittest.TestCase):
 
     def _manifest_v2(self, *, sql: bytes = V2_SQL, target_fingerprint: str | None = None):
         self._fresh_init(self.scratch_path)
-        scratch = self.factory.open_rw(self.scratch_path)
-        try:
-            scratch.execute(sql.decode("utf-8"))
-            calculated_target = fingerprint_connection(scratch)
-        finally:
-            scratch.close()
+        if target_fingerprint is None:
+            scratch = self.factory.open_rw(self.scratch_path)
+            try:
+                scratch.execute(sql.decode("utf-8"))
+                calculated_target = fingerprint_connection(scratch)
+            finally:
+                scratch.close()
+        else:
+            calculated_target = target_fingerprint
 
         first = self.manifest_v1.migration(1)
         second = MigrationEntry(
