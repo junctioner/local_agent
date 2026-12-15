@@ -227,6 +227,6 @@ The staging module now provides `publish_no_replace(staging, target_basename)`:
 - After the rename, reopens the target without following reparse points and verifies regular-file attributes, protected DACL, volume serial and 128-bit file ID against the original staging identity.
 - A target collision leaves the original target bytes unchanged and the staging file unpublished.
 
-**Windows CI evidence:** run `49512447504` succeeded on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the staging/publication suite passed 4 tests, including successful handle-relative publication, target-collision refusal, DACL/identity revalidation and exclusive `CREATE_NEW` behavior.
+**Windows CI evidence:** run `49512556874` succeeded on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the staging/publication suite passed 4 tests, including successful handle-relative publication, target-collision refusal, DACL/identity revalidation and exclusive `CREATE_NEW` behavior.
 
 **Not yet production-ready:** the native rename slice is not wired into the WP02 runner or publisher factory. Revalidation must be called after SQLite has closed all connections. Staging directory cleanup, interrupted-publication recovery, concurrent-initializer tests, the full W01–W22 suite, and Windows 11 acceptance remain outstanding.
