@@ -62,19 +62,18 @@ The DACL-based private staging directory protects against cross-user/untrusted-p
 
 ### 3.4 Publish without replacement
 
-Use \`SetFileInformationByHandle\` with \`FileRenameInfoEx\` and the Windows SDK \`FILE_RENAME_INFO\` declaration:
+Use the NT native `NtSetInformationFile` entry point with `FileRenameInformationEx` (NT `FILE_INFORMATION_CLASS` value **65**) and the Windows SDK `FILE_RENAME_INFO` layout:
 - source: retained staging file HANDLE opened with DELETE access;
-- \`RootDirectory\`: retained target-parent HANDLE;
-- \`FileName\`: validated destination basename as UTF-16;
-- Ex \`Flags\`: exactly zero; do not set any replace-existing flag;
-- \`FileNameLength\`: UTF-16 byte count, excluding a NUL terminator;
-- buffer allocation/field placement: use SDK declarations and \`offsetof\`, with compile-time ABI checks for x64.
+- `RootDirectory`: a separately opened target-parent HANDLE with `FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES`, revalidated against the pinned parent file identity;
+- `FileName`: validated simple destination basename as UTF-16;
+- Ex `Flags`: exactly zero; do not set `FILE_RENAME_REPLACE_IF_EXISTS`;
+- `FileNameLength`: UTF-16 byte count, excluding the NUL terminator;
+- buffer allocation/field placement: SDK-compatible structure layout, x64 offset assertions, and a buffer at least `sizeof(FILE_RENAME_INFO_EX) + FileNameLength`;
+- status: treat negative NTSTATUS as failure; do not translate an uncertain result into a success claim.
 
-A destination collision must fail. No replace-style, path-based, copy, or cross-volume fallback is permitted. Treat unsupported information class/filesystem behavior as fail-closed.
+**Observed API distinction:** on the Windows Server 2022 x64 / NTFS CI runner, `SetFileInformationByHandle` with a non-NULL `RootDirectory` returned `ERROR_INVALID_PARAMETER (87)` for both `FileRenameInfoEx` and the legacy relative rename class. The absolute-path diagnostic succeeded, but is not an acceptable publication path. The same relative-name structure and pinned directory handle succeeded through `NtSetInformationFile(FileRenameInformationEx)`; the implementation therefore uses the native entry point and retains the handle-relative design.
 
-After success, query the target relative to the pinned parent and verify that its volume serial and 128-bit file ID equal the original staging identity. Do not equate successful rename with universal power-loss durability.
-
-Network operations are excluded: the Windows file-system protocol requires \`RootDirectory\` to be zero for network operations, which conflicts with this design's pinned-directory-handle strategy.
+A destination collision must fail. No replace-style, absolute-path, copy, or cross-volume fallback is permitted. Unsupported native information class/filesystem behavior fails closed.
 
 ### 3.5 Failure rules
 
@@ -144,9 +143,9 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 1. **Completed:** platform-neutral staged lifecycle module and deterministic fake-publisher tests. GitHub Actions: 10/10 tests passed.
 2. **Completed:** WP02 runner builds only in a publisher-owned staging path; the requested target path is never opened by SQLite. The runner finalizes WAL and DELETE journal state before publication.
 3. **Completed as an implementation slice:** Windows x64 path guard, parent HANDLE identity, protected staging DACL, same-volume staging, parent-directory-chain ACL gate, and staging path/file identity revalidation.
-4. **Next:** implement SDK-accurate `FileRenameInfoEx` handle-relative no-replace publication.
-5. Add Windows x64 W01–W22 tests and run them on Windows 11 / NTFS.
-6. Integrate the Windows publisher with the lifecycle and real WP02 runner, including revalidation after SQLite closes.
+4. **Completed as an implementation slice:** NT `NtSetInformationFile(FileRenameInformationEx)` handle-relative no-replace rename, including target identity verification and destination-collision preservation.
+5. Expand the Windows x64 W01–W22 matrix and run it on Windows 11 / NTFS.
+6. Integrate the Windows publisher with the lifecycle and real WP02 runner, including revalidation after SQLite closes and safe staging cleanup.
 7. Complete the whole-database Fresh Init suite on the exact SQLite 3.37.0 runtime; do not infer success from a still-running workflow.
 
 The runner/lifecycle integration currently has 10 lifecycle tests and 3 file-backed WP02 integration tests passing on the near-minimum SQLite 3.37.2 runtime. This does not establish Windows Publisher correctness or exact SQLite 3.37.0 success.
@@ -215,3 +214,19 @@ The Windows staging implementation now also:
 **Windows CI evidence:** run `49510755343` succeeded on Windows Server 2022 x64 / NTFS. The path guard passed 6 tests and the protected-staging suite passed 2 tests. The staging test now exercises the full parent-chain ACL check and `ProtectedStaging.revalidate()`. Its test directory is created below the runner user's profile rather than the shared temporary directory; a permissive shared-temp ACL correctly failed closed during earlier test runs.
 
 **Remaining:** this does not yet make path-based SQLite opens race-free against same-user processes or local administrators. It does not implement handle-relative creation via `NtCreateFile`, `FileRenameInfoEx`, the complete W01–W22 matrix, or production publisher/lifecycle integration. Windows Server 2022 CI is not a substitute for the required Windows 11 acceptance run.
+
+
+## 12. Implementation progress — handle-relative no-replace publication
+
+The staging module now provides `publish_no_replace(staging, target_basename)`:
+
+- Revalidates the target-parent chain, staging directory, staging file identity and protected DACL before publication.
+- Opens a narrow RootDirectory HANDLE for the validated target parent and compares its file identity to the pinned parent.
+- Builds the x64 `FILE_RENAME_INFO_EX` buffer with asserted offsets (`RootDirectory=8`, `FileNameLength=16`, `FileName=20`).
+- Calls `NtSetInformationFile` with NT information class 65 and `Flags=0`; there is no replace-existing, path-based, copy, or cross-volume fallback.
+- After the rename, reopens the target without following reparse points and verifies regular-file attributes, protected DACL, volume serial and 128-bit file ID against the original staging identity.
+- A target collision leaves the original target bytes unchanged and the staging file unpublished.
+
+**Windows CI evidence:** run `49512286894` succeeded on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the staging/publication suite passed 4 tests, including successful handle-relative publication, target-collision refusal, DACL/identity revalidation and exclusive `CREATE_NEW` behavior.
+
+**Not yet production-ready:** the native rename slice is not wired into the WP02 runner or publisher factory. Revalidation must be called after SQLite has closed all connections. Staging directory cleanup, interrupted-publication recovery, concurrent-initializer tests, the full W01–W22 suite, and Windows 11 acceptance remain outstanding.
