@@ -63,5 +63,6 @@ Keep the transcript unchanged. If a test fails, preserve the complete transcript
 
 - Windows Server 2022 / NTFS hosted CI: 34 tests passed (GitHub Actions run 49518135463).
 - Exact SQLite 3.37.0 runtime: passed on run [49525228310](https://github.com/junctioner/local_agent/actions/runs/49525228310), including 301 B-01 tests and 92 WP02 tests; the fresh-only v1–v6 success and per-version rollback cases passed.
+- Exact-runtime staged lifecycle follow-up: run [49526209219](https://github.com/junctioner/local_agent/actions/runs/49526209219) passed; the staged Fresh Init lifecycle suite is now an explicit successful workflow step.
 - Windows 11 local acceptance: **awaiting execution on a Windows 11 client**.
 - Windows 10 exploratory runner: available separately; results must not be reported as Windows 11 acceptance.
