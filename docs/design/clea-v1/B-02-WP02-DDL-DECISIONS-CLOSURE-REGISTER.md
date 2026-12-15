@@ -270,3 +270,6 @@ The source-explicit contracts above have now been mapped into candidate SQL:
 - DDL-DEC-11: v1 Fresh Init initializes Genesis version/hash, empty ledger head, canonicalization/hash profile pointers and initial sequence-1 profile range using Host-bound values; genesis/profile rows are protected against UPDATE/DELETE.
 
 These are candidate SQL implementation statuses, not a production release. The fixed 894-byte event canonicalization/hash vector, EventStore five-event transaction group, runtime ledger-head advancement and full legacy Recovery import remain outside the current DDL test harness.
+
+
+R5 denial is now also expressed in candidate SQL: authorization requests may record risk level R5, but confirmation-view INSERT and Capability Token INSERT are rejected. The v3 candidate CHECKs the R0–R5 and single/double domains and binds R1/R2 to single and R3/R4 to double. These guards are covered by an explicit R5 negative test.
