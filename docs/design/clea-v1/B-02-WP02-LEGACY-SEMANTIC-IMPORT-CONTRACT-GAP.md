@@ -1,6 +1,6 @@
 # WP02 Legacy TaskStore Semantic Import Contract Gap
 
-- Status: `REQUEST_ID_RULE_RESOLVED / LEGACY_EVENTSTORE_IMPLEMENTATION_REMAINING`
+- Status: `SUPERSEDED — see B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md`
 - Branch: `design/clea-v1-b01-ddl`
 - Date: 2026-12-15
 - Scope: the remaining semantic gap after the exact SQLite 3.37.0 schema-only legacy v1→v6 path passed.
@@ -104,3 +104,8 @@ The remaining work is implementation, not an unresolved request identity decisio
 
 
 The latest verification run [49465432126](https://github.com/junctioner/local_agent/actions/runs/49465432126) passed 301 B-01 tests and 99 WP02 tests. The RequestId contract and generator are verified. Only the EventStore/TransactionCoordinator and Projection implementation remains for the legacy semantic path.
+
+
+## 8. Superseded by the detailed contract-gap register
+
+This early gap note is retained as history. Its RequestId resolution remains valid, but its event-payload summary is incomplete because M2.9.2 §6.4 requires legacy created_at_utc to be retained in the task.received payload while strict task.received@1 does not declare that property. Use [B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md) as the current authoritative WP02 gap register for LEG-01 through LEG-07.
