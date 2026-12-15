@@ -50,7 +50,8 @@ class WindowsNativePathGuardTests(unittest.TestCase):
         self.assertEqual(parent, r"C:\data")
         self.assertEqual(basename, "灵感数据库.sqlite3")
         with self.assertRaises(WindowsPublisherPathError):
-            validate_local_ntfs_target_path(r"C:\data\" + ("界" * 256) + ".db")
+            validate_local_ntfs_target_path("C:\\data\\" + ("界" * 256) + ".db")
+
     def test_rejects_paths_that_require_extended_length_namespace(self) -> None:
         path = r"C:\\data\\" + ("segment" * 35) + r"\\fresh.sqlite3"
         with self.assertRaises(WindowsPublisherUnsupportedError):
