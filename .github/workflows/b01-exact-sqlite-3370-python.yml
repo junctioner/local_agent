@@ -65,6 +65,9 @@ jobs:
       - name: Run complete B-01 suite on exact SQLite 3.37.0 Python runtime
         run: |
           "$PYTHON_PREFIX/bin/python3.10" scripts/run_b01_tests.py
+      - name: Run staged Fresh Init lifecycle unit tests on exact SQLite 3.37.0 Python runtime
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_staged_fresh_init_lifecycle.py" -v
       - name: Run isolated WP02 composite-FK contract experiment on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_evidence_recovery_fk_sqlite3370.py" -v
