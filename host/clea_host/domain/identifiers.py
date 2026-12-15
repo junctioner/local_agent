@@ -56,6 +56,8 @@ class HostSessionId(OpaqueId): pass
 @dataclass(frozen=True, slots=True)
 class InstallationId(OpaqueId): pass
 @dataclass(frozen=True, slots=True)
+class DatabaseId(OpaqueId): pass
+@dataclass(frozen=True, slots=True)
 class RecoverySessionId(OpaqueId): pass
 @dataclass(frozen=True, slots=True)
 class IdempotencyKeyId(OpaqueId): pass
