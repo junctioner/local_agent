@@ -288,6 +288,39 @@ class AttemptLifecycleTriggerTests(unittest.TestCase):
                 (NOW,),
             )
 
+    def test_consumed_timestamp_requires_fixed_width_utc_format(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        self.start_attempt()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "CHECK constraint failed"):
+            self.db.execute(
+                "UPDATE capability_tokens SET status='CONSUMED',consumed_at_utc=? WHERE capability_token_id='cap-1'",
+                ("2026-12-15T01:02:03Z",),
+            )
+
+    def test_revoked_timestamp_requires_fixed_width_utc_format(self) -> None:
+        self.prepare_attempt()
+        self.insert_capability()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "CHECK constraint failed"):
+            self.db.execute(
+                "UPDATE capability_tokens SET status='REVOKED',revoked_at_utc=? WHERE capability_token_id='cap-1'",
+                ("not-a-utc-timestamp",),
+            )
+
+    def test_consumed_timestamp_shape_is_checked_on_insert(self) -> None:
+        self.prepare_attempt()
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "CHECK constraint failed"):
+            self.db.execute(
+                """INSERT INTO capability_tokens (
+                    capability_token_id,task_id,attempt_id,authorization_id,
+                    token_sha256,executor_type,executor_instance_id,operation_id,
+                    resource_scope_json,parameter_digest,status,issued_at_utc,
+                    expires_at_utc,consumed_at_utc,revoked_at_utc
+                ) VALUES ('cap-bad','task-1','attempt-1','auth-1',?,
+                    'local','executor-1','operation-1','{}',?,'ACTIVE',?,?,?,NULL)""",
+                (HASH_A, HASH_B, NOW, LATER, "bad"),
+            )
+
     def test_capability_identity_fields_are_immutable(self) -> None:
         self.prepare_attempt()
         self.insert_capability()
