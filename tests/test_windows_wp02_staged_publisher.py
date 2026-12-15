@@ -4,12 +4,13 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import tempfile
 import textwrap
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
+
+from windows_test_support import secure_windows_temp_directory
 
 from host.clea_host.domain.identifiers import HostSessionId, InstallationId
 from host.clea_host.infrastructure.clock import SystemClock
@@ -41,7 +42,7 @@ class WindowsWP02StagedPublisherIntegrationTests(unittest.TestCase):
         )
 
     def setUp(self) -> None:
-        self.temp_dir = tempfile.TemporaryDirectory(dir=Path.home())
+        self.temp_dir = secure_windows_temp_directory()
         self.target = Path(self.temp_dir.name) / "wp02-windows-fresh.sqlite3"
         self.runner = WP02SQLiteFreshInitRunner(
             connection_factory=SQLiteConnectionFactory(),
