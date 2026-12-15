@@ -44,6 +44,7 @@ class ProtectedStaging:
         """Revalidate pinned handles and all pathname identities before publication."""
         if ntpath.dirname(self.directory.path).casefold() != self.parent.path.casefold():
             raise WindowsStagingError("staging directory is not a direct child of target parent")
+        verify_directory_chain_protection(self.parent, self.user_sid)
         _revalidate_directory_path(self.parent)
         if _query_file_identity(self._kernel32, self.directory.handle) != self.directory.identity:
             raise WindowsStagingError("pinned staging directory identity changed")
@@ -116,7 +117,7 @@ def create_protected_staging(
     kernel32.GetCurrentProcess.argtypes = []
     kernel32.GetCurrentProcess.restype = ctypes.c_void_p
     user_sid = _current_user_sid(advapi32, kernel32)
-    verify_parent_directory_protection(parent, user_sid)
+    verify_directory_chain_protection(parent, user_sid)
     _revalidate_directory_path(parent)
     descriptor = _build_security_descriptor(advapi32, user_sid)
     security_attributes = SECURITY_ATTRIBUTES(
@@ -423,7 +424,7 @@ def verify_parent_directory_protection(
         raise WindowsStagingError(f"GetSecurityInfo(parent) failed: Win32 error {status}")
     try:
         owner_sid = _sid_to_string(advapi32, owner)
-        if owner_sid not in (user_sid, "S-1-5-18"):
+        if owner_sid not in (user_sid, "S-1-5-18", "S-1-5-32-544"):
             raise WindowsStagingError("target parent owner is neither current user nor SYSTEM")
         control = ctypes.c_uint16()
         revision = ctypes.c_uint32()
@@ -479,6 +480,30 @@ def _sid_to_string(advapi32: Any, sid: Any) -> str:
     finally:
         _kernel32().LocalFree(ctypes.cast(sid_text, ctypes.c_void_p))
 
+
+def verify_directory_chain_protection(
+    parent: PinnedWindowsDirectory, user_sid: str
+) -> None:
+    """Check every directory from target parent through the drive root."""
+    from host.clea_host.infrastructure.windows_native_path_guard import (
+        open_pinned_local_ntfs_parent,
+    )
+    current = parent.path
+    while True:
+        probe = ntpath.join(current, ".clea-acl-probe")
+        opened, _ = open_pinned_local_ntfs_parent(probe)
+        try:
+            if current.casefold() == parent.path.casefold() and opened.identity != parent.identity:
+                raise WindowsStagingError("target parent path resolves to a different directory")
+            verify_parent_directory_protection(opened, user_sid)
+        finally:
+            opened.close()
+        drive, tail = ntpath.splitdrive(current)
+        if not tail.strip("\\/"):
+            break
+        current = ntpath.dirname(current.rstrip("\\/"))
+        if not current:
+            current = drive + "\\"
 
 def _revalidate_directory_path(parent: PinnedWindowsDirectory) -> None:
     """Resolve the retained parent path again and require the same file ID."""
