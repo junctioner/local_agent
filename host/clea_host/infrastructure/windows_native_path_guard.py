@@ -64,6 +64,8 @@ def validate_local_ntfs_target_path(target_path: str | os.PathLike[str]) -> tupl
         raise WindowsPublisherPathError("target path must be absolute")
     if raw.startswith(("\\\\", "\\\\?\\", "\\\\.\\")):
         raise WindowsPublisherUnsupportedError("UNC, device and extended-length paths are unsupported")
+    if raw.endswith(("\\", "/")):
+        raise WindowsPublisherPathError("target path must include a filename, not a directory")
     drive, tail = ntpath.splitdrive(raw)
     if len(drive) != 2 or drive[1] != ":" or not tail.startswith(("\\", "/")):
         raise WindowsPublisherUnsupportedError("only absolute drive-letter paths are supported")
