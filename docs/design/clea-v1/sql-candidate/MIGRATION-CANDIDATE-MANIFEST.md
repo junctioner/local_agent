@@ -173,3 +173,11 @@ Exact SQLite 3.37.0 run [49465432126](https://github.com/junctioner/local_agent/
 M2.9.6 §3.2.2 and M2.10.8 §12.1 now define the legacy receipt contract completely. The former LEG-01/03/05/07 gaps are closed by the versioned `task.received@2` schema, fixed Host actor/source, one batch occurrence timestamp and deterministic Projection timestamp. Registry totals are now 70 event types / 78 event_type@version entries; current write set 62@v1 + 8@v2, historical read-only set 8 v1.
 
 This is design closure only. The legacy source profile remains withheld from the runnable Manifest because the WP03 EventStore/Reducer implementation and end-to-end v5 semantic import are not yet implemented. WP03 remains stage-gated by WP00 E1, WP01 E1 and WP02 E1.
+
+
+
+## 9. WP02 / WP03 stage-gate dependency
+
+The fresh WP02 migration candidate is exact-runtime verified, but the legacy semantic path depends on WP03 EventStore/Reducer implementation while the current stage gate blocks WP03 implementation until WP02 E1 passes. The proposed non-circular phase split is documented in [WP02 / WP03 E1 Dependency Resolution Proposal](../B-02-WP02-WP03-E1-DEPENDENCY-RESOLUTION-PROPOSAL.md).
+
+The proposal is not yet an accepted stage-gate change: WP02 E1 would certify fresh-profile migration readiness only, with the legacy profile explicitly withheld; legacy semantic import would be completed after WP03 E1. If legacy migration is mandatory before WP03, the stage gate must be explicitly revised instead. No gate is bypassed by this Manifest.
