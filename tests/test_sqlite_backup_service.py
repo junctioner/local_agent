@@ -157,7 +157,7 @@ class SQLiteBackupServiceTests(unittest.TestCase):
         with self.assertRaises(SQLiteBackupPublishedDurabilityUnconfirmed) as raised:
             failing_service.create_backup(self.source, self.backup)
         self.assertEqual(raised.exception.operation, "backup")
-        self.assertEqual(raised.exception.destination, self.backup)
+        self.assertEqual(raised.exception.destination, self.backup.resolve())
         self.assertTrue(self.backup.is_file())
         self.assertEqual(self.validator.validate_database(self.backup).current_version, 1)
         self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
@@ -171,7 +171,7 @@ class SQLiteBackupServiceTests(unittest.TestCase):
         with self.assertRaises(SQLiteBackupPublishedDurabilityUnconfirmed) as raised:
             failing_service.restore_backup(self.backup, self.restored)
         self.assertEqual(raised.exception.operation, "restore")
-        self.assertEqual(raised.exception.destination, self.restored)
+        self.assertEqual(raised.exception.destination, self.restored.resolve())
         self.assertTrue(self.restored.is_file())
         self.assertEqual(self.validator.validate_database(self.restored).current_version, 1)
         self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
