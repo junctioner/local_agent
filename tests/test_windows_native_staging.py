@@ -157,11 +157,22 @@ class WindowsNativeStagingTests(unittest.TestCase):
                     ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
                 ]
                 set_security_info.restype = ctypes.c_uint32
-                status = set_security_info(
-                    ctypes.c_void_p(parent.handle), 1, 0x00000004,
-                    None, None, dacl, None,
+                writable_parent = _kernel32().CreateFileW(
+                    parent.path,
+                    0x00040000 | 0x00020000 | 0x00000080,  # WRITE_DAC | READ_CONTROL | READ_ATTRIBUTES
+                    0x00000001 | 0x00000002 | 0x00000004,
+                    None, 3, 0x02000000 | 0x00200000, None,
                 )
-                self.assertEqual(status, 0, f"SetSecurityInfo returned {status}")
+                writable_value = ctypes.cast(writable_parent, ctypes.c_void_p).value
+                self.assertNotIn(writable_value, (None, ctypes.c_void_p(-1).value))
+                try:
+                    status = set_security_info(
+                        ctypes.c_void_p(writable_value), 1, 0x00000004,
+                        None, None, dacl, None,
+                    )
+                    self.assertEqual(status, 0, f"SetSecurityInfo returned {status}")
+                finally:
+                    _kernel32().CloseHandle(ctypes.c_void_p(writable_value))
                 with self.assertRaises(WindowsStagingError):
                     verify_parent_directory_protection(parent, sid)
             finally:
