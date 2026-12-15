@@ -4,10 +4,11 @@ from __future__ import annotations
 import ctypes
 import os
 import subprocess
-import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+
+from windows_test_support import secure_windows_temp_directory
 
 from host.clea_host.infrastructure.windows_native_path_guard import (
     WindowsFileIdentity,
@@ -37,7 +38,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
         return parent, basename, target
 
     def test_rejects_ambiguous_target_basename(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, _, _ = self._open_parent(temp)
             try:
                 with self.assertRaises(WindowsStagingError):
@@ -46,7 +47,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_staging_dacl_identity_and_create_new(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as staging:
@@ -73,7 +74,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_revalidation_rejects_replaced_staging_file_identity(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as staging:
@@ -89,7 +90,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_revalidation_rejects_staging_file_reparse_point_substitution(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             outside = Path(temp) / "outside.sqlite3"
             outside.write_bytes(b"outside object")
@@ -108,7 +109,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
     def test_revalidation_rejects_staging_directory_path_identity_mismatch(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as first:
@@ -126,7 +127,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
     def test_rejects_parent_symlink_component(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             root = Path(temp)
             real_parent = root / "real"
             real_parent.mkdir()
@@ -139,7 +140,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 open_pinned_local_ntfs_parent(link_parent / "fresh.sqlite3")
 
     def test_rejects_junction_parent_component(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             root = Path(temp)
             real_parent = root / "real"
             real_parent.mkdir()
@@ -153,7 +154,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
             with self.assertRaises(WindowsPublisherPathError):
                 open_pinned_local_ntfs_parent(junction_parent / "fresh.sqlite3")
     def test_file_rename_ex_no_replace_publishes_by_pinned_parent_handle(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, target = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as staging:
@@ -172,7 +173,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_staging_volume_identity_mismatch_fails_closed(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             original_query = _query_file_identity
 
@@ -192,7 +193,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
     def test_parent_acl_with_untrusted_delete_child_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, _, _ = self._open_parent(temp)
             descriptor = ctypes.c_void_p()
             try:
@@ -240,7 +241,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_unicode_destination_name_publishes_correctly(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, _ = self._open_parent(temp)
             target = Path(temp) / "灵感数据库.sqlite3"
             try:
@@ -253,7 +254,7 @@ class WindowsNativeStagingTests(unittest.TestCase):
                 parent.close()
 
     def test_file_rename_ex_no_replace_preserves_existing_target(self) -> None:
-        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+        with secure_windows_temp_directory() as temp:
             parent, basename, target = self._open_parent(temp)
             try:
                 with create_protected_staging(parent, basename) as staging:
