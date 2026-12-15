@@ -195,7 +195,7 @@ UNIQUE `(authorization_request_id,challenge_id)`。UPDATE/DELETE 均拒绝。
 | digest_sha256 | TEXT | 否 | CHECK(length = 64) |
 | created_at_utc | TEXT | 否 | UTC RFC 3339 |
 
-UNIQUE `(authorization_request_id,challenge_id)`。原始单列 FK 不能证明 source snapshot 属于同一 authorization_request；复合 FK 建议见 §5.4。R3/R4 必须引用同一 auth 风险快照；UPDATE/DELETE 均拒绝。
+UNIQUE `(authorization_request_id,challenge_id)`。source snapshot 以 `(source_risk_snapshot_id,authorization_request_id)` 复合 FK 绑定同授权风险快照；INSERT guard 校验 challenge_id 一致，且 R3/R4（risk_level）必须提供 source snapshot。confirmation_level 使用 `single`/`double`：R1/R2→single，R3/R4→double。UPDATE/DELETE 均拒绝。
 
 ### 3.11 v3 — capability_tokens
 
@@ -212,7 +212,7 @@ UNIQUE `(authorization_request_id,challenge_id)`。原始单列 FK 不能证明 
 | expires_at_utc | TEXT | 否 | UTC RFC 3339 |
 | consumed_at_utc | TEXT | 是 | CONSUMED iff 非 NULL |
 
-原始 CHECK：`token_state='CONSUMED' AND consumed_at_utc IS NOT NULL`，或 `token_state<>'CONSUMED' AND consumed_at_utc IS NULL`。身份字段不可变、禁止 DELETE；只允许受控更新 token_state/consumed_at_utc。合法状态边需 WP03 状态机核对，不由枚举 CHECK 推导。
+原始 CHECK：`token_state='CONSUMED' AND consumed_at_utc IS NOT NULL`，或 `token_state<>'CONSUMED' AND consumed_at_utc IS NULL`。身份字段不可变、禁止 DELETE；只允许受控更新 token_state/consumed_at_utc。权威状态边为 ISSUED→CONSUMED/EXPIRED/REVOKED；三种终态均不可回退、互转、恢复或二次消费。
 
 ### 3.12 v4 — execution_attempts
 
@@ -352,13 +352,13 @@ last_event_id/sequence 和 attempt 对象归属补强见 §5.5。
 |---|---|---|---|
 | recovery_session_id | TEXT | 否 | PRIMARY KEY |
 | host_session_id | TEXT | 否 | Host session identity |
-| trigger | TEXT | 否 | 恢复触发来源 |
-| status | TEXT | 否 | 状态字面值/枚举未由 M2.9.2 DDL 固定 |
-| started_at_utc | TEXT | 否 | UTC RFC 3339 |
-| completed_at_utc | TEXT | 是 | 完成时间 |
-| classification_digest | TEXT | 是 | 最终分类摘要 |
+| trigger | TEXT | 否 | CHECK IN host_startup/session_restart/commit_uncertain/integrity_check_failure/manual_request/unknown_attempt |
+| status | TEXT | 否 | CHECK IN CREATED/SCANNING/CLASSIFYING/COMPLETED/BLOCKED/ABANDONED |
+| started_at_utc | TEXT | 否 | UTC RFC 3339；identity immutable |
+| completed_at_utc | TEXT | 是 | 终止时间；仅 COMPLETED/BLOCKED/ABANDONED 非 NULL |
+| classification_digest | TEXT | 是 | 仅 COMPLETED 非 NULL；BLOCKED/ABANDONED 为 NULL |
 
-字段组合、状态终态和摘要含义见 Gap Closure §7；状态枚举必须复用 WP03 规范值，当前不得自行生成 CHECK 字面值。
+权威状态边（M2.9.7 + Recovery Session proposal）：CREATED→SCANNING/BLOCKED/ABANDONED；SCANNING→CLASSIFYING/BLOCKED/ABANDONED；CLASSIFYING→COMPLETED/BLOCKED/ABANDONED。终态不可回退/互转；identity/start 字段不可变；completed_at 一旦写入不可修改；DELETE 拒绝。
 
 ### 3.22 v5 — recovery_observations
 
