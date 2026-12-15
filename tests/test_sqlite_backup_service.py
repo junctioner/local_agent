@@ -37,6 +37,19 @@ class FailingDirectoryFlushBackupService(SQLiteBackupService):
         raise OSError("injected directory fsync failure")
 
 
+class FailingFileFlushBackupService(SQLiteBackupService):
+    @staticmethod
+    def _fsync_file(path: Path) -> None:
+        raise OSError("injected file fsync failure")
+
+
+class RacingRestoreDestinationBackupService(SQLiteBackupService):
+    @staticmethod
+    def _publish_without_replace(temporary: Path, destination: Path) -> None:
+        destination.write_bytes(b"created concurrently")
+        SQLiteBackupService._publish_without_replace(temporary, destination)
+
+
 class SQLiteBackupServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory(prefix="clea-backup-service-")
@@ -174,6 +187,38 @@ class SQLiteBackupServiceTests(unittest.TestCase):
         self.assertEqual(raised.exception.destination, self.restored.resolve())
         self.assertTrue(self.restored.is_file())
         self.assertEqual(self.validator.validate_database(self.restored).current_version, 1)
+        self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
+
+    def test_bs_13_backup_file_flush_failure_does_not_publish_destination(self) -> None:
+        failing_service = FailingFileFlushBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaisesRegex(SQLiteBackupError, "online backup failed"):
+            failing_service.create_backup(self.source, self.backup)
+        self.assertFalse(self.backup.exists())
+        self.assertEqual(list(self.root.glob(".clea-backup-*.sqlite3")), [])
+
+    def test_bs_14_restore_file_flush_failure_does_not_publish_destination(self) -> None:
+        self.service.create_backup(self.source, self.backup)
+        failing_service = FailingFileFlushBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaisesRegex(SQLiteBackupError, "backup restore failed"):
+            failing_service.restore_backup(self.backup, self.restored)
+        self.assertFalse(self.restored.exists())
+        self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
+
+    def test_bs_15_restore_refuses_destination_created_during_publication(self) -> None:
+        self.service.create_backup(self.source, self.backup)
+        racing_service = RacingRestoreDestinationBackupService(
+            connection_factory=self.factory,
+            validator=self.validator,
+        )
+        with self.assertRaisesRegex(SQLiteBackupError, "destination appeared"):
+            racing_service.restore_backup(self.backup, self.restored)
+        self.assertEqual(self.restored.read_bytes(), b"created concurrently")
         self.assertEqual(list(self.root.glob(".clea-restore-*.sqlite3")), [])
 
 
