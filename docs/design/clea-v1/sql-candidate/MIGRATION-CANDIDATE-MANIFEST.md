@@ -12,9 +12,9 @@
 | Version/path | Artifact | Git blob SHA-1 | SHA-256 of exact bytes | Status |
 |---|---|---|---|---|
 | v1 fresh | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `4e9363d838c45ebcf23937ae349addfbaf2f48c8` | `0b69123ab6a64d66a13e67ac4e0b87b5c2327aa7f3a13367a113774418b60dae` | PARTIAL: 7 core tables, Results index, 10 guards; initializes Genesis/hash profile metadata with Host-bound installation ID/timestamps |
-| v1 legacy | [v0001_legacy_taskstore_baseline_bundle.sql](./v0001_legacy_taskstore_baseline_bundle.sql) | `8b083435c0daa290ce616501a36095359b57358c` | `PENDING exact CI checksum` | FINGERPRINT-GATED: one ordered artifact contains legacy rename + shared v1 baseline; source-prepare component is not run separately |
+| v1 legacy | [v0001_legacy_taskstore_baseline_bundle.sql](./v0001_legacy_taskstore_baseline_bundle.sql) | `8b083435c0daa290ce616501a36095359b57358c` | `4510bac9d55a989c65ac1876cd4492aee18b4c00a5e0d92790e6947695be7e81` | FINGERPRINT-GATED: one ordered artifact contains legacy rename + shared v1 baseline; source-prepare component is not run separately |
 | v2 fresh | [v0002_fresh_source_noop.sql](./v0002_fresh_source_noop.sql) | `1cac7113a8aeb90b5085aa1a6abe47fca8041ec8` | `6615ddb79db19d471b9b150276063e58180b34d5c7b4c1e20c2b7ab8cf89754d` | CANDIDATE: schema no-op; Runner still records v2 and updates user_version/schema_format_version |
-| v2 legacy | [v0002_legacy_taskstore_import.sql](./v0002_legacy_taskstore_import.sql) | `17ff2b1ae04ace9fd1dc9c511328ee9863921b00` | `4cf6e803684992451a20822b5384b5828176a700324c7da588d085b4ca79bd3c` | PARTIAL: imports tasks/revisions/conflicts; preserves legacy results as read-only snapshot; SQL preflight rejects orphan/malformed digest rows |
+| v2 legacy | [v0002_legacy_taskstore_import.sql](./v0002_legacy_taskstore_import.sql) | `17ff2b1ae04ace9fd1dc9c511328ee9863921b00` | `6609db0c7e63c36044f0d3d4de78231369266bbd848236f615dc09e54d56c95d` | PARTIAL: imports tasks/revisions/conflicts; preserves legacy results as read-only snapshot; SQL preflight rejects orphan/malformed digest rows |
 | v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `35617dbf0110ddacea7a97bfee307bb933588280` | `84ba06f77007023fb7d435e1b2d39cbad42d412c89e0e3f5c93d719672b1b0cf` | PARTIAL: 4 tables, 9 guards; composite snapshot ownership; R3/R4 required same-auth/challenge snapshot; R5 confirmation/token denial; token lifecycle |
 | v4 | [v0004_attempt_idempotency_and_audit_schema.sql](./v0004_attempt_idempotency_and_audit_schema.sql) | `6177f70cb125916100b22b3ff213ded50d80567b` | `493976847241c7af55e7e6c742700b13983b8debe22892bcebd990438c930791` | PARTIAL: 4 tables, composite identity FKs, 4 audit immutable triggers, 4 indexes; EventStore transaction-group runtime remains outside SQL |
 | v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `6c12598643e946aa5aab596a9aabc71fd70a7f37` | `a56235de99388feb2f7837afdd04aee265eba638a97994b3478bc51e59534858` | PARTIAL: 5 Projection + 2 Recovery tables, 5 guards; Recovery six-state CHECK and nine edges; composite checkpoint bindings |
@@ -181,3 +181,19 @@ This is design closure only. The legacy source profile remains withheld from the
 The fresh WP02 migration candidate is exact-runtime verified, but the legacy semantic path depends on WP03 EventStore/Reducer implementation while the current stage gate blocks WP03 implementation until WP02 E1 passes. The proposed non-circular phase split is documented in [WP02 / WP03 E1 Dependency Resolution Proposal](../B-02-WP02-WP03-E1-DEPENDENCY-RESOLUTION-PROPOSAL.md).
 
 The proposal is not yet an accepted stage-gate change: WP02 E1 would certify fresh-profile migration readiness only, with the legacy profile explicitly withheld; legacy semantic import would be completed after WP03 E1. If legacy migration is mandatory before WP03, the stage gate must be explicitly revised instead. No gate is bypassed by this Manifest.
+
+
+## 9. Exact SQLite 3.37.0 verification — legacy source reconciler
+
+<badge color="success">PASS</badge> Run [49467229590](https://github.com/junctioner/local_agent/actions/runs/49467229590)
+
+- SQLite 3.37.0 + JSON1 and CPython 3.10.12 linkage verified.
+- B-01 suite: 301 tests passed.
+- WP02 suites: 106 tests passed (11 composite-FK; 14 cross-version FK; 9 v1; 2 Genesis/hash vector; 13 Manifest; 7 file-backed MigrationRunner; 3 Fresh Init Runner; 21 v1-v5; 1 legacy source fingerprint; 5 legacy v2 import; 7 legacy reconciliation; 8 v6; 5 full migration/rollback).
+- New `WP02LegacyTaskStoreReconciler` suite passed all 7 tests: raw UTF-8 payload/result digest recomputation, exact task/revision/conflict PK reconciliation, invalid timestamp rejection, rollback behavior, result snapshot retention and empty-source behavior.
+- Legacy v2 import now normalizes second-precision UTC task/conflict timestamps to fixed millisecond precision.
+- Exact legacy source fingerprint remains `a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5`.
+- Fresh WP02 v1→v6 fingerprint remains `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`.
+- Legacy schema-only v1→v6 fingerprint remains `759731669ac5e28800e42338438192160a06326a7feec76a643b312cd1d16585`.
+
+The reconciler is wired to the Runner's legacy v2 transaction but remains dormant because the legacy source profile is not published in the runnable Manifest. The schema-only legacy path is not a semantic EventStore/Projection migration.
