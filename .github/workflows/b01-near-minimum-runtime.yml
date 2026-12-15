@@ -32,6 +32,10 @@ jobs:
       - name: Run complete B-01 suite on near-minimum runtime
         run: |
           python3.10 scripts/run_b01_tests.py
+      - name: Run staged lifecycle and WP02 Fresh Init integration tests
+        run: |
+          python3.10 -m unittest discover -s tests -p "test_staged_fresh_init_lifecycle.py" -v
+          python3.10 -m unittest discover -s tests -p "test_wp02_sqlite_fresh_init_runner.py" -v
       - name: Verify v0001 target fingerprint on near-minimum runtime
         run: |
           python3.10 scripts/compute_b01_manifest_values.py | tee manifest-values.txt
