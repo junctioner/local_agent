@@ -58,7 +58,7 @@ class PinnedWindowsDirectory:
 def validate_local_ntfs_target_path(target_path: str | os.PathLike[str]) -> tuple[str, str]:
     """Return (absolute parent, basename) after lexical, fail-closed checks."""
     raw = os.fspath(target_path)
-    if not isinstance(raw, str) or not raw or "\\x00" in raw:
+    if not isinstance(raw, str) or not raw or "\x00" in raw:
         raise WindowsPublisherPathError("target path must be a non-empty Unicode path")
     if not ntpath.isabs(raw):
         raise WindowsPublisherPathError("target path must be absolute")
