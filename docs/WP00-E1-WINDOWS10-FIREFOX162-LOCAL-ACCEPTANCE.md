@@ -80,3 +80,25 @@ Windows ESU / 操作系统安全维护覆盖状态继续作为生产启用前的
 ## 5. 记录限制
 
 本记录忠实归档用户提供的执行结果。没有附加截图、Firefox 控制台日志或机器自动采集的证明文件；不将未提供的证据描述为已采集。Python 3.10 的通过结果不替代 Python 3.12 项目基线验证。
+
+## 6. 2026-12-15 只读环境证据补充（部分输出）
+
+用户于 2026-12-15 20:16:01 +08:00 执行 `scripts/collect_wp00_windows10_evidence.ps1` 并提供了以下输出：
+
+| 字段 | 实测值 |
+|---|---|
+| ProductName | Windows 10 Enterprise |
+| EditionID | Enterprise |
+| DisplayVersion | 22H2 |
+| InstallationType | Client |
+| OS Version | 10.0.19045 |
+| CurrentBuild / UBR | 19045 / 6456 |
+| FullBuild | 19045.6456 |
+| Architecture | 64-bit |
+| Latest listed HotFix | KB5126256，Security Update，2026-09-12 |
+
+该输出进一步确认目标环境为 Windows 10 Enterprise 22H2 x64 Client，Build 19045.6456。该证据不是 Windows 11 或 Windows Server 验收证据。
+
+用户本次提供的输出在 HotFix 列表后结束；ESU licensing query、工具版本、Firefox 文件版本及仓库 HEAD/工作区状态未包含在本次可见证据中，因此均记为 NOT PROVIDED / NOT VERIFIED，不作推断。HotFix 列表本身不能证明 ESU enrollment，也不能证明 LTSC servicing channel。
+
+本次只读环境采集不等于 Python 3.12 本机测试，不改变此前 Python 3.10.1 的历史记录，也不关闭 WP00 E1-14。WP00 E1 总体仍为 BLOCKED / NOT CLOSED，直到规定的本机基线和其他退出证据齐备。
