@@ -1,0 +1,192 @@
+"""Transactional production MigrationRunner tests using isolated temporary databases."""
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from host.clea_host.domain.identifiers import HostSessionId
+from host.clea_host.infrastructure.clock import SystemClock
+from host.clea_host.infrastructure.id_generator import SecureIdGenerator
+from host.clea_host.infrastructure.migration_manifest import (
+    MigrationEntry,
+    MigrationManifest,
+)
+from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
+from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
+from host.clea_host.infrastructure.sqlite_fresh_init_runner import SQLiteFreshInitRunner
+from host.clea_host.infrastructure.sqlite_migration_runner import (
+    DatabaseStateMismatchError,
+    FreshInitRequiredError,
+    MigrationRunnerError,
+    SQLiteMigrationRunner,
+)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST_PATH = ROOT / "host" / "clea_host" / "infrastructure" / "migrations" / "manifest-v1.json"
+V2_SQL = (
+    b"CREATE TABLE migration_v2_probe ("
+    b"id INTEGER PRIMARY KEY, value TEXT NOT NULL) STRICT;\n"
+)
+
+
+class MigrationRunnerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory(prefix="clea-migration-runner-")
+        self.root = Path(self.temp_dir.name)
+        self.db_path = self.root / "clea.sqlite3"
+        self.scratch_path = self.root / "scratch.sqlite3"
+        self.factory = SQLiteConnectionFactory()
+        self.manifest_v1 = MigrationManifest.load(MANIFEST_PATH, repository_root=ROOT)
+        self.generator = SecureIdGenerator()
+        self.clock = SystemClock(HostSessionId("migration-runner-test"))
+        self._fresh_init(self.db_path)
+
+    def tearDown(self) -> None:
+        self.temp_dir.cleanup()
+
+    def _fresh_init(self, path: Path) -> None:
+        SQLiteFreshInitRunner(
+            connection_factory=self.factory,
+            manifest=self.manifest_v1,
+            id_generator=self.generator,
+            clock=self.clock,
+        ).initialize(path)
+
+    def _manifest_v2(self, *, sql: bytes = V2_SQL, target_fingerprint: str | None = None):
+        self._fresh_init(self.scratch_path)
+        scratch = self.factory.open_rw(self.scratch_path)
+        try:
+            scratch.execute(sql.decode("utf-8"))
+            calculated_target = fingerprint_connection(scratch)
+        finally:
+            scratch.close()
+
+        first = self.manifest_v1.migration(1)
+        second = MigrationEntry(
+            version=2,
+            name="v0002",
+            artifact_path="tests/fixtures/v0002.sql",
+            checksum_sha256=hashlib.sha256(sql).hexdigest(),
+            source_schema_kind="clea/v1",
+            source_schema_fingerprint=first.target_schema_fingerprint,
+            target_schema_kind="clea/v2",
+            target_schema_fingerprint=target_fingerprint or calculated_target,
+            artifact_bytes=sql,
+        )
+        return replace(self.manifest_v1, migrations=(first, second))
+
+    def _runner(self, manifest=None) -> SQLiteMigrationRunner:
+        return SQLiteMigrationRunner(
+            connection_factory=self.factory,
+            manifest=manifest or self.manifest_v1,
+            clock=self.clock,
+        )
+
+    def _assert_still_v1(self) -> None:
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+            self.assertEqual(
+                connection.execute(
+                    "SELECT count(*) FROM sqlite_schema WHERE name='migration_v2_probe'"
+                ).fetchone()[0],
+                0,
+            )
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        finally:
+            connection.close()
+
+    def test_mr_01_applies_next_migration_atomically(self) -> None:
+        manifest = self._manifest_v2()
+        result = self._runner(manifest).migrate_to_latest(self.db_path)
+        self.assertEqual(result.current_version, 2)
+        self.assertEqual(result.applied_versions, (2,))
+        self.assertEqual(
+            result.schema_fingerprint,
+            manifest.migration(2).target_schema_fingerprint,
+        )
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 2)
+            self.assertEqual(
+                connection.execute(
+                    "SELECT count(*) FROM sqlite_schema WHERE name='migration_v2_probe'"
+                ).fetchone()[0],
+                1,
+            )
+        finally:
+            connection.close()
+
+    def test_mr_02_no_pending_migrations_is_read_only_noop(self) -> None:
+        result = self._runner().migrate_to_latest(self.db_path)
+        self.assertEqual(result.current_version, 1)
+        self.assertEqual(result.applied_versions, ())
+        self.assertEqual(self._runner().validate_database(self.db_path).current_version, 1)
+
+    def test_mr_03_empty_database_requires_fresh_init(self) -> None:
+        empty = self.root / "empty.sqlite3"
+        empty.touch()
+        with self.assertRaises(FreshInitRequiredError):
+            self._runner().migrate_to_latest(empty)
+
+    def test_mr_04_unknown_non_empty_database_without_ledger_is_rejected(self) -> None:
+        unknown = self.root / "unknown.sqlite3"
+        connection = sqlite3.connect(unknown, isolation_level=None)
+        connection.execute("CREATE TABLE unknown_table(id INTEGER PRIMARY KEY)")
+        connection.close()
+        with self.assertRaises(DatabaseStateMismatchError):
+            self._runner().migrate_to_latest(unknown)
+
+    def test_mr_05_user_version_mismatch_is_rejected_without_schema_mutation(self) -> None:
+        connection = sqlite3.connect(self.db_path, isolation_level=None)
+        connection.execute("PRAGMA user_version=9")
+        connection.close()
+        with self.assertRaises(DatabaseStateMismatchError):
+            self._runner().validate_database(self.db_path)
+        connection = sqlite3.connect(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 9)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 1)
+        finally:
+            connection.close()
+
+    def test_mr_06_wrong_target_fingerprint_rolls_back_migration(self) -> None:
+        manifest = self._manifest_v2(target_fingerprint="a" * 64)
+        with self.assertRaises(DatabaseStateMismatchError):
+            self._runner(manifest).migrate_to_latest(self.db_path)
+        self._assert_still_v1()
+
+    def test_mr_07_sql_execution_failure_rolls_back_migration(self) -> None:
+        bad_sql = b"CREATE TABLE transient_v2(id INTEGER PRIMARY KEY) STRICT;\nINSERT INTO missing_table VALUES (1);\n"
+        manifest = self._manifest_v2(sql=bad_sql, target_fingerprint="b" * 64)
+        with self.assertRaises(MigrationRunnerError):
+            self._runner(manifest).migrate_to_latest(self.db_path)
+        self._assert_still_v1()
+
+    def test_mr_08_source_fingerprint_mismatch_is_rejected_before_migration(self) -> None:
+        manifest = self._manifest_v2()
+        second = replace(
+            manifest.migration(2),
+            source_schema_fingerprint="c" * 64,
+        )
+        invalid = replace(manifest, migrations=(manifest.migration(1), second))
+        with self.assertRaises(MigrationRunnerError):
+            self._runner(invalid)
+
+    def test_mr_09_manifest_artifact_checksum_mismatch_is_rejected(self) -> None:
+        manifest = self._manifest_v2()
+        second = replace(manifest.migration(2), checksum_sha256="d" * 64)
+        invalid = replace(manifest, migrations=(manifest.migration(1), second))
+        with self.assertRaises(MigrationRunnerError):
+            self._runner(invalid)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
