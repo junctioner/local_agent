@@ -41,9 +41,9 @@ B-02 采用既有 M2.10.8 WP03 作为技术权威设计，不另起一套事件�
 
 | 依赖 | B-02 所需能力 | 当前记录状态 | 进入代码实现的条件 |
 |---|---|---|---|
-| WP00 E1 | 工程基线、可重复 CI、目标 Python/Windows 环境 | 既有 WP03 退出审查记录为 NOT_RUN；须以最新证据复核 | E1 验收记录与 CI 证据可追溯 |
-| WP01 E1 | ID/Value Objects、ReasonCode、状态、JCS、Schema Registry、事件契约 | 既有 WP03 退出审查记录为 NOT_REACHED | 77 个 event_type@version 注册项及固定契约验证通过 |
-| WP02 E1 | SQLite Connection、Migration、UoW、v1–v6 schema、备份与约束 | 既有 WP03 退出审查记录为 NOT_REACHED | v1–v6 在隔离数据库通过验收，UoW 接口稳定 |
+| WP00 E1 | 工程基线、可重复 CI、目标 Python/Windows 环境 | **BLOCKED / NOT CLOSED**；E1-01–E1-13 CI 部分通过，E1-14 目标 Windows 11 本机验收未闭合 | E1-14 的 Python 3.12 本机验证、OS Build、Firefox 精确版本和 smoke 证据齐全并复核通过 |
+| WP01 E1 | ID/Value Objects、ReasonCode、状态、JCS、Schema Registry、事件契约 | **NOT_REACHED**；被 WP00 E1 阻断 | WP00 E1 CLOSED 后，77 个 event_type@version 注册项及固定契约验证通过 |
+| WP02 E1 | SQLite Connection、Migration、UoW、v1–v6 schema、备份与约束 | **NOT_REACHED**；被 WP00/WP01 E1 顺序门禁阻断 | WP01 E1 CLOSED 后，v1–v6 在隔离数据库通过验收，UoW 接口稳定 |
 | B-01 SQLite 基础设施证据 | 连接/初始化/迁移/备份基础实现及其边界 | B-01 仍 PARTIAL / BLOCKED；具体测试证据须按最新 CI 核验 | 只允许依赖已验证能力；不把未验证的持久性边界写成保证 |
 
 WP00/WP01/WP02 的状态不得仅凭设计文档推定为通过。代码实现启动前必须引用实际实现提交、测试运行和退出记录。
@@ -53,6 +53,22 @@ WP00/WP01/WP02 的状态不得仅凭设计文档推定为通过。代码实现�
 B-01 解决 SQLite 基础生命周期与基础 DDL 的验证；B-02 解决建立在其上的审计事件语义和事务协调。B-01 尚未验证的 OS crash、突然断电、存储缓存丢失、文件系统/介质故障和 Windows 目录项持久性，继续保持 UNVERIFIED。
 
 B-02 可以继续进行设计收敛、契约核对和隔离测试准备；不得通过 B-02 的测试结果宣称 B-01 的上述持久性边界已解决。
+
+
+## 2.4 B02-00 前置门禁复核结果（2026-12-15）
+
+已复核 M2.10.18、M2.10.19、M2.10.22 及 WP01/WP02 设计退出审查记录：
+
+- **WP00 E1：BLOCKED / NOT CLOSED。** E1-01–E1-13 的 CI/工程基线证据有记录；E1-14 目标 Windows 11 本机验收仍未闭合。M2.10.22 明确要求补齐目标机 Python 3.12 本机验证、Windows OS Build、Firefox 精确版本和 smoke 记录。近期单项 Python 3.12 测试输出不能单独替代 E1-14 全部证据。
+- **WP01 E1：NOT_REACHED。** WP01 设计退出审查通过，但这只是设计通过，不是 Schema Registry/JCS/共享类型代码验收。
+- **WP02 E1：NOT_REACHED。** WP02 设计退出审查通过，但 Migration v1–v6 尚未执行，SQLite/UoW/Backup 的工作包 E1 未完成。
+- **WP03：IMPLEMENTATION BLOCKED。** M2.10.8 设计退出审查通过，但不得据此启动 PR03-A/B 运行时代码。
+
+因此，B02-00 已完成“依赖状态审计”，结论是**当前没有满足 WP03 代码实现准入条件**。不通过跳过 E1、拆分依赖或将测试替身冒充生产实现来绕行。
+
+### B02-00 下一动作
+
+先关闭 WP00 E1-14；然后依序完成 WP01 E1、WP02 E1。每一项都必须有可追溯的实现提交、测试运行和验收记录。全部通过后再启动 PR03-A/PR03-B。
 
 ## 3. B-02 范围
 
@@ -188,14 +204,14 @@ PR03-A/B 可以在依赖门禁通过后并行；PR03-C 必须等待 A/B；D 依�
 当前状态：
 - B-02 工作包定义：本文件建立；
 - WP03 详细设计：既有 M2.10.8 设计退出审查已通过；
-- WP00/WP01/WP02 E1：不得推定通过，需按最新证据核验；
+- WP00 E1：BLOCKED / NOT CLOSED（E1-14 本机验收未完成）；WP01/WP02 E1：NOT_REACHED；
 - PR03-A 至 PR03-G：尚未启动代码实现；
 - 生产数据库/凭证/Executor：均未触碰，保持禁用。
 
 下一步固定执行顺序：
-1. 完成 B02-00：读取 WP00、WP01、WP02 的最新实现与验收证据；
-2. 建立 WP03 设计与现有 SQLite 实现的接口差异表；
-3. 对差异只做必要的文档/接口收敛，不改变已批准事件语义；
+1. B02-00 依赖状态审计已完成；当前阻断点为 WP00 E1-14；
+2. 关闭 WP00 E1-14，随后按顺序完成 WP01 E1、WP02 E1；
+3. 在 E1 期间可继续做不触及运行时代码的接口差异分析和测试夹具准备；
 4. 前置 E1 全部通过后，启动 PR03-A 与 PR03-B；
 5. 其余批次按第 5 节依赖顺序推进。
 
