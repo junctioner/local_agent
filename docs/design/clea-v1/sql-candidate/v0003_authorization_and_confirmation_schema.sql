@@ -137,3 +137,31 @@ BEFORE DELETE ON capability_tokens
 BEGIN
     SELECT RAISE(ABORT, 'CLEA_DB_TOKEN_003');
 END;
+
+
+-- R3/R4 require an immutable risk snapshot for the same authorization and
+-- challenge. The composite FK proves same authorization; this guard also
+-- proves challenge equality and mandatory snapshot presence for R3/R4.
+CREATE TRIGGER clea_confirmation_views_snapshot_binding_guard
+BEFORE INSERT ON confirmation_views
+WHEN
+    (
+        NEW.source_risk_snapshot_id IS NULL
+        AND EXISTS (
+            SELECT 1 FROM authorization_requests AS a
+            WHERE a.authorization_request_id = NEW.authorization_request_id
+              AND a.risk_level IN ('R3', 'R4')
+        )
+    )
+    OR (
+        NEW.source_risk_snapshot_id IS NOT NULL
+        AND NOT EXISTS (
+            SELECT 1 FROM risk_notice_snapshots AS r
+            WHERE r.risk_notice_snapshot_id = NEW.source_risk_snapshot_id
+              AND r.authorization_request_id = NEW.authorization_request_id
+              AND r.challenge_id = NEW.challenge_id
+        )
+    )
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_CONFIRMATION_001');
+END;
