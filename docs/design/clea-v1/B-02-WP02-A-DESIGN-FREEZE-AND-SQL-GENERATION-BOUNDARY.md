@@ -197,3 +197,25 @@ Two isolated test modules now target the actual candidate SQL. The exact SQLite 
 - the existing B-01 baseline suite and protected fingerprint check.
 
 The integration test does not claim coverage of the missing v2/v6 migration behavior, Recovery state transition guards, unresolved composite constraints, or the final MigrationRunner transaction/rollback path.
+
+
+## 12. Candidate trigger implementation update
+
+The isolated candidate SQL now implements 21 named triggers from the proposal catalog:
+- v1: TRG-001–008 (immutable guards for task revisions, conflicts, Results v1, and Evidence);
+- v3: TRG-011–017 (risk/confirmation snapshot immutability and Capability Token identity/state/delete guards);
+- v4: TRG-018–021 (four authoritative Audit Event/Transaction append-only guards);
+- v5: TRG-025–026 (Recovery Observation append-only guards).
+
+The v1 Results UPDATE guard is explicitly temporary and must be atomically replaced by the single v6 binding/immutability UPDATE guard. The v1 Results DELETE guard remains a temporary-name candidate pending the final catalog decision.
+
+The following trigger families remain deliberately absent:
+- v2 legacy snapshot guards, because actual legacy table names depend on the exact legacy source catalog;
+- v3 same-authorization confirmation snapshot binding, pending the final composite key/FK closure;
+- v5 Recovery Session identity/state/delete guards, because the state/field contract remains unresolved;
+- v5 Projection checkpoint/object ownership guards, because object-specific binding is not fully represented by the current physical columns;
+- v6 Results final guards, pending preflight/error-precedence/atomic-replacement closure.
+
+The non-audit candidate trigger bodies use the proposal catalog's diagnostic identifiers. Those identifiers and error text remain proposed, not an accepted stable application-facing error API. The 21-trigger inventory is therefore an implementation candidate, not a frozen production inventory.
+
+The last exact SQLite 3.37.0 run before the recovery_observations fixture arity correction passed B-01 (299 tests), existing FK experiments (11 + 14), and the v1 candidate test (7), but failed the v1/v3/v4/v5 integration fixture at the 8-vs-9 placeholder mismatch. The fixture was corrected in commit `bfda3978a8a57c4ab731ecb255980f4f2b8f629b`; a fresh exact-runtime CI result is still required before reporting the integration suite as passed.
