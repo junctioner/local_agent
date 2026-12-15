@@ -7,6 +7,8 @@ import sqlite3
 import unittest
 from pathlib import Path
 
+from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
+
 ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
 PREPARE = ROOT / "v0001_legacy_taskstore_source_prepare.sql"
 V1 = ROOT / "v0001_baseline_core_schema.sql"
@@ -90,6 +92,10 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
         self.db.close()
 
     def _apply_v1_and_v2(self) -> None:
+        self.assertEqual(
+            fingerprint_connection(self.db),
+            "a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5",
+        )
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, PREPARE)
         execute_sql_file(self.db, V1)
