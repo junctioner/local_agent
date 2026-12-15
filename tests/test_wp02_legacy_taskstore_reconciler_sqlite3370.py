@@ -149,6 +149,7 @@ class WP02LegacyTaskStoreReconcilerTests(unittest.TestCase):
             "UPDATE legacy_tasks SET payload_sha256=? WHERE task_id=?",
             ("f" * 64, "legacy-task-0001"),
         )
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
         with self.assertRaisesRegex(WP02LegacyReconciliationError, "payload digest"):
@@ -162,6 +163,7 @@ class WP02LegacyTaskStoreReconcilerTests(unittest.TestCase):
             "UPDATE legacy_tasks SET created_at='2026-12-15T00:00:00+00:00' "
             "WHERE task_id='legacy-task-0001'"
         )
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
         with self.assertRaisesRegex(WP02LegacyReconciliationError, "UTC seconds or fixed"):
@@ -205,6 +207,7 @@ class WP02LegacyTaskStoreReconcilerTests(unittest.TestCase):
         self.db.execute(
             "UPDATE legacy_task_results SET result_json='{}' WHERE result_id='legacy-result-0001'"
         )
+        self.db.commit()
         self.db.execute("BEGIN IMMEDIATE")
         execute_sql_file(self.db, V2)
         with self.assertRaisesRegex(WP02LegacyReconciliationError, "result snapshot.*digest"):
