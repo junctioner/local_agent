@@ -186,3 +186,43 @@ BEFORE DELETE ON evidence
 BEGIN
     SELECT RAISE(ABORT, 'CLEA_DB_IMMUTABLE_002');
 END;
+
+
+-- Fresh installation metadata initialization. The trusted MigrationRunner
+-- supplies installation_id and UTC timestamps as bound parameters in the same
+-- v1 transaction as schema DDL, ledger insertion and user_version update.
+INSERT INTO installation_metadata (key, value, updated_at_utc) VALUES
+    ('installation_id', :installation_id, :applied_at_utc),
+    ('database_created_at_utc', :database_created_at_utc, :applied_at_utc),
+    ('schema_format_version', '1', :applied_at_utc),
+    ('genesis_version', 'clea-audit-genesis-v1', :applied_at_utc),
+    ('last_event_sequence', '0', :applied_at_utc),
+    ('last_event_hash', '6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8', :applied_at_utc),
+    ('canonicalization_version', 'clea-event-jcs-v1', :applied_at_utc),
+    ('hash_algorithm_version', 'clea-event-hash-v1', :applied_at_utc),
+    ('audit_hash_profile_range:0000000000000000001',
+     '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}',
+     :applied_at_utc);
+
+-- Genesis identity and hash-profile range rows are append-only. The current
+-- profile pointer and ledger head remain updateable by the controlled Runner/
+-- EventStore UoW according to WP03.
+CREATE TRIGGER clea_installation_metadata_profile_no_update
+BEFORE UPDATE ON installation_metadata
+WHEN
+       OLD.key = 'genesis_version'
+    OR NEW.key = 'genesis_version'
+    OR OLD.key GLOB 'audit_hash_profile_range:*'
+    OR NEW.key GLOB 'audit_hash_profile_range:*'
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_METADATA_001');
+END;
+
+CREATE TRIGGER clea_installation_metadata_profile_no_delete
+BEFORE DELETE ON installation_metadata
+WHEN
+       OLD.key = 'genesis_version'
+    OR OLD.key GLOB 'audit_hash_profile_range:*'
+BEGIN
+    SELECT RAISE(ABORT, 'CLEA_DB_METADATA_002');
+END;
