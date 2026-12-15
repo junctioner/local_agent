@@ -459,7 +459,7 @@ def verify_parent_directory_protection(
                 ace_pointer.value + ACCESS_ALLOWED_ACE.SidStart.offset
             )
             principal = _sid_to_string(advapi32, sid_pointer)
-            if principal in (user_sid, "S-1-5-18"):
+            if principal in (user_sid, "S-1-5-18", "S-1-5-32-544"):
                 continue
             if ace.Mask & dangerous:
                 raise WindowsStagingError(
