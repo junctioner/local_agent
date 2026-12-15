@@ -1,6 +1,6 @@
 # WP02 Fresh Init — Windows Native Publisher Design
 
-Status: **partial implementation**. The Windows path guard and protected staging primitives are present; no complete Publisher or handle-relative publication is available yet.
+Status: **integrated implementation; Windows Server 2022 / NTFS CI passed**. The production Windows Publisher is connected to the WP02 Fresh Init runner, uses protected same-volume staging and handle-relative no-replace publication, and has passed the current Windows CI matrix. Windows 11 acceptance, interruption testing and several race/fault-injection cases remain open.
 
 ## 1. Architecture decision
 
@@ -140,24 +140,27 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 
 ## 6. Implementation sequence and status
 
-1. **Completed:** platform-neutral staged lifecycle module and deterministic fake-publisher tests. GitHub Actions: 10/10 tests passed.
-2. **Completed:** WP02 runner builds only in a publisher-owned staging path; the requested target path is never opened by SQLite. The runner finalizes WAL and DELETE journal state before publication.
-3. **Completed as an implementation slice:** Windows x64 path guard, parent HANDLE identity, protected staging DACL, same-volume staging, parent-directory-chain ACL gate, and staging path/file identity revalidation.
-4. **Completed as an implementation slice:** NT `NtSetInformationFile(FileRenameInformationEx)` handle-relative no-replace rename, including target identity verification and destination-collision preservation.
-5. Expand the Windows x64 W01–W22 matrix and run it on Windows 11 / NTFS.
-6. Integrate the Windows publisher with the lifecycle and real WP02 runner, including revalidation after SQLite closes and safe staging cleanup.
-7. Complete the whole-database Fresh Init suite on the exact SQLite 3.37.0 runtime; do not infer success from a still-running workflow.
+1. **Complete:** platform-neutral staged lifecycle and deterministic fake-publisher tests (10 tests).
+2. **Complete:** WP02 runner builds only in publisher-owned staging; SQLite never opens the requested target path. WAL checkpoint, DELETE journal transition, connection closure and sidecar checks precede publication.
+3. **Complete:** Windows x64 path guard, pinned parent identity, protected staging DACL, same-volume staging, parent-chain ACL gate and staging file/directory identity revalidation.
+4. **Complete:** NT `NtSetInformationFile(FileRenameInformationEx)` handle-relative no-replace rename, destination identity verification and collision preservation.
+5. **Complete:** production Windows Publisher factory and implementation integrated with the real WP02 runner.
+6. **In progress:** expand W01–W22 fault/race coverage and perform Windows 11 / NTFS acceptance.
+7. **Complete as a separate runtime gate:** exact SQLite 3.37.0 build and whole-database WP02 Fresh Init v1–v6 migration/rollback matrix passed in GitHub Actions run `49514529730`. A later rerun on the current test-only edge-case commits is running independently.
 
-The runner/lifecycle integration currently has 10 lifecycle tests and 3 file-backed WP02 integration tests passing on the near-minimum SQLite 3.37.2 runtime. This does not establish Windows Publisher correctness or exact SQLite 3.37.0 success.
+The Windows Server 2022 / NTFS workflow run `49517222168` passed the current 26-test Windows matrix. This is not a Windows 11 acceptance result and does not establish power-loss durability.
 
 ## 7. Current repository implementation boundary
 
-The branch now contains:
+The branch contains:
 - `host/clea_host/infrastructure/staged_fresh_init_lifecycle.py`: platform-neutral lifecycle and publisher/factory protocols;
 - `host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py`: staging-only build, COMMIT outcome classification, WAL checkpoint, DELETE journal transition, sidecar rejection, and publication only after successful finalization;
-- `tests/test_staged_fresh_init_lifecycle.py` and `tests/test_wp02_sqlite_fresh_init_runner.py`: fake publisher lifecycle tests and file-backed runner integration tests.
+- `host/clea_host/infrastructure/windows_native_path_guard.py`: local-NTFS path validation and pinned parent identity;
+- `host/clea_host/infrastructure/windows_native_staging.py`: protected DACL staging, identity checks and native no-replace rename;
+- `host/clea_host/infrastructure/windows_staged_database_publisher.py`: production Windows publisher/factory connected to the runner;
+- Windows-specific tests in `tests/test_windows_native_path_guard.py`, `tests/test_windows_native_staging.py` and `tests/test_windows_wp02_staged_publisher.py`.
 
-The test suite currently injects a test-only publisher. There is no production Windows or Linux publisher implementation connected to the runner yet. The next implementation must satisfy the Windows native design above and must not silently fall back to path-based replacement, copy, cross-volume moves, or direct writes to the target database.
+No path-based replacement, copy fallback, cross-volume move, or direct SQLite access to the target database is permitted. The Windows publisher supports local NTFS only.
 
 ## 8. Implementation progress — Windows path guard
 
@@ -174,11 +177,11 @@ Implemented and exercised on GitHub Actions Windows Server 2022 (x64, local NTFS
 - query and retain the final parent directory HANDLE and its `FILE_ID_INFO` identity;
 - declare explicit 64-bit ctypes signatures for the Win32 APIs.
 
-The Windows path-guard workflow has passed six path tests. The subsequent protected-staging slice adds protected DACL verification, staging directory/database creation, retained handles, and identity revalidation. The later publication slice now uses `NtSetInformationFile(FileRenameInformationEx)` for handle-relative no-replace rename; these pieces are still not integrated as a production database Publisher.
+The Windows workflow now executes the full publisher integration. The current passing run is documented in Sections 15–18 below; it includes path validation, ACL checks, staging identity checks, native publication and real WP02 runner integration.
 
 ## 9. Non-claims
 
-This is not executable Windows support. It does not prove native API structures, filesystem behavior, or power-loss durability. It does not claim Windows 11 tests or exact SQLite 3.37.0 runtime tests have passed. Linux tests do not validate Windows behavior.
+The Windows Server 2022 / NTFS CI results do not constitute Windows 11 acceptance. No claim is made for ReFS, network filesystems, hostile same-user processes, hostile local administrators, or power-loss durability of the directory-entry rename. The exact SQLite 3.37.0 workflow validates the SQLite/migration contract but is not yet a combined Windows + SQLite 3.37.0 native Publisher run.
 
 
 ## 10. Implementation progress — protected staging slice
@@ -326,3 +329,43 @@ The job built SQLite 3.37.0 and CPython 3.10.12, verified that `sqlite3.sqlite_v
 - WP03 Genesis/hash fixed vectors and v0001 target fingerprint checks.
 
 The exact runtime and Windows Server 2022 native integration gates have therefore both passed on the relevant implementation line. The Windows-only integration suite itself uses the Windows runner's Python 3.12 runtime; the exact SQLite workflow separately verifies the SQLite 3.37.0 database/migration contract. A combined Windows + SQLite 3.37.0 native Publisher run has not yet been performed.
+
+## 18. W01–W22 acceptance status after expanded Windows CI
+
+**Current Windows run:** [49517222168](https://github.com/junctioner/local_agent/actions/runs/49517222168) — success, Windows Server 2022 x64 / NTFS. The job ran 11 path tests, 9 staging/native-publication tests and 6 real WP02 Publisher integration tests (26 total).
+
+| ID | Coverage in current implementation | Status |
+|---|---|---|
+| W01 | Existing target database is refused before SQLite initialization | **PASS** |
+| W02 | Existing zero-byte target is refused and remains zero-byte | **PASS** |
+| W03 | Existing target directory is refused; contents remain unchanged | **PASS** |
+| W04 | Native no-replace collision is tested; target-after-factory-precheck is not injected through the full runner | **PARTIAL** |
+| W05 | Junction parent component rejection | **NOT RUN** |
+| W06 | Symlink parent component rejection | **PASS** |
+| W07 | Staging directory re-resolution to a different file identity is rejected | **PASS — deterministic identity substitution test** |
+| W08 | Staging database path replaced by a different file identity is rejected | **PASS** |
+| W09 | Successful build has no WAL/SHM/journal sidecars at publish; forced leftover-sidecar injection remains open | **PARTIAL** |
+| W10 | Ambiguous COMMIT outcome preserves staging in the platform-neutral lifecycle tests | **PASS — lifecycle gate** |
+| W11 | Publisher failure preservation is covered by lifecycle fakes; committed Windows rename-failure preservation needs a full-runner fault injection | **PARTIAL** |
+| W12 | Two simultaneous initializers: exactly one publishes; resulting DB integrity and version verified | **PASS** |
+| W13 | Symlinked parent is rejected and identity changes are detected; reparse-point substitution during an active build is not injected | **PARTIAL** |
+| W14 | Code rejects non-fixed and non-NTFS volumes; negative filesystem simulation is not yet in CI | **PARTIAL** |
+| W15 | Unicode destination publication passes; overlong component and MAX_PATH paths are explicitly refused | **PASS** |
+| W16 | Parent DACL granting untrusted Everyone FILE_DELETE_CHILD is rejected | **PASS** |
+| W17 | Staging is created as a child of pinned parent and volume identity is checked; cross-volume corruption injection is not tested | **PARTIAL** |
+| W18 | Same-volume protected staging and handle-relative no-replace rename succeed on NTFS | **PASS** |
+| W19 | Destination collision preserves original target bytes and staging file | **PASS** |
+| W20 | UNC/device/network-style paths are refused lexically before native publication | **PASS — path gate** |
+| W21 | x64 FILE_RENAME_INFO_EX offsets are asserted in the native publish path; Unicode publication exercises UTF-16 filename handling | **PASS** |
+| W22 | Ambiguous commit and generic lifecycle failure preserve staging; process termination/power interruption around checkpoint and rename is not simulated | **PARTIAL** |
+
+### Remaining acceptance work
+
+The next slice should close the partial/unrun cases without weakening the security boundary:
+
+1. Add a full-runner hook that creates the target after factory precheck but before native rename, and prove no-replace refusal plus staging preservation (W04/W11).
+2. Add explicit leftover-sidecar rejection and a test for a reparse-point staging object introduced after initial creation (W09/W13).
+3. Add junction-parent coverage where the runner permits creating a junction; if unavailable on hosted CI, record a deterministic skip reason and retain a Windows 11 local acceptance step (W05).
+4. Add a supported test seam for unsupported filesystem and cross-volume identity mismatch (W14/W17).
+5. Add process-crash injection at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename, and post-rename/pre-cleanup boundaries (W22). Power-loss durability remains a separate physical test and must not be inferred from process-kill tests.
+6. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
