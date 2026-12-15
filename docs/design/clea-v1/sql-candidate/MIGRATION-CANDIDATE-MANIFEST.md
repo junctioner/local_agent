@@ -5,19 +5,22 @@
 - Status: `PARTIAL_CANDIDATE / NOT_RELEASED / NOT_FOR_PRODUCTION`
 - Date: 2026-12-15
 - Governing boundary: `B-02-WP02-A-DESIGN-FREEZE-AND-SQL-GENERATION-BOUNDARY.md`
+- Exact runtime: SQLite 3.37.0 + CPython 3.10.12 + JSON1
 
 ## 1. Candidate migration artifacts
 
-| Version | Artifact | Git blob SHA-1 | Status | Scope |
+| Version/path | Artifact | Git blob SHA-1 | SHA-256 of exact bytes | Status |
 |---|---|---|---|---|
-| v1 | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `82f104698c826cd8c5444a7efffa55148bd347c5` | PARTIAL | 7 core tables, Results index, 10 guards (TRG-001–008 plus append-only Genesis/profile metadata guards), and atomic Genesis/hash-profile metadata initialization using Host-bound installation ID/timestamps. |
-| v1 legacy path | [v0001_legacy_taskstore_source_prepare.sql](./v0001_legacy_taskstore_source_prepare.sql) | `d6ccf54b4a866107cd5d980a305c57831249f452` | FINGERPRINT-GATED | Renames the three exact supported legacy tables. Must run only after preflight confirms source fingerprint `a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5`. |
-| v2 fresh path | [v0002_fresh_source_noop.sql](./v0002_fresh_source_noop.sql) | `1cac7113a8aeb90b5085aa1a6abe47fca8041ec8` | CANDIDATE | Schema no-op for empty/v0 source. Runner must still record migration v2 and set user_version=2 atomically. |
-| v2 legacy path | [v0002_legacy_taskstore_import.sql](./v0002_legacy_taskstore_import.sql) | `17ff2b1ae04ace9fd1dc9c511328ee9863921b00` | PARTIAL / FINGERPRINT-FROZEN | Imports tasks/revisions/conflicts, preserves legacy results only as read-only snapshot, installs six snapshot guards and rejects orphan/malformed digest rows. Runner-level digest recomputation and row/PK reconciliation remain gates. |
-| v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `35617dbf0110ddacea7a97bfee307bb933588280` | PARTIAL | 4 tables + 9 candidate guards. Includes same-authorization snapshot composite FK, R3/R4 required snapshot/challenge binding, R5 confirmation/token denial, risk/confirmation enum checks, and token identity/state/delete guards. |
-| v4 | [v0004_attempt_idempotency_and_audit_schema.sql](./v0004_attempt_idempotency_and_audit_schema.sql) | `6177f70cb125916100b22b3ff213ded50d80567b` | PARTIAL | 4 attempt/idempotency/audit tables, composite identity keys/FKs, 4 authoritative audit immutable triggers, 4 explicit indexes. Genesis/hash initialization and transaction-group validation remain outside the SQL candidate. |
-| v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `6c12598643e946aa5aab596a9aabc71fd70a7f37` | PARTIAL | 5 Projection tables + 2 Recovery tables + 5 guards. Includes Recovery Session six-state CHECK, nine allowed transitions, identity/terminal/delete guards, Observation append-only guards, and composite Projection checkpoint bindings. |
-| v6 | [v0006_results_final_guards.sql](./v0006_results_final_guards.sql) | `256ff21b118d128ebabb08b313fb03b08a06c677` | PARTIAL / CANDIDATE | Preflight and atomic replacement of the v1 Results guards with one binding-aware UPDATE guard, INSERT guard and DELETE guard. Error identifiers remain proposal-level. |
+| v1 fresh | [v0001_baseline_core_schema.sql](./v0001_baseline_core_schema.sql) | `4e9363d838c45ebcf23937ae349addfbaf2f48c8` | `0b69123ab6a64d66a13e67ac4e0b87b5c2327aa7f3a13367a113774418b60dae` | PARTIAL: 7 core tables, Results index, 10 guards; initializes Genesis/hash profile metadata with Host-bound installation ID/timestamps |
+| v1 legacy | [v0001_legacy_taskstore_source_prepare.sql](./v0001_legacy_taskstore_source_prepare.sql) | `d6ccf54b4a866107cd5d980a305c57831249f452` | `29dbc672deec8c7daa38830bc2f2324554770314f6ee4b33339c0c4677a44e7c` | FINGERPRINT-GATED: renames the exact three supported legacy tables |
+| v2 fresh | [v0002_fresh_source_noop.sql](./v0002_fresh_source_noop.sql) | `1cac7113a8aeb90b5085aa1a6abe47fca8041ec8` | `6615ddb79db19d471b9b150276063e58180b34d5c7b4c1e20c2b7ab8cf89754d` | CANDIDATE: schema no-op; Runner still records v2 and updates user_version/schema_format_version |
+| v2 legacy | [v0002_legacy_taskstore_import.sql](./v0002_legacy_taskstore_import.sql) | `17ff2b1ae04ace9fd1dc9c511328ee9863921b00` | `4cf6e803684992451a20822b5384b5828176a700324c7da588d085b4ca79bd3c` | PARTIAL: imports tasks/revisions/conflicts; preserves legacy results as read-only snapshot; SQL preflight rejects orphan/malformed digest rows |
+| v3 | [v0003_authorization_and_confirmation_schema.sql](./v0003_authorization_and_confirmation_schema.sql) | `35617dbf0110ddacea7a97bfee307bb933588280` | `84ba06f77007023fb7d435e1b2d39cbad42d412c89e0e3f5c93d719672b1b0cf` | PARTIAL: 4 tables, 9 guards; composite snapshot ownership; R3/R4 required same-auth/challenge snapshot; R5 confirmation/token denial; token lifecycle |
+| v4 | [v0004_attempt_idempotency_and_audit_schema.sql](./v0004_attempt_idempotency_and_audit_schema.sql) | `6177f70cb125916100b22b3ff213ded50d80567b` | `493976847241c7af55e7e6c742700b13983b8debe22892bcebd990438c930791` | PARTIAL: 4 tables, composite identity FKs, 4 audit immutable triggers, 4 indexes; EventStore transaction-group runtime remains outside SQL |
+| v5 | [v0005_state_projection_and_recovery_schema.sql](./v0005_state_projection_and_recovery_schema.sql) | `6c12598643e946aa5aab596a9aabc71fd70a7f37` | `a56235de99388feb2f7837afdd04aee265eba638a97994b3478bc51e59534858` | PARTIAL: 5 Projection + 2 Recovery tables, 5 guards; Recovery six-state CHECK and nine edges; composite checkpoint bindings |
+| v6 | [v0006_results_final_guards.sql](./v0006_results_final_guards.sql) | `256ff21b118d128ebabb08b313fb03b08a06c677` | `7c37096d4c158b06f413385ba5cef745523e35833962b1e82bdf2ec8b6b5c017` | PARTIAL: preflight + atomic replacement with final Results INSERT/UPDATE/DELETE guards; diagnostic strings remain proposal-level |
+
+The SHA-256 values above were emitted from the committed SQL bytes by `scripts/print_wp02_candidate_checksums.py` in exact-runtime CI run [49458769905](https://github.com/junctioner/local_agent/actions/runs/49458769905). Git blob SHA-1 is included only as a repository content identity, not as a migration checksum.
 
 ## 2. Exact legacy source contract
 
@@ -27,69 +30,77 @@ The supported legacy TaskStore v0 schema is exactly these three tables:
 - `task_conflicts(conflict_key,task_id,attempted_sha256,detected_at)`
 - `task_results(task_id,result_id,result_json,result_sha256,recorded_at)`, with `task_results.task_id → tasks.task_id`.
 
-The exact SQLite schema fingerprint is:
+Exact source schema fingerprint:
 
 `a5b0c4a09348db992e56350452bfee30c4c3ae30e4722edbbac44077403038c5`
 
-This fingerprint applies only to this recovered TaskStore v0 schema. Unknown, partial, or different legacy schemas must fail closed. Legacy results are never imported into canonical `results`; they remain in `legacy_task_results` as a read-only snapshot.
+Unknown, partial or different legacy schemas must fail closed. Legacy results are never imported into canonical `results`; they remain in `legacy_task_results` as a read-only snapshot. Runner-level digest recomputation and row/PK reconciliation are still required.
 
-## 3. Candidate object inventory
+## 3. Candidate schema inventory
 
 - Canonical tables: 22 across v1/v3/v4/v5.
-- Candidate triggers on the fresh/empty path before v6: 28 (v1 10 + v3 9 + v4 4 + v5 5).
-- Candidate triggers on the known legacy path before v6: 34 (fresh-path 28 + six v2 snapshot guards).
-- Candidate triggers on the fresh/empty path after v6: 29 (v6 replaces two v1 Results guards with three final guards).
-- Candidate triggers on the known legacy path after v6: 35.
+- Fresh path before v6: 28 triggers (v1 10 + v3 9 + v4 4 + v5 5).
+- Known legacy path before v6: 34 triggers (fresh path + six v2 snapshot guards).
+- Fresh path after v6: 29 triggers (v6 replaces two v1 Results guards with three final guards).
+- Known legacy path after v6: 35 triggers.
+- Trigger catalog contains 33 logical definitions; the legacy snapshot definitions expand to six physical instances.
 
-The non-audit trigger bodies use proposed diagnostic identifiers. These identifiers are not yet an accepted stable application-facing error API. Trigger counts are candidate inventory counts, not a released production manifest.
+Fresh v1→v6 candidate Schema Fingerprint:
+
+`be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`
+
+Per-version source→target fingerprints:
+
+| Version | Source fingerprint | Target fingerprint |
+|---|---|---|
+| v1 | `fbdbe53afdc5577e635bf2d0d308265e1ea252b0d5dba5bf31d228bb052cc14d` | `4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e` |
+| v2 fresh | `4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e` | unchanged |
+| v3 | `4716b90b05ffb56dfd6998ad7f05877f4556253188f0dfd913217d085531de2e` | `59c2bcf28d083e42cf8fe729915d16ed06e22953671192b99d31a6d50a0856bb` |
+| v4 | `59c2bcf28d083e42cf8fe729915d16ed06e22953671192b99d31a6d50a0856bb` | `589c66aa6d3c454e07899b04eb0da4f6ed8ee8f329187389f11b6e9eb84f789c` |
+| v5 | `589c66aa6d3c454e07899b04eb0da4f6ed8ee8f329187389f11b6e9eb84f789c` | `96addbef344001f87a1f4e7feb9698d424820a824749dca9f85910d9e381b0b3` |
+| v6 | `96addbef344001f87a1f4e7feb9698d424820a824749dca9f85910d9e381b0b3` | `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779` |
+
+The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, Genesis version/hash, sequence-zero ledger head, JCS/hash profile versions and initial sequence-1 profile range. Genesis/profile metadata is protected against UPDATE/DELETE. The fixed Genesis SHA-256 and 894-byte RFC 8785 canonical event/hash vector both pass on the exact runtime.
 
 ## 4. Test artifacts
 
-| Test | Current commit | Coverage |
-|---|---|---|
-| `tests/test_wp02_v1_sql_candidate_sqlite3370.py` | `866abc977167cbe4a737047b1db7d8467ffa62a6` | v1 7-table inventory, deferred task/revision FK, source/digest checks, Genesis/hash-profile metadata constants, append-only profile guards, forward FK metadata, Results index |
-| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `35e4d779e68c848c2169c771f6f164e16b43e0a7` | exact 22-table inventory, STRICT flags, explicit indexes/28-trigger inventory, composite parent/child FK behavior, cross-task/cross-auth rejection, Recovery nine-edge state machine, R3/R4 same-auth/challenge snapshot guard, R5 confirmation/token denial, Genesis profile metadata initialization, transactional DDL rollback, Evidence requirement, immutable facts, Token lifecycle |
-| `tests/test_wp02_legacy_taskstore_fingerprint_sqlite3370.py` | `4a26e4330f77d820d4f82149e1e7ec2b6e2bbdce` | exact legacy table/column/FK catalog and fixed source fingerprint |
-| `tests/test_wp02_v2_legacy_taskstore_import_sqlite3370.py` | `899fe5d9fa90db17a659b9dfcb29f1b74d5d6a51` | exact-source precondition, legacy rename/import, tasks/revisions/conflicts mapping, result snapshot, six read-only guards, orphan preflight, replay rollback, fresh-source v2 no-op and ledger advancement |
-| `tests/test_wp02_v6_results_guards_sqlite3370.py` | `109e960d25cbf47050f2585ee02f9d57a1859c51` | final three Results guards, valid/invalid insert matrix, UPDATE error precedence, DELETE rejection, valid existing row preflight, invalid historical row preflight rollback |
+| Test | Git blob SHA-1 | Tests | Coverage |
+|---|---|---:|---|
+| `tests/test_wp02_v1_sql_candidate_sqlite3370.py` | `866abc977167cbe4a737047b1db7d8467ffa62a6` | 9 | v1 inventory, deferred circular FK, digest/source checks, Genesis/profile metadata, append-only profile guards, forward FKs |
+| `tests/test_wp02_genesis_hash_profile_vector.py` | `25ffbfe94e491663639970a2059bae6212fc5f0b` | 2 | Genesis SHA-256, RFC 8785 894-byte event, domain separator, length framing, fixed event hash |
+| `tests/test_wp02_v1_v5_sql_candidates_sqlite3370.py` | `35e4d779e68c848c2169c771f6f164e16b43e0a7` | 21 | exact 22-table/STRICT inventory, 28-trigger inventory, composite FK identities, Recovery nine-edge state machine, R3/R4 snapshot, R5 denial, Evidence, immutable facts, DDL rollback |
+| `tests/test_wp02_legacy_taskstore_fingerprint_sqlite3370.py` | `4a26e4330f77d820d4f82149e1e7ec2b6e2bbdce` | 1 | exact legacy table/column/FK catalog and fixed source fingerprint |
+| `tests/test_wp02_v2_legacy_taskstore_import_sqlite3370.py` | `899fe5d9fa90db17a659b9dfcb29f1b74d5d6a51` | 5 | legacy rename/import, task/revision/conflict mapping, result snapshot, six read-only guards, orphan preflight, replay rollback, fresh v2 no-op/ledger |
+| `tests/test_wp02_v6_results_guards_sqlite3370.py` | `109e960d25cbf47050f2585ee02f9d57a1859c51` | 8 | v6 preflight, exact trigger replacement, insert binding, update precedence, delete rejection, valid/invalid historical row handling |
+| `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `c306bfd28947acb4d07135557f8ad986ae5112cd` | 2 | fresh v1→v6 SQL sequence, ledger/checksum/user_version, Genesis metadata, FK/integrity/quick checks, per-version rollback |
+| `scripts/print_wp02_candidate_checksums.py` | `34bc2dd65499921cf45bd7384e8a30f653b4212e` | — | prints exact SHA-256 checksums for all eight SQL artifacts |
 
-## 5. Exact SQLite 3.37.0 CI evidence
+## 5. Exact SQLite 3.37.0 CI result
 
-Run [49454678236](https://github.com/junctioner/local_agent/actions/runs/49454678236) passed on exact SQLite 3.37.0:
-- B-01: 299 tests, 0 failures/errors/skips;
-- existing WP02 FK experiments: 11 + 14 tests;
-- v1 candidate: 7 tests;
-- v1/v3/v4/v5 candidate integration: 16 tests, including composite identity and transactional DDL rollback.
+<badge color="success">PASS</badge> Run [49458769905](https://github.com/junctioner/local_agent/actions/runs/49458769905)
 
-Run [49455081233](https://github.com/junctioner/local_agent/actions/runs/49455081233) passed on exact SQLite 3.37.0:
-- B-01: 299 tests;
-- existing WP02 FK experiments: 11 + 14 tests;
-- v1 candidate: 7 tests;
-- v1/v3/v4/v5 integration: 16 tests;
-- legacy source fingerprint: 1 test, fixed fingerprint matched;
-- v2 legacy import: 4 tests.
+- SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
+- B-01: 299 tests, 0 failures, 0 errors.
+- WP02 tests: 73 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 2 full fresh v1-v6).
+- Full fresh v1→v6 candidate path passed.
+- Failure injection after the first SQL statement at every migration version rolled back DDL, ledger and user_version.
+- `foreign_key_check`, `integrity_check` and `quick_check` passed.
+- Exact SQL artifact SHA-256 checksums were printed and recorded above.
+- Protected B-01 v0001 fingerprint remained `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
 
-Run [49455455597](https://github.com/junctioner/local_agent/actions/runs/49455455597) passed on exact SQLite 3.37.0 and added v6 Results guard tests: 7 tests. This run predates the latest fixed-fingerprint assertion, valid preexisting Results case, and fresh-source v2 no-op test. Run [49455968550](https://github.com/junctioner/local_agent/actions/runs/49455968550) passed the latest fixed-fingerprint, fresh-source v2 no-op and v6 preexisting-Results cases: B-01 299; WP02 tests 11 + 14 + 7 + 16 + 1 + 5 + 8 all passed on exact SQLite 3.37.0. Run [49456354244](https://github.com/junctioner/local_agent/actions/runs/49456354244) adds the full fresh v1→v6 sequence and per-version rollback harness; pending completion. Recovery Session, R3/R4, R5 denial and Genesis/profile metadata guards are included in the current exact-runtime validation run.
+## 6. Remaining release gates
 
-The protected B-01 v0001 fingerprint remains `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
+All six fresh/legacy candidate migration-version SQL paths now exist, and the fresh v1→v6 SQL sequence passes the test-only migration harness. This is not yet a released migration system.
 
-## 6. Candidate completeness and remaining release gates
+1. Implement the production MigrationRunner: source kind/fingerprint detection, exact branch selection, parameter binding, ordered v1→v6 application, artifact checksum, schema fingerprint, ledger, user_version and schema_format_version in one atomic migration UoW per version.
+2. Implement Runner-level legacy digest recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation.
+3. Complete the legacy v1→v6 path, including the required legacy `task.received` audit event and `RECEIVED` Projection import. The current legacy test proves v1/v2 import only; it does not claim the complete legacy path.
+4. Implement EventStore runtime five-event transaction-group ordering, hash-chain append/head updates and failure atomicity from WP03.
+5. Freeze proposed non-audit diagnostic identifiers/error strings into the authoritative error catalog.
+6. Add production MigrationRunner failure injection at every version and verify rollback/postflight behavior on real database files, not only the in-memory candidate harness.
+7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
 
-All six migration-version candidate SQL paths now exist, including distinct v2 fresh and known-legacy paths. This is still not a complete released migration system.
-
-Remaining gates:
-1. Implement a real MigrationRunner path that selects the exact source kind/fingerprint and applies v1→v6 in version order.
-2. Run the complete fresh/empty v1→v6 path and the exact legacy TaskStore v1→v6 path through that Runner, with migration ledger, user_version, checksums and fingerprints committed atomically.
-3. Implement Runner-level SHA-256 recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation for v2.
-4. Complete v5 legacy task.received event and RECEIVED Projection import under the now-verified WP03 Genesis/hash profile and authoritative EventStore contract.
-5. Resolve Recovery Session status/field semantics and implement its CHECK/identity/state/delete guards.
-6. Resolve R3/R4 mandatory risk snapshot semantics; same-auth snapshot ownership is already enforced by a candidate composite FK.
-7. Freeze candidate diagnostic identifiers/error strings into the authoritative error catalog.
-8. Implement EventStore runtime transaction-group ordering, hash-chain append/head updates, and failure atomicity from WP03; do not invent missing event payloads.
-9. Compute exact artifact SHA-256 checksums from committed SQL bytes and the final WP02 runtime Schema Fingerprint; bind both into the released manifest.
-10. Add failure injection at every migration version and verify full rollback, postflight `foreign_key_check`, `integrity_check`, `quick_check`, user_version, ledger and fingerprint consistency.
-
-The new full-path candidate harness executes all fresh-source v1→v6 SQL in sequence, records ledger/checksum/user_version, and injects a failure into every migration version. It is still a test-only harness, not the production MigrationRunner, and the legacy v1→v6 path remains incomplete pending v5 legacy event/Projection import and WP03 Genesis/hash initialization.
+The full fresh-path harness is test-only; it is not the production MigrationRunner. No legacy v1→v6 end-to-end pass is claimed.
 
 ## 7. Safety boundary
 
