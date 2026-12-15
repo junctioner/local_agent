@@ -245,3 +245,17 @@ Manifest 需要可重复验证目标 Schema，但表/索引/trigger SQL 的规�
 ## 5. 下一步
 
 先定位并逐段核对 WP03 Recovery、Capability Token、Confirmation、Genesis/Hash Profile 的权威条款；将本登记表中所有 `BLOCKED_ON_WP03_CONTRACT` 项替换为精确来源引用，再把其余可裁决项整理成一页项目发起人决议摘要。
+
+## 6. WP03 contract reconciliation addendum (2026-12-15)
+
+The authoritative crosswalk `B-02-WP02-WP03-AUTHORITATIVE-CONTRACT-TRACEABILITY.md` establishes that the earlier "waiting for WP03" statuses were too conservative. The upstream contracts already define the Recovery Session state set, Token state graph, R3/R4 risk levels and confirmation levels, and Genesis/Hash Profile constants.
+
+Status corrections:
+- DDL-DEC-06: `SOURCE_EXPLICIT`. Recovery states are CREATED/SCANNING/CLASSIFYING/COMPLETED/BLOCKED/ABANDONED; six trigger values and nine candidate state edges are mapped in the consolidated Recovery Session proposal. Field CHECK and Trigger implementation/test remain WP02 work.
+- DDL-DEC-08: `SOURCE_EXPLICIT`. Token transitions are ISSUED→CONSUMED/EXPIRED/REVOKED; all three are terminal. The candidate v3 SQL now enforces identity immutability, these transitions and no-delete.
+- DDL-DEC-07: `SOURCE_EXPLICIT`. Risk levels are R0–R5; R3/R4 require `double` confirmation and a same-authorization risk snapshot; R1/R2 use `single`; R5 is denied. The candidate SQL uses a composite FK plus an INSERT guard for snapshot/challenge binding and R3/R4 required snapshot.
+- DDL-DEC-11: `SOURCE_EXPLICIT`. Genesis version/hash, JCS version, hash profile, domain separator, framing and fixed vector are defined in the authoritative traceability document. Fresh Init must still implement and test them atomically; no B-01 hash values may be reused.
+
+The current candidate SQL includes the database-expressible portions. It does not claim that SQLite alone proves two independent human confirmation actions, a trusted ledger, unresolved_count=0, Evidence trust, or complete five-event UoW atomicity. Those remain Host/Coordinator/EventStore responsibilities.
+
+This addendum does not itself make any proposed trigger diagnostic string a released public error API. Candidate diagnostics remain subject to final catalog/fingerprint freeze.
