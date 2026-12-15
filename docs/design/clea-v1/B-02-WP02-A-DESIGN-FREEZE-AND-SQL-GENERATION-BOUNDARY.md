@@ -280,12 +280,12 @@ Remaining WP03 gate: verify the full 894-byte canonical event/hash fixed vector 
 
 ## 16. Exact SQLite 3.37.0 candidate acceptance result
 
-Run `49458769905` passed:
+Run `49459864369` passed:
 - exact SQLite 3.37.0 + JSON1 and CPython 3.10.12 linked against that runtime;
 - B-01 299 tests, 0 failures/errors;
-- WP02 73 tests across composite FKs, Genesis/hash vectors, v1/v5 integration, exact legacy fingerprint, both v2 paths, v6 Results guards and full fresh v1→v6 candidate migration;
-- failure injection at each fresh migration version, with DDL/ledger/user_version rollback;
-- postflight `foreign_key_check`, `integrity_check`, `quick_check`;
+- WP02 75 tests across composite FKs, Genesis/hash vectors, v1/v5 integration, exact legacy fingerprint, both v2 paths, v6 Results guards and full fresh v1→v6 candidate migration;
+- Fresh Init applies v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolls the entire database back to empty;
+- per-version migration failure injection, ledger/user_version rollback and postflight `foreign_key_check`, `integrity_check`, `quick_check`;
 - exact SHA-256 of all eight SQL artifacts.
 
 Fresh candidate target Schema Fingerprint:
@@ -294,3 +294,6 @@ Fresh candidate target Schema Fingerprint:
 The exact SQL checksums and per-version source/target fingerprints are frozen in `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`.
 
 This closes the fresh-path SQL candidate generation and exact-runtime verification stage. It does not close production MigrationRunner implementation, the full legacy v1→v6 import path (including `task.received` audit event + `RECEIVED` Projection), or EventStore five-event runtime atomicity. Candidate SQL remains separate from the protected B-01 production migration path.
+
+
+The existing B-01 `SQLiteFreshInitRunner`, `SQLiteMigrationRunner` and `manifest-v1.json` are not compatible with WP02 as-is. Their baseline identity, metadata/event representation, bound-parameter handling and FK postflight timing differ. The separate [WP02 Runner/Manifest v2 Integration Spec](./B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md) records the exact adapter/new-runner contract. B-01 remains unchanged.
