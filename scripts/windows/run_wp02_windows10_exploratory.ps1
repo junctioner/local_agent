@@ -3,7 +3,7 @@
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$Artifacts = Join-Path $RepoRoot "artifacts\windows11-acceptance"
+$Artifacts = Join-Path $RepoRoot "artifacts\windows10-exploratory"
 New-Item -ItemType Directory -Force -Path $Artifacts | Out-Null
 $Stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $Transcript = Join-Path $Artifacts "wp02-windows10-exploratory-$Stamp.log"
@@ -23,7 +23,7 @@ try {
         throw "This exploratory runner requires Windows 10 client (build 19041 or later). Detected: $($OperatingSystem.Caption), version $($OperatingSystem.Version), build $($OperatingSystem.BuildNumber), ProductType $($OperatingSystem.ProductType)."
     }
     if ([Environment]::Is64BitOperatingSystem -ne $true) {
-        throw "This acceptance runner requires 64-bit Windows."
+        throw "This exploratory runner requires 64-bit Windows."
     }
 
     $Root = [IO.Path]::GetPathRoot($RepoRoot)
@@ -61,7 +61,7 @@ try {
         foreach ($Suite in $Suites) {
             Write-Host "=== Running $Suite ==="
             & py -3.12 -m unittest discover -s tests -p $Suite -v
-            if ($LASTEXITCODE -ne 0) { throw "Acceptance suite failed: $Suite" }
+            if ($LASTEXITCODE -ne 0) { throw "Exploratory suite failed: $Suite" }
         }
 
         Write-Host "=== Windows 10 compatibility exploration completed; this is NOT Windows 11 acceptance ==="
