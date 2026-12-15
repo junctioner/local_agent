@@ -62,36 +62,36 @@ These requirements remain mandatory but are not reasons to invent physical colum
 
 Do not add task_id/attempt_id NOT NULL constraints to Evidence or Recovery Observation merely to simplify a validator. Do not add result_id/evidence_id columns to audit_events solely to simulate a payload foreign key.
 
-### 3.3 UPSTREAM_GAP — obtain/resolve the authoritative contract; do not guess
+### 3.3 UPSTREAM_GAP — current disposition
 
-- Recovery session state literals, allowed transition edges, terminal semantics, and the `completed_at_utc` / `classification_digest` combinations for BLOCKED and ABANDONED.
-- Capability Token state-transition allowlist, beyond the already explicit state values and consumed_at consistency check.
-- Exact authorization risk-level literals and the rule identifying which confirmation levels require a same-authorization risk snapshot.
-- WP03 authoritative Genesis/hash-profile initialization contract, including whether initialization writes a first event and exact metadata key/value semantics.
-- Exact supported legacy schema fingerprints, table-name set, and legacy fixture contract.
-- Event payload identity semantics needed for result/evidence projection ownership.
+The previously listed Recovery, Token, risk-level, Genesis/hash-profile and supported legacy TaskStore source-contract gaps have been reconciled against authoritative WP03 documents and are implemented in candidate SQL/tests. They are no longer blockers to the fresh-path SQL candidate.
 
-These gaps do not stop creating unrelated source-explicit tables. They do block the affected final triggers/constraints and final migration acceptance.
+The remaining payload-to-Result/Evidence identity semantics are intentionally an application-layer boundary: audit_events has no physical result_id/evidence_id columns, so Reducer/Registry/Coordinator validation owns this relationship. Do not invent payload-derived FK columns to make it look like a SQL constraint.
 
-### 3.4 RUNTIME_REQUIRED — must be proven on exact SQLite 3.37.0
+No currently identified upstream contract gap blocks the fresh v1→v6 candidate path. The full legacy semantic import and production Runner remain separate release gates, not unresolved schema-design guesses.
 
-- v1 creates `results`/`evidence` with a foreign key to the not-yet-created v4 `execution_attempts`; then v4 creates the parent. Test DDL creation, v4 completion, valid and invalid DML, and FK enforcement.
-- `tasks` ↔ `task_revisions` deferred circular FK behavior at transaction commit.
-- All composite FK parent-key definitions and nullable child-key combinations selected for the final candidate.
-- v6 preflight, atomic removal/replacement of the v1 results UPDATE guard, and exactly one final UPDATE guard after v6.
-- Every migration's transaction rollback under injected failures at DDL, data import, trigger install, migration ledger, and user_version stages.
-- Full empty-database v1-v6 execution and exact supported legacy v1-v6 execution, followed by `foreign_key_check`, `integrity_check`, `quick_check`, and object inventory.
+### 3.4 RUNTIME_REQUIRED — current disposition
 
-Synthetic DDL tests are useful component evidence but do not satisfy full migration acceptance.
+<badge color="success">Fresh candidate path verified</badge> Exact SQLite 3.37.0 + JSON1 / CPython 3.10.12 run [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369) passed the following on the actual committed candidate SQL:
 
-### 3.5 DECISION_REQUIRED — candidate design is recorded; final SQL requires a closed decision
+- v1 forward references to v4 `execution_attempts`, deferred circular task/revision FK, composite FK and nullable-child behavior;
+- v6 Results preflight and atomic v1-guard replacement;
+- fresh v1→v6 sequence, exact object/trigger inventory, per-version failure rollback, and whole Fresh Init rollback at each version;
+- `foreign_key_check`, `integrity_check`, `quick_check`, Genesis/hash vectors and exact candidate checksums.
 
-- Composite UNIQUE/FK exact parent and child column lists, NULL pairing CHECKs, and ON DELETE/UPDATE actions for each cross-object relation.
-- Projection checkpoint relation: `last_event_id`, `last_sequence_no`, and business-object ownership. Use a physical FK only where the columns genuinely exist; otherwise retain Coordinator/Reducer validation.
-- Exact trigger inventory, stable error identifiers/text, and trigger bodies; do not count a proposal as an installed trigger.
-- Results v6 final UPDATE guard precedence and atomic replacement contract.
-- Candidate indexes not explicitly present in source DDL; include only with query-plan evidence.
-- Runtime schema fingerprint canonicalization. Keep it distinct from byte-exact migration artifact SHA-256.
+The exact legacy source fingerprint and v1/v2 rename/import path also pass. The full legacy v1→v6 semantic path (including `task.received` Audit Event and `RECEIVED` Projection) has not yet been implemented or claimed. Production Runner file-backed failure injection remains outstanding.
+
+### 3.5 DECISION_REQUIRED — current disposition
+
+The following candidate decisions are now concretely implemented and exact-runtime tested: composite FK parent/child keys; nullable-child behavior; Projection checkpoint FKs where physical columns exist; Recovery state machine and field combinations; R3/R4 snapshot binding and R5 denial; v6 Results guard precedence/replacement; schema fingerprint and artifact checksum profiles.
+
+Still requiring release-level closure:
+- Stable application-facing diagnostic identifiers/text for all non-audit candidate triggers.
+- Final review of candidate trigger inventory against the authoritative catalog and production Runner integration.
+- Query-plan evidence for any index beyond explicit source requirements.
+- Final released manifest bound to production Runner behavior and its measured source/target fingerprints.
+
+Do not reopen the already tested fresh-path constraints without a concrete failing invariant or authoritative contract change.
 
 ## 4. Cross-object constraint policy for candidate SQL
 
@@ -110,9 +110,9 @@ The Recovery session field-combination conflict is a real final-SQL blocker for 
 Until the authoritative Recovery contract is reconciled:
 - Create the source-explicit `recovery_sessions` columns and primary key only.
 - Preserve `recovery_observations.evidence_id NOT NULL` and its explicit FK.
-- Do not install a guessed status transition trigger or guessed BLOCKED/ABANDONED timestamp/digest CHECK.
-- Keep append-only protection for recovery_observations only if its exact source-explicit trigger behavior is available.
-- Mark the Recovery status guard as `UPSTREAM_GAP`, not as an accepted design.
+- The Recovery state literals, nine allowed edges, terminal combinations and immutable identity rules are now sourced from the reconciled WP03 Recovery contract and implemented in v5 candidate SQL.
+- The exact SQLite 3.37.0 candidate suite verifies allowed/forbidden transitions, terminal immutability, DELETE rejection and field CHECK combinations.
+- Evidence association/trust semantics remain enforced by the Recovery/Coordinator application layer; `evidence_id NOT NULL` plus FK only proves a registered Evidence reference.
 
 ## 6. Migration implementation contract
 
@@ -139,29 +139,30 @@ Generate candidate artifacts under:
 - `v0003_authorization_and_confirmation_schema.sql`
 - `v0004_attempt_idempotency_and_audit_schema.sql`
 - `v0005_state_projection_and_recovery_schema.sql`
-- `v0006_result_attempt_binding_constraints.sql`
+- `v0006_results_final_guards.sql`
 - `MIGRATION-CANDIDATE-MANIFEST.md`
 
 The `sql-candidate` directory is explicitly non-production. Candidate files must include comments for unresolved gates and must never silently choose an unapproved constraint. Each file is to be executed by the isolated SQLite 3.37.0 harness; final promotion requires the runtime and upstream gates in §§3–6 to close.
 
 ## 8. Acceptance checklist
 
-- [ ] 22 tables appear exactly once in the ownership map.
-- [ ] Candidate SQL table/column inventory exactly matches the Field-Level DDL Specification.
-- [ ] No unsupported enum literals, JSON schema, FK columns, CHECK, trigger error codes, or ON DELETE/UPDATE actions are invented.
-- [ ] Every candidate trigger maps one-to-one to a frozen trigger catalog entry.
-- [ ] v1-v6 candidate SQL runs from empty DB on SQLite 3.37.0.
-- [ ] Supported legacy path runs from a real, exact fixture on SQLite 3.37.0.
-- [ ] Every migration rollback test leaves schema, ledger, and user_version unchanged.
-- [ ] Postflight FK/integrity/quick checks pass after each migration.
-- [ ] Candidate Manifest checksums match exact committed SQL bytes.
-- [ ] B-01 files/runtime/security gates remain unchanged.
+- [x] 22 tables appear exactly once in the ownership map and the candidate SQL table inventory is checked on exact SQLite 3.37.0.
+- [x] Candidate fresh-path v1→v6 SQL executes on SQLite 3.37.0.
+- [x] No unresolved enum/JSON/FK invention is used to force application-layer payload semantics into SQL.
+- [x] Candidate triggers are checked against the authoritative catalog and exact inventory tests.
+- [x] Fresh-path migration rollback and whole Fresh Init rollback are verified at every version.
+- [x] Postflight `foreign_key_check`, `integrity_check`, and `quick_check` pass.
+- [x] Candidate Manifest records exact SQL artifact checksums and per-version source/target fingerprints.
+- [x] B-01 files/runtime/security gates remain unchanged.
+- [ ] Complete legacy v1→v6 semantic import, including `task.received` Audit Event and `RECEIVED` Projection.
+- [ ] Implement and test the production WP02 MigrationRunner on real database files.
+- [ ] Freeze stable diagnostic identifiers/text and bind the released manifest to production Runner behavior.
 
 ## 9. Current conclusion
 
-WP02-A is partially frozen: topology, table ownership, explicit field-level definitions, source-explicit constraints, and the separation between SQL and application validation are now fixed for candidate generation.
+WP02-A design freeze and fresh-path SQL candidate generation are complete for the current 22-table schema family. Exact SQLite 3.37.0 CI [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369) verifies the fresh v1→v6 candidate sequence, Genesis/hash vectors, all fresh-path rollback points, and schema integrity.
 
-WP02 is not yet final-SQL-ready. The remaining gates are narrow and explicit rather than a blanket prohibition on all SQL work. Proceed with candidate generation and exact-runtime execution in the isolated candidate area; do not label candidates as production migrations until the acceptance checklist passes.
+WP02 is not yet a released migration system. The remaining work is no longer broad schema design: it is (1) full legacy v1→v6 semantic import, (2) production MigrationRunner implementation and file-backed fault injection, and (3) final error-catalog/manifest release binding. Keep candidate SQL explicitly non-production until those gates pass.
 
 
 ## 10. Existing Library v0001.sql artifact reconciliation
@@ -309,3 +310,17 @@ The separate WP02 Manifest v2 loader and fresh profile manifest are now committe
 The loader validates a distinct `clea-wp02-v1` baseline, exact source kind/fingerprint selection, contiguous schema-kind/fingerprint chain, canonical artifact checksums, named SQL parameter declarations, safe repository-relative paths and the v4 FK-check threshold. It does not alter the protected B-01 loader.
 
 A combined legacy v1 artifact now exists at `sql-candidate/v0001_legacy_taskstore_baseline_bundle.sql`, so the rename and baseline can be one transaction and one checksum unit. A schema-only legacy v1→v6 test has also been added. The first exact-runtime run exposed a fixture fingerprint mismatch because the test duplicated the legacy DDL with different SQL text; the test now imports the canonical `LEGACY_DDL` tuple from the frozen source-fingerprint test. Exact-runtime rerun is pending. This schema-only test intentionally does not claim the required legacy `task.received` event and `RECEIVED` Projection import.
+
+
+## 18. Superseding status — fresh candidate path verified (2026-12-15)
+
+This section supersedes earlier progress snapshots in §§11–17 where they describe v2/v6 as absent, Recovery guards as unresolved, Genesis initialization as pending, or fresh v1→v6 execution as unverified. Those statements were historically accurate when written but are no longer current.
+
+Authoritative current evidence:
+- Exact SQLite 3.37.0 CI: [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369), success.
+- B-01 protected baseline: 299 tests passed.
+- WP02 exact-runtime suite: 75 tests passed across FK experiments, v1, Genesis/hash vectors, v1-v5 integration, legacy fingerprint, v2 import, v6 Results guards, and fresh full-migration/Fresh-Init harness.
+- All eight candidate SQL artifacts have exact SHA-256 checksums recorded in `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`.
+- Fresh target Schema Fingerprint: `be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`.
+
+Remaining release gates are precisely those listed in the Candidate Manifest §6. In particular, the successful full fresh-path test harness is not the production MigrationRunner and does not prove the legacy event/Projection semantic import or WP03 EventStore runtime five-event atomicity. No production release claim is made.
