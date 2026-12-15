@@ -149,6 +149,35 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
         self.db.execute("UPDATE artifacts SET status='DELETED',deleted_at_utc=? WHERE artifact_id='artifact-1'", (LATER,))
         self.assertEqual(self.db.execute("SELECT status FROM artifacts").fetchone()[0], "DELETED")
 
+    def test_expiry_timestamp_cannot_be_cleared_after_expiration(self) -> None:
+        self.insert_artifact()
+        self.db.execute(
+            "UPDATE artifacts SET status='AVAILABLE',published_at_utc=? WHERE artifact_id='artifact-1'",
+            (NOW,),
+        )
+        self.db.execute(
+            "UPDATE artifacts SET status='EXPIRED',expires_at_utc=? WHERE artifact_id='artifact-1'",
+            (LATER,),
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "expiry timestamp"):
+            self.db.execute(
+                "UPDATE artifacts SET expires_at_utc=NULL WHERE artifact_id='artifact-1'"
+            )
+
+    def test_deletion_timestamp_cannot_be_cleared_after_deletion(self) -> None:
+        self.insert_artifact()
+        self.db.execute(
+            "UPDATE artifacts SET status='REVOKED' WHERE artifact_id='artifact-1'"
+        )
+        self.db.execute(
+            "UPDATE artifacts SET status='DELETED',deleted_at_utc=? WHERE artifact_id='artifact-1'",
+            (LATER,),
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "deletion timestamp"):
+            self.db.execute(
+                "UPDATE artifacts SET deleted_at_utc=NULL WHERE artifact_id='artifact-1'"
+            )
+
     def test_artifact_invalid_transition_is_rejected(self) -> None:
         self.insert_artifact()
         with self.assertRaises(sqlite3.IntegrityError):
@@ -232,6 +261,20 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE deliveries SET delivery_key='other' WHERE delivery_id='delivery-1'")
 
+    def test_delivered_receipt_cannot_be_cleared(self) -> None:
+        self.insert_delivery()
+        self.db.execute(
+            "UPDATE deliveries SET status='SENDING',attempt_count=1 WHERE delivery_id='delivery-1'"
+        )
+        self.db.execute(
+            "UPDATE deliveries SET status='DELIVERED',delivered_at_utc=?,receipt_json='{}' WHERE delivery_id='delivery-1'",
+            (LATER,),
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "timestamp and receipt"):
+            self.db.execute(
+                "UPDATE deliveries SET receipt_json=NULL WHERE delivery_id='delivery-1'"
+            )
+
     def test_recovery_session_must_start_created_at_event_tip(self) -> None:
         with self.assertRaises(sqlite3.IntegrityError):
             self.insert_recovery("RUNNING")
@@ -283,6 +326,17 @@ class ArtifactDeliveryRecoveryIdempotencyTests(unittest.TestCase):
         self.db.execute("UPDATE operation_idempotency SET status='OUTCOME_UNKNOWN' WHERE idempotency_id='idem-1'")
         self.db.execute("UPDATE operation_idempotency SET status='COMPLETED',completed_at_utc=?,result_digest=? WHERE idempotency_id='idem-1'", (LATER, HASH_A))
         self.assertEqual(self.db.execute("SELECT status FROM operation_idempotency").fetchone()[0], "COMPLETED")
+
+    def test_completed_idempotency_timestamp_cannot_be_cleared(self) -> None:
+        self.insert_idempotency()
+        self.db.execute(
+            "UPDATE operation_idempotency SET status='COMPLETED',completed_at_utc=?,result_digest=? WHERE idempotency_id='idem-1'",
+            (LATER, HASH_A),
+        )
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "completion and result digest"):
+            self.db.execute(
+                "UPDATE operation_idempotency SET completed_at_utc=NULL WHERE idempotency_id='idem-1'"
+            )
 
     def test_idempotency_completed_requires_terminal_fields(self) -> None:
         self.insert_idempotency()
