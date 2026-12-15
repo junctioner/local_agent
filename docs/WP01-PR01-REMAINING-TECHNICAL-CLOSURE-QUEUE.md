@@ -61,6 +61,8 @@ The v3 candidate does **not** close C-02. Remaining:
 
 No implementation, DDL, migration, or tests are authorized or claimed.
 
+**C-02 error/consumer candidate update (2026-12-15):** consolidated proposal: `docs/WP01-PR01-C02-TASKREVISION-ERROR-TAXONOMY-AND-CONSUMER-CLOSURE-CANDIDATE-v3.md`. It proposes a closed Application error set (separate from event ReasonCodes and M2.9.6 PASS/FAIL/UNVERIFIABLE), safe-message/redaction rules, retry=false, and explicit WP05 Phase A/Phase B, WP06 admission, WP04 F02, and WP08 recovery boundaries. It does not close C-02: M2.9.3 technical-owner adoption is pending; WP06's authoritative PolicyEvaluation reader and the full predicate-to-reference/read-capability/association matrix remain blocking; F05 and C-03 remain open. No tests or implementation are authorized.
+
 ### C-03 — M2.9.2 field-level schema alignment
 
 **Owner role:** M2.9.2 Schema / Migration (assigned to `bjw` by project-owner direction).
