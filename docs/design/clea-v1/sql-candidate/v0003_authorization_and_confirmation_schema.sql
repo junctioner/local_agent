@@ -2,8 +2,8 @@
 -- Source: B-02-WP02-V1-V6-FIELD-LEVEL-DDL-SPECIFICATION.md §§3.8-3.11.
 -- Status: CANDIDATE / NOT RELEASED / PARTIAL.
 -- Explicit table fields, PK/UNIQUE, basic CHECK, FKs, and candidate trigger
--- guards TRG-011..017. Same-authorization confirmation snapshot binding remains
--- pending its final composite key/FK closure.
+-- guards TRG-011..017. Same-authorization snapshot ownership is enforced by
+-- the candidate composite FK; R3/R4 mandatory-snapshot rule remains unresolved.
 -- Migration ledger row and PRAGMA user_version=3 belong to the Runner transaction.
 
 CREATE TABLE authorization_requests (
