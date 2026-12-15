@@ -58,12 +58,12 @@ The concrete Protocol name/signature, immutable return representation and exact 
 | DIG-01 | Preserve the existing PR01-D JCS payload digest as a historically meaningful payload digest; do not silently redefine it as TaskRevision digest. | ADOPTED |
 | DIG-02 | Define a distinct, version-bound TaskRevision digest. | ADOPTED |
 | DIG-03 | The normative TaskRevision envelope must bind both Task Protocol schema version and canonicalization profile/version. | ADOPTED |
-| DIG-04 | Exact envelope field set and order. | OPEN — exact normative specification required |
-| DIG-05 | Exact serialization, UTF-8 bytes, framing, domain-separation bytes and hash-input construction. | OPEN — byte-exact normative specification required |
-| DIG-06 | Exact digest profile identifier/version and compatibility mapping. | OPEN — must be consistent with CAN-03 and the final envelope specification |
+| DIG-04 | Exact envelope field set and order, as specified in `WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md` §3. | PROJECT-OWNER ADOPTED 2026-12-15 |
+| DIG-05 | Exact serialization, UTF-8 bytes, framing, domain-separation bytes and hash-input construction, as specified in `WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md` §4. | PROJECT-OWNER ADOPTED 2026-12-15 |
+| DIG-06 | Exact digest profile identifier/version and compatibility mapping, as specified in `WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md` §2. | PROJECT-OWNER ADOPTED 2026-12-15 |
 | DIG-07 | Preserve historical digest meaning; define any historical verification/migration procedure without silently rewriting prior values. | PRESERVATION PRINCIPLE ADOPTED; PROCEDURE OPEN |
 
-**Important:** DIG-04 through DIG-06 are not closed by adopting general recommendations. No formula, prefix, delimiter, field ordering, framing, alias, or golden vector is approved in this record. These must be authored as a complete byte-exact contract before the TaskRevision digest contract can be considered closed.
+**Decision update (2026-12-15):** By explicit project-owner instruction, DIG-04 through DIG-06 are adopted as the single byte-exact contract in `docs/WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md`. Its V1-001 golden vector corrects a 59-character erroneous digest transcription in candidate v2. The arithmetic and cross-contract audit is recorded in `docs/WP01-PR01-TASKREVISION-DIGEST-V2-INDEPENDENT-ARITHMETIC-CONSISTENCY-AUDIT.md`. This closes the C-01 owner-decision/specification workstream; it does not waive the separately required formally appointed independent review.
 
 ## 2E. C05-F01 — Persisted digest-profile selector
 
@@ -173,14 +173,14 @@ The reviewer must provide a reasoned `APPROVE`, `REJECT`, or `NEEDS REVISION` di
 | Project-owner adoption of recommended SCH positions | RECORDED; field-level review pending |
 | Project-owner adoption of recommended READ positions | RECORDED; concrete Protocol/taxonomy pending |
 | Project-owner adoption of TR-DIGEST principles | RECORDED |
-| Byte-exact TR-DIGEST envelope (DIG-04–DIG-06) | OPEN |
+| Byte-exact TR-DIGEST envelope (DIG-04–DIG-06) | PROJECT-OWNER ADOPTED; NORMATIVE CONTRACT RECORDED; INDEPENDENT REVIEW PENDING |
 | Independent reviewer appointment | NOT APPOINTED |
 | Independent review | NOT COMPLETED |
 | TaskRevision implementation authorization | NOT AUTHORIZED |
 
 ## 6. Explicit non-authorization
 
-This record does not authorize implementation or modification of runtime code, schemas, migrations, APIs, Ports, Repositories, UoW adapters, or storage. It does not authorize golden-vector generation as an approved contract artifact, CI execution as an acceptance gate, Executor activation, production credential issuance, real process execution, PR merge, or changing PR #102 from Draft.
+This record does not authorize implementation or modification of runtime code, schemas, migrations, APIs, Ports, Repositories, UoW adapters, or storage. The normative golden vector is adopted as a design artifact only; runtime conformance tests and CI acceptance remain unauthorized pending the required independent review and implementation authorization. Executor activation, production credential issuance, real process execution, PR merge, and changing PR #102 from Draft remain unauthorized.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
 
@@ -220,3 +220,23 @@ The project owner records completion of `docs/WP01-PR01-C05-F09-PATH-C-TASKREVIS
 Key conditional finding: if Path C/C1 is approved, legacy snapshot rows must never be used as a fallback source for the active TaskRevision exact reader and must never be fabricated into TaskRevisionReadRecord. During `LEGACY_IMPORT_DEFERRED`, normal TaskRevision-dependent operations should be blocked by the Host gate. If an exact reader is nevertheless invoked, a no-row result cannot be interpreted as valid `MISSING`; it is an unavailable/incomplete/unverifiable condition under the eventual authoritative taxonomy. Valid exact-revision absence remains possible only in a normal fully migrated state after a complete authoritative lookup in a valid stable snapshot.
 
 This is a conditional project-owner audit, not technical approval of C1 and not a new error taxonomy or API. M2.9.2 deferred-state semantics, M2.9.3 exact-read admission contract, taxonomy mapping and Host gate remain open. No implementation or test is authorized.
+
+
+## 2N. C-01 — DIG-04–DIG-06 byte-exact TaskRevision digest adoption
+
+The project owner explicitly adopts the single normative contract in `docs/WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md`:
+
+- DIG-04: exact envelope field set and order are adopted.
+- DIG-05: exact UTF-8, U64BE/LP64 framing, domain-separation bytes, revision encoding, payload-byte inclusion, SHA-256 construction, and output representation are adopted.
+- DIG-06: the exact digest profile `clea-task-revision-jcs-sha256-v1` and complete case-sensitive ContractVersion `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` are adopted.
+- PR01-D payload digest remains SHA-256(JCS payload bytes) under `rfc8785/1`; it is not redefined.
+- The normative golden vector V1-001 is adopted with its corrected 64-character SHA-256 value.
+- The candidate v2 vector transcription error and its correction are documented in `docs/WP01-PR01-TASKREVISION-DIGEST-V2-INDEPENDENT-ARITHMETIC-CONSISTENCY-AUDIT.md`.
+
+Disposition:
+- C-01 owner-decision/specification workstream: **CLOSED**.
+- Formal independent review: **PENDING**; the reviewer must be appointed and must not be the author of the decision material.
+- F02 and F05: **OPEN** under their own contracts; this adoption does not close duplicate semantics or SQLite TEXT byte-round-trip evidence.
+- WP01 E1: C-01 closure evidence is available for inclusion; overall WP01 E1 remains **NOT PASSED** until all other gates and required independent review are complete.
+- TaskRevision implementation authorization: **NOT AUTHORIZED**.
+- Runtime conformance tests / CI acceptance: **NOT AUTHORIZED** by this decision.
