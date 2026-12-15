@@ -127,16 +127,23 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 
 All six fresh/legacy candidate migration-version SQL paths now exist, and the fresh v1→v6 SQL sequence passes the test-only migration harness. This is not yet a released migration system.
 
-1. Runner candidates now pass exact-runtime success-path and Fresh Init rollback tests. Complete the expanded per-version file-backed upgrade rollback rerun, then bind the final released manifest to production Runner behavior. The existing B-01 runner remains unchanged.
+1. WP02 MigrationRunner and Fresh Init Runner candidates pass exact SQLite 3.37.0 file-backed tests, including rollback injection at every upgrade version v2–v6 and whole Fresh Init rollback at every version. Bind the final released manifest to production Runner behavior after the legacy semantic path closes. The existing B-01 runner remains unchanged.
 2. Implement Runner-level legacy digest recomputation, source/target row counts, primary-key set reconciliation and conflict reconciliation.
 3. Complete the legacy v1→v6 path, including the required legacy `task.received` audit event and `RECEIVED` Projection import. The current legacy test proves v1/v2 import only; it does not claim the complete legacy path.
 4. Implement EventStore runtime five-event transaction-group ordering, hash-chain append/head updates and failure atomicity from WP03.
 5. Freeze proposed non-audit diagnostic identifiers/error strings into the authoritative error catalog.
-6. The WP02 Fresh Init Runner is file-backed and rolls back the whole database at every version. The upgrade Runner now has file-backed rollback injection for each v2–v6; exact-runtime rerun is pending.
+6. Closed for candidate acceptance: the WP02 Fresh Init Runner rolls back the whole database at each v1–v6 failure point, and the upgrade Runner rolls back each v2–v6 failure point on file-backed databases under exact SQLite 3.37.0. Production COMMIT-outcome fault injection remains a separate hardening task.
 7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
 
-The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates now exist, and passed exact SQLite 3.37.0 CI in run 49463822063. The expanded per-version upgrade rollback test is pending run 49464195873. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
+The in-memory/test-only full fresh-path harness is not the production runner. Separate WP02 upgrade and whole-database Fresh Init Runner candidates passed exact SQLite 3.37.0 CI in run 49464195873, including per-version file-backed rollback tests. The remaining major release blocker is the legacy semantic import and EventStore integration. The existing B-01 MigrationRunner/FreshInitRunner remain unchanged; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 semantic-import pass is claimed.
 
 ## 7. Safety boundary
 
 These candidate SQL files are not integrated into the protected B-01 production migration path. No user database was accessed. No Executor was enabled, no capability token was issued/consumed, no attempt was created, and no external process was launched. `execution_enabled=false` remains unchanged.
+
+
+## 8. Legacy semantic import status
+
+The schema-only legacy v1→v6 path passes exact SQLite 3.37.0, with its complete source/target fingerprint chain recorded in §2.1. It is not published as a runnable Manifest profile.
+
+The remaining legacy contract gap is documented in [WP02 Legacy Semantic Import Contract Gap](../B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md): the legacy source has no original `request_id`, while the authoritative `task.received` event requires one. A Host-generated migration-observation request ID is a candidate approach, not yet an accepted contract. The semantic migration must use WP03 EventStore/TransactionCoordinator to append the event and `RECEIVED` Projection atomically; no SQL-only bypass or fabricated historical event is allowed.
