@@ -162,3 +162,19 @@ The `sql-candidate` directory is explicitly non-production. Candidate files must
 WP02-A is partially frozen: topology, table ownership, explicit field-level definitions, source-explicit constraints, and the separation between SQL and application validation are now fixed for candidate generation.
 
 WP02 is not yet final-SQL-ready. The remaining gates are narrow and explicit rather than a blanket prohibition on all SQL work. Proceed with candidate generation and exact-runtime execution in the isolated candidate area; do not label candidates as production migrations until the acceptance checklist passes.
+
+
+## 10. Existing Library v0001.sql artifact reconciliation
+
+A Library search on 2026-12-15 found two prior user-owned files named `v0001.sql` and `v0001(1).sql` (47,515 bytes and 26,314 bytes). They are not files in the current branch's WP02 SQL candidate directory and must not be treated as the current authoritative migration.
+
+The 47,515-byte candidate identifies itself as a Fresh-only schema validated on SQLite 3.46.1. Its table family includes `authorization_decisions`, `ingress_receipts`, `confirmations`, `attempts`, `capability_tokens`, `operation_idempotency`, `events`, `artifacts`, `deliveries`, and a Recovery model with `recovery_type` / `observations_count`. The current WP02 field-level specification instead defines 22 tables, including `task_revisions`, `task_conflicts`, `authorization_requests`, `risk_notice_snapshots`, `confirmation_views`, `execution_attempts`, `idempotency_keys`, `audit_transactions`, `audit_events`, five projections, and `recovery_observations.evidence_id`.
+
+These are materially different schema generations, not filename variants. The Library candidate also embeds a different Genesis/event-chain convention and a different Recovery state model. Therefore:
+- Do not copy, rename, upload, or patch either Library `v0001.sql` into the current branch as WP02 v1.
+- Do not combine tables or triggers from that file with the 22-table WP02 schema.
+- Preserve those Library files as historical candidate artifacts; this freeze does not mutate or delete them.
+- Generate new SQL exclusively from the current 22-table Field-Level DDL Specification and its reconciled upstream contracts.
+- The candidate manifest must record the schema family/version and explicitly reject the old table inventory as a fingerprint mismatch.
+
+This discovery is a concrete source of prior non-convergence: the same `v0001.sql` label referred to a different schema family. The current branch now has an explicit canonical schema boundary.
