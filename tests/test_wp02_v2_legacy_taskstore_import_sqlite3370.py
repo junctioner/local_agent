@@ -204,7 +204,7 @@ class WP02LegacyTaskStoreImportTests(unittest.TestCase):
             db.commit()
             db.execute("BEGIN IMMEDIATE")
             execute_sql_file(db, PREPARE)
-            execute_sql_file(db, V1)
+            execute_sql_file(db, V1, INIT_PARAMS)
             db.commit()
             db.execute("BEGIN IMMEDIATE")
             with self.assertRaises(sqlite3.IntegrityError):
