@@ -97,7 +97,7 @@ def create_protected_staging(
     try:
         directory_handle = _open_staging_directory(kernel32, directory_path)
         _verify_protected_dacl(advapi32, directory_handle, user_sid)
-        directory_identity = _query_file_identity(kernel32, directory_handle)
+        directory_identity = _query_file_identity(kernel32, _handle_value(directory_handle))
         if directory_identity.volume_serial_number != parent.identity.volume_serial_number:
             raise WindowsStagingError("staging directory is not on the target parent volume")
 
