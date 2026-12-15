@@ -1,6 +1,6 @@
 # WP02 Legacy task.received Event / RECEIVED Projection Contract Gap
 
-- Status: `UPSTREAM_CONTRACT_GAP`
+- Status: `PARTIALLY_RESOLVED / PAYLOAD_AND_PROJECTION_TIMESTAMP_GAPS_REMAIN`
 - Scope: v5 semantic import for legacy TaskStore tasks
 - Related: `B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md`
 - Current schema-only test: `tests/test_wp02_full_candidate_migration_sqlite3370.py::test_legacy_taskstore_schema_only_v1_v6_path_executes_all_ddl`
@@ -78,3 +78,34 @@ The test intentionally confirms that `audit_events` and `task_state_projection` 
 - Do not emit `result.received` for legacy task_results; they remain read-only, unverified snapshots.
 - Do not create a synthetic Genesis or historical execution event.
 - Do not mark the legacy profile runnable based only on the schema-only test.
+
+
+## 6. WP03 authoritative reconciliation addendum (2026-12-15)
+
+The later M2.10.8 WP03 EventStore design §12 and M2.9.6 §3.2.1 resolve several earlier gaps. The original table above is retained as history; the current disposition is:
+
+| Gap | Current disposition | Authoritative resolution / remaining issue |
+|---|---|---|
+| LEG-01 | **OPEN — source conflict** | M2.9.2 §6.4 says the legacy `created_at_utc` is also retained in the task.received event payload. M2.9.6 task.received@1 currently enumerates only `request_id`, `task_digest`, `source_type`, with strict schemas rejecting undeclared properties. M2.10.8 §12 repeats the ordinary event contract but does not add a conditional legacy property. Do not add an unregistered property or silently drop the M2.9.2 requirement. Resolve by either a versioned event-schema amendment (preferred if payload retention is truly required) or an explicit authoritative correction that task/revision storage alone satisfies retention. |
+| LEG-02 | **RESOLVED** | One Host-generated typed RequestId per imported task via `IdGenerator.new_request_id()`; it is a migration-observation identity, not the historical transport request ID. |
+| LEG-03 | **PARTIALLY RESOLVED** | Event actor is Host and envelope `source='migration'`; `actor_id` must be a Host component/session identifier, never user input. The canonical component value for this migration still needs to be frozen explicitly (the existing envelope example uses `native_host`, but the migration-specific mapping is not stated as a normative literal). |
+| LEG-04 | **RESOLVED** | All task.received events for one v5 legacy-import migration share one Host-generated `transaction_id` and `transaction_purpose='schema_migration'`; Coordinator derives expected count, ordinal and sequence range. |
+| LEG-05 | **PARTIALLY RESOLVED** | Event occurred time is Host migration time, not the legacy created time. All events in a transaction share Coordinator-assigned `recorded_at_utc`; occurred times may differ by event under M2.9.6 §5.1. Whether the migration captures one batch timestamp or one timestamp per task remains unspecified. |
+| LEG-06 | **RESOLVED** | The event batch, task-state Projection, Audit Transaction, ledger-head metadata and v5 migration Ledger row commit in the same v5 SQLite UoW on the active connection. No nested transaction/commit. |
+| LEG-07 | **OPEN** | No authoritative rule defines `task_state_projection.updated_at_utc` for this backfill: event `occurred_at_utc`, transaction `recorded_at_utc`, or a separate projection-write timestamp. Do not choose one by inference. |
+
+### 6.1 Required payload contract decision
+
+The migration event cannot currently be implemented in strict mode without resolving the conflict between M2.9.2 §6.4 and M2.9.6 task.received@1. The candidate must not:
+- add `legacy_created_at_utc` (or any other field) to the event payload without a versioned registry entry;
+- place legacy created time in an unvalidated side channel;
+- omit the old time from all persisted canonical task/revision data;
+- rewrite `occurred_at_utc` to the old time.
+
+The imported `tasks.created_at_utc` and revision provenance remain authoritative persisted fields. If the event itself must also carry the value, define a versioned conditional schema and update the registry, event validator, canonical vector and compatibility rules before coding.
+
+### 6.2 Implementation boundary
+
+The RequestId Port, one-transaction grouping, active-UoW integration, event source and semantic no-fabrication boundary are now design-resolved. The legacy Manifest profile nevertheless remains non-runnable until LEG-01 and LEG-07 are resolved, actor_id/time cardinality is made explicit, and the EventStore/Reducer implementation is authorized by WP03's stage gate.
+
+The WP03 stage gate remains binding: WP03 code implementation cannot start until WP00 E1, WP01 E1 and WP02 E1 pass. This addendum is design reconciliation only; it does not claim EventStore or legacy semantic import has been implemented.
