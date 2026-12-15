@@ -42,6 +42,10 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
             ("task-1", 1, DIGEST, "{}", "v1", "extension_request", TS),
         )
         c.execute(
+            "INSERT INTO task_conflicts VALUES(?,?,?,?,?,?,?,?)",
+            ("conflict-1", "task-1", None, None, DIGEST, "b" * 64, TS, "test"),
+        )
+        c.execute(
             "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
             ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
         )
@@ -221,7 +225,7 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
         self._seed_full_graph()
         mutations = (
             "UPDATE task_revisions SET task_digest=? WHERE task_id='task-1'",
-            "DELETE FROM task_conflicts WHERE conflict_id='missing'",
+            "DELETE FROM task_conflicts WHERE conflict_id='conflict-1'",
             "UPDATE results SET result_kind='changed' WHERE result_id='result-1'",
             "DELETE FROM evidence WHERE evidence_id='evidence-1'",
             "UPDATE risk_notice_snapshots SET locale='fr-FR' WHERE risk_notice_snapshot_id='risk-1'",
