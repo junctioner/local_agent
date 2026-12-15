@@ -232,3 +232,20 @@ PR03-A/B 可以在依赖门禁通过后并行；PR03-C 必须等待 A/B；D 依�
 5. 其余批次按第 5 节依赖顺序推进。
 
 **B-02 已启动设计与工作包管理；代码实现仍受 WP00/WP01/WP02 E1 门禁约束。**
+
+
+## 2.5 B02-R09/R10 Schema Crosswalk（2026-12-15）
+
+已新增静态审查文件：
+
+- `docs/design/clea-v1/B-02-SCHEMA-CROSSWALK-B01-WP02-WP03.md`
+
+审查结论：
+- B-01 candidate `events` 与 WP03 `audit_events` 在表结构、事务组、Genesis、Hash Profile 和 canonical event 输入上均不兼容。
+- WP03 设计明确以 `audit_events` 为唯一权威事件事实；WP02 v4 负责 Audit Transaction/Event 结构。
+- B-01 `v0001.sql` 仍是未发布 candidate；不能将其等同于 WP02 v1，也不能将 B-01 event_hash/Genesis 导入 WP03 profile。
+- WP02 现有实现设计文档引用 M2.9.2 的列级 DDL，但本次 crosswalk 尚未取得 M2.9.2 原始完整 DDL 作为逐列核验依据；该项明确留在 WP02 E1。
+
+当前裁定：B02-R09/R10 **仍 OPEN**，crosswalk 为 PROPOSED / DECISION_REQUIRED。未修改 DDL、Hash 实现、Migration Manifest 或运行时代码；未创建第二套并行事件表。
+
+下一步必须在 WP02 E1 中裁决唯一物理 Schema、Migration 版本图、Genesis/Hash Profile 初始化规则和历史数据兼容策略。WP00/WP01/WP02 E1 全部通过前，PR03-A 至 PR03-G 继续保持代码实现阻断。
