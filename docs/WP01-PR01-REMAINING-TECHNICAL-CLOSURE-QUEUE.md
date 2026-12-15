@@ -14,28 +14,21 @@ This queue converts the adopted project-owner positions and the controlling desi
 
 ### C-01 — TR-DIGEST byte-exact normative contract
 
-**Owner role:** TR-DIGEST (assigned to `bjw` by project-owner direction).
+**Status: CLOSED at project-owner decision/specification level; formal independent review remains pending.**
 
-Required owner-authored contract content:
+Normative contract: `docs/WP01-PR01-TASKREVISION-DIGEST-NORMATIVE-CONTRACT-v1.md`.
 
-1. Digest profile identifier and version, including its grammar and compatibility rules.
-2. Exact Task Protocol schema-version value and exact canonicalization-profile value carried by the contract.
-3. Complete envelope field set, types, nullability, and field order.
-4. Exact serialization algorithm and its version.
-5. Exact character encoding and treatment of invalid/unrepresentable input.
-6. Exact framing of every field, including length width, byte order, and whether lengths count bytes or characters.
-7. Exact domain-separation bytes, if any; otherwise an explicit statement that none are used.
-8. Exact hash algorithm and the complete byte sequence supplied to it.
-9. Exact digest output encoding, casing, and persisted representation.
-10. Compatibility and rejection behavior for unknown schema/profile/digest versions.
-11. Historical PR01-D payload-digest verification rule, kept distinct from the new TaskRevision digest.
-12. At least one fully worked illustrative byte trace, to be converted into normative golden vectors only after approval.
+Arithmetic / consistency audit: `docs/WP01-PR01-TASKREVISION-DIGEST-V2-INDEPENDENT-ARITHMETIC-CONSISTENCY-AUDIT.md`.
 
-**Non-negotiable consistency rules already adopted:** the TaskRevision digest binds both Task Protocol schema version and canonicalization profile/version; `rfc8785/1` remains the existing PR01-D profile identifier; `canonical-json/1` is not presumed to be its alias; Audit Event hash framing is not authority for this domain.
+Project-owner adoption: `docs/WP01-PR01-PROJECT-OWNER-TECHNICAL-DECISION-ADOPTION-RECORD.md`, §2N.
 
-**Exit criterion:** one immutable document revision specifies every byte from envelope input through digest output, with no unresolved “implementation-defined” or inferred behavior. DIG-04, DIG-05 and DIG-06 remain OPEN until then.
+DIG-04, DIG-05 and DIG-06 are adopted. The normative envelope binds the complete three-component ContractVersion, validated TaskId.value, positive request_revision, and exact JCS payload bytes using the adopted domain constant and U64BE/LP64 framing. The golden vector V1-001 is normative.
 
-### C-02 — TR-READ exact revision Protocol and outcome contract
+**Correction:** Candidate v2's printed SHA-256 vector was wrong and only 59 hexadecimal characters. The corrected 147-byte vector was independently recomputed with Python hashlib and cross-checked with OpenSSL. The formula itself passed the byte-length and framing arithmetic review.
+
+**Remaining C-01 work:** formal independent review by a reviewer appointed by the project owner, who must not be the author of the decision material. This review remains part of the overall WP01 E1 gate; it does not reopen the owner-adopted byte formula absent a review finding.
+
+C-02 — TR-READ exact revision Protocol and outcome contract
 
 **Owner role:** M2.9.3 / TR-READ (assigned to `bjw` by project-owner direction).
 
@@ -163,9 +156,10 @@ Required review scope:
 
 ## 3. Execution order and dependencies
 
-1. Complete C-01 and C-02 owner-authored contracts.
-2. Complete C-03 schema alignment against those contracts.
-3. Appoint the independent reviewer and conduct C-04 review against the exact resulting revisions.
+1. C-01 owner decision/specification is closed; include its normative contract and corrected vector in the WP01 E1 evidence package.
+2. Complete C-02 owner-authored exact-read contract.
+3. Complete C-03 schema alignment against the adopted C-01 and completed C-02 contracts.
+4. Appoint the independent reviewer and conduct C-04 review against the exact resulting revisions.
 4. Resolve every review finding and repeat review as needed.
 5. Only after all contract and review gates close may a separate implementation-readiness assessment be prepared.
 6. TaskRevision implementation still requires a distinct, explicit implementation authorization.
@@ -180,7 +174,7 @@ The independent reviewer may be appointed while C-01 through C-03 are in progres
 | Project-owner adoption of recommended SCH positions | RECORDED; field-level alignment pending |
 | Project-owner adoption of recommended READ positions | RECORDED; exact Protocol/taxonomy pending |
 | Project-owner adoption of TR-DIGEST principles | RECORDED |
-| DIG-04 / DIG-05 / DIG-06 byte-exact contract | OPEN |
+| C-01 / DIG-04 / DIG-05 / DIG-06 byte-exact contract | CLOSED — OWNER ADOPTED; INDEPENDENT REVIEW PENDING |
 | C-02 exact-read Protocol/outcome contract | OPEN |
 | C-03 schema alignment | OPEN |
 | Independent reviewer appointment | NOT APPOINTED |
