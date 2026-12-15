@@ -146,7 +146,7 @@ class WP02MigrationManifestTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path, root = _write_fixture(Path(directory))
             document = json.loads(path.read_text(encoding="utf-8"))
-            document["profiles"][0]["migrations"][0]["target_schema_kind"] = "clea/v1"
+            document["profiles"][0]["migrations"][0]["target_schema_kind"] = "clea-wp02/v2"
             path.write_text(json.dumps(document), encoding="utf-8")
             with self.assertRaisesRegex(WP02MigrationManifestError, "schema-kind chain"):
                 WP02MigrationManifest.load(path, repository_root=root)
