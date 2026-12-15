@@ -1,3 +1,16 @@
+# SUPERSEDED HISTORICAL RECORD — Windows 11 wording corrected
+
+本文件保留 2026-12-10 的历史阶段性测试回报，但其 Windows 11 环境描述已被后续用户提供的系统信息更正。它不能作为当前 Windows 平台验收记录。
+
+权威更正与当前验收范围：
+- `docs/WINDOWS-PLATFORM-BASELINE-DECISION.md`
+- `docs/WP00-E1-ENVIRONMENT-CORRECTION-AND-ACCEPTANCE-SCOPE.md`
+- `docs/WP00-E1-WINDOWS10-LOCAL-SMOKE.md`
+
+当前目标是 Windows 10 Enterprise 22H2 x64（用户报告 OS Build 19045）；不要求 Windows 11。历史 Python 3.10 测试、Firefox 观察和构建结果仍仅为历史阶段性证据，不替代 Python 3.12 本机验证、Windows 10 smoke 或 servicing/security 资格核验。
+
+---
+
 # WP00 E1 Windows 11 本机验收记录（阶段性）
 
 - 验收日期：2026-12-10
