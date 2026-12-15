@@ -169,6 +169,88 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
         finally:
             db.close()
 
+    def test_fresh_init_commits_all_six_versions_and_genesis_in_one_uow(self) -> None:
+        db = self._new_db()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            for version, name, path in MIGRATIONS:
+                source_fingerprint = fingerprint_connection(db)
+                checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+                params = INIT_PARAMS if version == 1 else {}
+                for statement in sql_statements(path):
+                    db.execute(statement, params)
+                db.execute(
+                    "UPDATE installation_metadata SET value=? WHERE key='schema_format_version'",
+                    (str(version),),
+                )
+                db.execute(
+                    "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                    (version, name, checksum, TS, 0, source_fingerprint),
+                )
+                db.execute(f"PRAGMA user_version={version}")
+                if version >= 4:
+                    self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+                self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+            metadata = dict(db.execute("SELECT key, value FROM installation_metadata"))
+            self.assertEqual(metadata["schema_format_version"], "6")
+            self.assertEqual(metadata["last_event_sequence"], "0")
+            self.assertEqual(
+                metadata["last_event_hash"],
+                "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8",
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0],
+                0,
+            )
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM schema_migrations").fetchone()[0], 6)
+            self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0], "ok")
+            db.commit()
+            self.assertEqual(
+                fingerprint_connection(db),
+                "be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779",
+            )
+        finally:
+            db.close()
+
+    def test_fresh_init_failure_at_each_version_rolls_back_the_entire_database(self) -> None:
+        for failed_version, _failed_name, _failed_path in MIGRATIONS:
+            with self.subTest(failed_version=failed_version):
+                db = self._new_db()
+                try:
+                    db.execute("BEGIN IMMEDIATE")
+                    with self.assertRaises(RuntimeError):
+                        for version, name, path in MIGRATIONS:
+                            params = INIT_PARAMS if version == 1 else {}
+                            for statement in sql_statements(path):
+                                db.execute(statement, params)
+                            if version == failed_version:
+                                raise RuntimeError(f"injected Fresh Init failure at v{version}")
+                            db.execute(
+                                "UPDATE installation_metadata SET value=? "
+                                "WHERE key='schema_format_version'",
+                                (str(version),),
+                            )
+                            source = fingerprint_connection(db)
+                            checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+                            db.execute(
+                                "INSERT INTO schema_migrations VALUES(?,?,?,?,?,?)",
+                                (version, name, checksum, TS, 0, source),
+                            )
+                            db.execute(f"PRAGMA user_version={version}")
+                    db.rollback()
+                    remaining = db.execute(
+                        "SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"
+                    ).fetchall()
+                    self.assertEqual(remaining, [])
+                    self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 0)
+                    self.assertEqual(fingerprint_connection(db), fingerprint_connection(
+                        sqlite3.connect(":memory:")
+                    ))
+                finally:
+                    db.close()
+
     def test_each_version_rolls_back_ddl_ledger_and_user_version_on_failure(self) -> None:
         for failed_version, failed_name, failed_path in MIGRATIONS:
             with self.subTest(version=failed_version):
