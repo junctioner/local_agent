@@ -204,15 +204,16 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 
 ## 7. DDL 工件差异与后续修订
 
-基于当前候选 SQL，明确以下待修订项：
+以下两项此前提出的 DDL 修订已落实到当前候选工件：
+- `v0001.sql` 不包含连接级 PRAGMA；外键配置由 ConnectionFactory 在事务外执行。
+- SQL 头部引用本权威基线，并明确 `source_schema` 是 Migration 执行前的 Schema Fingerprint。
 
-1. 移除版本化 DDL 中的 `PRAGMA foreign_keys=ON`，由 ConnectionFactory 在事务外负责。
-2. SQL 头部应引用本权威基线，并说明 `source_schema` 是 Migration 前 Schema Fingerprint。
-3. 为 Schema Fingerprint 增加固定测试向量（空库、Fresh DDL 后、升级前后、显式索引/触发器变化）。
-4. 为 Migration Manifest 定义 `source_schema_kind`，不改变当前数据库列语义。
-5. 将 15 表、25 索引、65 触发器清单自动化对照 DDL，避免文档与 SQL 漂移。
+仍需持续维护的验证/设计事项：
+1. 保持 Schema Fingerprint 固定测试向量覆盖空库、真实 Fresh DDL、显式索引/触发器变化和规范化边界；不能仅依赖一次 live fingerprint 计算。
+2. Migration Manifest 必须独立定义 `source_schema_kind`，不得改变当前数据库列 `source_schema` 的 fingerprint 语义。
+3. 将 15 表、25 索引、65 触发器清单与 DDL 的自动化对照作为防漂移检查；目录更新必须与 SQL 同步。
 
-在完成上述修订及验证前，`v0001.sql` 仍是 candidate，不得标记为 released。
+即使最低版本 DDL 执行验证已通过，`v0001.sql` 仍是 Fresh Init candidate，不得标记为 released。
 
 ## 8. 必须完成的验证
 
