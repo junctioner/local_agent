@@ -24,7 +24,7 @@ from host.clea_host.infrastructure.migration_manifest import (
 
 _HEX_256 = re.compile(r"^[0-9a-f]{64}$")
 _VERSION = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
-_SCHEMA_KIND = re.compile(r"^(empty/v0|legacy_taskstore/v0|clea-wp02/v[1-9][0-9]*)$")
+_SCHEMA_KIND = re.compile(r"^(empty/v0|clea-wp02/v[1-9][0-9]*)$")
 
 
 class WP02MigrationManifestError(ValueError):
@@ -117,6 +117,10 @@ class WP02MigrationManifest:
         profiles_data = document["profiles"]
         if type(profiles_data) is not list or not profiles_data:
             raise WP02MigrationManifestError("WP02 Manifest profiles must be a non-empty array")
+        if len(profiles_data) != 1:
+            raise WP02MigrationManifestError(
+                "fresh-only WP02 Manifest must contain exactly one empty/v0 source profile"
+            )
 
         profiles: list[WP02SourceProfile] = []
         seen_profile_ids: set[str] = set()
@@ -135,6 +139,10 @@ class WP02MigrationManifest:
                 raise WP02MigrationManifestError("WP02 profile_id values must be unique")
             seen_profile_ids.add(profile_id)
             source_kind = _schema_kind(profile_data["source_schema_kind"], "source_schema_kind")
+            if source_kind != "empty/v0":
+                raise WP02MigrationManifestError(
+                    "fresh-only WP02 Manifest supports only the empty/v0 source profile"
+                )
             source_fingerprint = _digest(
                 profile_data["source_schema_fingerprint"], "source_schema_fingerprint"
             )
