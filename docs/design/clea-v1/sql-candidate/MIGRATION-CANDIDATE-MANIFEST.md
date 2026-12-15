@@ -72,18 +72,19 @@ The v1 Fresh Init stores the Host-provided installation ID and UTC timestamps, G
 | `tests/test_wp02_legacy_taskstore_fingerprint_sqlite3370.py` | `4a26e4330f77d820d4f82149e1e7ec2b6e2bbdce` | 1 | exact legacy table/column/FK catalog and fixed source fingerprint |
 | `tests/test_wp02_v2_legacy_taskstore_import_sqlite3370.py` | `899fe5d9fa90db17a659b9dfcb29f1b74d5d6a51` | 5 | legacy rename/import, task/revision/conflict mapping, result snapshot, six read-only guards, orphan preflight, replay rollback, fresh v2 no-op/ledger |
 | `tests/test_wp02_v6_results_guards_sqlite3370.py` | `109e960d25cbf47050f2585ee02f9d57a1859c51` | 8 | v6 preflight, exact trigger replacement, insert binding, update precedence, delete rejection, valid/invalid historical row handling |
-| `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `c306bfd28947acb4d07135557f8ad986ae5112cd` | 2 | fresh v1→v6 SQL sequence, ledger/checksum/user_version, Genesis metadata, FK/integrity/quick checks, per-version rollback |
+| `tests/test_wp02_full_candidate_migration_sqlite3370.py` | `08da4e58e1e627508b7087ff08ec1dfb8e021f79` | 4 | fresh v1→v6 sequence, per-version ledger/checksum/user_version, one-UoW Fresh Init, Genesis metadata, FK/integrity/quick checks, per-version and whole-database rollback |
 | `scripts/print_wp02_candidate_checksums.py` | `34bc2dd65499921cf45bd7384e8a30f653b4212e` | — | prints exact SHA-256 checksums for all eight SQL artifacts |
 
 ## 5. Exact SQLite 3.37.0 CI result
 
-<badge color="success">PASS</badge> Run [49458769905](https://github.com/junctioner/local_agent/actions/runs/49458769905)
+<badge color="success">PASS</badge> Run [49459864369](https://github.com/junctioner/local_agent/actions/runs/49459864369)
 
 - SQLite 3.37.0 + JSON1 built and verified; CPython 3.10.12 linked against that exact SQLite.
 - B-01: 299 tests, 0 failures, 0 errors.
-- WP02 tests: 73 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 2 full fresh v1-v6).
+- WP02 tests: 75 passed (11 + 14 existing FK experiments; 9 v1; 2 Genesis/hash vector; 21 v1-v5; 1 legacy fingerprint; 5 v2; 8 v6; 4 full migration/Fresh Init).
 - Full fresh v1→v6 candidate path passed.
-- Failure injection after the first SQL statement at every migration version rolled back DDL, ledger and user_version.
+- Fresh Init applied v1–v6 and Genesis/profile metadata in one transaction; injected failure at each version rolled the entire database back to empty.
+- Per-version upgrade harness also verified DDL, ledger and user_version rollback.
 - `foreign_key_check`, `integrity_check` and `quick_check` passed.
 - Exact SQL artifact SHA-256 checksums were printed and recorded above.
 - Protected B-01 v0001 fingerprint remained `11df4824759ad4cd8e0ee8078b86dc04ca52fbdb8fc15841c62940bc7c02028b`; this is not the WP02 target fingerprint.
@@ -100,7 +101,7 @@ All six fresh/legacy candidate migration-version SQL paths now exist, and the fr
 6. Add production MigrationRunner failure injection at every version and verify rollback/postflight behavior on real database files, not only the in-memory candidate harness.
 7. Bind the final released manifest and checksums to the production Runner's exact source/target fingerprint and selected source branch.
 
-The full fresh-path harness is test-only; it is not the production MigrationRunner. No legacy v1→v6 end-to-end pass is claimed.
+The full fresh-path harness is test-only; it is not the production MigrationRunner. The existing B-01 MigrationRunner/FreshInitRunner cannot execute WP02 as-is; see [WP02 Runner/Manifest v2 Integration Spec](../B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md). No legacy v1→v6 end-to-end pass is claimed.
 
 ## 7. Safety boundary
 
