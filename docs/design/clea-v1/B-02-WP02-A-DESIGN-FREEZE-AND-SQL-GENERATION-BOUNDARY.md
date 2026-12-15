@@ -219,3 +219,19 @@ The following trigger families remain deliberately absent:
 The non-audit candidate trigger bodies use the proposal catalog's diagnostic identifiers. Those identifiers and error text remain proposed, not an accepted stable application-facing error API. The 21-trigger inventory is therefore an implementation candidate, not a frozen production inventory.
 
 The last exact SQLite 3.37.0 run before the recovery_observations fixture arity correction passed B-01 (299 tests), existing FK experiments (11 + 14), and the v1 candidate test (7), but failed the v1/v3/v4/v5 integration fixture at the 8-vs-9 placeholder mismatch. The fixture was corrected in commit `bfda3978a8a57c4ab731ecb255980f4f2b8f629b`; a fresh exact-runtime CI result is still required before reporting the integration suite as passed.
+
+
+## 13. Candidate composite identity constraints
+
+The candidate SQL was expanded to implement the database-expressible relationships catalogued in the WP02 composite-FK closure:
+- task revision digest is part of the exact parent key referenced by authorization requests;
+- authorization request is bound to the same task and revision in execution attempts;
+- token and authorization request are bound as one parent row for attempts;
+- previous attempts, idempotency keys, Results, and Evidence use attempt/task composite identity where the current fields and NULL semantics permit;
+- audit event task/revision references are all-null or all-non-null;
+- audit events expose composite parent keys for Projection checkpoint sequence and object identity;
+- Recovery Observations use composite attempt/task and Evidence/task references while preserving nullable task/attempt behavior.
+
+The exact SQLite 3.37.0 workflow is currently validating this expanded SQL candidate in run `49454195762`. The previous successful run `49453670187` validates the prior candidate generation (21 triggers and corrected Recovery Observation test fixture), not the newer composite-key changes.
+
+These remain candidate constraints pending formal synchronization of Field-Level DDL / Schema Catalog / Migration Matrix and acceptance of the DDL decisions. The expanded test suite includes cross-task negative cases, cross-authorization snapshot rejection, digest mismatch rejection, and Projection event/object mismatch rejection.
