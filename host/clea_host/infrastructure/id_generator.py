@@ -2,7 +2,7 @@
 import secrets
 
 from host.clea_host.domain.identifiers import (
-    AuthorizationRequestId, ChallengeId, EventId, EvidenceId,
+    AuthorizationRequestId, ChallengeId, DatabaseId, EventId, EvidenceId,
     ExecutionAttemptId, HostSessionId, IdempotencyKeyId, InstallationId,
     PolicyEvaluationId, RecoverySessionId, ResultId, TokenId, TransactionId,
 )
@@ -44,6 +44,9 @@ class SecureIdGenerator:
 
     def new_installation_id(self) -> InstallationId:
         return InstallationId(self._value())
+
+    def new_database_id(self) -> DatabaseId:
+        return DatabaseId(self._value())
 
     def new_recovery_session_id(self) -> RecoverySessionId:
         return RecoverySessionId(self._value())
