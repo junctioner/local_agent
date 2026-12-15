@@ -97,6 +97,19 @@ def validate_local_ntfs_target_path(target_path: str | os.PathLike[str]) -> tupl
     return parent, basename
 
 
+def _validate_local_ntfs_volume(kernel32: Any, root: str) -> None:
+    """Require a fixed local drive backed by NTFS; isolated for deterministic tests."""
+    if kernel32.GetDriveTypeW(root) != 3:  # DRIVE_FIXED
+        raise WindowsPublisherUnsupportedError("only local fixed drives are supported")
+    fs_name = ctypes.create_unicode_buffer(64)
+    if not kernel32.GetVolumeInformationW(
+        root, None, 0, None, None, None, fs_name, len(fs_name)
+    ):
+        raise _last_error("GetVolumeInformationW failed")
+    if fs_name.value.upper() != "NTFS":
+        raise WindowsPublisherUnsupportedError("only local NTFS is currently supported")
+
+
 def open_pinned_local_ntfs_parent(
     target_path: str | os.PathLike[str],
 ) -> tuple[PinnedWindowsDirectory, str]:
@@ -113,15 +126,7 @@ def open_pinned_local_ntfs_parent(
     drive, _ = ntpath.splitdrive(parent)
     root = drive + "\\"
     kernel32 = _kernel32()
-    if kernel32.GetDriveTypeW(root) != 3:  # DRIVE_FIXED
-        raise WindowsPublisherUnsupportedError("only local fixed drives are supported")
-    fs_name = ctypes.create_unicode_buffer(64)
-    if not kernel32.GetVolumeInformationW(
-        root, None, 0, None, None, None, fs_name, len(fs_name)
-    ):
-        raise _last_error("GetVolumeInformationW failed")
-    if fs_name.value.upper() != "NTFS":
-        raise WindowsPublisherUnsupportedError("only local NTFS is currently supported")
+    _validate_local_ntfs_volume(kernel32, root)
 
     relative = ntpath.relpath(parent, root)
     components = [] if relative == "." else relative.split("\\")
