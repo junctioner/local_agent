@@ -1,6 +1,6 @@
 # WP02 / WP03 E1 Dependency Resolution Proposal
 
-- Status: `PROPOSED / NO STAGE-GATE BYPASS`
+- Status: `ADOPTED / WP02_E1_FRESH_PROFILE_ONLY / NO_STAGE_GATE_BYPASS`
 - Date: 2026-12-15
 - Scope: resolve the dependency cycle between WP02 legacy semantic import and the WP03 EventStore implementation gate.
 
@@ -64,3 +64,20 @@ If the first deliverable must already migrate legacy TaskStore v0 databases, the
 ## 5. Recommendation
 
 Adopt the phase split: declare WP02 E1 as fresh-profile migration readiness, keep legacy migration visibly unsupported until WP03 E1, then complete legacy semantic integration. This is the only path that preserves the current stage gate, avoids speculative SQL/event payloads, and allows the already verified fresh migration work to become a completed phase.
+
+
+## 6. Adoption and current disposition (2026-12-15)
+
+The phase split is adopted as the WP02/WP03 sequencing baseline. WP02 E1 is evaluated against the fresh/empty source profile only. The legacy TaskStore v0 profile remains explicitly unsupported in the runnable Manifest until after WP03 EventStore/Reducer implementation and exact-runtime semantic import verification.
+
+The former LEG-01/03/05/07 design ambiguities are no longer open: M2.9.6 §3.2.2 and M2.10.8 §12.1 define `task.received@2`, the conditional `legacy_created_at_utc`, Host actor/source, batch occurrence time, and deterministic Projection timestamp. This closes contract design, not implementation.
+
+The WP02 v2 digest/row/PK reconciliation helper is now implemented and wired into the Runner's legacy v2 path, but its exact SQLite 3.37.0 suite is still pending. This is pre-EventStore data reconciliation only; it does not create Audit Events or Projections and does not make the legacy profile runnable.
+
+### Current phase boundaries
+
+1. **WP02 E1 fresh-profile acceptance:** complete the exact-runtime gate for the fresh Manifest, Fresh Init, upgrade Runner, six-version rollback, schema/Genesis fingerprints and safety invariants.
+2. **WP03 E1:** only after WP00 E1, WP01 E1 and WP02 E1 pass, implement EventStore/TransactionCoordinator/Reducer.
+3. **Post-WP03 legacy integration:** wire `task.received@2` and `RECEIVED` Projection into the active v5 migration UoW; verify reconciliation and transaction/hash integrity; only then publish the legacy profile.
+
+No WP03 stage-gate exception is granted. B-01 remains protected and `execution_enabled=false`.
