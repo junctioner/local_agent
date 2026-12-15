@@ -399,3 +399,16 @@ Because GitHub-hosted Windows Server runners are not a Windows 11 client environ
 The script verifies Windows 11 client x64, local fixed NTFS storage, Python 3.12 and SQLite >= 3.37.0; installs the hash-pinned canonicalization dependency; then runs the three Windows Publisher test suites. It writes a timestamped transcript under `artifacts/windows11-acceptance/` and does not persistently change PowerShell execution policy.
 
 **Execution status:** not yet run on the user's Windows 11 machine. The hosted Windows Server 2022 result must not be substituted for this local acceptance.
+
+## 22. Physical power-loss validation plan
+
+A controlled destructive lab protocol has been specified in:
+
+- `docs/design/wp02/windows-power-loss-durability-validation-plan.md`
+
+The plan separates seven checkpoints: before database work, during migration, after COMMIT/before checkpoint, after finalization/before rename, across the rename call, after rename success/before cleanup, and after cleanup. It requires a sacrificial isolated DUT, independent power controller and off-device evidence, post-boot SQLite/schema validation, and at least 30 iterations per scenario.
+
+**Status: DESIGN READY FOR CONTROLLED LAB EXECUTION; PHYSICAL POWER-LOSS TRIALS NOT RUN.**
+
+The current W22 process-crash suite remains distinct evidence. Neither successful process termination tests nor a successful live rename establish power-loss durability of the NTFS directory entry. Until the physical experiment is completed, the directory-entry durability guarantee remains **NOT ESTABLISHED**. The plan explicitly prohibits using a developer's primary workstation or production data for destructive trials.
+
