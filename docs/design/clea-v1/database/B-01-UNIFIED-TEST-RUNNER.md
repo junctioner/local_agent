@@ -27,7 +27,7 @@ py -3.12 scripts/run_b01_tests.py --failfast
 
 ## Scope
 
-The runner executes the 22 explicitly registered B-01 test modules (currently 284 tests), in dependency/verification order:
+The runner executes the 22 explicitly registered B-01 test modules (currently 285 tests), in dependency/verification order:
 
 1. Schema fingerprint
 2. Migration Manifest validation
