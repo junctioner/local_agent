@@ -253,11 +253,15 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "clea_risk_notice_snapshots_no_delete",
                 "clea_confirmation_views_no_update",
                 "clea_confirmation_views_no_delete",
+                "clea_confirmation_views_snapshot_binding_guard",
                 "clea_capability_tokens_identity_immutable",
                 "clea_capability_tokens_state_transition",
                 "clea_capability_tokens_no_delete",
                 "clea_recovery_observations_no_update",
                 "clea_recovery_observations_no_delete",
+                "clea_recovery_sessions_identity_immutable",
+                "clea_recovery_sessions_state_transition",
+                "clea_recovery_sessions_no_delete",
             },
         )
 
@@ -390,6 +394,135 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "UPDATE task_state_projection SET last_event_id='event-2', "
                 "last_sequence_no=2 WHERE task_id='task-1'"
             )
+
+    def _insert_recovery_session(
+        self,
+        recovery_id: str,
+        status: str = "CREATED",
+        completed_at: str | None = None,
+        classification_digest: str | None = None,
+        trigger: str = "manual_request",
+    ) -> None:
+        self.db.execute(
+            "INSERT INTO recovery_sessions VALUES(?,?,?,?,?,?,?)",
+            (recovery_id, "host-1", trigger, status, TS, completed_at, classification_digest),
+        )
+
+    def test_recovery_session_allows_exact_nine_state_edges(self) -> None:
+        cases = (
+            ("CREATED", "SCANNING", None, None),
+            ("CREATED", "BLOCKED", TS, None),
+            ("CREATED", "ABANDONED", TS, None),
+            ("SCANNING", "CLASSIFYING", None, None),
+            ("SCANNING", "BLOCKED", TS, None),
+            ("SCANNING", "ABANDONED", TS, None),
+            ("CLASSIFYING", "COMPLETED", TS, DIGEST),
+            ("CLASSIFYING", "BLOCKED", TS, None),
+            ("CLASSIFYING", "ABANDONED", TS, None),
+        )
+        for index, (old, new, completed, digest) in enumerate(cases, start=1):
+            with self.subTest(old=old, new=new):
+                recovery_id = f"recovery-edge-{index}"
+                self._insert_recovery_session(recovery_id, old)
+                self.db.execute(
+                    "UPDATE recovery_sessions SET status=?, completed_at_utc=?, "
+                    "classification_digest=? WHERE recovery_session_id=?",
+                    (new, completed, digest, recovery_id),
+                )
+                actual = self.db.execute(
+                    "SELECT status FROM recovery_sessions WHERE recovery_session_id=?",
+                    (recovery_id,),
+                ).fetchone()[0]
+                self.assertEqual(actual, new)
+
+    def test_recovery_session_rejects_unknown_status_trigger_and_invalid_field_pairs(self) -> None:
+        with self.assertRaises(sqlite3.IntegrityError):
+            self._insert_recovery_session("recovery-bad-status", "UNKNOWN")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self._insert_recovery_session("recovery-bad-trigger", trigger="DATABASE_RESTORE")
+        invalid_pairs = (
+            ("CREATED", TS, None),
+            ("COMPLETED", None, DIGEST),
+            ("COMPLETED", TS, None),
+            ("BLOCKED", TS, DIGEST),
+            ("ABANDONED", TS, DIGEST),
+        )
+        for index, (status, completed, digest) in enumerate(invalid_pairs, start=1):
+            with self.subTest(status=status, completed=completed, digest=digest):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self._insert_recovery_session(
+                        f"recovery-invalid-pair-{index}", status, completed, digest
+                    )
+
+    def test_recovery_session_rejects_invalid_edges_and_identity_mutation(self) -> None:
+        invalid_cases = (
+            ("CREATED", "COMPLETED", None, None),
+            ("SCANNING", "CREATED", None, None),
+            ("CLASSIFYING", "SCANNING", None, None),
+            ("COMPLETED", "BLOCKED", TS, DIGEST),
+            ("BLOCKED", "SCANNING", TS, None),
+            ("ABANDONED", "COMPLETED", TS, None),
+        )
+        for index, (old, new, completed, digest) in enumerate(invalid_cases, start=1):
+            with self.subTest(old=old, new=new):
+                self._insert_recovery_session(
+                    f"recovery-invalid-edge-{index}", old, completed, digest
+                )
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute(
+                        "UPDATE recovery_sessions SET status=? WHERE recovery_session_id=?",
+                        (new, f"recovery-invalid-edge-{index}"),
+                    )
+        self._insert_recovery_session("recovery-identity")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE recovery_sessions SET host_session_id='other-host' "
+                "WHERE recovery_session_id='recovery-identity'"
+            )
+        self._insert_recovery_session("recovery-terminal", "COMPLETED", TS, DIGEST)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE recovery_sessions SET completed_at_utc='2026-12-16T00:00:00.000Z' "
+                "WHERE recovery_session_id='recovery-terminal'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM recovery_sessions WHERE recovery_session_id='recovery-terminal'"
+            )
+
+    def test_r3_r4_confirmation_requires_same_authorization_and_challenge_snapshot(self) -> None:
+        self._seed_full_graph()
+        self.db.execute(
+            "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
+            ("auth-r3", "task-1", 1, DIGEST, "policy-v1", "R3", "double", TS, None),
+        )
+        self.db.execute(
+            "INSERT INTO risk_notice_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
+            ("risk-r3", "auth-r3", "challenge-r3", "schema-v1", "template-v1",
+             "en-US", "{}", DIGEST, TS),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("view-r3-missing", "auth-r3", "challenge-r3", None, "schema-v1",
+                 "template-v1", "en-US", "{}", DIGEST, TS),
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("view-r3-wrong-challenge", "auth-r3", "other-challenge", "risk-r3",
+                 "schema-v1", "template-v1", "en-US", "{}", DIGEST, TS),
+            )
+        self.db.execute(
+            "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+            ("view-r3-valid", "auth-r3", "challenge-r3", "risk-r3", "schema-v1",
+             "template-v1", "en-US", "{}", DIGEST, TS),
+        )
+        self.db.execute(
+            "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+            ("view-r1-no-risk-required", "auth-1", "challenge-r1-no-snapshot", None,
+             "schema-v1", "template-v1", "en-US", "{}", DIGEST, TS),
+        )
 
     def test_recovery_observation_requires_registered_evidence(self) -> None:
         self.db.execute(
