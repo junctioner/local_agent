@@ -243,7 +243,7 @@ Still open:
 5. Do not modify the protected B-01 runner/manifest or change `execution_enabled=false`.
 
 
-The latest exact-runtime result [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) passed 99 WP02 tests plus 299 B-01 tests. The file-backed upgrade Runner now proves rollback at each v2–v6 version; Fresh Init proves whole-database rollback at each v1–v6 version. These are exact-runtime verified candidates, not a released migration package. The legacy semantic import gap is separately specified in [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-SEMANTIC-IMPORT-CONTRACT-GAP.md).
+The latest exact-runtime result [49464195873](https://github.com/junctioner/local_agent/actions/runs/49464195873) passed 99 WP02 tests plus 299 B-01 tests. The file-backed upgrade Runner now proves rollback at each v2–v6 version; Fresh Init proves whole-database rollback at each v1–v6 version. These are exact-runtime verified candidates, not a released migration package. The legacy semantic import gap is separately specified in [WP02 Legacy Semantic Import Contract Gap](./B-02-WP02-LEGACY-TASK-RECEIVED-EVENT-PROJECTION-GAP.md).
 
 
 ## 10. Legacy RequestId mapping is now explicit
