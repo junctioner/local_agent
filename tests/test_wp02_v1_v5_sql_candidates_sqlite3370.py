@@ -197,8 +197,69 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
                 "audit_events_no_delete",
                 "audit_transactions_no_update",
                 "audit_transactions_no_delete",
+                "clea_task_revisions_no_update",
+                "clea_task_revisions_no_delete",
+                "clea_task_conflicts_no_update",
+                "clea_task_conflicts_no_delete",
+                "clea_results_no_update_v1",
+                "clea_results_no_delete_v1",
+                "clea_evidence_no_update",
+                "clea_evidence_no_delete",
+                "clea_risk_notice_snapshots_no_update",
+                "clea_risk_notice_snapshots_no_delete",
+                "clea_confirmation_views_no_update",
+                "clea_confirmation_views_no_delete",
+                "clea_capability_tokens_identity_immutable",
+                "clea_capability_tokens_state_transition",
+                "clea_capability_tokens_no_delete",
+                "clea_recovery_observations_no_update",
+                "clea_recovery_observations_no_delete",
             },
         )
+
+    def test_candidate_immutable_fact_guards_reject_mutation(self) -> None:
+        self._seed_full_graph()
+        mutations = (
+            "UPDATE task_revisions SET task_digest=? WHERE task_id='task-1'",
+            "DELETE FROM task_conflicts WHERE conflict_id='missing'",
+            "UPDATE results SET result_kind='changed' WHERE result_id='result-1'",
+            "DELETE FROM evidence WHERE evidence_id='evidence-1'",
+            "UPDATE risk_notice_snapshots SET locale='fr-FR' WHERE risk_notice_snapshot_id='risk-1'",
+            "DELETE FROM confirmation_views WHERE confirmation_view_id='view-1'",
+            "UPDATE recovery_observations SET observation_json='{}' WHERE observation_id='observation-1'",
+        )
+        for sql in mutations:
+            with self.subTest(sql=sql), self.assertRaises(sqlite3.IntegrityError):
+                if "task_digest=?" in sql:
+                    self.db.execute(sql, ("c" * 64,))
+                else:
+                    self.db.execute(sql)
+
+    def test_capability_token_identity_is_immutable(self) -> None:
+        self._seed_full_graph()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE capability_tokens SET policy_version='policy-v2' WHERE token_id='token-1'"
+            )
+
+    def test_capability_token_allows_issued_to_consumed_once_only(self) -> None:
+        self._seed_full_graph()
+        self.db.execute(
+            "UPDATE capability_tokens SET token_state='CONSUMED', "
+            "consumed_at_utc=? WHERE token_id='token-1'",
+            (TS,),
+        )
+        self.db.commit()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE capability_tokens SET token_state='EXPIRED', "
+                "consumed_at_utc=NULL WHERE token_id='token-1'"
+            )
+
+    def test_capability_token_cannot_be_deleted(self) -> None:
+        self._seed_full_graph()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("DELETE FROM capability_tokens WHERE token_id='token-1'")
 
     def test_all_declared_foreign_keys_resolve_and_schema_is_consistent(self) -> None:
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
