@@ -15,9 +15,16 @@ MIGRATIONS = (
 V6 = ROOT / "v0006_results_final_guards.sql"
 TS = "2026-12-15T00:00:00.000Z"
 DIGEST = "a" * 64
+INIT_PARAMS = {
+    "installation_id": "inst_test_v6_0001",
+    "database_created_at_utc": TS,
+    "applied_at_utc": TS,
+}
 
 
-def execute_sql_file(db: sqlite3.Connection, path: Path) -> None:
+def execute_sql_file(
+    db: sqlite3.Connection, path: Path, parameters: dict[str, str] | None = None
+) -> None:
     pending = ""
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
         pending += line
@@ -27,7 +34,7 @@ def execute_sql_file(db: sqlite3.Connection, path: Path) -> None:
                 if item.strip() and not item.lstrip().startswith("--")
             ]
             if meaningful:
-                db.execute(pending)
+                db.execute(pending, parameters or {})
             pending = ""
     if pending.strip() and any(
         item.strip() and not item.lstrip().startswith("--")
@@ -42,7 +49,8 @@ class WP02V6ResultsGuardTests(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("BEGIN IMMEDIATE")
         for path in MIGRATIONS:
-            execute_sql_file(self.db, path)
+            params = INIT_PARAMS if path.name == "v0001_baseline_core_schema.sql" else None
+            execute_sql_file(self.db, path, params)
         self.db.commit()
         self._seed_parent_graph()
 
