@@ -27,7 +27,7 @@ class WindowsNativePathGuardTests(unittest.TestCase):
                 validate_local_ntfs_target_path(value)
 
     def test_rejects_missing_filename_and_ambiguous_basename(self) -> None:
-        for value in (r"C:\data\", r"C:\data\db.sqlite3."):
+        for value in ("C:\\\\data\\\\", r"C:\\data\\db.sqlite3."):
             with self.subTest(value=value), self.assertRaises(WindowsPublisherPathError):
                 validate_local_ntfs_target_path(value)
 
