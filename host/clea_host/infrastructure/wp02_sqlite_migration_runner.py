@@ -11,9 +11,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from host.clea_host.infrastructure.schema_fingerprint import fingerprint_connection
-from host.clea_host.infrastructure.wp02_legacy_taskstore_reconciler import (
-    reconcile_legacy_taskstore_import,
-)
 from host.clea_host.infrastructure.sqlite_connection_factory import SQLiteConnectionFactory
 from host.clea_host.infrastructure.wp02_migration_manifest import (
     WP02MigrationEntry,
@@ -128,8 +125,6 @@ class WP02SQLiteMigrationRunner:
 
                     started_ns = self._clock.monotonic_ns().value
                     self._execute_artifact(connection, entry)
-                    if profile.source_schema_kind == "legacy_taskstore/v0" and entry.version == 2:
-                        reconcile_legacy_taskstore_import(connection)
                     elapsed_ns = self._clock.monotonic_ns().value - started_ns
                     if elapsed_ns < 0:
                         raise WP02MigrationRunnerError("monotonic clock moved backwards during migration")
