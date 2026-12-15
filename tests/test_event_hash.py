@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import unittest
 
+from host.clea_host.domain.identifiers import DatabaseId, EventId, InstallationId
+from host.clea_host.domain.value_objects import UtcTimestamp
 from host.clea_host.infrastructure.event_hash import (
     EVENT_HASH_DOMAIN,
     EventHashError,
@@ -16,10 +18,10 @@ from host.clea_host.infrastructure.event_hash import (
 class EventHashTests(unittest.TestCase):
     def test_eh_01_genesis_fixed_vector_matches_exact_bytes_and_hashes(self) -> None:
         genesis = create_genesis_event(
-            event_id="evt_genesis_0001",
-            installation_id="inst_test_1",
-            database_id="db_test_1",
-            timestamp_utc="2026-12-15T00:00:00.000Z",
+            event_id=EventId("evt_genesis_0001"),
+            installation_id=InstallationId("inst_test_1"),
+            database_id=DatabaseId("db_test_1"),
+            timestamp_utc=UtcTimestamp("2026-12-15T00:00:00.000Z"),
         )
         self.assertEqual(
             genesis.payload_json,
@@ -88,10 +90,10 @@ class EventHashTests(unittest.TestCase):
     def test_eh_06_rejects_invalid_calendar_timestamp(self) -> None:
         with self.assertRaises(ValueError):
             create_genesis_event(
-                event_id="evt_genesis_0001",
-                installation_id="inst_test_1",
-                database_id="db_test_1",
-                timestamp_utc="2026-02-30T00:00:00.000Z",
+                event_id=EventId("evt_genesis_0001"),
+                installation_id=InstallationId("inst_test_1"),
+                database_id=DatabaseId("db_test_1"),
+                timestamp_utc=UtcTimestamp("2026-02-30T00:00:00.000Z"),
             )
 
     def test_eh_07_rejects_non_object_payload(self) -> None:
