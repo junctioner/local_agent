@@ -148,7 +148,7 @@ Do not hide platform checks inside the lifecycle. Do not let repositories own tr
 6. **In progress:** expand W01–W22 fault/race coverage and perform Windows 11 / NTFS acceptance.
 7. **Complete as a separate runtime gate:** exact SQLite 3.37.0 build and whole-database WP02 Fresh Init v1–v6 migration/rollback matrix passed in GitHub Actions run `49514529730`. A later rerun on the current test-only edge-case commits is running independently.
 
-The Windows Server 2022 / NTFS workflow run `49517222168` passed the current 26-test Windows matrix. This is not a Windows 11 acceptance result and does not establish power-loss durability.
+The Windows Server 2022 / NTFS workflow run `49517601716` passed the current 30-test Windows matrix. This is not a Windows 11 acceptance result and does not establish power-loss durability.
 
 ## 7. Current repository implementation boundary
 
@@ -332,27 +332,27 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 
 ## 18. W01–W22 acceptance status after expanded Windows CI
 
-**Current Windows run:** [49517222168](https://github.com/junctioner/local_agent/actions/runs/49517222168) — success, Windows Server 2022 x64 / NTFS. The job ran 11 path tests, 9 staging/native-publication tests and 6 real WP02 Publisher integration tests (26 total).
+**Current Windows run:** [49517601716](https://github.com/junctioner/local_agent/actions/runs/49517601716) — success, Windows Server 2022 x64 / NTFS. The job ran 11 path tests, 11 staging/native-publication tests and 8 real WP02 Publisher integration tests (30 total).
 
 | ID | Coverage in current implementation | Status |
 |---|---|---|
 | W01 | Existing target database is refused before SQLite initialization | **PASS** |
 | W02 | Existing zero-byte target is refused and remains zero-byte | **PASS** |
 | W03 | Existing target directory is refused; contents remain unchanged | **PASS** |
-| W04 | Native no-replace collision is tested; target-after-factory-precheck is not injected through the full runner | **PARTIAL** |
-| W05 | Junction parent component rejection | **NOT RUN** |
+| W04 | Full runner test creates a competing target after factory precheck and immediately before native no-replace rename | **PASS** |
+| W05 | Junction parent component rejected using a real NTFS junction | **PASS** |
 | W06 | Symlink parent component rejection | **PASS** |
 | W07 | Staging directory re-resolution to a different file identity is rejected | **PASS — deterministic identity substitution test** |
 | W08 | Staging database path replaced by a different file identity is rejected | **PASS** |
-| W09 | Successful build has no WAL/SHM/journal sidecars at publish; forced leftover-sidecar injection remains open | **PARTIAL** |
+| W09 | Successful build has no sidecars; injected leftover WAL sidecar blocks publication and staging is preserved | **PASS** |
 | W10 | Ambiguous COMMIT outcome preserves staging in the platform-neutral lifecycle tests | **PASS — lifecycle gate** |
-| W11 | Publisher failure preservation is covered by lifecycle fakes; committed Windows rename-failure preservation needs a full-runner fault injection | **PARTIAL** |
+| W11 | Full runner reaches committed state, injected target collision makes native rename fail, and committed staging remains preserved | **PASS** |
 | W12 | Two simultaneous initializers: exactly one publishes; resulting DB integrity and version verified | **PASS** |
 | W13 | Symlinked parent is rejected and identity changes are detected; reparse-point substitution during an active build is not injected | **PARTIAL** |
 | W14 | Code rejects non-fixed and non-NTFS volumes; negative filesystem simulation is not yet in CI | **PARTIAL** |
 | W15 | Unicode destination publication passes; overlong component and MAX_PATH paths are explicitly refused | **PASS** |
 | W16 | Parent DACL granting untrusted Everyone FILE_DELETE_CHILD is rejected | **PASS** |
-| W17 | Staging is created as a child of pinned parent and volume identity is checked; cross-volume corruption injection is not tested | **PARTIAL** |
+| W17 | Injected staging volume-identity mismatch is rejected before SQLite initialization/publication | **PASS — deterministic identity seam** |
 | W18 | Same-volume protected staging and handle-relative no-replace rename succeed on NTFS | **PASS** |
 | W19 | Destination collision preserves original target bytes and staging file | **PASS** |
 | W20 | UNC/device/network-style paths are refused lexically before native publication | **PASS — path gate** |
@@ -363,9 +363,7 @@ The exact runtime and Windows Server 2022 native integration gates have therefor
 
 The next slice should close the partial/unrun cases without weakening the security boundary:
 
-1. Add a full-runner hook that creates the target after factory precheck but before native rename, and prove no-replace refusal plus staging preservation (W04/W11).
-2. Add explicit leftover-sidecar rejection and a test for a reparse-point staging object introduced after initial creation (W09/W13).
-3. Add junction-parent coverage where the runner permits creating a junction; if unavailable on hosted CI, record a deterministic skip reason and retain a Windows 11 local acceptance step (W05).
-4. Add a supported test seam for unsupported filesystem and cross-volume identity mismatch (W14/W17).
-5. Add process-crash injection at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename, and post-rename/pre-cleanup boundaries (W22). Power-loss durability remains a separate physical test and must not be inferred from process-kill tests.
-6. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
+1. Add a reparse-point staging object substitution test after initial creation (W13).
+2. Add a deterministic unsupported-filesystem test seam (W14).
+3. Add process-crash injection at pre-COMMIT, post-COMMIT/pre-checkpoint, post-checkpoint/pre-rename, and post-rename/pre-cleanup boundaries (W22). Power-loss durability remains a separate physical test and must not be inferred from process-kill tests.
+4. Execute the acceptance suite on Windows 11 x64 / NTFS before marking the platform profile accepted.
