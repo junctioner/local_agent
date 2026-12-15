@@ -40,6 +40,7 @@ class Wp02V1SqlCandidateTests(unittest.TestCase):
         self.connection.execute("DELETE FROM task_conflicts")
         self.connection.execute("DELETE FROM task_revisions")
         self.connection.execute("DELETE FROM tasks")
+        self.connection.commit()
 
     def tearDown(self) -> None:
         self.connection.rollback()
