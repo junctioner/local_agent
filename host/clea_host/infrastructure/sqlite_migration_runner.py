@@ -29,7 +29,11 @@ class DatabaseStateMismatchError(MigrationRunnerError):
 
 
 class MigrationCommitOutcomeUnknown(MigrationRunnerError):
-    """Raised when COMMIT fails and the durable result cannot be assumed."""
+    """Raised when persisted state cannot be classified after a COMMIT error."""
+
+
+class MigrationCommitNotCommitted(MigrationRunnerError):
+    """Raised when post-COMMIT inspection proves the migration did not persist."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,17 +79,22 @@ class SQLiteMigrationRunner:
                 schema_fingerprint=fingerprint,
             )
         finally:
-            connection.close()
+            if not connection_closed:
+                connection.close()
 
     def migrate_to_latest(self, database_path: str | Path) -> MigrationRunResult:
         path = Path(database_path)
         if not path.is_file():
             raise FreshInitRequiredError("database file does not exist; Fresh Init is required")
         connection = self._connection_factory.open_rw(path)
+        connection_closed = False
         applied: list[int] = []
         try:
             current_version, current_fingerprint = self._read_current_state(connection)
             while current_version < len(self._manifest.migrations):
+                if connection_closed:
+                    connection = self._connection_factory.open_rw(path)
+                    connection_closed = False
                 entry = self._manifest.migration(current_version + 1)
                 if entry.source_schema_fingerprint != current_fingerprint:
                     raise DatabaseStateMismatchError(
@@ -135,10 +144,43 @@ class SQLiteMigrationRunner:
                     try:
                         connection.execute("COMMIT")
                     except sqlite3.Error as exc:
-                        raise MigrationCommitOutcomeUnknown(
-                            "migration COMMIT outcome is unknown; reopen and classify, do not replay"
-                        ) from exc
-                except MigrationCommitOutcomeUnknown:
+                        try:
+                            connection.close()
+                        finally:
+                            connection_closed = True
+                        try:
+                            inspection = self._connection_factory.open_ro(path)
+                        except Exception as inspect_error:
+                            raise MigrationCommitOutcomeUnknown(
+                                "migration COMMIT outcome is unknown; read-only inspection could not open the database"
+                            ) from inspect_error
+                        try:
+                            try:
+                                inspected_version, inspected_fingerprint = self._read_current_state(inspection)
+                            except Exception as verify_error:
+                                raise MigrationCommitOutcomeUnknown(
+                                    "migration COMMIT outcome is unknown; persisted database state is inconsistent"
+                                ) from verify_error
+                            if (
+                                inspected_version == entry.version
+                                and inspected_fingerprint == entry.target_schema_fingerprint
+                            ):
+                                # Durable commit confirmed; continue from the verified state.
+                                pass
+                            elif (
+                                inspected_version == locked_version
+                                and inspected_fingerprint == locked_fingerprint
+                            ):
+                                raise MigrationCommitNotCommitted(
+                                    "migration COMMIT did not persist; previous version remains intact"
+                                ) from exc
+                            else:
+                                raise MigrationCommitOutcomeUnknown(
+                                    "migration COMMIT outcome is unknown; database is neither the prior nor target state"
+                                ) from exc
+                        finally:
+                            inspection.close()
+                except (MigrationCommitOutcomeUnknown, MigrationCommitNotCommitted):
                     raise
                 except Exception as exc:
                     if connection.in_transaction:
