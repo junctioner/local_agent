@@ -1,0 +1,176 @@
+"""Isolated integration smoke tests for current WP02 SQL candidates v1/v3/v4/v5.
+
+v2 (legacy import) and v6 (final result guards) are intentionally not applied:
+their SQL is withheld until exact legacy fingerprint and final guard decisions close.
+"""
+from __future__ import annotations
+
+import sqlite3
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1] / "docs" / "design" / "clea-v1" / "sql-candidate"
+CANDIDATES = (
+    ROOT / "v0001_baseline_core_schema.sql",
+    ROOT / "v0003_authorization_and_confirmation_schema.sql",
+    ROOT / "v0004_attempt_idempotency_and_audit_schema.sql",
+    ROOT / "v0005_state_projection_and_recovery_schema.sql",
+)
+TS = "2026-12-15T00:00:00.000Z"
+DIGEST = "a" * 64
+
+
+class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.db = sqlite3.connect(":memory:")
+        self.db.execute("PRAGMA foreign_keys=ON")
+        for path in CANDIDATES:
+            self.db.executescript(path.read_text(encoding="utf-8"))
+
+    def tearDown(self) -> None:
+        self.db.close()
+
+    def _seed_full_graph(self) -> None:
+        c = self.db
+        c.execute("BEGIN")
+        c.execute(
+            "INSERT INTO tasks VALUES(?,?,?,?)",
+            ("task-1", 1, TS, TS),
+        )
+        c.execute(
+            "INSERT INTO task_revisions VALUES(?,?,?,?,?,?,?)",
+            ("task-1", 1, DIGEST, "{}", "v1", "extension_request", TS),
+        )
+        c.execute(
+            "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
+            ("auth-1", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
+        )
+        c.execute(
+            "INSERT INTO risk_notice_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
+            ("risk-1", "auth-1", "challenge-1", "schema-v1", "template-v1",
+             "en-US", "{}", DIGEST, TS),
+        )
+        c.execute(
+            "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+            ("view-1", "auth-1", "challenge-1", "risk-1", "schema-v1",
+             "template-v1", "en-US", "{}", DIGEST, TS),
+        )
+        c.execute(
+            "INSERT INTO capability_tokens VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            ("token-1", "auth-1", DIGEST, "ISSUED", DIGEST, DIGEST,
+             "policy-v1", TS, "2026-12-16T00:00:00.000Z", None),
+        )
+        c.execute(
+            "INSERT INTO execution_attempts VALUES(?,?,?,?,?,?,?,?)",
+            ("attempt-1", "task-1", 1, "auth-1", "token-1", None, 1, TS),
+        )
+        c.execute(
+            "INSERT INTO idempotency_keys VALUES(?,?,?,?,?,?,?)",
+            ("idem-1", "installation-1", DIGEST, DIGEST, "task-1", "attempt-1", TS),
+        )
+        c.execute(
+            "INSERT INTO audit_transactions VALUES(?,?,?,?,?,?)",
+            ("tx-1", "test", 1, 1, 1, TS),
+        )
+        c.execute(
+            """INSERT INTO audit_events(
+                event_id,event_type,event_schema_version,occurred_at_utc,
+                recorded_at_utc,host_session_id,sequence_no,transaction_id,
+                transaction_ordinal,task_id,request_revision,
+                authorization_request_id,execution_attempt_id,actor_type,
+                actor_id,source,outcome,reason_code,payload_json,
+                previous_event_hash,event_hash
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("event-1", "test.event", 1, TS, TS, "host-1", 1, "tx-1", 1,
+             "task-1", 1, "auth-1", "attempt-1", "system", "test", "host",
+             "ok", None, "{}", DIGEST, "b" * 64),
+        )
+        c.execute(
+            "INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?)",
+            ("result-1", "task-1", "attempt-1", "host_internal", "test",
+             "{}", DIGEST, 0, 0, TS),
+        )
+        c.execute(
+            "INSERT INTO evidence VALUES(?,?,?,?,?,?,?,?,?)",
+            ("evidence-1", "task-1", "attempt-1", "result-1",
+             "runtime", "native_host", DIGEST, None, TS),
+        )
+        c.execute(
+            "INSERT INTO task_state_projection VALUES(?,?,?,?,?,?)",
+            ("task-1", 1, "RECEIVED", "event-1", 1, TS),
+        )
+        c.execute(
+            "INSERT INTO authorization_state_projection VALUES(?,?,?,?,?,?)",
+            ("auth-1", "CONFIRMED", "ISSUED", "event-1", 1, TS),
+        )
+        c.execute(
+            "INSERT INTO attempt_state_projection VALUES(?,?,?,?,?)",
+            ("attempt-1", "CREATED", "event-1", 1, TS),
+        )
+        c.execute(
+            "INSERT INTO result_state_projection VALUES(?,?,?,?,?)",
+            ("result-1", "unverified", "event-1", 1, TS),
+        )
+        c.execute(
+            "INSERT INTO evidence_state_projection VALUES(?,?,?,?,?)",
+            ("evidence-1", "unverified", "event-1", 1, TS),
+        )
+        c.execute(
+            "INSERT INTO recovery_sessions VALUES(?,?,?,?,?,?,?)",
+            ("recovery-1", "host-1", "manual_request", "CREATED", TS, None, None),
+        )
+        c.execute(
+            "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?,?)",
+            ("observation-1", "recovery-1", "task-1", "attempt-1",
+             "evidence-1", "RESULT_VERIFIED", "{}", TS),
+        )
+        c.commit()
+
+    def test_candidate_schema_has_22_canonical_tables(self) -> None:
+        tables = {
+            row[0] for row in self.db.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        self.assertEqual(len(tables), 22)
+        self.assertIn("audit_events", tables)
+        self.assertIn("recovery_observations", tables)
+
+    def test_all_declared_foreign_keys_resolve_and_schema_is_consistent(self) -> None:
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+
+    def test_valid_cross_version_parent_graph_and_observation_evidence(self) -> None:
+        self._seed_full_graph()
+        self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        self.assertEqual(
+            self.db.execute("SELECT evidence_id FROM recovery_observations").fetchone()[0],
+            "evidence-1",
+        )
+
+    def test_recovery_observation_requires_registered_evidence(self) -> None:
+        self.db.execute(
+            "INSERT INTO recovery_sessions VALUES(?,?,?,?,?,?,?)",
+            ("recovery-2", "host-1", "manual_request", "CREATED", TS, None, None),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO recovery_observations VALUES(?,?,?,?,?,?,?,?,?)",
+                ("observation-2", "recovery-2", None, None, None,
+                 "RESULT_VERIFIED", "{}", TS),
+            )
+
+    def test_audit_facts_are_append_only(self) -> None:
+        self._seed_full_graph()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE audit_events SET outcome='changed' WHERE event_id='event-1'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "DELETE FROM audit_transactions WHERE transaction_id='tx-1'"
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
