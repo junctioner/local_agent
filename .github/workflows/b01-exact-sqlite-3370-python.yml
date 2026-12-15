@@ -12,6 +12,7 @@
 # R5 is explicitly denied from confirmation and token issuance.
 # WP03 Genesis and canonical-event hash fixed vectors are verified byte-for-byte.
 # Fresh Init now verifies v1-v6 plus Genesis in one atomic transaction with full rollback at each version.
+# WP02-specific manifest v2 is loaded/validated separately from protected B-01 manifest v1.
 # Orphan legacy fixture binds the same Host initialization parameters as v1.
 name: B-01 Exact Python SQLite 3.37.0 Runtime
 
@@ -87,6 +88,9 @@ jobs:
       - name: Verify WP03 Genesis and canonical event hash fixed vectors
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_genesis_hash_profile_vector.py" -v
+      - name: Validate WP02 source-profile MigrationManifest v2
+        run: |
+          "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_migration_manifest.py" -v
       - name: Run WP02 v1-v5 candidate integration tests on exact SQLite 3.37.0
         run: |
           "$PYTHON_PREFIX/bin/python3.10" -m unittest discover -s tests -p "test_wp02_v1_v5_sql_candidates_sqlite3370.py" -v
