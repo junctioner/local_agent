@@ -259,3 +259,14 @@ Status corrections:
 The current candidate SQL includes the database-expressible portions. It does not claim that SQLite alone proves two independent human confirmation actions, a trusted ledger, unresolved_count=0, Evidence trust, or complete five-event UoW atomicity. Those remain Host/Coordinator/EventStore responsibilities.
 
 This addendum does not itself make any proposed trigger diagnostic string a released public error API. Candidate diagnostics remain subject to final catalog/fingerprint freeze.
+
+
+## 7. WP02 SQL candidate implementation status (2026-12-15)
+
+The source-explicit contracts above have now been mapped into candidate SQL:
+- DDL-DEC-06: v5 Recovery Session CHECK/field combinations and nine-edge transition Trigger are implemented in the candidate and covered by SQLite 3.37.0 tests.
+- DDL-DEC-07: v3 same-authorization composite FK plus R3/R4 required snapshot/same-challenge INSERT guard are implemented in the candidate and covered by negative/positive tests.
+- DDL-DEC-08: v3 Token identity, allowed ISSUED→terminal transitions, terminal-state protection and no-delete guards are implemented and tested.
+- DDL-DEC-11: v1 Fresh Init initializes Genesis version/hash, empty ledger head, canonicalization/hash profile pointers and initial sequence-1 profile range using Host-bound values; genesis/profile rows are protected against UPDATE/DELETE.
+
+These are candidate SQL implementation statuses, not a production release. The fixed 894-byte event canonicalization/hash vector, EventStore five-event transaction group, runtime ledger-head advancement and full legacy Recovery import remain outside the current DDL test harness.
