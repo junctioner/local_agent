@@ -10,6 +10,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 from host.clea_host.infrastructure.windows_native_path_guard import (
+    WindowsFileIdentity,
     WindowsPublisherPathError,
     _query_file_identity,
     open_pinned_local_ntfs_parent,
@@ -151,6 +152,26 @@ class WindowsNativeStagingTests(unittest.TestCase):
             finally:
                 parent.close()
 
+    def test_staging_volume_identity_mismatch_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, _ = self._open_parent(temp)
+            original_query = _query_file_identity
+
+            def report_wrong_volume(kernel32, handle):
+                identity = original_query(kernel32, handle)
+                if identity != parent.identity:
+                    return WindowsFileIdentity(identity.volume_serial_number + 1, identity.file_id)
+                return identity
+
+            try:
+                with patch(
+                    "host.clea_host.infrastructure.windows_native_staging._query_file_identity",
+                    side_effect=report_wrong_volume,
+                ):
+                    with self.assertRaises(WindowsStagingError):
+                        create_protected_staging(parent, basename)
+            finally:
+                parent.close()
     def test_parent_acl_with_untrusted_delete_child_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
             parent, _, _ = self._open_parent(temp)
