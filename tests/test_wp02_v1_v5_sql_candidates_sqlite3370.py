@@ -277,6 +277,80 @@ class Wp02V1V5SqlCandidateIntegrationTests(unittest.TestCase):
             "evidence-1",
         )
 
+    def _seed_second_task(self) -> None:
+        self.db.execute(
+            "INSERT INTO tasks VALUES(?,?,?,?)",
+            ("task-2", 1, TS, TS),
+        )
+        self.db.execute(
+            "INSERT INTO task_revisions VALUES(?,?,?,?,?,?,?)",
+            ("task-2", 1, "c" * 64, "{}", "v1", "extension_request", TS),
+        )
+
+    def test_composite_foreign_keys_reject_cross_task_bindings(self) -> None:
+        self._seed_full_graph()
+        self._seed_second_task()
+        mutations = (
+            "UPDATE idempotency_keys SET task_id='task-2' WHERE idempotency_key_id='idem-1'",
+            "UPDATE results SET task_id='task-2' WHERE result_id='result-1'",
+            "UPDATE recovery_observations SET task_id='task-2' WHERE observation_id='observation-1'",
+        )
+        for sql in mutations:
+            with self.subTest(sql=sql), self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute(sql)
+
+    def test_confirmation_view_rejects_snapshot_from_other_authorization(self) -> None:
+        self._seed_full_graph()
+        self.db.execute(
+            "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
+            ("auth-2", "task-1", 1, DIGEST, "policy-v1", "R1", "L1", TS, None),
+        )
+        self.db.execute(
+            "INSERT INTO risk_notice_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
+            ("risk-2", "auth-2", "challenge-2", "schema-v1", "template-v1",
+             "en-US", "{}", DIGEST, TS),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO confirmation_views VALUES(?,?,?,?,?,?,?,?,?,?)",
+                ("view-2", "auth-1", "challenge-2", "risk-2", "schema-v1",
+                 "template-v1", "en-US", "{}", DIGEST, TS),
+            )
+
+    def test_authorization_requires_exact_task_revision_digest(self) -> None:
+        self._seed_full_graph()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO authorization_requests VALUES(?,?,?,?,?,?,?,?,?)",
+                ("auth-bad", "task-1", 1, "d" * 64, "policy-v1", "R1", "L1", TS, None),
+            )
+
+    def test_task_projection_checkpoint_rejects_event_for_another_task(self) -> None:
+        self._seed_full_graph()
+        self._seed_second_task()
+        self.db.execute(
+            "INSERT INTO audit_transactions VALUES(?,?,?,?,?,?)",
+            ("tx-2", "test", 1, 2, 2, TS),
+        )
+        self.db.execute(
+            """INSERT INTO audit_events(
+                event_id,event_type,event_schema_version,occurred_at_utc,
+                recorded_at_utc,host_session_id,sequence_no,transaction_id,
+                transaction_ordinal,task_id,request_revision,
+                authorization_request_id,execution_attempt_id,actor_type,
+                actor_id,source,outcome,reason_code,payload_json,
+                previous_event_hash,event_hash
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("event-2", "test.event", 1, TS, TS, "host-1", 2, "tx-2", 1,
+             "task-2", 1, None, None, "system", "test", "host", "ok",
+             None, "{}", "b" * 64, "c" * 64),
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE task_state_projection SET last_event_id='event-2', "
+                "last_sequence_no=2 WHERE task_id='task-1'"
+            )
+
     def test_recovery_observation_requires_registered_evidence(self) -> None:
         self.db.execute(
             "INSERT INTO recovery_sessions VALUES(?,?,?,?,?,?,?)",
