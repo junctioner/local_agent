@@ -12,7 +12,6 @@ import os
 import struct
 import sys
 from dataclasses import dataclass
-from pathlib import PureWindowsPath
 from typing import Any
 
 
@@ -135,10 +134,24 @@ def _kernel32() -> Any:
     if os.name != "nt":
         raise WindowsPublisherUnsupportedError("Win32 APIs are unavailable on this platform")
     library = ctypes.WinDLL("kernel32", use_last_error=True)
+    library.CreateFileW.argtypes = [
+        ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+        ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
+    ]
     library.CreateFileW.restype = ctypes.c_void_p
-    library.GetDriveTypeW.restype = ctypes.c_uint
+    library.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+    library.GetDriveTypeW.restype = ctypes.c_uint32
+    library.GetVolumeInformationW.argtypes = [
+        ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.c_wchar_p, ctypes.c_uint32,
+    ]
     library.GetVolumeInformationW.restype = ctypes.c_int
+    library.GetFileInformationByHandleEx.argtypes = [
+        ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32,
+    ]
     library.GetFileInformationByHandleEx.restype = ctypes.c_int
+    library.CloseHandle.argtypes = [ctypes.c_void_p]
     library.CloseHandle.restype = ctypes.c_int
     return library
 
