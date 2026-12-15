@@ -78,6 +78,41 @@ class ProtectedStaging:
         finally:
             self._kernel32.CloseHandle(ctypes.c_void_p(file_value))
 
+    def open_for_publication(self) -> None:
+        """Acquire DELETE access only after SQLite has closed every connection.
+
+        The retained identity handle deliberately has no DELETE access. Some
+        Windows SQLite VFS builds do not share DELETE access on their database
+        handle, so holding such a handle during sqlite3.connect can prevent the
+        database from opening. This second handle is acquired only in the
+        post-finalization publication phase.
+        """
+        self.revalidate()
+        handle = self._kernel32.CreateFileW(
+            self.database_path,
+            0x00010000 | 0x00020000 | 0x00000080,  # DELETE | READ_CONTROL | FILE_READ_ATTRIBUTES
+            0x00000001 | 0x00000002 | 0x00000004,
+            None,
+            3,  # OPEN_EXISTING
+            0x00200000,  # OPEN_REPARSE_POINT
+            None,
+        )
+        value = _handle_value(handle)
+        if value is None:
+            raise _last_error("unable to acquire post-SQLite DELETE publication handle")
+        try:
+            if _query_file_identity(self._kernel32, value) != self.database_identity:
+                raise WindowsStagingError("publication handle resolved to a different staging file")
+            _assert_regular_file(self._kernel32, value)
+            _verify_protected_dacl(_advapi32(), value, self.user_sid)
+        except BaseException:
+            self._kernel32.CloseHandle(ctypes.c_void_p(value))
+            raise
+        previous = self.database_handle
+        self.database_handle = value
+        if previous is not None:
+            self._kernel32.CloseHandle(ctypes.c_void_p(previous))
+
     def close_database_handle(self) -> None:
         if self.database_handle is not None:
             self._kernel32.CloseHandle(ctypes.c_void_p(self.database_handle))
@@ -150,7 +185,7 @@ def create_protected_staging(
         database_path = ntpath.join(directory_path, "database.sqlite3")
         database_handle = kernel32.CreateFileW(
             database_path,
-            0xC0000000 | 0x00010000,  # GENERIC_READ | GENERIC_WRITE | DELETE
+            0xC0000000,  # GENERIC_READ | GENERIC_WRITE; DELETE is acquired after SQLite closes
             0x00000001 | 0x00000002 | 0x00000004,  # share read/write/delete for SQLite
             ctypes.byref(security_attributes),
             1,  # CREATE_NEW: never open or overwrite an existing file
@@ -628,6 +663,7 @@ def publish_no_replace(
         raise WindowsPublisherUnsupportedError("unexpected FILE_RENAME_INFO_EX x64 ABI layout")
 
     staging.revalidate()
+    staging.open_for_publication()
     kernel32 = staging._kernel32
     class IO_STATUS_BLOCK(ctypes.Structure):
         _fields_ = [
