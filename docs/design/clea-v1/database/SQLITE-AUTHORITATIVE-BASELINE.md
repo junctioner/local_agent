@@ -5,7 +5,7 @@
 - 当前 DDL：`docs/design/clea-v1/database/v0001.sql`
 - 当前 DDL Git Blob：`2645ce0a2674f1d9318ddc414a21e7c522b69e4c`
 - 依据：B-01.10.1 静态一致性核验；本文件是设计裁定，不是 Migration 发布批准
-- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner 和 COMMIT 结果只读分类均已实现并通过 CI（Python 3.12 / SQLite 3.46.x，Actions run `49429699588`）；完整 265 项测试也已在 Python 3.10.12 / SQLite 3.37.2 上通过（Actions run `49429699599`）；Python 绑定到精确 SQLite 3.37.0 的运行时尚未单独验证
+- SQLite 最低版本：3.37.0；候选 DDL 已在精确 3.37.0 上验证执行；生产 ConnectionFactory、Fresh Init Runner、MigrationRunner 和 COMMIT 结果只读分类均已实现并通过 CI（Python 3.12 / SQLite 3.46.x，Actions run `49430122521`）；完整 275 项测试也已在 Python 3.10.12 / SQLite 3.37.2 上通过（Actions run `49430122395`）；Python 绑定到精确 SQLite 3.37.0 的运行时尚未单独验证
 
 ## 1. 目的与权威性
 
@@ -243,6 +243,6 @@ Genesis、metadata、Ledger 或 user_version 任一步失败，必须整体回�
 - Fresh Init、后续 Migration 和版本权威来源已定义。
 - 当前候选 DDL 的 15 表、25 索引、65 触发器目录已建立。
 
-仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明、生产连接生命周期验证，以及更完整的端到端状态机测试。WAL 已增加 abrupt process-exit 提交恢复测试并通过 265 项 CI，但这不等于断电或存储故障证明。当前已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时执行完整 264 项测试，并在精确 SQLite 3.37.0 上执行候选 DDL 验证。Fresh Init/MigrationRunner 的 COMMIT 结果只读分类已实现并通过失败注入测试。候选 DDL 在 SQLite 3.37.0 上的最低版本执行验证已完成，但不代表生产 Python 运行时集成验证完成。
+仍未完成：Python 绑定到精确 SQLite 3.37.0 的运行时验证、操作系统崩溃/断电条件下的 WAL 持久性证明、生产连接生命周期验证，以及更完整的端到端状态机测试。在线 Backup/Restore 服务已实现并通过 275 项 CI；WAL 已增加 abrupt process-exit 提交恢复测试，但这不等于断电或存储故障证明。当前已在 Python 3.10.12 / SQLite 3.37.2 近最低版本运行时执行完整 264 项测试，并在精确 SQLite 3.37.0 上执行候选 DDL 验证。Fresh Init/MigrationRunner 的 COMMIT 结果只读分类已实现并通过失败注入测试；Online Backup/Restore 已采用 SQLite backup API、Manifest/Ledger 验证和新路径原子恢复。候选 DDL 在 SQLite 3.37.0 上的最低版本执行验证已完成，但不代表生产 Python 运行时集成验证完成。
 
 因此，**B-01.10.2 设计文档产出完成；B-01 整体仍为 PARTIAL / BLOCKED_FOR_ARTIFACT_UPDATE。不得关闭 B-01，不进入 B-02。**
