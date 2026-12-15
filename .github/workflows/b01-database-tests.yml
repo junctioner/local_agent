@@ -33,6 +33,7 @@ on:
       - "tests/test_sqlite_migration_runner.py"
       - "tests/test_sqlite_backup_service.py"
       - "tests/test_database_lifecycle.py"
+      - "tests/test_database_lifecycle_integration.py"
       - "tests/test_wp01_identifiers_value_objects.py"
       - "tests/test_online_backup_restore.py"
       - "tests/test_trigger_inventory.py"
