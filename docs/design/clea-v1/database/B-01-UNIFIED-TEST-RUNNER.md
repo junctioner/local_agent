@@ -27,7 +27,7 @@ py -3.12 scripts/run_b01_tests.py --failfast
 
 ## Scope
 
-The runner executes the 19 explicitly registered B-01 test modules (currently 265 tests), in dependency/verification order:
+The runner executes the 20 explicitly registered B-01 test modules (currently 275 tests), in dependency/verification order:
 
 1. Schema fingerprint
 2. Migration Manifest validation
@@ -38,7 +38,7 @@ The runner executes the 19 explicitly registered B-01 test modules (currently 26
 7. Production SQLite ConnectionFactory
 8. Production Fresh Init Runner
 9. Production MigrationRunner
-10. Online backup and restore
+10. Production online backup and new-path restore
 11. Trigger inventory
 12. Foundational trigger behavior
 13. Task lifecycle
@@ -48,6 +48,7 @@ The runner executes the 19 explicitly registered B-01 test modules (currently 26
 17. Result immutability
 18. Aggregate checkpoints
 19. Task/Attempt terminal interactions
+20. Reserved B-01 integration regression
 
 The registry is deliberately explicit. When a B-01 test module is added or removed, update `TEST_MODULES` in `scripts/run_b01_tests.py` and this document in the same change.
 
