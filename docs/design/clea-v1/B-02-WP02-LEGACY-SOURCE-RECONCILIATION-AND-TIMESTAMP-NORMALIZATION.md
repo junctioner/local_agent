@@ -1,6 +1,8 @@
 # WP02 Legacy TaskStore Source Reconciliation and Timestamp Normalization
 
-- Status: `CANDIDATE_IMPLEMENTED / EXACT_SQLITE_3_37_0_VERIFIED`
+> **Retired historical note:** This document records an abandoned prior-schema import design. WP02 now supports fresh/empty database creation only. Nothing in this document is a current requirement, supported behavior, runnable migration, or release acceptance criterion. See `B-02-WP02-FRESH-ONLY-SCHEMA-DECISION.md`.
+
+- Status: `RETIRED / HISTORICAL ONLY / NOT IMPLEMENTED`
 - Scope: legacy TaskStore v0 v2 import, before v2 transaction commit
 - Related:
   - `B-02-WP02-RUNNER-AND-MANIFEST-V2-INTEGRATION-SPEC.md`
