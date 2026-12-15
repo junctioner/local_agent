@@ -276,3 +276,21 @@ The Genesis hash is recomputed from UTF-8 `CLEA-AUDIT-GENESIS-V1` and compared w
 Run `49456942058` passed the Recovery Session and R3/R4 additions on exact SQLite 3.37.0, including the 20-test v1/v5 integration suite and fresh v1-v6 candidate harness. Run `49457726610` adds Host-bound Genesis/profile initialization and append-only metadata tests; pending completion.
 
 Remaining WP03 gate: verify the full 894-byte canonical event/hash fixed vector and implement EventStore transaction-group/head updates; schema initialization alone does not prove runtime hash-chain correctness.
+
+
+## 16. Exact SQLite 3.37.0 candidate acceptance result
+
+Run `49458769905` passed:
+- exact SQLite 3.37.0 + JSON1 and CPython 3.10.12 linked against that runtime;
+- B-01 299 tests, 0 failures/errors;
+- WP02 73 tests across composite FKs, Genesis/hash vectors, v1/v5 integration, exact legacy fingerprint, both v2 paths, v6 Results guards and full fresh v1→v6 candidate migration;
+- failure injection at each fresh migration version, with DDL/ledger/user_version rollback;
+- postflight `foreign_key_check`, `integrity_check`, `quick_check`;
+- exact SHA-256 of all eight SQL artifacts.
+
+Fresh candidate target Schema Fingerprint:
+`be0cfcd131a70a47fb21d1b4d7222920ab47d25fd51d57c8ab13b046e4472779`.
+
+The exact SQL checksums and per-version source/target fingerprints are frozen in `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`.
+
+This closes the fresh-path SQL candidate generation and exact-runtime verification stage. It does not close production MigrationRunner implementation, the full legacy v1→v6 import path (including `task.received` audit event + `RECEIVED` Projection), or EventStore five-event runtime atomicity. Candidate SQL remains separate from the protected B-01 production migration path.
