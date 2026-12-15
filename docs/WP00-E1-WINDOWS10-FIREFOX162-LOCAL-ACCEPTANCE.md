@@ -151,3 +151,66 @@ Windows ESU / 操作系统安全维护覆盖状态继续作为生产启用前的
 - WP00 E1 总体状态：**仍为 BLOCKED / NOT CLOSED**；本次采集不构成 Python 3.12 测试、完整 E1-14 证据或生产执行授权。
 
 安全约束继续保持：`execution_enabled=false`；所有 Executors disabled；Production Credential Issuer disabled。
+
+
+## 8. 2026-12-15 Python 3.12.7 本机测试结果（用户提供日志）
+
+### 8.1 执行环境与构建
+
+- Python：CPython 3.12.7（`py -3.12`）
+- Git：2.43.0.windows.1
+- Node.js：v22.22.1
+- Firefox：162.0（沿用本次环境采集记录）
+- 构建元数据：
+  - version：`0.1.0`
+  - branch：`design/clea-v1-b01-ddl`
+  - commit：`bb82c7eca691`
+  - builtAt：`2026-12-15T12:21:12.146Z`
+
+用户提供的执行日志显示扩展构建成功，生成 `dist`。`node --check extension/background.js` 与 `py -3.12 -m compileall -q host tests` 未产生错误输出，且后续命令继续执行；原始粘贴未单独保留这两条命令的退出码，因此只记录为“无错误输出”，不扩大为独立验收证明。
+
+### 8.2 测试汇总
+
+| 检查 | 结果 |
+|---|---|
+| Python unittest | **FAIL** — 538 tests，9 failures，11 errors，1 skipped |
+| Node.js tests | **PASS** — 62 tests，62 pass，0 fail |
+| Extension build | **PASS** — `dist` 已生成 |
+| JavaScript syntax check | 无错误输出；未单独提供退出码 |
+| Python compileall | 无错误输出；未单独提供退出码 |
+
+### 8.3 Python 失败分类
+
+**A. SQLite runtime 与精确版本基线不符**
+
+本机 Python 3.12.7 的 sqlite3 runtime 报告为 `3.45.3`，而以下三个测试要求精确的 `3.37.0`，因此失败：
+
+- `test_wp02_evidence_recovery_fk_sqlite3370.WP02EvidenceRecoveryForeignKey3370Tests.test_runtime_is_exact_sqlite_3370`
+- `test_wp02_v1_child_v4_parent_sqlite3370.AuditEventCompositeParentKeySQLite3370Tests.test_runtime_is_exact_sqlite_3370`
+- `test_wp02_v1_child_v4_parent_sqlite3370.V1ChildV4ParentSQLite3370Tests.test_runtime_is_exact_sqlite_3370`
+
+**B. Windows staging / publisher 测试遭到父目录 ACL 拒绝**
+
+多项测试在 `C:\\Users\\thinkpad` 的父目录链检查处失败。拒绝信息指出该目录向 SID `S-1-5-21-4239325341-2686079218-537513558-1001` 授予 mask `0x001F01FF`、ACE flags `0x03`；当前实现未将该 SID 识别为受信主体，故 fail closed。由此导致 native staging 与 publisher 测试在 staging 创建阶段中止，不能视为原生重命名、发布竞争或崩溃边界行为已通过或已被完整测试。
+
+受该 ACL 阻断的错误/失败涉及：
+- `test_windows_native_staging.py` 中的 staging DACL、file rename no-replace、身份重验证、reparse substitution、Unicode destination 等测试；
+- `test_windows_wp02_staged_publisher.py` 中的发布、目标竞争、sidecar 拒绝及 process crash boundary 测试。
+
+当前证据只确认了拒绝路径与 SID/mask/flags；尚未独立确认该 SID 是否为当前进程用户、目录 owner 或其他账户，也未确认 ACL 的来源。不得通过放宽生产 ACL 检查来让测试通过。后续应先只读采集当前进程用户 SID、`C:\\Users\\thinkpad` owner/DACL 与临时目录路径，确认身份映射，再决定测试夹具应使用独立受保护目录还是修正身份识别逻辑。
+
+**C. Fresh Init 并发测试屏障超时**
+
+`test_fi_14_concurrent_fresh_init_allows_exactly_one_initializer` 出现 `threading.BrokenBarrierError`（10 秒 barrier timeout）。该失败需要单独定位；不能归入 SQLite 版本不匹配或 Windows native ACL 问题，也不能据此认定并发初始化实现正确或错误。
+
+### 8.4 验收结论与边界
+
+- Python 3.12.7 本机环境存在性：**CONFIRMED**。
+- Python 3.12.7 全量单元测试：**FAIL**，不得标记为本机基线通过。
+- Node.js 62 项测试：**PASS**。
+- 扩展构建：**PASS**。
+- Windows native staging / publisher 本机验收：**BLOCKED**，当前测试运行受父目录 ACL 检查阻断。
+- 精确 SQLite 3.37.0 本机运行时：**NOT SATISFIED**；本机实际为 3.45.3。CI 上已验证的精确 SQLite 3.37.0 结果仍是独立证据，不能替代本机运行时。
+- WP00 E1 总体状态：**BLOCKED / NOT CLOSED**。
+
+本次仅归档用户提供的本机日志，不更改源代码、不放宽安全策略、不更改 `.python-version`、不安装/替换 SQLite，也不修改用户未跟踪文件。继续保持 `execution_enabled=false`、所有 Executors disabled、Production Credential Issuer disabled。
