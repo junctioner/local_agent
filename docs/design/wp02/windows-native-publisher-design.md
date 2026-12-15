@@ -160,6 +160,23 @@ The branch now contains:
 
 The test suite currently injects a test-only publisher. There is no production Windows or Linux publisher implementation connected to the runner yet. The next implementation must satisfy the Windows native design above and must not silently fall back to path-based replacement, copy, cross-volume moves, or direct writes to the target database.
 
-## 8. Non-claims
+## 8. Implementation progress — Windows path guard
+
+The first Windows-native implementation slice is now present:
+- `host/clea_host/infrastructure/windows_native_path_guard.py`
+- `tests/test_windows_native_path_guard.py`
+- `.github/workflows/wp02-windows-native-path-guard.yml`
+
+Implemented and exercised on GitHub Actions Windows Server 2022 (x64, local NTFS):
+- reject relative, UNC, device/extended-length, directory-only and ambiguous target paths;
+- reject non-fixed volumes and non-NTFS filesystems;
+- walk parent components one at a time using `CreateFileW(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)`;
+- reject reparse-point and non-directory components;
+- query and retain the final parent directory HANDLE and its `FILE_ID_INFO` identity;
+- declare explicit 64-bit ctypes signatures for the Win32 APIs.
+
+The Windows path-guard workflow passed its five tests. This is only a path/parent-handle primitive. It does **not** yet apply or verify a protected DACL, create a staging directory/database, retain a staging-file handle, or publish through `FileRenameInfoEx`. It is not yet a usable database Publisher.
+
+## 9. Non-claims
 
 This is not executable Windows support. It does not prove native API structures, filesystem behavior, or power-loss durability. It does not claim Windows 11 tests or exact SQLite 3.37.0 runtime tests have passed. Linux tests do not validate Windows behavior.
