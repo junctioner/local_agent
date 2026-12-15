@@ -259,7 +259,7 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
         db = self._new_db()
         try:
             legacy_ddl = (
-                """CREATE TABLE tasks (
+                """CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY,
                     payload_json TEXT NOT NULL,
                     payload_sha256 TEXT NOT NULL,
@@ -267,13 +267,13 @@ class WP02FullCandidateMigrationTests(unittest.TestCase):
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 )""",
-                """CREATE TABLE task_conflicts (
+                """CREATE TABLE IF NOT EXISTS task_conflicts (
                     conflict_key TEXT PRIMARY KEY,
                     task_id TEXT NOT NULL,
                     attempted_sha256 TEXT NOT NULL,
                     detected_at TEXT NOT NULL
                 )""",
-                """CREATE TABLE task_results (
+                """CREATE TABLE IF NOT EXISTS task_results (
                     task_id TEXT PRIMARY KEY,
                     result_id TEXT NOT NULL UNIQUE,
                     result_json TEXT NOT NULL,
