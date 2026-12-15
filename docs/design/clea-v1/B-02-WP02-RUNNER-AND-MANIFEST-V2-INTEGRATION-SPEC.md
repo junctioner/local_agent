@@ -1,6 +1,6 @@
 # WP02 MigrationRunner / Manifest v2 Integration Specification
 
-- Status: `PARTIAL_IMPLEMENTATION / EXACT_RUNTIME_VERIFICATION_PENDING`
+- Status: `RUNNER_CANDIDATES_IMPLEMENTED / EXACT_RUNTIME_VERIFICATION_PENDING`
 - Branch: `design/clea-v1-b01-ddl`
 - Scope: integrate the six-version WP02 candidate SQL without modifying the protected B-01 migration baseline.
 - Candidate SQL and exact-runtime evidence: `sql-candidate/MIGRATION-CANDIDATE-MANIFEST.md`
@@ -202,3 +202,25 @@ Still not implemented:
 - production file-backed fault injection at every migration version and final release binding.
 
 The successful test-only fresh migration harness remains independent evidence; it is not substituted for the production Fresh Init Runner.
+
+
+## 8. WP02 whole-database Fresh Init candidate implementation
+
+A separate `host/clea_host/infrastructure/wp02_sqlite_fresh_init_runner.py` now provides `WP02SQLiteFreshInitRunner`. It is independent of B-01 Fresh Init and only accepts exactly one Manifest profile whose source kind is `empty/v0`.
+
+The candidate:
+- opens the database with the configured connection factory and WAL, then verifies empty schema and `user_version=0` both before and after acquiring `BEGIN IMMEDIATE`;
+- obtains `installation_id` from the Host IdGenerator and timestamps from the Host Clock;
+- applies all six fresh-profile artifacts in order in one SQLite transaction;
+- inserts one migration Ledger row per version and updates `user_version` plus `installation_metadata.schema_format_version` inside that same transaction;
+- verifies each target schema fingerprint, `integrity_check`, `quick_check`, and delays `foreign_key_check` until the profile's v4 parent-complete threshold;
+- commits once after v6; on COMMIT error, performs read-only inspection and distinguishes complete target state, empty/not-committed state, and unknown state.
+
+File-backed tests are in `tests/test_wp02_sqlite_fresh_init_runner.py` (3 tests): full v1→v6 success with 22-table/28-trigger/Genesis checks, whole-database rollback after injected failure at each of six versions, and non-empty database refusal.
+
+The exact SQLite 3.37.0 workflow now has dedicated test steps for:
+- `tests/test_wp02_migration_manifest.py` (13 tests);
+- `tests/test_wp02_sqlite_migration_runner.py` (7 tests);
+- `tests/test_wp02_sqlite_fresh_init_runner.py` (3 tests).
+
+These additions were made after exact run `49459864369`; they remain pending a new exact-runtime execution. The last verified exact run passed 75 WP02 tests and must not be reported as having covered these new file-backed Runner tests.
