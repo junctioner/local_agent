@@ -104,7 +104,7 @@ def reconcile_legacy_taskstore_import(
         connection,
         "SELECT task_id,request_revision,task_digest,canonical_payload_json,"
         "schema_version,source_type,created_at_utc "
-        "FROM task_revisions WHERE source_type='legacy_migration' ORDER BY task_id,request_revision",
+        "FROM task_revisions ORDER BY task_id,request_revision",
     )
 
     source_task_ids: set[str] = set()
@@ -141,10 +141,7 @@ def reconcile_legacy_taskstore_import(
     _require_same_keys(expected_revision_keys, actual_revision_keys, label="task_revisions")
     for task_id, revision, task_digest, payload_json, schema_version, source_type, created_at in target_revisions:
         expected_payload, expected_digest = expected_revisions[task_id]
-        source_created = next(row[4] for row in source_tasks if row[0] == task_id)
-        normalized_created = _normalized_legacy_utc(
-            source_created, field=f"legacy task {task_id} created_at"
-        )
+        normalized_created = expected_tasks[task_id][0]
         if (
             task_digest != expected_digest
             or payload_json != expected_payload
