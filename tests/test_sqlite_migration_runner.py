@@ -5,6 +5,8 @@ import hashlib
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from dataclasses import replace
 from pathlib import Path
 
@@ -71,6 +73,22 @@ class CommitFaultFactory(SQLiteConnectionFactory):
         connection.mode = self.mode
         connection.database_path = self.database_path
         return self._configure_and_verify(connection, enable_wal=enable_wal)
+
+
+class BarrierMigrationRunner(SQLiteMigrationRunner):
+    """Synchronize competing migrators after both read the same preflight state."""
+
+    def __init__(self, *, preflight_barrier: Barrier, **kwargs):
+        super().__init__(**kwargs)
+        self._preflight_barrier = preflight_barrier
+        self._preflight_checks = 0
+
+    def _read_current_state(self, connection):
+        state = super()._read_current_state(connection)
+        self._preflight_checks += 1
+        if self._preflight_checks == 1:
+            self._preflight_barrier.wait(timeout=10)
+        return state
 
 
 class MigrationRunnerTests(unittest.TestCase):
@@ -141,6 +159,43 @@ class MigrationRunnerTests(unittest.TestCase):
                 0,
             )
             self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+        finally:
+            connection.close()
+
+    def test_mr_14_concurrent_migrators_apply_a_version_exactly_once(self) -> None:
+        manifest = self._manifest_v2()
+        barrier = Barrier(2)
+
+        def migrate_once():
+            runner = BarrierMigrationRunner(
+                connection_factory=self.factory,
+                manifest=manifest,
+                clock=self.clock,
+                preflight_barrier=barrier,
+            )
+            try:
+                return ("success", runner.migrate_to_latest(self.db_path))
+            except DatabaseStateMismatchError as exc:
+                return ("refused", exc)
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(lambda _: migrate_once(), range(2)))
+
+        self.assertEqual([kind for kind, _ in outcomes].count("success"), 1)
+        self.assertEqual([kind for kind, _ in outcomes].count("refused"), 1)
+
+        connection = self.factory.open_ro(self.db_path)
+        try:
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(connection.execute("SELECT count(*) FROM schema_migrations").fetchone()[0], 2)
+            self.assertEqual(
+                connection.execute(
+                    "SELECT count(*) FROM sqlite_schema WHERE name='migration_v2_probe'"
+                ).fetchone()[0],
+                1,
+            )
+            self.assertEqual(connection.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
         finally:
             connection.close()
 
