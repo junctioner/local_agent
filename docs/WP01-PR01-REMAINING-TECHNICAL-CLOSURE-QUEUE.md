@@ -77,6 +77,8 @@ Required reconciliation:
 
 **Exit criterion:** a clause-level mapping from the approved TR-DIGEST and TR-READ contracts to M2.9.2 schema and migration clauses. No DDL or migration implementation is authorized by this queue.
 
+**C-03 consolidation update (2026-12-15):** current author-side candidate is `docs/WP01-PR01-C03-TASKREVISION-SCHEMA-AND-MIGRATION-ALIGNMENT-CANDIDATE-v2.md`. It reconciles all seven persisted TaskRevision fields, composite identity, uniqueness, deferred FK/immutability, C-01 three-part ContractVersion and C-02 seven-field read record. It also records the C1 migration-chain conflict: contiguous ledger v2 imports active task/revision/conflict rows and v5 emits events/projections, while C1 requires deferral without an active graph. A new lineage/bootstrap or proven pre-publication path remains unresolved. C-03 remains OPEN pending M2.9.2 owner clauses, validator compatibility, F05 evidence and Path C1 physical migration closure. No DDL/migration implementation is authorized.
+
 ### C05-F06 — Historical task data and legacy digest migration
 
 **Project-owner disposition:** preserve legacy facts and block any TaskRevision import that cannot populate authoritative digest/version fields. Do not relabel legacy `payload_sha256` as `task_digest`, infer historical profile metadata, re-canonicalize payloads, insert placeholders, skip rows, or promote unverified results.
