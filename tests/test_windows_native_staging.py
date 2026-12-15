@@ -19,6 +19,7 @@ from host.clea_host.infrastructure.windows_native_staging import (
     _current_user_sid,
     _kernel32,
     _verify_protected_dacl,
+    verify_parent_directory_protection,
     create_protected_staging,
     publish_no_replace,
 )
@@ -128,6 +129,56 @@ class WindowsNativeStagingTests(unittest.TestCase):
                         _query_file_identity(_kernel32(), staging.database_handle),
                         staging.database_identity,
                     )
+            finally:
+                parent.close()
+
+    def test_parent_acl_with_untrusted_delete_child_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, _, _ = self._open_parent(temp)
+            descriptor = ctypes.c_void_p()
+            try:
+                sid = _current_user_sid(_advapi32(), _kernel32())
+                sddl = f"D:(A;;FA;;;{sid})(A;;0x40;;;WD)"
+                if not _advapi32().ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                    sddl, 1, ctypes.byref(descriptor), None
+                ):
+                    self.fail(f"could not build test DACL: {ctypes.get_last_error()}")
+                present = ctypes.c_int()
+                defaulted = ctypes.c_int()
+                dacl = ctypes.c_void_p()
+                if not _advapi32().GetSecurityDescriptorDacl(
+                    descriptor, ctypes.byref(present), ctypes.byref(dacl),
+                    ctypes.byref(defaulted),
+                ) or not present.value:
+                    self.fail("test DACL did not contain an explicit DACL")
+                set_security_info = _advapi32().SetSecurityInfo
+                set_security_info.argtypes = [
+                    ctypes.c_void_p, ctypes.c_int, ctypes.c_uint32,
+                    ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                ]
+                set_security_info.restype = ctypes.c_uint32
+                status = set_security_info(
+                    ctypes.c_void_p(parent.handle), 1, 0x00000004,
+                    None, None, dacl, None,
+                )
+                self.assertEqual(status, 0, f"SetSecurityInfo returned {status}")
+                with self.assertRaises(WindowsStagingError):
+                    verify_parent_directory_protection(parent, sid)
+            finally:
+                if descriptor.value:
+                    _kernel32().LocalFree(descriptor)
+                parent.close()
+
+    def test_unicode_destination_name_publishes_correctly(self) -> None:
+        with tempfile.TemporaryDirectory(dir=Path.home()) as temp:
+            parent, basename, _ = self._open_parent(temp)
+            target = Path(temp) / "灵感数据库.sqlite3"
+            try:
+                with create_protected_staging(parent, basename) as staging:
+                    published = Path(publish_no_replace(staging, target.name))
+                    self.assertEqual(published, target)
+                    self.assertTrue(target.is_file())
+                    self.assertTrue(staging.published)
             finally:
                 parent.close()
 
