@@ -230,3 +230,31 @@ The staging module now provides `publish_no_replace(staging, target_basename)`:
 **Windows CI evidence:** run `49512556874` succeeded on Windows Server 2022 x64 / NTFS. The path-guard suite passed 6 tests; the staging/publication suite passed 4 tests, including successful handle-relative publication, target-collision refusal, DACL/identity revalidation and exclusive `CREATE_NEW` behavior.
 
 **Not yet production-ready:** the native rename slice is not wired into the WP02 runner or publisher factory. Revalidation must be called after SQLite has closed all connections. Staging directory cleanup, interrupted-publication recovery, concurrent-initializer tests, the full W01–W22 suite, and Windows 11 acceptance remain outstanding.
+
+## 13. Implementation progress — production Windows Publisher integration
+
+A concrete production publisher has now been added:
+
+- `host/clea_host/infrastructure/windows_staged_database_publisher.py`
+- `WindowsStagedDatabasePublisherFactory` validates the absolute target path, refuses an already-existing target before SQLite is invoked, pins the local-NTFS parent directory, and creates the protected staging database beneath that parent.
+- `WindowsStagedDatabasePublisher` implements the platform-neutral publisher protocol. It checks for SQLite sidecars and calls `ProtectedStaging.revalidate()` immediately before native publication.
+- Publication delegates only to `publish_no_replace()`, which uses the previously tested handle-relative `NtSetInformationFile(FileRenameInformationEx)` operation with replacement disabled.
+- After successful publication and destination identity verification, the publisher closes retained handles and removes the now-empty staging directory. Cleanup failure is surfaced as a post-publication cleanup error; it never rolls back or replaces the published target.
+- On ambiguous commit, unexpected builder failure, or publication failure, the lifecycle requests preservation. The publisher leaves the database artifact in place and releases its handles for inspection.
+- Verified rollback/empty-state cleanup is restricted to the lifecycle's `NOT_COMMITTED + rollback_verified_empty` path. No recursive cleanup or copy fallback is used.
+
+An end-to-end Windows-only runner test suite was added at `tests/test_windows_wp02_staged_publisher.py`:
+- complete six-migration WP02 Fresh Init publishes to the target and removes the empty staging directory;
+- an existing target is refused and its bytes remain unchanged;
+- a migration failure leaves the target unpublished and preserves the private staging database.
+
+The Windows workflow now runs this integration suite in addition to the path-guard and staging/native-publication tests.
+
+**Verification status:** implementation and workflow wiring have been committed, but the newly triggered Windows Actions run has not yet been inspected. Do not treat the new integration as passed until the Windows job completes successfully. The existing Windows Server 2022 native primitive run remains evidence only for the earlier 6 path-guard + 4 staging/publication tests. Windows 11 acceptance and exact SQLite 3.37.0 remain separate outstanding checks.
+
+### Integration safety notes
+
+- SQLite still receives only `publisher.staging_path`; the target pathname is never passed to the SQLite connection factory.
+- The factory's existence check is an early refusal only. The no-replace native rename remains authoritative against a target created after the check.
+- The Windows implementation's security boundary remains the documented one: it protects against other principals through DACLs, not hostile processes running as the current user or local administrators.
+- This publisher is one-shot. A publisher instance cannot be reused after publish, abort, or preservation.
