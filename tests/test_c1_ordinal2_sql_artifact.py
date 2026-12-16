@@ -149,10 +149,18 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
                 "SELECT name FROM sqlite_schema WHERE type='index' AND name NOT LIKE 'sqlite_%'"
             ).fetchall()
             self.assertEqual(len(explicit_indexes), 13)
-            triggers = connection.execute(
-                "SELECT name FROM sqlite_schema WHERE type='trigger' AND name NOT LIKE 'sqlite_%'"
-            ).fetchall()
-            self.assertEqual(len(triggers), 34)
+            triggers = {
+                row[0] for row in connection.execute(
+                    "SELECT name FROM sqlite_schema WHERE type='trigger' AND name NOT LIKE 'sqlite_%'"
+                ).fetchall()
+            }
+            ordinal2_trigger_names = {
+                re.search(r"CREATE TRIGGER\\s+([A-Za-z0-9_]+)", statement, re.IGNORECASE).group(1)
+                for _, _, statement in self.sections[34:68]
+            }
+            self.assertEqual(len(ordinal2_trigger_names), 34)
+            self.assertTrue(ordinal2_trigger_names.issubset(triggers))
+            self.assertEqual(len(triggers), 45)  # 11 ordinal-1 + 34 ordinal-2
             metadata = connection.execute(
                 "SELECT key, value FROM installation_metadata ORDER BY key"
             ).fetchall()
