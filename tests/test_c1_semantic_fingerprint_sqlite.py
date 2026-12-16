@@ -540,7 +540,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                 "(lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
                 "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
                 "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256) "
-                "SELECT lineage_id, 3, artifact_id, artifact_sha256, 2, artifact_id, "
+                "SELECT lineage_id, 3, artifact_id || '-extra', artifact_sha256, 2, artifact_id, "
                 "artifact_sha256, pre_fingerprint_sha256, post_fingerprint_sha256, "
                 "applied_at_utc, manifest_digest_sha256 FROM c1_migration_ledger WHERE ordinal=2"
             )
