@@ -161,13 +161,15 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
     required = {
         "manifest_digest_sha256", "pre_fingerprint_sha256",
         "post_fingerprint_sha256", "operation_timestamp_utc",
-        "inventory_digest_sha256",
+        "inventory_digest_sha256", "transition_id", "operation_id",
     }
     if set(expected) != required:
         raise FingerprintRejected("Operational predicate key set mismatch")
     for key in ("manifest_digest_sha256", "pre_fingerprint_sha256", "post_fingerprint_sha256", "inventory_digest_sha256"):
         if type(expected[key]) is not str or HEX64.fullmatch(expected[key]) is None:
             raise FingerprintRejected(f"Invalid expected digest: {key}")
+    _validate_uuid4(expected["transition_id"])
+    _validate_uuid4(expected["operation_id"])
     timestamp = expected["operation_timestamp_utc"]
     _validate_utc_timestamp(timestamp)
     try:
@@ -232,9 +234,10 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
         raise FingerprintRejected("Expected exactly one source disposition history row")
     _validate_uuid4(history[0][0])
     _validate_uuid4(history[0][5])
-    if history[0][1:] != (
-        None, "NO_LEGACY_SOURCE", expected["inventory_digest_sha256"],
-        "clea-source-disposition/1", history[0][5], timestamp,
+    if history[0] != (
+        expected["transition_id"], None, "NO_LEGACY_SOURCE",
+        expected["inventory_digest_sha256"], "clea-source-disposition/1",
+        expected["operation_id"], timestamp,
     ):
         raise FingerprintRejected("Disposition history identity/digest/timestamp mismatch")
 
@@ -253,6 +256,14 @@ def fingerprint_ordinal1_pre(
         raise FingerprintRejected("Database encoding must be exact UTF-8")
     if connection.execute("PRAGMA user_version").fetchone()[0] != 1:
         raise FingerprintRejected("ORDINAL_1_PRE requires user_version=1")
+    if connection.execute("PRAGMA application_id").fetchone()[0] != 0:
+        raise FingerprintRejected("ORDINAL_1_PRE requires application_id=0")
+    temp_objects = _fetch_rows(
+        connection,
+        "SELECT type, name, tbl_name, sql FROM temp.sqlite_schema",
+    )
+    if temp_objects:
+        raise FingerprintRejected("Temporary schema objects are not admitted")
     fk = connection.execute("PRAGMA foreign_key_check").fetchall()
     quick = connection.execute("PRAGMA quick_check").fetchall()
     if fk or quick != [("ok",)]:
