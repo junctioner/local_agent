@@ -105,7 +105,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             baseline_metadata = candidate["metadata_inventory"]
             baseline_rows = baseline_metadata["candidate_ledger_rows"]
@@ -179,7 +179,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertEqual(result["physical_user_version"], "1")
             self.assertEqual(result["expected_final_user_version"], "2")
@@ -214,7 +214,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertEqual(set(result["envelope"]), {
                 "active_inventory_sha256", "database_encoding", "envelope_version",
@@ -269,7 +269,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             migration.execute("PRAGMA foreign_keys=ON")
             migration.execute("BEGIN IMMEDIATE")
             sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
-            phase_b_timestamp = "2026-12-16T00:01:00.000Z"
+            phase_b_timestamp = FIXTURE_OPERATION_TIMESTAMP_UTC
             values = {
                 69: (FIXTURE_INSTALLATION_ID, phase_b_timestamp),
                 70: (phase_b_timestamp, phase_b_timestamp),
@@ -286,7 +286,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     migration.execute(statement, values[number])
                 else:
                     migration.execute(statement)
-            operation_timestamp = phase_b_timestamp
+            operation_timestamp = "2026-12-16T00:01:00.000Z"
             ordinal2_evidence = {
                 "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
                 "post_fingerprint_sha256": "0" * 64,
@@ -298,7 +298,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=phase_b_timestamp,
+                expected_database_created_at_utc=phase_b_timestamp,
             )
             ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
             s078 = next(statement for number, _label, statement in sections if number == 78)
@@ -329,6 +329,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
+                admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
                 self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
                 self.assertEqual(reproduced["physical_user_version"], "2")
@@ -378,13 +380,13 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 first, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=first_id,
-                expected_operation_timestamp_utc=first_time,
+                expected_database_created_at_utc=first_time,
             )
             second_result = ordinal2_candidate_metadata_inventory(
                 second, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=second_id,
-                expected_operation_timestamp_utc=second_time,
+                expected_database_created_at_utc=second_time,
             )
             self.assertEqual(
                 first_result["metadata_inventory_sha256"],
@@ -402,7 +404,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     connection, pending_ledger_projection=self._pending(),
                     expected_final_user_version=2,
                     expected_installation_id="00000000-0000-4000-8000-000000000002",
-                    expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -415,7 +417,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 first, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             second.execute(
                 "UPDATE installation_metadata SET value='2' "
@@ -425,7 +427,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 second, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertNotEqual(
                 first_result["metadata_inventory_sha256"],
@@ -471,7 +473,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
         migration.execute("PRAGMA foreign_keys=ON")
         migration.execute("BEGIN IMMEDIATE")
         sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
-        timestamp = "2026-12-16T00:01:00.000Z"
+        timestamp = FIXTURE_OPERATION_TIMESTAMP_UTC
         values = {
             69: (FIXTURE_INSTALLATION_ID, timestamp),
             70: (timestamp, timestamp),
@@ -481,7 +483,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
         }
         for number, _label, statement in sections[:77]:
             migration.execute(statement, values[number] if number >= 69 else ())
-        operation_timestamp = timestamp
+        operation_timestamp = "2026-12-16T00:01:00.000Z"
         ordinal2_evidence = {
             "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
             "post_fingerprint_sha256": "0" * 64,
@@ -500,7 +502,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
             migration, pending_ledger_projection=pending,
             expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=operation_timestamp,
+                expected_database_created_at_utc=operation_timestamp,
         )
         ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
         statements = {number: statement for number, _label, statement in sections}
