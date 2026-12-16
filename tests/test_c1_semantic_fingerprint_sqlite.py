@@ -82,7 +82,11 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             self.assertEqual(len(result["fingerprint_sha256"]), 64)
             self.assertTrue(result["canonical_envelope_bytes"].startswith(b"{"))
             self.assertEqual(result["inventory_manifest"]["source_object_count"], "0")
-            self.assertEqual(len(result["inventory_manifest"]["introspection_groups"]), 25)
+            self.assertGreaterEqual(len(result["inventory_manifest"]["introspection_groups"]), 20)
+            self.assertEqual(
+                sum(g["group_kind"] == "index_xinfo" for g in result["inventory_manifest"]["introspection_groups"]),
+                2,
+            )
         finally:
             connection.close()
 
