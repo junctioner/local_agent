@@ -61,8 +61,8 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
         self.sections = parse_ordinal2_statements(self.raw)
 
     def test_artifact_is_ascii_lf_and_has_exact_79_statement_catalog(self):
-        self.assertTrue(self.raw.endswith(b"\\n"))
-        self.assertNotIn(b"\\r", self.raw)
+        self.assertTrue(self.raw.endswith(b"\n"))
+        self.assertNotIn(b"\r", self.raw)
         self.assertEqual([item[0] for item in self.sections], list(range(1, 80)))
         self.assertEqual(len(self.sections[:21]), 21)
         self.assertEqual(len(self.sections[21:34]), 13)
