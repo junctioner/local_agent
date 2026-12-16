@@ -23,6 +23,9 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
     fingerprint_ordinal2_post_candidate,
+    fingerprint_ordinal3_post_candidate,
+    ORDINAL_3_ARTIFACT_ID,
+    ORDINAL_3_ARTIFACT_SHA256,
 )
 from host.clea_host.infrastructure.c1_sql_artifact import parse_statement_artifact
 from test_c1_manifest import manifest_object
@@ -84,6 +87,38 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
                 expected_installation_id=installation_id,
                 expected_database_created_at_utc=database_created_at_utc,
             )
+            ordinal2_timestamp = FIXTURE_OPERATION_TIMESTAMP_UTC
+            scratch.execute(sections[77][2], (
+                LINEAGE_ID, 2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
+                1, ORDINAL_1_ARTIFACT_ID, ORDINAL_1_ARTIFACT_SHA256,
+                ordinal1_admission.fingerprint_sha256, candidate["fingerprint_sha256"],
+                ordinal2_timestamp, "0" * 64,
+            ))
+            scratch.execute(sections[78][2])
+            ordinal3_sections = parse_statement_artifact(
+                SQL3, expected_count=9, marker_width=3,
+                artifact_label="ordinal-3-test-fixture",
+            )
+            for number, _label, statement in ordinal3_sections:
+                if number > 7:
+                    break
+                scratch.execute(statement)
+            pending_ordinal3 = {
+                "lineage_id": LINEAGE_ID,
+                "ordinal": 3,
+                "artifact_id": ORDINAL_3_ARTIFACT_ID,
+                "artifact_sha256": ORDINAL_3_ARTIFACT_SHA256,
+                "predecessor_ordinal": 2,
+                "predecessor_artifact_id": ORDINAL_2_ARTIFACT_ID,
+                "predecessor_artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+            }
+            candidate3 = fingerprint_ordinal3_post_candidate(
+                scratch,
+                pending_ledger_projection=pending_ordinal3,
+                expected_ordinal3_artifact_sha256=ORDINAL_3_ARTIFACT_SHA256,
+                expected_installation_id=installation_id,
+                expected_database_created_at_utc=database_created_at_utc,
+            )
         finally:
             try:
                 scratch.rollback()
@@ -109,6 +144,7 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
         artifacts[1]["post_fingerprint_sha256"] = ordinal2_post
         artifacts[2]["predecessor_artifact_sha256"] = hashes[1]
         artifacts[2]["pre_fingerprint_sha256"] = ordinal2_post
+        artifacts[2]["post_fingerprint_sha256"] = candidate3["fingerprint_sha256"]
         return rfc8785.dumps(value)
 
     def test_executes_ordinal1_then_ordinal2_and_reconciles_phase_b(self):
