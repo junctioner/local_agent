@@ -93,7 +93,7 @@ Include every recognized source object, including empty objects. Each source obj
 
 ### 5.3 Active business inventory
 
-For each of the 20 active business tables, include exact table identity and row count as a canonical decimal string, including zero-row tables. Rows use the same ROW codec and sorting. The 21st table, `installation_metadata`, is represented in the separate metadata inventory, not duplicated here. For ordinal-1 pre-state, the active business inventory is an explicit empty inventory with the profile's fixed empty digest; do not omit it.
+For `ORDINAL_2_POST`, include each of the exact 20 active business tables with table identity, canonical decimal row count, column inventory and table-data digest; all 20 are required even when empty. The 21st ordinal-2 table, `installation_metadata`, belongs only to the metadata inventory. For `ORDINAL_1_PRE`, none of the 20 ordinal-2 active business tables exists yet, so the active business inventory is an explicit zero-pair `COUNTED([])` inventory with its fixed domain-separated empty digest. Do not synthesize future table descriptors into the pre-state.
 
 ### 5.4 Metadata and ledger inventory
 
@@ -101,7 +101,7 @@ Installation/genesis metadata rows are encoded as complete ordered records and s
 `lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, predecessor_artifact_id, predecessor_artifact_sha256`.
 Ordinal numeric values use the INTEGER value codec. The four excluded ordinal-2 ledger fields remain independently checked and are not added to this projection:
 `pre_fingerprint_sha256, post_fingerprint_sha256, manifest_digest_sha256, applied_at_utc`.
-No other ledger field may be excluded.
+No other ledger field may be excluded. The envelope field `ledger_projection_sha256` is exactly the `CLEA-SQLITE-TABLE-DATA` digest of the `c1_migration_ledger` canonical ROW stream for the relevant scope. It is the same raw digest represented by the `c1_migration_ledger` metadata-inventory pair; it is not a separate digest node or domain. Thus ordinal-1 pre-state hashes its complete 11-column ordinal-1 ledger row, while ordinal-2 post-state hashes that complete ordinal-1 row plus the ordinal-2 seven-field projected row. Both use complete ROW-byte sorting followed by COUNTED raw 32-byte Row digests.
 
 ### 5.5 Exact descriptor records
 
@@ -114,9 +114,9 @@ Each source-object descriptor RECORD is the complete `c1_source_inventory` row i
 Each active-table descriptor RECORD has exactly:
 `table_name` (TEXT), `column_count` (INTEGER), `column_inventory_sha256` (TEXT lowercase hex), and `row_count_decimal` (TEXT canonical nonnegative decimal). Its table-data digest is a separate raw 32-byte child. The 20 table descriptors are sorted by unsigned lexicographic UTF-8 table-name bytes.
 
-The source-inventory payload is a COUNTED sequence of pairs sorted by source-object type then source-object name using unsigned lexicographic UTF-8 bytes. Each pair is `FRAME(source_descriptor_RECORD_bytes) || raw_32_byte_live_object_digest`; every recognized source object appears exactly once, including zero-row tables and non-table objects. For table objects, live_object_digest is the canonical table-data digest; for index/trigger/view objects it is the source-schema digest defined in §5.5. The active-inventory payload is a COUNTED sequence of exactly 20 pairs sorted by active table-name bytes, each encoded as `FRAME(active_table_descriptor_RECORD_bytes) || raw_32_byte_table_data_digest`. The ordinal-1 pre-state uses the same 20-table list with zero rows and therefore a non-omitted deterministic active-inventory digest. A missing or extra pair is rejection.
+The source-inventory payload is a COUNTED sequence of pairs sorted by source-object type then source-object name using unsigned lexicographic UTF-8 bytes. Each pair is `FRAME(source_descriptor_RECORD_bytes) || raw_32_byte_live_object_digest`; every recognized source object appears exactly once, including zero-row tables and non-table objects. For table objects, live_object_digest is the canonical table-data digest; for index/trigger/view objects it is the source-schema digest defined in §5.5. The active-inventory payload is scope-specific. `ORDINAL_1_PRE` has exactly zero active business table pairs and uses `COUNTED([])` as its payload. `ORDINAL_2_POST` has exactly 20 pairs sorted by active table-name bytes, each encoded as `FRAME(active_table_descriptor_RECORD_bytes) || raw_32_byte_table_data_digest`; all 20 ordinal-2 active tables are present, including zero-row tables. Any missing or extra post-state pair is rejection.
 
-The metadata inventory payload is a COUNTED sequence of exactly six pairs. Each pair is `FRAME(UTF8(table_name)) || U64BE(row_count) || raw_32_byte_table_data_digest`, ordered by UTF-8 table-name bytes. The six names are exactly `c1_lineage_state`, `c1_migration_ledger`, `c1_source_disposition`, `c1_source_disposition_history`, `c1_source_inventory`, and `installation_metadata`. The table-data digest is computed by §6 over each table's canonical rows. The ordinal-2 ledger row's special seven-field projection is encoded as its row input in this exact field order: `lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, predecessor_artifact_id, predecessor_artifact_sha256`. For this projected row only, ROW column ordinals are zero-based 0 through 6 in that listed order; they are projection ordinals, not the underlying table_xinfo cids. All other ledger rows use their complete table column set with actual contiguous table_xinfo cids. The count is the number of encoded rows (not the number of ledger columns).
+The metadata inventory payload is also scope-specific. `ORDINAL_1_PRE` has exactly five pairs for `c1_lineage_state`, `c1_migration_ledger`, `c1_source_disposition`, `c1_source_disposition_history`, and `c1_source_inventory`. `ORDINAL_2_POST` has exactly six pairs, adding `installation_metadata`. Each pair is `FRAME(UTF8(table_name)) || U64BE(row_count) || raw_32_byte_table_data_digest`, ordered by UTF-8 table-name bytes. A missing, extra, duplicated or wrong-scope table pair is rejection. The table-data digest is computed by §6 over each table's canonical rows. The ordinal-2 ledger row's special seven-field projection is encoded as its row input in this exact field order: `lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, predecessor_artifact_id, predecessor_artifact_sha256`. For this projected row only, ROW column ordinals are zero-based 0 through 6 in that listed order; they are projection ordinals, not the underlying table_xinfo cids. All other ledger rows use their complete table column set with actual contiguous table_xinfo cids. The count is the number of encoded rows (not the number of ledger columns).
 
 The metadata inventory digest covers complete row inventories for `installation_metadata`, `c1_lineage_state`, `c1_source_inventory`, `c1_source_disposition`, and `c1_source_disposition_history`, plus the C1 migration ledger rows. For each of these tables, columns use exact `table_xinfo` order, rows use the ROW codec, sort by complete ROW bytes, and retain duplicates. Table names sort by unsigned lexicographic UTF-8 bytes. This makes all C1 control-state and source-disposition metadata part of the fingerprint rather than only selected summary fields.
 
@@ -130,13 +130,13 @@ Each component digest uses the domain framing in §2. Its payload is `COUNTED` o
 |---|---|---|
 | Row | `CLEA-SQLITE-ROW` | one complete ROW encoding |
 | Source schema | `CLEA-SQLITE-SOURCE-SCHEMA` | exact UTF-8 bytes of non-NULL `sqlite_schema.sql` |
-| Table data | `CLEA-SQLITE-TABLE-DATA` | sorted complete ROW encodings |
+| Table data | `CLEA-SQLITE-TABLE-DATA` | raw 32-byte Row digests, ordered by the corresponding complete ROW bytes |
 | Table descriptor | `CLEA-SQLITE-TABLE-DESCRIPTOR` | one complete table RECORD |
 | Table | `CLEA-SQLITE-TABLE` | table descriptor bytes, table-data digest bytes |
 | Schema inventory | `CLEA-SQLITE-SCHEMA-INVENTORY` | sorted schema-object RECORDs and introspection RECORDs |
 | Source inventory | `CLEA-SQLITE-SOURCE-INVENTORY` | sorted source-object descriptor/data-digest pairs |
-| Active inventory | `CLEA-SQLITE-ACTIVE-INVENTORY` | 20 sorted active-table descriptor/data-digest pairs |
-| Metadata inventory | `CLEA-SQLITE-METADATA-INVENTORY` | six control-table descriptors and their raw 32-byte table-data digests, ordered by table-name bytes |
+| Active inventory | `CLEA-SQLITE-ACTIVE-INVENTORY` | zero pairs for ordinal-1 pre-state; 20 sorted active-table descriptor/data-digest pairs for ordinal-2 post-state |
+| Metadata inventory | `CLEA-SQLITE-METADATA-INVENTORY` | five control-table pairs for ordinal-1 pre-state; six control/installation-metadata pairs for ordinal-2 post-state, ordered by table-name bytes |
 | Semantic envelope | `CLEA-SQLITE-SEMANTIC-FINGERPRINT` | canonical JCS envelope bytes |
 
 For each row, first compute its Row digest over the complete ROW bytes (not a COUNTED list). Sort rows by their complete ROW bytes, then feed the corresponding raw 32-byte Row digests to the table-data node through COUNTED. This retains duplicate row digests and the exact row multiplicity. A table digest payload is `COUNTED([table_descriptor_bytes, raw_32_byte_table_data_digest])`. Inventory digests include child digests as raw 32-byte values, not their hexadecimal text, and include explicit zero-child counts. No digest is computed by concatenating variable-length values without FRAME/COUNTED framing.
@@ -165,7 +165,7 @@ The envelope is a JSON object with exactly these 15 keys; no additional or missi
 | `user_version_decimal` | string | canonical base-10 nonnegative integer |
 | `active_business_table_count_decimal` | string | exact canonical decimal count; `0` for pre-state and `20` for ordinal-2 post-state |
 
-The envelope does not contain raw file paths, raw file checksums, timestamps, runtime build strings, Manifest digest, SQL artifact checksum, or the pre/post fingerprint fields themselves. Those are separate evidence/predicate inputs. The ordinal-2 ledger projection digest is included; its four excluded fields are validated independently under the parent contract.
+The envelope does not contain raw file paths, raw file checksums, timestamps, runtime build strings, Manifest digest, SQL artifact checksum, or the pre/post fingerprint fields themselves. Those are separate evidence/predicate inputs. The `ledger_projection_sha256` envelope value MUST equal the `c1_migration_ledger` table-data digest used in the metadata inventory for the same scope. Its four excluded ordinal-2 fields are validated independently under the parent contract.
 
 The JSON object is serialized using RFC 8785 JCS. All large or potentially 64-bit integer values are decimal strings; JSON numbers are prohibited in the envelope. No floats, negative zero, duplicate keys, non-finite values, BOM, or trailing newline are allowed. Arrays are not used in the envelope, avoiding an implicit ordering surface. The canonical UTF-8 envelope bytes are hashed as specified in §2.
 
