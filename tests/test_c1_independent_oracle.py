@@ -341,3 +341,27 @@ class RowDigestPreimageTests(unittest.TestCase):
             )
         finally:
             connection.close()
+
+
+class JsonEvidenceEncodingTests(unittest.TestCase):
+    def test_byte_values_are_lossless_hex_with_exact_lengths(self):
+        from scripts.migrations.c1_independent_oracle import encode_evidence_tree
+        source = {
+            "payload": b"\\x00abc",
+            "nested": [b"", {"preimage": b"\\xff\\x00"}],
+            "count": 2,
+            "ok": True,
+        }
+        encoded = encode_evidence_tree(source)
+        self.assertEqual(encoded["payload"], {"hex": "00616263", "byte_length": 4})
+        self.assertEqual(encoded["nested"][0], {"hex": "", "byte_length": 0})
+        self.assertEqual(encoded["nested"][1]["preimage"],
+                         {"hex": "ff00", "byte_length": 2})
+        self.assertEqual(encoded["count"], 2)
+        self.assertIs(encoded["ok"], True)
+        self.assertEqual(source["payload"], b"\\x00abc")
+
+    def test_unsupported_evidence_types_fail_closed(self):
+        from scripts.migrations.c1_independent_oracle import encode_evidence_tree
+        with self.assertRaisesRegex(TypeError, "unsupported oracle evidence"):
+            encode_evidence_tree(object())

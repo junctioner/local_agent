@@ -960,6 +960,25 @@ def build_semantic_envelope(
     return canonical, digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
 
 
+
+def encode_evidence_tree(value):
+    """Convert byte-bearing oracle evidence to deterministic JSON-safe values.
+
+    Every byte string is represented by both its exact hex and byte length.
+    Mapping keys and non-byte scalar values are preserved without coercion.
+    """
+    if type(value) is bytes:
+        return {"hex": value.hex(), "byte_length": len(value)}
+    if type(value) is list:
+        return [encode_evidence_tree(item) for item in value]
+    if type(value) is tuple:
+        return [encode_evidence_tree(item) for item in value]
+    if type(value) is dict:
+        return {key: encode_evidence_tree(item) for key, item in value.items()}
+    if value is None or type(value) in (str, int, float, bool):
+        return value
+    raise TypeError("unsupported oracle evidence value: " + type(value).__name__)
+
 def build_inventory_components(connection: sqlite3.Connection, scope: str) -> dict:
     """Build independent source/active/metadata/ledger inventory components.
 
@@ -971,10 +990,14 @@ def build_inventory_components(connection: sqlite3.Connection, scope: str) -> di
     ledger = build_ledger_projection(connection)
     if ledger["digest"] != metadata["ledger_projection_digest"]:
         raise RuntimeError("ledger projection and metadata child digest diverged")
-    return {
+    components = {
         "source_inventory": source,
         "active_inventory": active,
         "metadata_inventory": metadata,
         "ledger_projection": ledger,
+    }
+    return {
+        **components,
+        "json_evidence": encode_evidence_tree(components),
         "complete_c1_fingerprint": False,
     }
