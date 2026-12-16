@@ -198,3 +198,8 @@ Evidence must distinguish design, generated artifact, executed test, and accepte
 The ordinal-2 materialization acceptance contract is design-closed when read together with the Core Schema Baseline and 79-statement materialization specification. It makes the acceptance result, admission predicates, transaction protocol, statement-boundary fault coverage, postflight, uncertain-COMMIT handling, backup/restore, and evidence package deterministic.
 
 Still open: executable SQL bytes, manifest/checksum/fingerprints, implementation, exact SQLite 3.37.0 execution, Windows runner acceptance, failure-injection results, and verified backup/restore evidence. No SQL or migration has been generated or executed by this design document.
+
+
+## 11. Baseline fixture and fingerprint binding
+
+The normative fixture and fingerprint contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`. It separates raw artifact/fixture SHA-256 from semantic database fingerprints; requires the canonical positive fixture to originate from an accepted ordinal-1 `NO_LEGACY_SOURCE` database; defines pre/post inventory scopes and exact SQLite storage-class preservation; and requires isolated backup/restore verification. The acceptance contract consumes the exact fixture identity, pre-fingerprint, artifact checksum, Manifest digest and post-fingerprint. Concrete values and runtime evidence remain open until materialization/implementation.
