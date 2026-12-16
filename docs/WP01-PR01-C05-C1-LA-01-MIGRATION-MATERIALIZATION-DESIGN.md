@@ -10,16 +10,17 @@
 
 ## 1. Decision
 
-Add LA-01 as the second ordered artifact in the independent C1 lineage, after the C1 bootstrap/baseline artifact:
+LA-01 is the third ordered artifact in the independent C1 lineage. It depends on both metadata bootstrap and the complete new core application schema:
 
 | C1 ordinal | Stable artifact ID | Purpose |
 |---:|---|---|
 | 1 | `c1_0001_lineage_bootstrap_v1` | Establish one C1 lineage, exact baseline binding, immutable source inventory, source disposition and initial per-lineage ledger atomically |
-| 2 | `c1_0003_process_creation_observation_v1` | Add the durable ProcessCreationObservation physical schema and event-transaction sequence binding |
+| 2 | `c1_0002_core_schema_baseline_v1` | Create the complete new 21-table STRICT active application schema, indexes/triggers and genesis metadata; no legacy import |
+| 3 | `c1_0003_process_creation_observation_v1` | Add the durable ProcessCreationObservation physical schema and event-transaction sequence binding |
 
 The identifiers above are stable design identities, not assertions that artifact files, SQL bytes, checksums or accepted baseline fingerprints already exist. The exact artifact filename, byte content, checksum and fixture-derived fingerprints are frozen only when materialization is performed. Never insert an ordinal gap or fabricate a checksum.
 
-C1 ordinal 3 may run only when ordinal 1 is committed and the database is positively classified as `NO_LEGACY_SOURCE`. A `LEGACY_IMPORT_DEFERRED` database remains maintenance-only and must not advance to LA-01 or any business schema migration. Unknown/mixed/partial populations remain blocked. This avoids creating active business schema on a deferred legacy population.
+Ordinal 3 may run only after ordinals 1 and 2 are both committed and verified, with exact source disposition `NO_LEGACY_SOURCE`. A `LEGACY_IMPORT_DEFERRED` database remains on metadata-only ordinal-1 maintenance admission and must not advance to ordinal 2 or ordinal 3. Unknown/mixed/partial populations remain blocked. This avoids creating active business schema on a deferred legacy population.
 
 ## 2. Admission and predecessor predicates
 
@@ -28,11 +29,11 @@ Before C1 ordinal 3, the runner MUST prove all predicates in one quiesced migrat
 1. WP11 old-runner fence has been implemented and accepted: Firefox closed; every installed CLEA Host process identified by exact executable path and exited; all UoWs/connections drained; only the intended immutable Host release is addressable through the single HKCU Native Messaging Registry pointer; release manifest and file hashes verified.
 2. A verified SQLite Online Backup exists and passes integrity, foreign-key, encoding, lineage, manifest, baseline and source-inventory checks. A copy of the active database main file alone is not a valid backup.
 3. C1 lineage state identifies exactly one active lineage, exact manifest digest, accepted baseline ID/fingerprint and source disposition.
-4. C1 ordinal 1 exists exactly once, has the exact manifest artifact ID and checksum, and no later ordinal exists.
-5. `PRAGMA user_version = 1`, equal to the maximum committed C1 ordinal.
+4. C1 ordinals 1 and 2 exist exactly once and contiguously, with exact manifest artifact IDs/checksums and exact predecessor binding; no later ordinal exists.
+5. `PRAGMA user_version = 2`, equal to the maximum committed C1 ordinal.
 6. Source disposition is exactly `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED`, unknown, mixed, partial, contradictory or unverifiable source state denies this migration.
 7. Database encoding is UTF-8; SQLite runtime is the explicitly accepted 3.37.0-compatible build; `PRAGMA foreign_keys=ON`; required journal/synchronous settings match M2.9.2.
-8. Exact baseline fingerprint matches the post-bootstrap/pre-LA01 baseline entry in the C1 manifest. A human-readable label alone is insufficient.
+8. Exact baseline fingerprint matches the ordinal-2 post-schema/pre-LA01 baseline entry in the C1 manifest. A human-readable label alone is insufficient.
 9. Required parent tables and columns exist with exact definitions: `tasks`, `execution_attempts`, `audit_transactions`; their PK/unique/FK relationships match the manifest baseline.
 10. No active transaction, open business connection, unresolved migration journal or recovery marker exists.
 
@@ -75,7 +76,7 @@ Add nullable `process_creation_observation_sequence` to the C1 `audit_transactio
 
 The FK proves referential existence only. The Application/domain verifier must still prove task/attempt/session identity and event-group eligibility. No observation ID or sequence is added to the event payload or Evidence manifest.
 
-The column is nullable to preserve all existing transaction-group rows. Migration preflight must establish that the parent `audit_transactions` table is the exact C1 ordinal-1 baseline version. If SQLite 3.37.0 cannot apply the nullable FK addition with the required enforcement and validation semantics on the accepted baseline, ordinal 3 must use a separately frozen, tested table-rebuild artifact; do not silently omit the FK or disable enforcement. The chosen implementation path is fixed only after the actual fixture proves it.
+The column is nullable to preserve all existing transaction-group rows. Migration preflight must establish that the parent `audit_transactions` table is the exact C1 ordinal-2 baseline version. If SQLite 3.37.0 cannot apply the nullable FK addition with the required enforcement and validation semantics on the accepted baseline, ordinal 3 must use a separately frozen, tested table-rebuild artifact; do not silently omit the FK or disable enforcement. The chosen implementation path is fixed only after the actual fixture proves it.
 
 ### 3.4 Indexes and triggers
 
@@ -98,7 +99,7 @@ The immutable C1 manifest entry MUST contain:
 - `artifact_id=c1_0003_process_creation_observation_v1`;
 - exact relative artifact path;
 - exact SHA-256 of raw artifact bytes;
-- `required_predecessor_ordinal=1`;
+- `required_predecessor_ordinal=2`;
 - exact predecessor artifact ID and checksum;
 - exact accepted pre-migration baseline ID and fingerprint algorithm/version;
 - exact expected post-migration schema inventory and fingerprint algorithm/version;
@@ -135,7 +136,7 @@ The runner owns the migration connection and performs these phases:
 ### Phase A — read-only admission
 
 - Establish quiescence and old-runner fence evidence.
-- Verify backup, C1 manifest, ordinal-1 ledger, lineage state, source disposition, baseline fingerprint, SQLite runtime and database encoding.
+- Verify backup, C1 manifest, ordinal-1 and ordinal-2 ledger, lineage state, source disposition, baseline fingerprint, SQLite runtime and database encoding.
 - Open the migration connection with foreign keys enabled and verify the setting.
 - No schema mutation occurs in this phase.
 
@@ -167,11 +168,11 @@ After COMMIT, close the migration connection and reopen a fresh read-only connec
 | Observed state | Classification | Required action |
 |---|---|---|
 | Failure before BEGIN | `MIGRATION_BLOCKED` | No DDL; preserve prior state |
-| Statement/constraint failure before COMMIT, rollback confirmed | `MIGRATION_BLOCKED` | Verify exact ordinal-1 baseline and backup; no automatic retry |
-| Process crash before COMMIT | Reopen and classify | Only exact ordinal-1 baseline is prior state; otherwise `RECOVERY_BLOCKED` |
+| Statement/constraint failure before COMMIT, rollback confirmed | `MIGRATION_BLOCKED` | Verify exact ordinal-2 baseline and backup; no automatic retry |
+| Process crash before COMMIT | Reopen and classify | Only exact ordinal-2 baseline is prior state; otherwise `RECOVERY_BLOCKED` |
 | COMMIT result uncertain | `RECOVERY_BLOCKED` | Drain all connections; fresh read-only reconciliation; never rerun blindly |
-| Fresh read shows exact ordinal-3 ledger + user_version 2 + exact post-fingerprint and all postconditions | `CONFIRMED_COMMITTED` | Record diagnostic confirmation; Host still repeats full admission |
-| Fresh read shows exact ordinal-1 state + user_version 1 + exact pre-fingerprint + no ordinal-3 objects | `CONFIRMED_NOT_COMMITTED` | Retain blocked state; retry only through a new explicit migration invocation after full preflight |
+| Fresh read shows exact ordinal-3 ledger + user_version 3 + exact post-fingerprint and all postconditions | `CONFIRMED_COMMITTED` | Record diagnostic confirmation; Host still repeats full admission |
+| Fresh read shows exact ordinal-2 state + user_version 2 + exact pre-fingerprint + no ordinal-3 objects | `CONFIRMED_NOT_COMMITTED` | Retain blocked state; retry only through a new explicit migration invocation after full preflight |
 | Ledger/user_version/schema/fingerprint disagree, partial objects, unexpected rows or unknown lineage | `RECOVERY_BLOCKED` | No repair, no synthetic ledger row, no ordinal rewrite, no fresh DB fallback |
 
 No automatic retry occurs after uncertain commit. A diagnostic `CONFIRMED_COMMITTED` does not authorize process execution or bypass Host admission. A `CONFIRMED_NOT_COMMITTED` result does not waive the backup/fence/preflight requirements.
@@ -180,7 +181,7 @@ No automatic retry occurs after uncertain commit. A diagnostic `CONFIRMED_COMMIT
 
 - No down-migration exists. Do not drop LA-01 tables, remove the FK, decrement user_version or rewrite C1 ledger.
 - Application rollback is allowed only to a Host release whose signed compatibility manifest explicitly supports C1 ordinal 3 and this schema fingerprint.
-- An original-lineage Host or C1 ordinal-1-only Host cannot start against ordinal 3.
+- An original-lineage Host or C1 ordinal-2-only Host cannot start against ordinal 3.
 - Database rollback requires a separately authorized recovery operation using a verified pre-migration Online Backup, performed while all Hosts are quiesced. It is not an automatic consequence of application rollback.
 - Restored database is isolated until complete lineage, source inventory, schema fingerprint, ledger, user_version, integrity and compatibility checks pass.
 - If the backup's lineage or provenance is uncertain, remain `RECOVERY_BLOCKED`.
@@ -189,7 +190,7 @@ No automatic retry occurs after uncertain commit. A diagnostic `CONFIRMED_COMMIT
 
 Before enabling this migration, implementation tests must cover:
 
-1. Exact precondition acceptance for clean C1 ordinal-1 / NO_LEGACY_SOURCE baseline.
+1. Exact precondition acceptance for clean C1 ordinal-2 / NO_LEGACY_SOURCE baseline.
 2. Rejection of LEGACY_IMPORT_DEFERRED, unknown source disposition, unknown lineage, mismatched manifest, wrong checksum, wrong baseline and wrong user_version.
 3. Rejection when WP11 fence, Firefox shutdown, process quiescence, connection drain or verified backup evidence is absent.
 4. Exact STRICT table, CHECK, FK, index, trigger and column inventory on SQLite 3.37.0.
@@ -216,7 +217,7 @@ Still open and deliberately not fabricated:
 
 - materialized migration SQL bytes and exact statement list;
 - artifact raw-byte SHA-256 and manifest digest;
-- concrete C1 ordinal-1 and ordinal-3 fixture fingerprints;
+- concrete C1 ordinal-2 and ordinal-3 fixture fingerprints;
 - exact SQLite 3.37.0 DDL execution evidence, especially nullable FK alteration behavior;
 - WP02 runner implementation and WP11 old-runner fence acceptance;
 - crash/fault injection, backup/restore and rollback test evidence.
