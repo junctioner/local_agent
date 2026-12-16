@@ -61,6 +61,8 @@ def verify_c1_manifest(
     manifest_bytes: bytes,
     *,
     ordinal1_artifact_bytes: bytes,
+    ordinal2_artifact_bytes: bytes | None = None,
+    ordinal3_artifact_bytes: bytes | None = None,
     expected_manifest_digest_sha256: str | None = None,
     observed_pre_fingerprint_sha256: str | None = None,
     observed_post_fingerprint_sha256: str | None = None,
@@ -190,9 +192,20 @@ def verify_c1_manifest(
             if type(artifact["predecessor_artifact_sha256"]) is not str or artifact["predecessor_artifact_sha256"] != previous["artifact_sha256"]:
                 raise ManifestRejected(f"Artifact {ordinal} predecessor checksum mismatch")
 
-    actual_artifact_sha256 = hashlib.sha256(ordinal1_artifact_bytes).hexdigest()
-    if artifacts[0]["artifact_sha256"] != actual_artifact_sha256:
-        raise ManifestRejected("Ordinal 1 SQL artifact checksum mismatch")
+    supplied_artifacts = (
+        ordinal1_artifact_bytes,
+        ordinal2_artifact_bytes,
+        ordinal3_artifact_bytes,
+    )
+    actual_artifact_sha256s = []
+    for ordinal, (artifact, artifact_bytes) in enumerate(zip(artifacts, supplied_artifacts), 1):
+        if type(artifact_bytes) is not bytes or not artifact_bytes:
+            raise ManifestRejected(f"Ordinal {ordinal} raw SQL artifact bytes are required")
+        actual_sha256 = hashlib.sha256(artifact_bytes).hexdigest()
+        if artifact["artifact_sha256"] != actual_sha256:
+            raise ManifestRejected(f"Ordinal {ordinal} SQL artifact checksum mismatch")
+        actual_artifact_sha256s.append(actual_sha256)
+    actual_artifact_sha256 = actual_artifact_sha256s[0]
     if observed_pre_fingerprint_sha256 is not None:
         if observed_pre_fingerprint_sha256 != artifacts[0]["pre_fingerprint_sha256"]:
             raise ManifestRejected("Observed ordinal 1 pre-fingerprint mismatch")
@@ -209,5 +222,7 @@ def verify_c1_manifest(
         "manifest": manifest,
         "canonical_manifest_bytes": canonical,
         "manifest_digest_sha256": digest,
-        "ordinal1_artifact_sha256": actual_artifact_sha256,
+        "ordinal1_artifact_sha256": actual_artifact_sha256s[0],
+        "ordinal2_artifact_sha256": actual_artifact_sha256s[1],
+        "ordinal3_artifact_sha256": actual_artifact_sha256s[2],
     }
