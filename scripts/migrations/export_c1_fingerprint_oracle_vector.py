@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_c1_semantic_fingerprint_sqlite import C1Ordinal1FingerprintCollectorTests  # noqa: E402
