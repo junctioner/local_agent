@@ -200,9 +200,13 @@ def admit_ordinal2_schema(connection: sqlite3.Connection, expected_user_version:
                     raise RuntimeError("autoindex parent is not an admitted table")
 
     listed = connection.execute("PRAGMA main.table_list").fetchall()
-    app_listed = [item for item in listed if item[0] == "main" and item[1] in ORDINAL2_TABLES]
-    if len(app_listed) != len(ORDINAL2_TABLES) or {item[1] for item in app_listed} != ORDINAL2_TABLES:
-        raise RuntimeError("table_list does not pair exactly with admitted tables")
+    main_listed = [
+        item for item in listed
+        if item[0] == "main" and item[1] != "sqlite_schema"
+    ]
+    app_listed = [item for item in main_listed if item[1] in ORDINAL2_TABLES]
+    if len(main_listed) != len(ORDINAL2_TABLES) or len(app_listed) != len(ORDINAL2_TABLES) or {item[1] for item in app_listed} != ORDINAL2_TABLES:
+        raise RuntimeError("table_list has missing, extra, or unpaired main-schema rows")
     if any(item[2] != "table" or item[5] != 1 for item in app_listed):
         raise RuntimeError("all admitted application tables must be STRICT")
     for item in app_listed:
