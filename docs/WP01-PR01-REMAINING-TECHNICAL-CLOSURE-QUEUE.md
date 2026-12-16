@@ -517,3 +517,25 @@ Date: 2026-12-16
 Adopt Path C1 snapshot-only deferral and a separate C1 lineage. Original v1–v6 artifacts/checksums remain immutable. Manifest bytes use RFC 8785 JCS UTF-8 and SHA-256 domain separation. The per-lineage ledger controls active migration progress; `user_version` mirrors the active lineage ordinal but does not select the lineage. Unknown external release/deployment history and unclassified databases remain P7/BLOCKED.
 
 WP11's immutable release directories and single HKCU Native Messaging Registry pointer define the supported old-runner fence contract: Firefox/Host quiescence, exact process-path verification, verified backup, atomic Registry switch and compatibility-gated rollback. This fence is not implemented or demonstrated. Concrete fingerprints, DDL, migration runner, installer, crash/recovery, backup/restore and exact-version tests remain open implementation acceptance work. F02/F05/F01/C-02 design closures are not reopened by this item.
+
+
+## 21. Consolidated current design closure status — 2026-12-16
+
+This section is the current status index and supersedes earlier queue rows that still show these design items as OPEN solely because historical owner signatures or independent-review records were absent.
+
+| Item | Current design disposition | Remaining work |
+|---|---|---|
+| C-02 / F04 read error taxonomy | CLOSED — DESIGN | Runtime exception mapping, Application integration and tests |
+| C-03 / F01 ContractVersion | CLOSED — DESIGN | Runtime value object/registry, golden vectors and compatibility tests |
+| F02 duplicate/atomic revision write | CLOSED — DESIGN | SQLite transaction, concurrency, rollback and adapter tests |
+| F05 UTF-8 database encoding / TEXT byte roundtrip | POLICY/CONTRACT CLOSED — DESIGN | Adapter, close/reopen, read-only, backup/restore and exact SQLite 3.37.0 tests |
+| F08 Path C1 source disposition | CLOSED — DESIGN | Physical DDL, migration, Host admission and per-population evidence |
+| F20 lineage/bootstrap/old-runner fence | CLOSED — DESIGN | Manifest/runner/installer implementation, process/Registry fence, concrete fingerprints, crash recovery and tests |
+| F03 predicate-to-authoritative-reader map | OPEN — DESIGN | Complete exact predicate fact inventory, authoritative owner/reader, and same-RO-UoW snapshot mapping |
+| F06 later historical import provenance | DEFERRED BY C1 | Requires a separate future Path A proof or versioned Path B contract; no legacy import is authorized |
+| F12 external release/deployed database history | UNKNOWN FACT | Per-installation inventory; until then existing unknown populations remain P7/BLOCKED |
+| F14 source inventory manifest | CLOSED — DESIGN CONTRACT | Concrete implementation vectors and exact runtime verification |
+
+Governance disposition: the single-developer workflow and assistant-led technical decisions are authoritative. Clause-scoped external owner approvals, independent reviewer appointment and separate implementation authorization are not gates. Engineering evidence and explicit safety preconditions remain mandatory.
+
+Design closure is not implementation completion. No DDL, migration, adapter, runtime, installer or tests are implied to exist or have passed.
