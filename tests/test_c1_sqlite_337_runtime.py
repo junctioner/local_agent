@@ -47,6 +47,7 @@ class SQLite337RuntimeTests(unittest.TestCase):
         try:
             connection.execute("PRAGMA foreign_keys=ON")
             self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute("""
                 CREATE TABLE process_creation_observations (
                     observation_sequence INTEGER NOT NULL UNIQUE CHECK (observation_sequence > 0)
@@ -76,6 +77,7 @@ class SQLite337RuntimeTests(unittest.TestCase):
                 connection.execute("PRAGMA table_list('audit_transactions')").fetchone()[5],
                 1,
             )
+            connection.commit()
             connection.execute(
                 "INSERT INTO audit_transactions(transaction_id, process_creation_observation_sequence) "
                 "VALUES ('bound', NULL)"
