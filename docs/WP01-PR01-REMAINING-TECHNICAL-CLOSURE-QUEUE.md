@@ -689,3 +689,8 @@ The fingerprint v1 profile now fixes the exact table/source/active descriptor RE
 ## 41. STRICT table metadata source fixed — 2026-12-16
 
 The semantic fingerprint v1 inventory now includes SQLite 3.37.0 `PRAGMA table_list` with exact columns `schema, name, type, ncol, wr, strict`. The table descriptor's STRICT flag and column count are bound to the matching `table_list` row and cross-checked against `table_xinfo`; disagreement blocks acceptance. This removes ambiguity about how STRICT status is sourced. Parent fixture contract synchronized. No runtime call is claimed.
+
+
+## 42. C1 control-state fingerprint scope closed — 2026-12-16
+
+The semantic fingerprint v1 metadata digest now covers complete row inventories for exactly six C1 control tables: `c1_lineage_state`, `c1_migration_ledger`, `c1_source_inventory`, `c1_source_disposition`, `c1_source_disposition_history`, and `installation_metadata`. All rows/columns are fingerprinted in canonical order; only the ordinal-2 ledger row uses its previously frozen seven-field projection, with four fields independently validated. The table_list scope is also restricted to paired main-schema application objects; pseudo-schema rows are omitted and unexpected temp/internal objects reject. Parent contract synchronized. No runtime evidence is claimed.
