@@ -86,3 +86,9 @@ A production envelope must bind values to the admitted lineage manifest, exact s
 ## 6. Execution boundary
 
 No implementation, canonical fixture, SQLite connection, SQL, migration, test run, independent oracle execution, backup/restore or Windows acceptance is produced by this document. These are synthetic byte-level references only. execution_enabled=false; all Executors and Production Credential Issuer remain disabled.
+
+## 7. Composite component-binding vectors — 2026-12-16
+
+The next-stage composition catalogue is `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPOSITE-ENVELOPE-GOLDEN-VECTORS.md`. It provides CENV-001 / CENV-002 with the exact data/inventory active digests, five/six-table metadata digests, ledger Table Data digests, canonical 15-key JCS strings, byte lengths, final semantic-fingerprint SHA-256 values and CENV-003–CENV-014 rejection cases.
+
+The composite vectors prove deterministic composition and ledger-to-metadata-child equality. They deliberately reuse a small `main.demo` schema-introspection vector and a four-object synthetic source inventory vector, neither of which is an admitted C1 pre/post fixture. Therefore the vectors are **not** accepted C1 fingerprints. Schema/source admission must independently reject these fixture-unbound child values even though the envelope strings and final SHA-256 values are syntactically reproducible.
