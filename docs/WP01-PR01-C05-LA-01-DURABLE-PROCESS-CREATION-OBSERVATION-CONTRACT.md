@@ -556,8 +556,13 @@ No adapter, canonicalizer, DDL, migration or test was implemented or executed by
 
 ## 18. C1 migration materialization binding — 2026-12-16
 
-The authoritative C1 migration contract is `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`. LA-01 is C1 ordinal 2, stable artifact ID `c1_0002_process_creation_observation_v1`, after C1 ordinal-1 lineage bootstrap. It is eligible only for a positively verified `NO_LEGACY_SOURCE` database. `LEGACY_IMPORT_DEFERRED` populations remain maintenance-only and cannot apply this business schema migration.
+The authoritative C1 migration contract is `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`. LA-01 is C1 ordinal 3, stable artifact ID `c1_0003_process_creation_observation_v1`, after C1 ordinal-1 lineage bootstrap. It is eligible only for a positively verified `NO_LEGACY_SOURCE` database. `LEGACY_IMPORT_DEFERRED` populations remain maintenance-only and cannot apply this business schema migration.
 
-Ordinal 2 adds only the LA-01 STRICT observation table, singleton sequence state, nullable audit transaction sequence FK, and exact append-only indexes/triggers. The manifest freezes raw migration artifact checksum and pre/post baseline fingerprints only after exact artifact bytes and fixtures exist. Migration DDL, singleton, postconditions, C1 ledger row and `user_version=2` commit in one controlled `BEGIN IMMEDIATE` transaction; fresh-connection postflight is mandatory.
+Ordinal 2 adds only the LA-01 STRICT observation table, singleton sequence state, nullable audit transaction sequence FK, and exact append-only indexes/triggers. The manifest freezes raw migration artifact checksum and pre/post baseline fingerprints only after exact artifact bytes and fixtures exist. Migration DDL, singleton, postconditions, C1 ledger row and `user_version=3` commit in one controlled `BEGIN IMMEDIATE` transaction; fresh-connection postflight is mandatory.
 
 No down-migration, automatic retry after uncertain commit, or old-Host fallback is permitted. WP11 fence and verified Online Backup are hard preconditions. Design is closed; artifact/checksum/fingerprint/runtime evidence remain open. No DDL or migration was generated or executed.
+
+
+## 20. C1 ordinal-3 sequence correction — 2026-12-16
+
+The authoritative ordinal-1 physical design is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. It corrects the previously proposed two-artifact sequence because the metadata-only bootstrap does not create the `tasks`, `execution_attempts` and `audit_transactions` parent schema required by LA-01. The C1 sequence is now: ordinal 1 `c1_0001_lineage_bootstrap_v1`; ordinal 2 `c1_0002_core_schema_baseline_v1`; ordinal 3 `c1_0003_process_creation_observation_v1`. All LA-01 semantics in this document are unchanged; every prior ordinal-2 reference is superseded by ordinal 3. LA-01 cannot execute until the exact ordinal-2 core schema baseline is designed, materialized and accepted. `PRAGMA user_version` after LA-01 is 3. No DDL or runtime execution is claimed.
