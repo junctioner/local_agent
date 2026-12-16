@@ -221,3 +221,12 @@ PR #102 remains Open, Draft and unmerged. All Executors remain disabled.
 ---
 
 AUTH-31.2.9 predicate read-set traceability closure. Documentation only; no implementation, schema, database, rebuild, repair or test execution.
+
+
+## 8. C05-F03 current Launch read-set closure — 2026-12-16
+
+The controlling read-set decision is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`, reconciled with AUTH-31.2.10 XCR-01/XCR-02.
+
+P-05 remains conditional in the generic predicate table but is **EXCLUDED for the currently admitted Launch predicate**: no TaskRevision, request_revision, current_revision, request_digest, revision-specific binding or Policy/Authorization binding read is required. The exact Launch association remains `task_id + execution_attempt_id`. Projection cursors are excluded from event uniqueness and transaction-group membership proof; authoritative transaction metadata and complete event membership are required instead.
+
+All other S09 required readers and one-snapshot RO-UoW constraints remain unchanged. LA-01, LV-01/LV-02, VS-01 and adapter evidence remain blocked. This addendum resolves scope only; it does not assert runtime readiness.
