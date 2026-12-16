@@ -680,3 +680,8 @@ The semantic fingerprint profile and parent contract now agree that the metadata
 ## 37. Source/active inventory pair framing consistency — 2026-12-16
 
 The semantic fingerprint profile now explicitly defines the source and active inventory digest payloads as ordered COUNTED descriptor/data-digest pairs. The parent contract's requirement to retain empty source objects and all 20 active business table identities is preserved; descriptor and data digest cannot be detached or reordered. Golden-vector reproduction remains open.
+
+
+## 38. Semantic Fingerprint v1 conformance and inventory consistency audit — 2026-12-16
+
+The new implementation conformance contract enumerates required positive, negative, boundary, metamorphic and scope tests with expected behavior and evidence requirements. Cross-checking the physical designs surfaced and corrected the ordinal table-count ambiguity: ordinal 1 contributes five STRICT C1 tables and ordinal 2 creates 21 additional STRICT active tables; the combined C1 application set is 26. Ordinal-2 index/trigger counts are additions, while the complete schema fingerprint includes the ordinal-1 inventory. The fingerprint profile now binds PRAGMA result groups to exact parent table/index identities and represents source table/index/trigger/view objects without conflating source-inventory codec digests with the new semantic row digest. Runtime reproduction remains open.
