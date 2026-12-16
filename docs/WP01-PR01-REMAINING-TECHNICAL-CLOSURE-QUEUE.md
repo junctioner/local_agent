@@ -539,3 +539,13 @@ This section is the current status index and supersedes earlier queue rows that 
 Governance disposition: the single-developer workflow and assistant-led technical decisions are authoritative. Clause-scoped external owner approvals, independent reviewer appointment and separate implementation authorization are not gates. Engineering evidence and explicit safety preconditions remain mandatory.
 
 Design closure is not implementation completion. No DDL, migration, adapter, runtime, installer or tests are implied to exist or have passed.
+
+
+## 22. C05-F03 — current Launch predicate read-set scope closure
+Date: 2026-12-16
+
+**Status: CLOSED — PROJECT DESIGN for the current admitted Launch predicate.** Normative decision: `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`.
+
+AUTH-31.2.10 XCR-01/XCR-02 settle the conditional edges: TaskRevision, request_revision, current_revision, request_digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are excluded from Launch. Required readers are Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group metadata/membership, and one same-snapshot RO-UoW. C-02's exact TaskRevision reader remains available for other use cases.
+
+This supersedes §21's F03 OPEN status. LA-01, LV-01/LV-02, VS-01 and concrete adapter evidence remain blocked; F06 historical import remains deferred; F12 external deployment facts remain unknown/P7.
