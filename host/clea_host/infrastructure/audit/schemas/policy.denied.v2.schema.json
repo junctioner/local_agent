@@ -17,9 +17,16 @@
         },
         "policy_id": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^host\\.[a-z0-9_.-]+$"
+          "enum": [
+            "host.git.status.r1.v1",
+            "host.git.diff.r1.v1",
+            "host.git.log.r1.v1",
+            "host.git.branch_list.r1.v1",
+            "host.data.json_validate.r1.v1",
+            "host.data.csv_inspect.r1.v1",
+            "host.policy.default_deny.v1",
+            "host.system.policy_unavailable.v1"
+          ]
         },
         "reason_code": {
           "type": "string",
