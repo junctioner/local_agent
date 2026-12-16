@@ -269,23 +269,24 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             migration.execute("PRAGMA foreign_keys=ON")
             migration.execute("BEGIN IMMEDIATE")
             sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
+            phase_b_timestamp = "2026-12-16T00:01:00.000Z"
             values = {
-                69: ("fixture-installation-id", "2026-12-16T00:00:00.000Z"),
-                70: ("2026-12-16T00:00:00.000Z", "2026-12-16T00:00:00.000Z"),
-                71: ("2026-12-16T00:00:00.000Z",),
-                72: ("2026-12-16T00:00:00.000Z",),
-                73: ("2026-12-16T00:00:00.000Z",),
-                74: ("2026-12-16T00:00:00.000Z",),
-                75: ("2026-12-16T00:00:00.000Z",),
-                76: ("2026-12-16T00:00:00.000Z",),
-                77: ("c1/clea-c1-lineage-v1/2", "2026-12-16T00:00:00.000Z"),
+                69: (FIXTURE_INSTALLATION_ID, phase_b_timestamp),
+                70: (phase_b_timestamp, phase_b_timestamp),
+                71: (phase_b_timestamp,),
+                72: (phase_b_timestamp,),
+                73: (phase_b_timestamp,),
+                74: (phase_b_timestamp,),
+                75: (phase_b_timestamp,),
+                76: (phase_b_timestamp,),
+                77: ("c1/clea-c1-lineage-v1/2", phase_b_timestamp),
             }
             for number, _label, statement in sections[:77]:
                 if number >= 69:
                     migration.execute(statement, values[number])
                 else:
                     migration.execute(statement)
-            operation_timestamp = "2026-12-16T00:01:00.000Z"
+            operation_timestamp = phase_b_timestamp
             ordinal2_evidence = {
                 "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
                 "post_fingerprint_sha256": "0" * 64,
@@ -297,7 +298,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_operation_timestamp_utc=phase_b_timestamp,
             )
             ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
             s078 = next(statement for number, _label, statement in sections if number == 78)
@@ -470,9 +471,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
         migration.execute("PRAGMA foreign_keys=ON")
         migration.execute("BEGIN IMMEDIATE")
         sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
-        timestamp = "2026-12-16T00:00:00.000Z"
+        timestamp = "2026-12-16T00:01:00.000Z"
         values = {
-            69: ("fixture-installation-id", timestamp),
+            69: (FIXTURE_INSTALLATION_ID, timestamp),
             70: (timestamp, timestamp),
             71: (timestamp,), 72: (timestamp,), 73: (timestamp,),
             74: (timestamp,), 75: (timestamp,), 76: (timestamp,),
@@ -480,7 +481,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
         }
         for number, _label, statement in sections[:77]:
             migration.execute(statement, values[number] if number >= 69 else ())
-        operation_timestamp = "2026-12-16T00:01:00.000Z"
+        operation_timestamp = timestamp
         ordinal2_evidence = {
             "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
             "post_fingerprint_sha256": "0" * 64,
@@ -499,7 +500,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
             migration, pending_ledger_projection=pending,
             expected_final_user_version=2,
                 expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                expected_operation_timestamp_utc=operation_timestamp,
         )
         ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
         statements = {number: statement for number, _label, statement in sections}
