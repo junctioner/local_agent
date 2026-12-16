@@ -31,7 +31,7 @@ function semanticFingerprint(canonicalBytes) {
   return createHash("sha256").update(Buffer.concat([prefix, canonicalBytes])).digest("hex");
 }
 
-test("C1 ordinal-1 full envelope and final digest — independent Node cross-check", () => {
+test("legacy Python/Node envelope codec cross-check (not an independent database oracle)", () => {
   const python = process.env.PYTHON || "python";
   const helper = path.join(repoRoot, "scripts", "migrations", "export_c1_fingerprint_oracle_vector.py");
   const run = spawnSync(python, [helper], {

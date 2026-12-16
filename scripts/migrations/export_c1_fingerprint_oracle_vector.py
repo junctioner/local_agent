@@ -1,5 +1,13 @@
 from __future__ import annotations
 
+"""Legacy test-only vector exporter.
+
+This helper deliberately calls the production collector and therefore is NOT
+an independent database oracle. It exists only for the Python/Node envelope
+canonicalization and digest-framing cross-check until canonical fixture bytes
+and the independent oracle are available.
+"""
+
 import json
 import sys
 from pathlib import Path
