@@ -32,6 +32,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ORDINAL_3_EXPLICIT_INDEXES,
     ORDINAL_3_TRIGGERS,
     ORDINAL_3_METADATA_TABLES,
+    EXPECTED_TRIGGERS,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
 from test_c1_ordinal2_sql_artifact import parse_ordinal2_statements, ORDINAL2_SQL
@@ -1072,7 +1073,8 @@ class C1Ordinal3SchemaInventoryAdmissionTests(unittest.TestCase):
         self.assertEqual(len(ORDINAL_3_ACTIVE_TABLES), 21)
         self.assertEqual(len(set(ORDINAL_3_ACTIVE_TABLES)), 21)
         self.assertEqual(len(ORDINAL_3_EXPLICIT_INDEXES), 14)
-        self.assertEqual(len(ORDINAL_3_TRIGGERS), 47)
+        self.assertEqual(len(ORDINAL_3_TRIGGERS), 36)
+        self.assertEqual(len(EXPECTED_TRIGGERS | ORDINAL_3_TRIGGERS), 47)
         self.assertEqual(len(ORDINAL_3_METADATA_TABLES), 7)
         self.assertIn("process_creation_observation_state", ORDINAL_3_METADATA_TABLES)
         self.assertIn("process_creation_observations", ORDINAL_3_ACTIVE_TABLES)

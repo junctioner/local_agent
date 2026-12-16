@@ -958,7 +958,7 @@ def ordinal2_candidate_schema_and_active_inventory(
         row_bytes = [row(values) for values in physical_rows]
         row_count, data_digest = _table_data_digest(row_bytes)
         if row_count != 0:
-            raise FingerprintRejected(f"First-release active table must be empty: {table_name}")
+            raise FingerprintRejected(f"ORDINAL_3_POST active table must be empty: {table_name}")
         descriptor = record([
             ("table_name", sqlite_value(table_name)),
             ("column_count", sqlite_value(len(columns))),
@@ -1022,7 +1022,7 @@ def ordinal3_candidate_schema_and_active_inventory(
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
     if expected_physical_user_version not in {2, 3}:
-        raise FingerprintRejected("Schema inventory accepts only physical user_version 1 or 2")
+        raise FingerprintRejected("ORDINAL_3_POST accepts only physical user_version 2 or 3")
     if connection.execute("PRAGMA user_version").fetchone()[0] != expected_physical_user_version:
         raise FingerprintRejected("Schema inventory physical user_version mismatch")
     if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":
