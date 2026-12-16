@@ -630,3 +630,8 @@ The statement-level catalog `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATER
 
 
 The statement specification fixes exactly 79 mutating statements (S001–S079) and uses the M2.10.8 profile key prefix `audit_hash_profile_range:`; read-only postcondition queries are not part of the SQL artifact.
+
+
+## 28. C1 ordinal-1 lineage foreign-key parent-key correction — 2026-12-16
+
+A final SQLite schema-dependency review identified that `c1_migration_ledger.lineage_id` references `c1_lineage_state.lineage_id`; SQLite requires the referenced parent key to be PRIMARY KEY or UNIQUE. The ordinal-1 physical design now explicitly declares `c1_lineage_state.lineage_id UNIQUE`. This preserves the one-lineage singleton model and makes the declared foreign key structurally valid. The document was read back after correction. No DDL or SQLite test was run.
