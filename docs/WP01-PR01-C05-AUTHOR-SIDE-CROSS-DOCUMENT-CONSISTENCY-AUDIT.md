@@ -481,3 +481,10 @@ The historical audit's governance-conflict finding is superseded. The user has e
 ### 16.4 No false implementation claims
 
 No runtime code, DDL, migration artifact, installer, Registry/ACL/process state, database, backup or restore operation was changed or executed in these design updates. No test or CI pass is claimed. Design closure is not implementation completion.
+
+
+## 17. C05-F03 current Launch read-set closure — 2026-12-16
+
+**C05-F03 DESIGN: CLOSED for the current admitted Launch predicate.** The controlling decision is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`, based on AUTH-31.2.10 XCR-01/XCR-02.
+
+TaskRevision, revision-specific binding, Policy/Authorization binding and Projection cursor reads are explicitly excluded. The required Launch read set is Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group metadata/membership and one same-snapshot RO-UoW. The exact TaskRevision reader remains available for unrelated use cases. This closure does not change AUTH-31.2 Launch verification readiness: LA-01, LV-01/LV-02, VS-01 and concrete adapter evidence remain blocked.
