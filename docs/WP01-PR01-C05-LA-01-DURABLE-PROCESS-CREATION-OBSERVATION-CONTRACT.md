@@ -203,8 +203,8 @@ CREATE TABLE process_creation_observations (
     adapter_id                  TEXT NOT NULL,
     adapter_version             TEXT NOT NULL,
     call_started_at_utc         TEXT NOT NULL,
-    call_returned_at_utc        TEXT,
-    api_returned_success        INTEGER CHECK (api_returned_success IN (0, 1)),
+    call_returned_at_utc        TEXT NOT NULL,
+    api_returned_success        INTEGER NOT NULL CHECK (api_returned_success IN (0, 1)),
     native_error_domain         TEXT,
     native_error_code           INTEGER CHECK (
         native_error_code BETWEEN 0 AND 4294967295
@@ -226,11 +226,6 @@ CREATE TABLE process_creation_observations (
     FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE RESTRICT,
     FOREIGN KEY (execution_attempt_id)
         REFERENCES execution_attempts(execution_attempt_id) ON DELETE RESTRICT,
-    CHECK (
-        (call_returned_at_utc IS NULL AND api_returned_success IS NULL)
-        OR
-        (call_returned_at_utc IS NOT NULL AND api_returned_success IS NOT NULL)
-    ),
     CHECK (
         (
             api_returned_success = 1
