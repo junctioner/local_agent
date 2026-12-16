@@ -596,7 +596,7 @@ LA-01 §16–17 closes the immutable exact-tuple Adapter Registry, first CreateP
 
 Normative document: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
 
-LA-01 is C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It is allowed only for an exact `NO_LEGACY_SOURCE` baseline; deferred legacy populations cannot advance. The new object inventory, manifest/checksum/fingerprint contract, admission predicates, single-transaction protocol, postflight, failure/recovery classification and rollback rules are closed as design.
+LA-01 is C1 ordinal 3 (`c1_0003_process_creation_observation_v1`), after ordinal 1 metadata bootstrap and ordinal 2 core schema baseline. It is allowed only for an exact `NO_LEGACY_SOURCE` baseline; deferred legacy populations cannot advance. The LA-01 object inventory, manifest/checksum/fingerprint contract, admission predicates, single-transaction protocol, postflight, failure/recovery classification and rollback rules are closed as design.
 
 Remaining work is materialization and engineering evidence: exact SQL artifact bytes and SHA-256; C1 manifest digest; ordinal-1/ordinal-2 fixture fingerprints; exact SQLite 3.37.0 validation of nullable FK addition or rebuild; WP02 runner and WP11 fence implementation/acceptance; crash/fault injection; backup/restore and compatibility tests. No code, DDL, migration or tests have been run. `execution_enabled=false`.
 
