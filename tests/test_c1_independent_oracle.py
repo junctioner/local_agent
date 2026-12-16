@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 from scripts.migrations.c1_independent_oracle import (
-    admit_ordinal1_schema, admit_ordinal2_schema, counted, digest, frame, inspect_database, record, row, u64, value_bytes,
+    admit_ordinal1_schema, admit_ordinal2_schema, counted, digest, frame,
+    inspect_database, inspect_ordinal3_database, record, row, u64, value_bytes,
 )
 
 
@@ -51,6 +52,23 @@ class IndependentOracleCodecTests(unittest.TestCase):
                 len(bytes.fromhex(result["schema_object_stream"]["hex"])),
             )
             self.assertEqual(result["database_file_sha256_before"], result["database_file_sha256_after"])
+
+    def test_ordinal3_inspector_fails_closed_and_preserves_fixture_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "not-c1.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE unrelated (value TEXT)")
+            db.commit()
+            db.close()
+            before = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
+            if sqlite3.sqlite_version_info != (3, 37, 0):
+                with self.assertRaisesRegex(RuntimeError, "exact SQLite 3.37.0"):
+                    inspect_ordinal3_database(path, {})
+            else:
+                with self.assertRaises((RuntimeError, ValueError)):
+                    inspect_ordinal3_database(path, {})
+            after = __import__("hashlib").sha256(path.read_bytes()).hexdigest()
+            self.assertEqual(before, after)
 
     def test_ordinal2_schema_admission_rejects_unrelated_database(self):
         with tempfile.TemporaryDirectory() as directory:
