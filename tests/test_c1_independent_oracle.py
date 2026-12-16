@@ -502,3 +502,67 @@ class Ordinal3IndependentOracleBoundaryTests(unittest.TestCase):
                 active_digest=b"c" * 32, metadata_digest=b"d" * 32,
                 ledger_digest=b"e" * 32, active_business_table_count=21,
             )
+
+
+class Ordinal3IndependentMetadataProjectionTests(unittest.TestCase):
+    def test_seven_table_metadata_projection_binds_three_ledger_rows_and_singleton(self):
+        from scripts.migrations.c1_independent_oracle import (
+            CONTROL_PROJECTIONS, build_metadata_inventory,
+        )
+        db = sqlite3.connect(":memory:")
+        created = "2026-12-16T00:00:00.000Z"
+        try:
+            for table, columns in CONTROL_PROJECTIONS.items():
+                declarations = []
+                for column in columns:
+                    kind = "INTEGER" if column == "ordinal" else "TEXT"
+                    declarations.append('"' + column + '" ' + kind)
+                db.execute(
+                    'CREATE TABLE "' + table + '" (' + ", ".join(declarations) + ')'
+                )
+            db.execute(
+                "CREATE TABLE installation_metadata (key TEXT, value TEXT, updated_at_utc TEXT)"
+            )
+            db.execute(
+                "CREATE TABLE process_creation_observation_state "
+                "(singleton INTEGER, last_sequence INTEGER)"
+            )
+            db.execute(
+                "INSERT INTO process_creation_observation_state VALUES (1, 0)"
+            )
+            db.execute(
+                "INSERT INTO c1_migration_ledger VALUES "
+                "('L',1,'c1_0001_lineage_bootstrap_v1',?,NULL,NULL,NULL),"
+                "('L',2,'c1_0002_core_schema_baseline_v1',?,1,'c1_0001_lineage_bootstrap_v1'),"
+                "('L',3,'c1_0003_process_creation_observation_v1',?,2,'c1_0002_core_schema_baseline_v1')",
+                ("a" * 64, "b" * 64, "c" * 64),
+            )
+            metadata = [
+                ("installation_id", "00000000-0000-4000-8000-000000000001", created),
+                ("database_created_at_utc", created, created),
+                ("last_event_sequence", "0", created),
+                ("last_event_hash", "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8", created),
+                ("genesis_version", "clea-audit-genesis-v1", created),
+                ("canonicalization_version", "clea-event-jcs-v1", created),
+                ("hash_algorithm_version", "clea-event-hash-v1", created),
+                ("audit_hash_profile_range:0000000000000000001",
+                 '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}', created),
+                ("schema_format_version", "c1/clea-c1-lineage-v1/2", created),
+            ]
+            db.executemany("INSERT INTO installation_metadata VALUES (?,?,?)", metadata)
+            first = build_metadata_inventory(db, "ORDINAL_3_POST")
+            self.assertEqual(first["pair_count"], 7)
+            self.assertEqual(first["table_streams"]["c1_migration_ledger"]["row_count"], 3)
+            self.assertEqual(
+                first["table_streams"]["process_creation_observation_state"]["row_count"], 1
+            )
+            db.execute(
+                "UPDATE process_creation_observation_state SET last_sequence=7"
+            )
+            second = build_metadata_inventory(db, "ORDINAL_3_POST")
+            self.assertEqual(first["digest"], second["digest"])
+            self.assertEqual(
+                first["ledger_projection_digest"], second["ledger_projection_digest"]
+            )
+        finally:
+            db.close()
