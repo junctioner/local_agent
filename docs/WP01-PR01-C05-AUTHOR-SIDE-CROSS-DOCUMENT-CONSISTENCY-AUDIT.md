@@ -627,3 +627,6 @@ No SQL, DDL, migration, runtime code or tests were generated or executed. Remain
 ## 27. C1 ordinal-2 statement-level materialization audit — 2026-12-16
 
 The statement-level catalog `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md` is now bound to the C1 core schema, M2.9.2, M2.9.3, M2.10.7 and M2.10.8. It fixes 21 STRICT tables, 13 explicit indexes, 34 triggers, nine installation/genesis metadata seed rows, FK dependency order and atomic ledger/user_version finalization. It contains no executable SQL. The C1 ordinal order, no-legacy admission, empty active graph, TaskRevision/F02, Launch/F03, EventStore genesis and LA-01 ordinal-3 boundary remain consistent. Exact artifact bytes and engineering evidence remain open.
+
+
+The statement specification fixes exactly 79 mutating statements (S001–S079) and uses the M2.10.8 profile key prefix `audit_hash_profile_range:`; read-only postcondition queries are not part of the SQL artifact.
