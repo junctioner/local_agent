@@ -1,0 +1,99 @@
+"""Tests for strict Draft 2020-12 audit payload validation."""
+from importlib.resources import files
+import unittest
+
+from host.clea_host.infrastructure.audit.json_schema_payload_validator import (
+    EventPayloadSchemaError,
+    JsonSchemaEventPayloadValidator,
+)
+from host.clea_host.infrastructure.audit.strict_json import parse_strict_json_object
+
+
+_SCHEMA_NAMES = (
+    "task.received",
+    "task.schema_validated",
+    "task.validation_failed",
+)
+
+
+def _load_schema(event_type, version):
+    if version != 1 or event_type not in _SCHEMA_NAMES:
+        raise ValueError("unknown test schema")
+    resource = files("host.clea_host.infrastructure.audit.schemas").joinpath(
+        f"{event_type}.v{version}.schema.json"
+    )
+    return parse_strict_json_object(resource.read_bytes(), max_bytes=262_144, max_depth=16)
+
+
+class JsonSchemaPayloadValidatorTests(unittest.TestCase):
+    def setUp(self):
+        self.validator = JsonSchemaEventPayloadValidator(_load_schema)
+        self.envelope = {"task_id": "task_00000001", "request_revision": 1}
+
+    def test_task_received_accepts_valid_payload(self):
+        self.assertIsNone(self.validator.validate(
+            "task.received", 1, self.envelope,
+            {
+                "request_id": "req_00000001",
+                "task_digest": "a" * 64,
+                "source_type": "extension_request",
+            },
+        ))
+
+    def test_task_received_rejects_unknown_fields_and_bad_digest(self):
+        for payload in (
+            {"request_id": "req_00000001", "task_digest": "A" * 64, "source_type": "extension_request"},
+            {"request_id": "req_00000001", "task_digest": "a" * 64, "source_type": "extension_request", "extra": True},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("task.received", 1, self.envelope, payload)
+
+    def test_task_schema_validated_enforces_zero_invalid_fields(self):
+        valid = {
+            "schema_version": 1,
+            "validation_summary": {
+                "schema_version": 1,
+                "checked_field_count": 8,
+                "invalid_field_count": 0,
+                "canonicalization_version": "clea-event-jcs-v1",
+            },
+        }
+        self.assertIsNone(self.validator.validate(
+            "task.schema_validated", 1, self.envelope, valid
+        ))
+        invalid = {
+            **valid,
+            "validation_summary": {**valid["validation_summary"], "invalid_field_count": 1},
+        }
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("task.schema_validated", 1, self.envelope, invalid)
+
+    def test_task_validation_failed_uses_event_scoped_reason_codes_and_redacted_path(self):
+        valid = {"reason_code": "UNKNOWN_PARAMETERS", "field_path": "#/parameters"}
+        self.assertIsNone(self.validator.validate(
+            "task.validation_failed", 1, self.envelope, valid
+        ))
+        for payload in (
+            {"reason_code": "TOKEN_INVALID", "field_path": "#/parameters"},
+            {"reason_code": "UNKNOWN_PARAMETERS", "field_path": "C:\\Users\\secret"},
+            {"reason_code": "UNKNOWN_PARAMETERS", "field_path": "#/parameters", "extra": "raw"},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("task.validation_failed", 1, self.envelope, payload)
+
+    def test_schema_identity_and_dialect_are_checked(self):
+        def wrong_loader(event_type, version):
+            schema = dict(_load_schema(event_type, version))
+            schema["event_type"] = "wrong.event"
+            return schema
+        validator = JsonSchemaEventPayloadValidator(wrong_loader)
+        with self.assertRaisesRegex(ValueError, "event_type mismatch"):
+            validator.validate("task.received", 1, self.envelope, {})
+
+    def test_unknown_schema_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "unknown test schema"):
+            self.validator.validate("task.unknown", 1, self.envelope, {})
+
+
+if __name__ == "__main__":
+    unittest.main()
