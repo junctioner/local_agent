@@ -360,10 +360,16 @@ def admit_ordinal_scope(
         raise RuntimeError("migration ledger lineage identity mismatch")
     if ledger_rows[0][4:7] != (None, None, None):
         raise RuntimeError("ordinal-1 predecessor identity must be NULL")
+    if lineage_row[5] != "c1_0001_lineage_bootstrap_v1":
+        raise RuntimeError("ordinal-1 bootstrap artifact identity mismatch")
     if ledger_rows[0][2] != lineage_row[5] or ledger_rows[0][10] != lineage_row[4]:
         raise RuntimeError("ordinal-1 ledger does not bind bootstrap artifact or Manifest")
     if ledger_rows[0][7] != lineage_row[7] or ledger_rows[0][8] != lineage_row[8]:
         raise RuntimeError("ordinal-1 ledger does not bind bootstrap fingerprints")
+    if not (
+        lineage_row[10] == disposition[4] == history[6] == ledger_rows[0][9]
+    ):
+        raise RuntimeError("ordinal-1 rows do not share the canonical operation timestamp")
     if not re.fullmatch(r"[0-9a-f]{64}", ledger_rows[0][3]):
         raise RuntimeError("ordinal-1 artifact checksum is not lowercase SHA-256")
     if scope == "ORDINAL_2_POST":
@@ -403,6 +409,8 @@ def admit_ordinal_scope(
         }
         if any(metadata_by_key[key] != value for key, value in fixed_metadata.items()):
             raise RuntimeError("installation metadata fixed genesis values mismatch")
+        if any(item[2] != ledger_rows[1][9] for item in metadata_rows):
+            raise RuntimeError("installation metadata timestamps do not match ordinal-2 operation time")
     return {
         "scope": scope, "ordinal": expected_ordinal,
         "lineage_id": lineage_id, "source_disposition": disposition[1],
