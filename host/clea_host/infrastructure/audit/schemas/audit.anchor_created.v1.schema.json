@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/audit.anchor_created.v1.schema.json",
+  "title": "CLEA audit.anchor_created payload v1",
+  "type": "object",
+  "event_type": "audit.anchor_created",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "anchor_provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "anchor_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "receipt_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "anchor_provider",
+        "anchor_digest",
+        "receipt_digest"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

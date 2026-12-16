@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/audit.integrity_check_failed.v1.schema.json",
+  "title": "CLEA audit.integrity_check_failed payload v1",
+  "type": "object",
+  "event_type": "audit.integrity_check_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "check_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "failure_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "first_invalid_sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "check_id",
+        "failure_type",
+        "first_invalid_sequence"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

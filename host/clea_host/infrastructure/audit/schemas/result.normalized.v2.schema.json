@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/result.normalized.v2.schema.json",
+  "title": "CLEA result.normalized payload v2",
+  "type": "object",
+  "event_type": "result.normalized",
+  "event_schema_version": 2,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "result_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "host_internal",
+            "mock",
+            "executor_observation",
+            "imported",
+            "unknown"
+          ]
+        },
+        "execution_attempt_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "schema_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "result_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "task_id",
+        "result_id",
+        "source_type",
+        "schema_version",
+        "result_digest"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "const": "mock"
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "execution_attempt_id"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_type": {
+                "const": "executor_observation"
+              }
+            },
+            "required": [
+              "source_type"
+            ]
+          },
+          "then": {
+            "required": [
+              "execution_attempt_id"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/host.session_ended.v1.schema.json",
+  "title": "CLEA host.session_ended payload v1",
+  "type": "object",
+  "event_type": "host.session_ended",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "shutdown_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pending_attempt_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "shutdown_reason",
+        "pending_attempt_count"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

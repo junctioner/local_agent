@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/audit.sequence_gap_detected.v1.schema.json",
+  "title": "CLEA audit.sequence_gap_detected payload v1",
+  "type": "object",
+  "event_type": "audit.sequence_gap_detected",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "expected_sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observed_sequence": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "expected_sequence",
+        "observed_sequence"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

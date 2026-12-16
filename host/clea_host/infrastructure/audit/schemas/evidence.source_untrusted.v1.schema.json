@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/evidence.source_untrusted.v1.schema.json",
+  "title": "CLEA evidence.source_untrusted payload v1",
+  "type": "object",
+  "event_type": "evidence.source_untrusted",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "enum": [
+            "native_host",
+            "firefox_extension",
+            "user_interaction",
+            "executor_observation",
+            "imported",
+            "mock",
+            "chatgpt_dom"
+          ]
+        },
+        "trust_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "source_type",
+        "trust_reason"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

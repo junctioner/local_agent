@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/audit.export_created.v1.schema.json",
+  "title": "CLEA audit.export_created payload v1",
+  "type": "object",
+  "event_type": "audit.export_created",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "export_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "event_range": {
+          "type": "object",
+          "properties": {
+            "range_start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "range_end": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "range_start",
+            "range_end"
+          ],
+          "additionalProperties": false
+        },
+        "redaction_profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "export_digest",
+        "event_range",
+        "redaction_profile"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}
