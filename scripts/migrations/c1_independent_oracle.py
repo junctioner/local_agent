@@ -79,6 +79,15 @@ def row(values: Sequence[object]) -> bytes:
     )
 
 
+def digest(domain: str, payload: bytes) -> bytes:
+    if type(domain) is not str or not domain or not domain.isascii():
+        raise ValueError("digest domain must be non-empty ASCII")
+    if type(payload) is not bytes:
+        raise TypeError("digest payload must be bytes")
+    preimage = domain.encode("ascii") + b"\\x00v1\\x00" + u64(len(payload)) + payload
+    return hashlib.sha256(preimage).digest()
+
+
 def _quote(identifier: str) -> str:
     if type(identifier) is not str or "\x00" in identifier:
         raise ValueError("invalid SQLite identifier")
