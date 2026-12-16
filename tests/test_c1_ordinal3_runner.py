@@ -4,6 +4,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import rfc8785
@@ -15,12 +16,11 @@ from host.clea_host.infrastructure.c1_ordinal3_runner import (
     apply_ordinal3,
     parse_ordinal3_statements,
 )
-from test_c1_ordinal2_runner import (
-    Ordinal2RunnerAcceptanceTests,
-    SQL1,
-    SQL2,
-    SQL3,
-)
+import test_c1_ordinal2_runner as ordinal2_test_support
+
+SQL1 = ordinal2_test_support.SQL1
+SQL2 = ordinal2_test_support.SQL2
+SQL3 = ordinal2_test_support.SQL3
 
 
 class Ordinal3RunnerParserAndSafetyTests(unittest.TestCase):
@@ -51,10 +51,10 @@ class Ordinal3RunnerParserAndSafetyTests(unittest.TestCase):
 )
 class Ordinal3RunnerAcceptanceTests(unittest.TestCase):
     def _manifest_and_ordinal2_database(self, directory: str, *, mutate_ordinal3_post=False):
-        manifest_bytes = Ordinal2RunnerAcceptanceTests()._build_manifest()
+        manifest_bytes = ordinal2_test_support.Ordinal2RunnerAcceptanceTests()._build_manifest()
         if mutate_ordinal3_post:
             manifest = json.loads(manifest_bytes.decode("utf-8"))
-            manifest["artifacts"][2]["post_fingerprint_sha256"] = "0" * 64
+            manifest["artifacts"][2]["post_fingerprint_sha256"] = "0123456789abcdef" * 4
             manifest_bytes = rfc8785.dumps(manifest)
 
         database_path = Path(directory) / "clea-ordinal3.sqlite"
@@ -116,6 +116,65 @@ class Ordinal3RunnerAcceptanceTests(unittest.TestCase):
                     connection.execute("SELECT count(*) FROM process_creation_observations").fetchone()[0],
                     0,
                 )
+            finally:
+                connection.close()
+
+    def test_commit_acknowledgement_error_is_reconciled_by_fresh_phase_b(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path, manifest_bytes, ordinal2_result = self._manifest_and_ordinal2_database(directory)
+
+            def commit_then_lose_ack(connection):
+                connection.commit()
+                raise OSError("injected lost commit acknowledgement")
+
+            with patch(
+                "host.clea_host.infrastructure.c1_ordinal3_runner._commit",
+                side_effect=commit_then_lose_ack,
+            ):
+                result = apply_ordinal3(
+                    database_path,
+                    ordinal2_result=ordinal2_result,
+                    manifest_bytes=manifest_bytes,
+                    ordinal1_artifact_bytes=SQL1,
+                    ordinal2_artifact_bytes=SQL2,
+                    sql_artifact_bytes=SQL3,
+                    disposable_acceptance=True,
+                )
+            self.assertEqual(result["status"], "accepted")
+            self.assertEqual(result["commit_outcome"], "reconciled_after_error")
+            self.assertEqual(
+                result["post_fingerprint_sha256"],
+                result["phase_b_result"]["fingerprint_sha256"],
+            )
+
+    def test_commit_acknowledgement_error_without_phase_b_proof_is_indeterminate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path, manifest_bytes, ordinal2_result = self._manifest_and_ordinal2_database(directory)
+
+            def commit_then_lose_ack(connection):
+                connection.commit()
+                raise OSError("injected lost commit acknowledgement")
+
+            with patch(
+                "host.clea_host.infrastructure.c1_ordinal3_runner._commit",
+                side_effect=commit_then_lose_ack,
+            ), patch(
+                "host.clea_host.infrastructure.c1_ordinal3_runner.fingerprint_ordinal3_post_committed",
+                side_effect=RuntimeError("injected Phase-B evidence failure"),
+            ):
+                with self.assertRaisesRegex(Ordinal3Rejected, "Commit outcome is indeterminate"):
+                    apply_ordinal3(
+                        database_path,
+                        ordinal2_result=ordinal2_result,
+                        manifest_bytes=manifest_bytes,
+                        ordinal1_artifact_bytes=SQL1,
+                        ordinal2_artifact_bytes=SQL2,
+                        sql_artifact_bytes=SQL3,
+                        disposable_acceptance=True,
+                    )
+            connection = sqlite3.connect(database_path)
+            try:
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 3)
             finally:
                 connection.close()
 

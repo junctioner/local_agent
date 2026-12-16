@@ -36,6 +36,11 @@ class Ordinal3Rejected(RuntimeError):
     """Ordinal-3 migration was rejected or could not be proven committed."""
 
 
+def _commit(connection: sqlite3.Connection) -> None:
+    """Commit hook kept small so acknowledgement ambiguity can be fault-injected."""
+    connection.commit()
+
+
 def _timestamp_utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -351,7 +356,7 @@ def apply_ordinal3(
             database_created_at_utc=ordinal2_result["database_created_at_utc"],
         )
         try:
-            connection.commit()
+            _commit(connection)
             committed = True
         except Exception as exc:
             commit_error = exc
