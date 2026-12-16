@@ -330,8 +330,6 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
                 self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
                 self.assertEqual(reproduced["physical_user_version"], "2")
@@ -546,7 +544,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                         )
         finally:
             connection.close()
@@ -566,7 +563,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -586,7 +582,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -606,7 +601,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -626,7 +620,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -647,7 +640,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
@@ -668,7 +660,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             writable.close()
@@ -704,7 +695,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             altered.close()
@@ -743,7 +733,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             altered.close()
@@ -772,7 +761,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             altered.close()
@@ -818,7 +806,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                         )
                 finally:
                     altered.close()
@@ -862,7 +849,6 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                     admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             altered.close()
