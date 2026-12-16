@@ -260,7 +260,7 @@ class JcsEnvelopeCanonicalizationTests(unittest.TestCase):
     def test_envelope_string_escaping_matches_rfc8785_scalar_rules(self):
         from scripts.migrations.c1_independent_oracle import build_semantic_envelope
         raw, _ = build_semantic_envelope(
-            scope="ORDINAL_1_PRE", lineage_id='A"\\\\\n\t\x01€😀', ordinal=1,
+            scope="ORDINAL_1_PRE", lineage_id='A"\\\n\t\x01€😀', ordinal=1,
             user_version=1, source_disposition="NO_LEGACY_SOURCE",
             schema_digest=b"a"*32, source_digest=b"b"*32, active_digest=b"c"*32,
             metadata_digest=b"d"*32, ledger_digest=b"e"*32,
