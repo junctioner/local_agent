@@ -45,10 +45,10 @@ class IndependentOracleCodecTests(unittest.TestCase):
             self.assertEqual(result["schema_object_count"], 1)
             self.assertGreater(result["introspection_group_count"], 0)
             self.assertEqual(
-                result["schema_inventory_payload"]["byte_length"],
-                len(bytes.fromhex(result["schema_inventory_payload"]["hex"])),
+                result["schema_object_stream"]["byte_length"],
+                len(bytes.fromhex(result["schema_object_stream"]["hex"])),
             )
-            self.assertEqual(len(result["schema_inventory_sha256"]), 64)
+            self.assertEqual(result["database_file_sha256_before"], result["database_file_sha256_after"])
 
     def test_runtime_mismatch_is_rejected_before_reading_database(self):
         with tempfile.TemporaryDirectory() as directory:
