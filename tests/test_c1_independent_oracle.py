@@ -316,7 +316,7 @@ class DigestPreimageEvidenceTests(unittest.TestCase):
         expected = b"TEST-DOMAIN\x00v1\x00" + u64(3) + payload
         self.assertEqual(
             expected.hex(),
-            "544553542d444f4d41494e0076310000000000000003616263",
+            "544553542d444f4d41494e007631000000000000000003616263",
         )
         self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
         self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())
@@ -351,8 +351,8 @@ class JsonEvidenceEncodingTests(unittest.TestCase):
     def test_byte_values_are_lossless_hex_with_exact_lengths(self):
         from scripts.migrations.c1_independent_oracle import encode_evidence_tree
         source = {
-            "payload": b"\\x00abc",
-            "nested": [b"", {"preimage": b"\\xff\\x00"}],
+                   "payload": b"\x00abc"}
+            "nested": [b"", {"preimage": b"\xff\x00"}],
             "count": 2,
             "ok": True,
         }
@@ -363,8 +363,8 @@ class JsonEvidenceEncodingTests(unittest.TestCase):
                          {"hex": "ff00", "byte_length": 2})
         self.assertEqual(encoded["count"], 2)
         self.assertIs(encoded["ok"], True)
-        self.assertEqual(source["payload"], b"\\x00abc")
-        reverse = {"ok": True, "count": 2, "nested": [b"", {"preimage": b"\\xff\\x00"}],
+        self.assertEqual(source["payload"], b"\x00abc")
+        reverse = {"ok": True, "count": 2, "nested": [b"", {"preimage": b"\xff\x00"}],
                    "payload": b"\\x00abc"}
         self.assertEqual(
             list(encode_evidence_tree(reverse)),
