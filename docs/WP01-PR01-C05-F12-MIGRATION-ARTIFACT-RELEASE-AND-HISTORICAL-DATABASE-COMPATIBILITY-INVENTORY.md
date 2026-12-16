@@ -215,3 +215,12 @@ No historical database was accessed or classified. No digest was recomputed/back
 F15 candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
 
 Because deployed database population and external artifact history remain unknown, F15 does not assume the existing v1/v2/v5 artifacts are unpublished or unapplied. Unknown populations remain P7 for planning. Any migration artifact already published/applied must remain immutable; the compatible remediation path must be separately versioned and owner-approved. No database or external distribution was inspected by F15.
+
+
+## 12. Project disposition of F12 evidence — 2026-12-16
+
+The F12 observation remains narrowly scoped: the inspected repository surfaces showed no visible GitHub Release, no current Actions artifact, and no Migration Runner/v0001–v0006 implementation in the inspected branch. This is **not** evidence of non-publication or non-deployment outside those surfaces.
+
+The project now explicitly adopts the conservative unknown-history rule in `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`: external artifact/deployment history and unclassified database populations remain UNKNOWN/P7 and are BLOCKED. Do not select a pre-publication rewrite path based on repository absence. Preserve original v1–v6 artifacts as immutable historical lineage and use the separate C1 lineage for new supported installations after its implementation gates pass.
+
+The F08/F20 design choices are closed; the actual external publication/deployment fact remains unknown and is not claimed as resolved. Per-database forensic inventory and installer/runner acceptance evidence remain prerequisites before any existing database is admitted.
