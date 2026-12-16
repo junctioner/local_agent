@@ -9,13 +9,30 @@
     "payload": {
       "type": "object",
       "properties": {
-        "reason_code": {"type": "string", "enum": ["UNKNOWN_PARAMETERS", "PARAMETER_TYPE_INVALID", "PARAMETER_OUT_OF_RANGE"]},
-        "field_path": {"type": "string", "minLength": 1, "maxLength": 256, "pattern": "^#(?:/(?:[A-Za-z0-9._~-]|~[01])*)*$"}
+        "reason_code": {
+          "type": "string",
+          "enum": [
+            "UNKNOWN_PARAMETERS",
+            "PARAMETER_TYPE_INVALID",
+            "PARAMETER_OUT_OF_RANGE"
+          ]
+        },
+        "field_path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^#(?:/(?:protocol|version|task_id|task_type|title|executor|action|parameters|description|confirmation|result_mode|timeout_seconds|depends_on|metadata|[0-9]+))*$"
+        }
       },
-      "required": ["reason_code", "field_path"],
+      "required": [
+        "reason_code",
+        "field_path"
+      ],
       "additionalProperties": false
     }
   },
-  "required": ["payload"],
+  "required": [
+    "payload"
+  ],
   "additionalProperties": false
 }
