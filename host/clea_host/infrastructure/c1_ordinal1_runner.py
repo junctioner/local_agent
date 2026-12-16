@@ -208,9 +208,12 @@ def apply_ordinal1(
     """Bootstrap a new disposable acceptance database; production use is disabled."""
     if disposable_acceptance is not True:
         raise Ordinal1Rejected("Production bootstrap is disabled; disposable_acceptance=True is required")
+    path = Path(database_path)
+    if path.exists():
+        raise Ordinal1Rejected("Refusing to overwrite an existing database path")
+    runtime = _require_exact_sqlite_runtime()
     if hashlib.sha256(sql_artifact_bytes).hexdigest() != SQL_ARTIFACT_SHA256:
         raise Ordinal1Rejected("SQL bytes do not match the frozen ordinal-1 artifact")
-    runtime = _require_exact_sqlite_runtime()
     sections = parse_ordinal1_statements(sql_artifact_bytes)
     manifest_result = verify_c1_manifest(
         manifest_bytes, ordinal1_artifact_bytes=sql_artifact_bytes
@@ -219,7 +222,6 @@ def apply_ordinal1(
     if len(set(artifact["post_fingerprint_sha256"])) == 1:
         raise Ordinal1Rejected("Ordinal-1 post-fingerprint is placeholder-like and not finalized")
 
-    path = Path(database_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
