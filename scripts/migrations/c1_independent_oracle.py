@@ -589,9 +589,9 @@ def _column_names(connection: sqlite3.Connection, table_name: str) -> tuple[str,
     return tuple(item[1] for item in _table_columns(connection, table_name))
 
 
-def _projected_row_stream(
+def _projected_row_stream_evidence(
     connection: sqlite3.Connection, table_name: str, columns: Sequence[str]
-) -> tuple[int, bytes, list[bytes]]:
+) -> dict:
     actual = _column_names(connection, table_name)
     if any(name not in actual for name in columns) or len(set(columns)) != len(columns):
         raise RuntimeError(f"projection columns mismatch: {table_name}")
@@ -602,7 +602,20 @@ def _projected_row_stream(
     encoded_rows = sorted(row(item) for item in values)
     row_digests = [digest("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
     stream = counted(row_digests)
-    return len(values), digest("CLEA-SQLITE-TABLE-DATA", stream), encoded_rows
+    return {
+        "row_count": len(values),
+        "rows": encoded_rows,
+        "row_digests": row_digests,
+        "table_data_payload": stream,
+        "table_data_digest": digest("CLEA-SQLITE-TABLE-DATA", stream),
+    }
+
+
+def _projected_row_stream(
+    connection: sqlite3.Connection, table_name: str, columns: Sequence[str]
+) -> tuple[int, bytes, list[bytes]]:
+    evidence = _projected_row_stream_evidence(connection, table_name, columns)
+    return evidence["row_count"], evidence["table_data_digest"], evidence["rows"]
 
 
 def _full_table_stream(
@@ -713,20 +726,34 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
     pairs = []
     for name in sorted(ORDINAL2_ACTIVE_TABLES, key=lambda value: value.encode("utf-8")):
         descriptor = _table_descriptor(connection, name)
-        count, table_digest, _rows = _full_table_stream(connection, name)
-        pair = frame(record((
+        stream = _projected_row_stream_evidence(
+            connection, name, _column_names(connection, name)
+        )
+        count, table_digest = stream["row_count"], stream["table_data_digest"]
+        active_descriptor = record((
             ("table_name", name),
             ("column_count", len(_table_columns(connection, name))),
             ("column_inventory_sha256", _column_inventory_digest(connection, name).hex()),
             ("row_count_decimal", str(count)),
-        ))) + table_digest
-        pairs.append((pair, name, descriptor, table_digest, count))
+        ))
+        descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", active_descriptor)
+        table_payload = counted((active_descriptor, table_digest))
+        table_node_digest = digest("CLEA-SQLITE-TABLE", table_payload)
+        pair = frame(active_descriptor) + table_digest
+        pairs.append((pair, name, descriptor, table_digest, count, stream,
+                      active_descriptor, descriptor_digest, table_payload, table_node_digest))
     payload = counted(item[0] for item in pairs)
     return {
         "pair_count": len(pairs),
-        "pairs": [{"table": item[1], "descriptor_hex": item[2].hex(),
-                   "table_data_sha256": item[3].hex(), "row_count": item[4]}
-                  for item in pairs],
+        "pairs": [{
+            "table": item[1], "descriptor_hex": item[6].hex(),
+            "descriptor_sha256": item[7].hex(),
+            "table_data_payload_hex": item[5]["table_data_payload"].hex(),
+            "row_hex": [value.hex() for value in item[5]["rows"]],
+            "row_digest_hex": [value.hex() for value in item[5]["row_digests"]],
+            "table_data_sha256": item[3].hex(), "row_count": item[4],
+            "table_payload_hex": item[8].hex(), "table_sha256": item[9].hex(),
+        } for item in pairs],
         "payload": payload,
         "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
     }
