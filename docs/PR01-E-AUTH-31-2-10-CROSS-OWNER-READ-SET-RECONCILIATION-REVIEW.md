@@ -243,3 +243,10 @@ AUTH-31.2.10 XCR-01 and XCR-02 are adopted as the current project read-set decis
 For the current Launch predicate, TaskRevision, request_revision, current_revision, request_digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are excluded. Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group membership and one same-snapshot RO-UoW remain required. The C-02 TaskRevision exact-read port remains available for other use cases.
 
 This closes C05-F03 design scope under the single-developer workflow. LA-01, LV-01/LV-02, VS-01 and runtime adapter evidence remain blocked; AUTH-31.2 Launch verification readiness is not changed to PASS.
+## 9. LA-01 observation reader reconciliation — 2026-12-16
+
+The C05-F03 Launch read set is updated by the authoritative LA-01 logical contract. ProcessCreationObservation is an additional mandatory reader for the current Launch predicate. It is a dedicated append-only record, captured at the process-creation adapter boundary and committed independently before the existing business event transaction. It is read in the same stable RO-UoW snapshot as the already-required Task, Attempt, Evidence and authoritative event/transaction metadata.
+
+No existing association or exclusion is otherwise changed: Launch association remains task_id + execution_attempt_id; host_session_id remains event-envelope context but must match the observation; TaskRevision/revision bindings, Policy/Authorization bindings and Projection cursors remain excluded.
+
+This reconciles the logical read-set design. It does not claim physical schema, migration, Windows adapter, tests or runtime evidence exist. LA-01 remains implementation/evidence blocked until those are completed.
