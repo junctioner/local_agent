@@ -157,11 +157,38 @@
           },
           "then": {
             "not": {
-              "required": [
-                "policy_digest",
-                "policy_binding_digest"
+              "anyOf": [
+                {
+                  "required": [
+                    "policy_digest"
+                  ]
+                },
+                {
+                  "required": [
+                    "policy_binding_digest"
+                  ]
+                }
               ]
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "not": {
+                  "const": "POLICY_UNAVAILABLE"
+                }
+              }
+            },
+            "required": [
+              "reason_code"
+            ]
+          },
+          "then": {
+            "required": [
+              "policy_digest"
+            ]
           }
         },
         {
