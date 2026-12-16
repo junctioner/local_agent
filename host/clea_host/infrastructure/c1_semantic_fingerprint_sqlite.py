@@ -246,8 +246,13 @@ def fingerprint_ordinal1_pre(
     connection: sqlite3.Connection,
     *,
     expected_operational_fields: dict[str, str],
+    _verify_post_fingerprint: bool = True,
 ) -> dict[str, Any]:
-    """Return envelope, canonical bytes and fingerprint digest for ordinal-1 state."""
+    """Return envelope, canonical bytes and fingerprint digest for ordinal-1 state.
+
+    The private verification switch is reserved for fixture/candidate construction;
+    production callers must use the default strict post-fingerprint verification.
+    """
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
     connection.execute("PRAGMA query_only=ON")
@@ -441,7 +446,7 @@ def fingerprint_ordinal1_pre(
     if not isinstance(canonical, bytes) or canonical.endswith(b"\n") or canonical.startswith(b"\xef\xbb\xbf"):
         raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
     fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
-    if fingerprint.hex() != expected_operational_fields["post_fingerprint_sha256"]:
+    if _verify_post_fingerprint and fingerprint.hex() != expected_operational_fields["post_fingerprint_sha256"]:
         raise FingerprintRejected(
             "Computed ORDINAL_1_PRE fingerprint does not match both stored post-fingerprint fields"
         )

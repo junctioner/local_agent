@@ -74,7 +74,8 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
         if post_digest is None:
             try:
                 computed = fingerprint_ordinal1_pre(
-                    connection, expected_operational_fields=expected
+                    connection, expected_operational_fields=expected,
+                    _verify_post_fingerprint=False,
                 )["fingerprint_sha256"]
             finally:
                 connection.close()
