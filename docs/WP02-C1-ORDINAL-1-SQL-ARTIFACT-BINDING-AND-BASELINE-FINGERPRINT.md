@@ -87,7 +87,7 @@ Then:
 6. Commit once only after all in-transaction checks pass.
 7. Close the migration connection and repeat the complete read-only postflight on a fresh connection. Any mismatch blocks admission.
 
-The post-bootstrap fingerprint is still pending until the canonical ordinal-1 fixture and independent oracle produce the same concrete value. No SQL file or manifest may contain a placeholder hash.
+The post-bootstrap fingerprint is still pending until the canonical ordinal-1 fixture and independent oracle produce the same concrete value. Control-table row projections follow §15 of the semantic fingerprint v1 byte grammar; self-referential digests, operation UUIDs and timestamps are independently validated but not included in the hashed projection. No SQL file or manifest may contain a placeholder hash.
 
 ## 5. Verification status
 
