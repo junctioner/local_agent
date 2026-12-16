@@ -3,6 +3,9 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -107,6 +110,24 @@ class C1Ordinal1SqlArtifactTests(unittest.TestCase):
             sum(label.startswith("CREATE TRIGGER ") for _, label, _ in sections),
             11,
         )
+
+    def test_fixture_creator_fails_closed_without_exact_sqlite_runtime(self) -> None:
+        script = ROOT / "scripts" / "migrations" / "create_c1_fresh_empty_fixture.py"
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            fixture = Path(temporary_directory) / "must-not-be-created.sqlite"
+            result = subprocess.run(
+                [sys.executable, str(script), str(fixture)],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            if sqlite3.sqlite_version_info == (3, 37, 0):
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(fixture.exists())
+            else:
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("Exact SQLite 3.37.0 is required", result.stderr)
+                self.assertFalse(fixture.exists())
 
     def test_all_sections_execute_atomically_on_disposable_database(self) -> None:
         sections = load_statement_sections()
