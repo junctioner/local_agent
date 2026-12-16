@@ -94,3 +94,12 @@ No implementation or tests are claimed as executed.
 This is a project technical decision under the single-developer workflow. No owner signature or independent review is a gate. Runtime adapter evidence remains required.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+## 9. LA-01 durable observation reader added — 2026-12-16
+
+This section supersedes the required-reader enumeration in §§6–8 only to add the LA-01 authority established by `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`.
+
+The current Launch predicate additionally requires exactly one ProcessCreationObservation for the referenced execution_attempt_id. It must be read through its dedicated repository in the same active RO-UoW and stable snapshot as Task, Attempt, Evidence, the authoritative event ledger, ledger head/hash metadata and transaction-group metadata/membership. The observation's task_id, execution_attempt_id and host_session_id must match the exact Task/Attempt and event envelope. Its captured API result, adapter identity, format and digest must validate, and its observation commit must precede the business event transaction.
+
+The following exclusions remain unchanged: TaskRevision, request_revision, current_revision, request_digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are not part of this predicate. host_session_id remains event-envelope context and is not added to the Evidence manifest association. The existing Launch association remains task_id + execution_attempt_id.
+
+C05-F03 remains CLOSED — DESIGN for the updated current predicate read set, including ProcessCreationObservation. Physical schema/migration, concrete adapter, exact Windows failure eligibility matrix and implementation evidence remain open under LA-01. No runtime readiness or verification PASS is implied.
