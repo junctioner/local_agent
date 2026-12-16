@@ -156,6 +156,16 @@ ORDINAL2_TRIGGERS = {
 }
 
 
+
+ORDINAL3_ACTIVE_TABLES = ORDINAL2_ACTIVE_TABLES | {"process_creation_observations"}
+ORDINAL3_CONTROL_TABLES = ORDINAL2_CONTROL_TABLES | {"process_creation_observation_state"}
+ORDINAL3_TABLES = ORDINAL3_ACTIVE_TABLES | ORDINAL3_CONTROL_TABLES | {"installation_metadata"}
+ORDINAL3_INDEXES = ORDINAL2_INDEXES | {"idx_process_creation_observations_task_attempt"}
+ORDINAL3_TRIGGERS = ORDINAL2_TRIGGERS | {
+    "process_creation_observations_no_update",
+    "process_creation_observations_no_delete",
+}
+
 ORDINAL1_TABLES = {
     "c1_lineage_state", "c1_migration_ledger", "c1_source_inventory",
     "c1_source_disposition", "c1_source_disposition_history",
@@ -176,7 +186,7 @@ def _admit_schema_boundary(
     expected_triggers: set[str], active_tables: set[str],
 ) -> dict:
     """Enforce one exact ordinal schema boundary against SQLite 3.37.0."""
-    if expected_user_version not in (1, 2):
+    if expected_user_version not in (1, 2, 3):
         raise ValueError("unsupported physical user_version")
     if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
         raise RuntimeError("oracle admission requires query_only read-only connection")
@@ -223,7 +233,7 @@ def _admit_schema_boundary(
     for kind, names in (("table", tables), ("index", indexes)):
         if kind == "index":
             for _kind, index_name, parent, _sql in objects:
-                if _kind == "index" and index_name.startswith("sqlite_autoindex_") and parent not in ORDINAL2_TABLES:
+                if _kind == "index" and index_name.startswith("sqlite_autoindex_") and parent not in (ORDINAL3_TABLES if expected_user_version == 3 else ORDINAL2_TABLES):
                     raise RuntimeError("autoindex parent is not an admitted table")
 
     listed = connection.execute("PRAGMA main.table_list").fetchall()
@@ -272,6 +282,44 @@ def admit_ordinal2_schema(connection: sqlite3.Connection) -> dict:
     )
     result["admission"] = "ORDINAL_2_SCHEMA_ACCEPTED"
     return result
+
+def admit_ordinal3_schema(connection: sqlite3.Connection) -> dict:
+    """Independently admit the exact post-Ordinal-3 physical schema boundary."""
+    result = _admit_schema_boundary(
+        connection, expected_user_version=3, expected_tables=ORDINAL3_TABLES,
+        expected_indexes=ORDINAL3_INDEXES, expected_triggers=ORDINAL3_TRIGGERS,
+        active_tables=ORDINAL3_ACTIVE_TABLES,
+    )
+    audit_columns = connection.execute("PRAGMA main.table_xinfo('audit_transactions')").fetchall()
+    if not audit_columns or audit_columns[-1][1:3] != (
+        "process_creation_observation_sequence", "INTEGER"
+    ) or audit_columns[-1][3] != 0 or audit_columns[-1][5] != 0 or audit_columns[-1][6] != 0:
+        raise RuntimeError("Ordinal-3 audit observation column shape mismatch")
+    audit_fks = connection.execute("PRAGMA main.foreign_key_list('audit_transactions')").fetchall()
+    if not any(
+        row[2] == "process_creation_observations"
+        and row[3] == "process_creation_observation_sequence"
+        and row[4] == "observation_sequence" and row[6] == "RESTRICT"
+        for row in audit_fks
+    ):
+        raise RuntimeError("Ordinal-3 audit observation foreign key mismatch")
+    observation_fks = connection.execute("PRAGMA main.foreign_key_list('process_creation_observations')").fetchall()
+    actual = {(row[2], row[3], row[4], row[6]) for row in observation_fks}
+    required = {
+        ("tasks", "task_id", "task_id", "RESTRICT"),
+        ("execution_attempts", "execution_attempt_id", "execution_attempt_id", "RESTRICT"),
+    }
+    if actual != required:
+        raise RuntimeError("Ordinal-3 observation foreign key inventory mismatch")
+    state = connection.execute(
+        "SELECT singleton, last_sequence FROM main.process_creation_observation_state"
+    ).fetchall()
+    if state != [(1, 0)]:
+        raise RuntimeError("Ordinal-3 sequence state must be exactly singleton (1, 0)")
+    result["admission"] = "ORDINAL_3_SCHEMA_ACCEPTED"
+    result["sequence_state"] = [1, 0]
+    return result
+
 
 
 def admit_ordinal_scope(
@@ -584,6 +632,8 @@ ORDINAL1_METADATA_TABLES = (
     "c1_source_disposition_history", "c1_source_inventory",
 )
 ORDINAL2_METADATA_TABLES = ORDINAL1_METADATA_TABLES + ("installation_metadata",)
+ORDINAL3_METADATA_TABLES = ORDINAL2_METADATA_TABLES + ("process_creation_observation_state",)
+CONTROL_PROJECTIONS["process_creation_observation_state"] = ("singleton",)
 
 
 def _table_columns(connection: sqlite3.Connection, table_name: str) -> list[tuple]:
@@ -752,10 +802,11 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
         return {"pair_count": 0, "pairs": [], "payload": payload,
                 "digest_preimage": digest_preimage("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
                 "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload)}
-    if scope != "ORDINAL_2_POST":
+    if scope not in {"ORDINAL_2_POST", "ORDINAL_3_POST"}:
         raise ValueError("unknown fingerprint scope")
+    active_tables = ORDINAL3_ACTIVE_TABLES if scope == "ORDINAL_3_POST" else ORDINAL2_ACTIVE_TABLES
     pairs = []
-    for name in sorted(ORDINAL2_ACTIVE_TABLES, key=lambda value: value.encode("utf-8")):
+    for name in sorted(active_tables, key=lambda value: value.encode("utf-8")):
         descriptor = _table_descriptor(connection, name)
         stream = _projected_row_stream_evidence(
             connection, name, _column_names(connection, name)
@@ -876,6 +927,8 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         names = ORDINAL1_METADATA_TABLES
     elif scope == "ORDINAL_2_POST":
         names = ORDINAL2_METADATA_TABLES
+    elif scope == "ORDINAL_3_POST":
+        names = ORDINAL3_METADATA_TABLES
     else:
         raise ValueError("unknown fingerprint scope")
     pairs = []
@@ -922,7 +975,7 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         "digest_preimage": digest_preimage("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "ledger_projection_digest": child_digests["c1_migration_ledger"],
-        "runtime_installation_metadata": runtime_metadata if scope == "ORDINAL_2_POST" else None,
+        "runtime_installation_metadata": runtime_metadata if scope in {"ORDINAL_2_POST", "ORDINAL_3_POST"} else None,
     }
 
 
@@ -994,12 +1047,13 @@ def build_semantic_envelope(
     active_digest: bytes, metadata_digest: bytes, ledger_digest: bytes,
     active_business_table_count: int,
 ) -> tuple[bytes, bytes]:
-    if scope not in {"ORDINAL_1_PRE", "ORDINAL_2_POST"}:
+    if scope not in {"ORDINAL_1_PRE", "ORDINAL_2_POST", "ORDINAL_3_POST"}:
         raise ValueError("unknown fingerprint scope")
-    expected_ordinal = 1 if scope == "ORDINAL_1_PRE" else 2
+    expected_ordinal = {"ORDINAL_1_PRE": 1, "ORDINAL_2_POST": 2, "ORDINAL_3_POST": 3}[scope]
     if ordinal != expected_ordinal or user_version != expected_ordinal:
         raise ValueError("ordinal and user_version must match the selected scope")
-    if active_business_table_count != (0 if scope == "ORDINAL_1_PRE" else 20):
+    expected_active_count = {"ORDINAL_1_PRE": 0, "ORDINAL_2_POST": 20, "ORDINAL_3_POST": 21}[scope]
+    if active_business_table_count != expected_active_count:
         raise ValueError("active business table count does not match scope")
     if source_disposition != "NO_LEGACY_SOURCE":
         raise ValueError("unsupported source disposition for v1 fresh baseline")
@@ -1024,7 +1078,7 @@ def build_semantic_envelope(
         "lineage_id": lineage_id,
         "metadata_inventory_sha256": metadata_digest.hex(),
         "ordinal_decimal": str(ordinal),
-        "profile_id": "clea-sqlite-semantic-fingerprint/2",
+        "profile_id": "clea-sqlite-semantic-fingerprint/3" if scope == "ORDINAL_3_POST" else "clea-sqlite-semantic-fingerprint/2",
         "schema_inventory_sha256": schema_digest.hex(),
         "scope": scope,
         "source_disposition": source_disposition,
@@ -1092,4 +1146,76 @@ def build_inventory_components(connection: sqlite3.Connection, scope: str) -> di
         **components,
         "json_evidence": encode_evidence_tree(components),
         "complete_c1_fingerprint": False,
+    }
+
+
+def build_ordinal3_schema_inventory(connection: sqlite3.Connection) -> dict:
+    """Independently serialize schema objects and SQLite introspection for Ordinal 3."""
+    schema_rows = connection.execute(
+        "SELECT type, name, tbl_name, sql FROM main.sqlite_schema"
+    ).fetchall()
+    schema_rows.sort(key=lambda item: tuple(
+        (value or "").encode("utf-8") for value in (item[0], item[1], item[2])
+    ))
+    schema_stream = counted(_records(("type", "name", "tbl_name", "sql"), schema_rows))
+    group_outputs = []
+    tables = sorted(
+        (name for kind, name, _parent, _sql in schema_rows if kind == "table"),
+        key=lambda value: value.encode("utf-8"),
+    )
+    table_list = connection.execute("PRAGMA main.table_list").fetchall()
+    for table in tables:
+        table_list_rows = [item for item in table_list if item[0] == "main" and item[1] == table]
+        groups = (
+            ("table_list", table, table_list_rows),
+            ("table_xinfo", table, connection.execute(f"PRAGMA main.table_xinfo({_quote(table)})").fetchall()),
+            ("index_list", table, connection.execute(f"PRAGMA main.index_list({_quote(table)})").fetchall()),
+            ("foreign_key_list", table, connection.execute(f"PRAGMA main.foreign_key_list({_quote(table)})").fetchall()),
+        )
+        for group_name, parent_name, rows in groups:
+            group_outputs.append((table, group_name, parent_name, counted(_records(GROUPS[group_name], rows))))
+        for index_row in connection.execute(f"PRAGMA main.index_list({_quote(table)})").fetchall():
+            index_name = index_row[1]
+            rows = connection.execute(f"PRAGMA main.index_xinfo({_quote(index_name)})").fetchall()
+            group_outputs.append((table, "index_xinfo", index_name, counted(_records(GROUPS["index_xinfo"], rows))))
+    group_outputs.sort(key=lambda item: (
+        item[0].encode("utf-8"),
+        ("table_list", "table_xinfo", "index_list", "index_xinfo", "foreign_key_list").index(item[1]),
+        item[2].encode("utf-8"),
+    ))
+    group_bundle = counted(
+        frame(group.encode("ascii")) + frame(b"main") + frame(parent.encode("utf-8")) + stream
+        for _table, group, parent, stream in group_outputs
+    )
+    payload = counted((schema_stream, group_bundle))
+    return {
+        "schema_object_count": len(schema_rows),
+        "introspection_group_count": len(group_outputs),
+        "schema_object_stream": schema_stream,
+        "introspection_group_bundle": group_bundle,
+        "payload": payload,
+        "digest_preimage": digest_preimage("CLEA-SQLITE-SCHEMA-INVENTORY", payload),
+        "digest": digest("CLEA-SQLITE-SCHEMA-INVENTORY", payload),
+    }
+
+
+def build_ordinal3_inventory_components(connection: sqlite3.Connection) -> dict:
+    """Build independent Ordinal-3 schema, active and metadata inventories."""
+    admission = admit_ordinal3_schema(connection)
+    source = build_source_inventory(connection)
+    if source["row_count"] != 0:
+        raise RuntimeError("Ordinal-3 fresh baseline source inventory must be empty")
+    schema = build_ordinal3_schema_inventory(connection)
+    active = build_active_inventory(connection, "ORDINAL_3_POST")
+    metadata = build_metadata_inventory(connection, "ORDINAL_3_POST")
+    ledger = build_ledger_projection(connection)
+    if ledger["row_count"] != 3:
+        raise RuntimeError("Ordinal-3 ledger must contain exactly three rows")
+    if ledger["digest"] != metadata["ledger_projection_digest"]:
+        raise RuntimeError("Ordinal-3 ledger projection differs from metadata child digest")
+    return {
+        "admission": admission, "schema_inventory": schema,
+        "source_inventory": source, "active_inventory": active,
+        "metadata_inventory": metadata, "ledger_projection": ledger,
+        "complete_c1_fingerprint": True,
     }
