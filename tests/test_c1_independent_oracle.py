@@ -44,6 +44,8 @@ class IndependentOracleCodecTests(unittest.TestCase):
             self.assertEqual(result["encoding"], "UTF-8")
             self.assertEqual(result["schema_object_count"], 1)
             self.assertGreater(result["introspection_group_count"], 0)
+            self.assertTrue(result["schema_inventory_sha256"])
+            self.assertTrue(all("record_count" in group for group in result["introspection_groups"]))
             self.assertEqual(
                 result["schema_object_stream"]["byte_length"],
                 len(bytes.fromhex(result["schema_object_stream"]["hex"])),
