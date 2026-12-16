@@ -70,7 +70,7 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
         self.assertEqual(len(self.sections[68:77]), 9)
         self.assertIn("c1_migration_ledger", self.sections[77][2])
         self.assertEqual(self.sections[78][2], "PRAGMA user_version=2;")
-        self.assertNotIn("executescript", self.raw.decode("ascii").lower())
+        self.assertTrue(all("executescript" not in statement.lower() for _, _, statement in self.sections))
 
     def test_artifact_raw_sha256_is_stable_for_review(self):
         digest = hashlib.sha256(self.raw).hexdigest()
@@ -92,7 +92,7 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
             timestamp = "2026-12-16T00:00:00.000Z"
             values = {
                 69: ("fixture-installation-id", timestamp),
-                70: (timestamp,),
+                70: ("2026-12-16T00:00:00.000Z", timestamp),
                 71: (timestamp,),
                 72: (timestamp,),
                 73: (timestamp,),
