@@ -234,3 +234,12 @@ execution_enabled=false; all Executors remain disabled. PR #102 must remain Open
 ---
 
 Documentation-only cross-owner reconciliation. No code or tests are changed.
+
+
+## 8. C05-F03 adoption and read-set closure index — 2026-12-16
+
+AUTH-31.2.10 XCR-01 and XCR-02 are adopted as the current project read-set decision. The controlling C05-F03 closure is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`.
+
+For the current Launch predicate, TaskRevision, request_revision, current_revision, request_digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are excluded. Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group membership and one same-snapshot RO-UoW remain required. The C-02 TaskRevision exact-read port remains available for other use cases.
+
+This closes C05-F03 design scope under the single-developer workflow. LA-01, LV-01/LV-02, VS-01 and runtime adapter evidence remain blocked; AUTH-31.2 Launch verification readiness is not changed to PASS.
