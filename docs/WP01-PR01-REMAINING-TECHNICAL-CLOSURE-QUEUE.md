@@ -751,3 +751,12 @@ Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPOSITE-ENVELOP
 The schema digest is the small `main.demo` schema codec vector and the source digest is the four-object synthetic source codec vector. They are deliberately not admitted C1 pre/post fixture components, so the composed envelopes prove canonical composition only and MUST fail fixture/schema/source admission. No real C1 fingerprint is claimed. The canonical envelope document and conformance acceptance contract now require these composite vectors.
 
 No SQL, migration, SQLite 3.37.0 runtime, fixture, implementation, test suite or independent production oracle was executed.
+
+
+## 52. Independent oracle and canonical fixture reproduction contract — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-INDEPENDENT-REPRODUCTION-AND-CANONICAL-FIXTURE-SPEC.md`. It closes the independent-oracle separation rules, machine-readable vector/run package, read-only exact-SQLite-3.37.0 reproduction sequence, canonical ordinal-1/ordinal-2 fixture admission, expected intermediate-output catalogue, ORA-001–ORA-024 mutation matrix and failure classifications.
+
+The fixture boundary is now explicit: ordinal 1 is five STRICT C1 control tables, complete 11-column ledger row, `user_version=1`, and zero active-business-table pairs only after exact `NO_LEGACY_SOURCE` admission. Ordinal 2 adds 21 STRICT tables (26 C1 tables total), 13 explicit indexes, 34 triggers and nine installation/genesis metadata rows; the active business inventory remains exactly 20 empty tables, while `installation_metadata` is separately included in the six-table metadata/control inventory. Ordinal-2 ledger projection remains exactly seven stable fields.
+
+The independent reproduction protocol is design-closed, but fixture-derived expected digests remain blocked: immutable ordinal-1/ordinal-2 SQL bytes, exact C1 manifest/checksums, an admitted ordinal-1 baseline fixture, and accepted ordinal-2 materialization do not yet exist. No SQL, fixture, database, oracle implementation, test, SQLite runtime, migration or backup/restore was created or executed.
