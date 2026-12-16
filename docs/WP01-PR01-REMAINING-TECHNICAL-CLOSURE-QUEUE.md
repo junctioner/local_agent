@@ -479,3 +479,13 @@ The exact-key absence case is not an error: return `None` only after a complete 
 The current Launch Evidence predicate remains unchanged and does not require TaskRevision/binding reads. Runtime exception mapping, safe-message tests, retryability tests and adapter evidence are implementation acceptance work, not unresolved design decisions.
 
 This closes the C-02/C05-F04 design item. It does not close C-03/F01, F02, F05 or F08/F20.
+
+
+## 17. C-03 / C05-F01 — ContractVersion registry and compatibility closure
+Date: 2026-12-16
+
+**Status: CLOSED — PROJECT DESIGN.** Normative decision: `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`.
+
+The existing M2.9.2 seven-field TaskRevision row is retained. The exact v1 selector `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` is an opaque key resolved by an immutable Application-level registry. Its descriptor explicitly maps the three semantic identifiers. The shared ContractVersion Value Object performs lexical validation only. No separator parsing, alias, normalization, fallback, extra digest-profile column or historical rewrite is permitted. Two-part values and the illustrative `canonical-json/1` string remain unsupported.
+
+C-03/F01 design is closed. Runtime implementation, registry integrity tests, golden vectors and adapter evidence are implementation acceptance work. This closure does not close F02, F05 or F08/F20.
