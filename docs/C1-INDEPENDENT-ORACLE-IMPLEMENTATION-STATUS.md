@@ -71,8 +71,10 @@ No canonical expected digest is generated or guessed in this stage. Production m
 
 ## 2026-12-17 status reconciliation — three-stage acceptance
 
-The branch head is now `2a8a857068b3bbe8664f51cc3f3e8b3dd90c441e`
-(`Fix ordinal-3 artifact evidence source`).
+The code baseline exercised by the recorded acceptance runs is
+`2a8a857068b3bbe8664f51cc3f3e8b3dd90c441e`
+(`Fix ordinal-3 artifact evidence source`). The status-record update itself is
+committed separately at `e927e4e3cd893d48e8ef4207179a7ff3c2dd01a4`.
 
 The new test `tests/test_c1_three_stage_independent_oracle_acceptance.py`
 replays Ordinal 1, Ordinal 2, and Ordinal 3 in a disposable database and
