@@ -316,3 +316,28 @@ class DigestPreimageEvidenceTests(unittest.TestCase):
         expected = b"TEST-DOMAIN\\x00v1\\x00" + u64(3) + payload
         self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
         self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())
+
+
+class RowDigestPreimageTests(unittest.TestCase):
+    def test_projected_row_stream_exposes_exact_row_preimages(self):
+        import hashlib
+        from scripts.migrations.c1_independent_oracle import (
+            digest_preimage, _projected_row_stream_evidence,
+        )
+        import sqlite3
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("CREATE TABLE sample (value TEXT) STRICT")
+            connection.execute("INSERT INTO sample VALUES ('x')")
+            evidence = _projected_row_stream_evidence(connection, "sample", ("value",))
+            self.assertEqual(len(evidence["row_preimages"]), 1)
+            self.assertEqual(
+                hashlib.sha256(evidence["row_preimages"][0]).digest(),
+                evidence["row_digests"][0],
+            )
+            self.assertEqual(
+                evidence["row_preimages"][0],
+                digest_preimage("CLEA-SQLITE-ROW", evidence["rows"][0]),
+            )
+        finally:
+            connection.close()

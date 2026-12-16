@@ -604,12 +604,14 @@ def _projected_row_stream_evidence(
         f"SELECT {quoted} FROM main.{_quote(table_name)}"
     ).fetchall()
     encoded_rows = sorted(row(item) for item in values)
-    row_digests = [digest("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
+    row_preimages = [digest_preimage("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
+    row_digests = [hashlib.sha256(preimage).digest() for preimage in row_preimages]
     stream = counted(row_digests)
     preimage = digest_preimage("CLEA-SQLITE-TABLE-DATA", stream)
     return {
         "row_count": len(values),
         "rows": encoded_rows,
+        "row_preimages": row_preimages,
         "row_digests": row_digests,
         "table_data_payload": stream,
         "table_data_preimage": preimage,
@@ -777,10 +779,13 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
         "pairs": [{
             "table": item[1], "active_descriptor_hex": item[6].hex(),
             "table_descriptor_hex": item[7].hex(),
+            "table_descriptor_preimage_hex": build_table_digest_nodes(item[7], item[3])["descriptor_preimage"].hex(),
             "table_descriptor_sha256": item[8].hex(),
             "table_data_payload_hex": item[5]["table_data_payload"].hex(),
             "row_hex": [value.hex() for value in item[5]["rows"]],
+            "row_preimage_hex": [value.hex() for value in item[5]["row_preimages"]],
             "row_digest_hex": [value.hex() for value in item[5]["row_digests"]],
+            "table_data_preimage_hex": item[5]["table_data_preimage"].hex(),
             "table_data_sha256": item[3].hex(), "row_count": item[4],
             "table_payload_hex": item[9].hex(),
             "table_preimage_hex": build_table_digest_nodes(item[7], item[3])["table_preimage"].hex(),
@@ -814,6 +819,7 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         child_digests[name] = table_digest
         table_streams[name] = {
             "row_hex": [value.hex() for value in stream["rows"]],
+            "row_preimage_hex": [value.hex() for value in stream["row_preimages"]],
             "row_digest_hex": [value.hex() for value in stream["row_digests"]],
             "table_data_payload_hex": stream["table_data_payload"].hex(),
             "table_data_preimage_hex": stream["table_data_preimage"].hex(),
@@ -840,6 +846,7 @@ def build_ledger_projection(connection: sqlite3.Connection) -> dict:
     return {
         "row_count": stream["row_count"],
         "row_hex": [item.hex() for item in stream["rows"]],
+        "row_preimage_hex": [item.hex() for item in stream["row_preimages"]],
         "row_digest_hex": [item.hex() for item in stream["row_digests"]],
         "table_data_payload_hex": stream["table_data_payload"].hex(),
         "table_data_preimage_hex": stream["table_data_preimage"].hex(),
