@@ -353,3 +353,10 @@ Remaining work is implementation acceptance evidence: ContractVersion value-obje
 ## 13. C05-F02 design disposition — 2026-12-16
 
 **F02 DESIGN: COMPLETE.** The controlling decision is `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`. Historical clause-approval and independent-review entries are non-gating. The selected semantics retain task-scoped digest uniqueness, require full duplicate-fact equality, classify duplicates inside a `BEGIN IMMEDIATE` transaction before writes, and make exact duplicates no-op returns. Concurrency and rollback tests remain implementation evidence; runtime behavior is not yet demonstrated.
+
+
+## 14. C05-F05 policy disposition — 2026-12-16
+
+**F05 DESIGN POLICY: COMPLETE.** The project adopts UTF-8-only database encoding for new CLEA databases and admission. Set UTF-8 before schema creation; reject non-UTF-8 existing databases before business admission; never convert in place. The strict application-level byte-roundtrip invariant remains mandatory. The controlling decision is `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`.
+
+Historical owner/reviewer approval entries are non-gating. TaskRevision adapter, close/reopen, read-only, backup/restore and exact SQLite 3.37.0 tests remain implementation evidence and are not represented as completed.
