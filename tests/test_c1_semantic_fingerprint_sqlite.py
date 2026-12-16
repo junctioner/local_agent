@@ -35,6 +35,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     EXPECTED_TRIGGERS,
     build_ordinal3_pending_ledger_projection,
     fingerprint_ordinal3_post_candidate,
+    fingerprint_ordinal3_post_committed,
     ORDINAL_3_ARTIFACT_ID,
     ORDINAL_3_PENDING_PROJECTION_FIELDS,
 )
@@ -1140,6 +1141,89 @@ class C1Ordinal3PhaseACandidateBoundaryTests(unittest.TestCase):
                     expected_ordinal3_artifact_sha256="a" * 64,
                     expected_installation_id=FIXTURE_INSTALLATION_ID,
                     expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                )
+        finally:
+            connection.close()
+
+
+
+class C1Ordinal3PhaseBAdmissionBoundaryTests(unittest.TestCase):
+    def _phase_a_placeholder(self):
+        return {
+            "canonical_envelope_bytes": b"{}",
+            "fingerprint_sha256": "a" * 64,
+            "envelope": {},
+        }
+
+    def test_phase_b_rejects_connection_without_query_only(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("BEGIN")
+            with self.assertRaisesRegex(FingerprintRejected, "query_only read-only"):
+                fingerprint_ordinal3_post_committed(
+                    connection,
+                    phase_a_candidate=self._phase_a_placeholder(),
+                    ordinal1_operational_fields={},
+                    ordinal2_operational_fields={},
+                    ordinal3_operational_fields={},
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal2_manifest_digest_sha256="2" * 64,
+                    admitted_ordinal2_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal3_artifact_sha256="3" * 64,
+                    admitted_final_manifest_digest_sha256="4" * 64,
+                    admitted_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
+                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                )
+        finally:
+            connection.close()
+
+    def test_phase_b_rejects_missing_read_transaction(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("PRAGMA query_only=ON")
+            with self.assertRaisesRegex(FingerprintRejected, "active read transaction"):
+                fingerprint_ordinal3_post_committed(
+                    connection,
+                    phase_a_candidate=self._phase_a_placeholder(),
+                    ordinal1_operational_fields={},
+                    ordinal2_operational_fields={},
+                    ordinal3_operational_fields={},
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal2_manifest_digest_sha256="2" * 64,
+                    admitted_ordinal2_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal3_artifact_sha256="3" * 64,
+                    admitted_final_manifest_digest_sha256="4" * 64,
+                    admitted_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
+                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                )
+        finally:
+            connection.close()
+
+    def test_phase_b_rejects_non_ordinal3_physical_version(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("PRAGMA query_only=ON")
+            connection.execute("BEGIN")
+            with self.assertRaisesRegex(FingerprintRejected, "physical user_version=3"):
+                fingerprint_ordinal3_post_committed(
+                    connection,
+                    phase_a_candidate=self._phase_a_placeholder(),
+                    ordinal1_operational_fields={},
+                    ordinal2_operational_fields={},
+                    ordinal3_operational_fields={},
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal2_manifest_digest_sha256="2" * 64,
+                    admitted_ordinal2_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_ordinal3_artifact_sha256="3" * 64,
+                    admitted_final_manifest_digest_sha256="4" * 64,
+                    admitted_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
+                    admitted_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
