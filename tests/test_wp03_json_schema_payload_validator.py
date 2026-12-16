@@ -6,6 +6,7 @@ from host.clea_host.infrastructure.audit.json_schema_payload_validator import (
     JsonSchemaEventPayloadValidator,
 )
 from host.clea_host.infrastructure.audit.packaged_schema_loader import PackagedEventSchemaLoader
+from host.clea_host.infrastructure.audit.event_schema_registry import EventSchemaRegistryAdapter
 
 
 _SCHEMA_LOADER = PackagedEventSchemaLoader()
@@ -106,6 +107,28 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
         validator = JsonSchemaEventPayloadValidator(wrong_loader)
         with self.assertRaisesRegex(ValueError, "event_type mismatch"):
             validator.validate("task.received", 1, self.envelope, {})
+
+
+    def test_registry_adapter_delegates_to_packaged_schema_validator(self):
+        adapter = EventSchemaRegistryAdapter(
+            JsonSchemaEventPayloadValidator(_SCHEMA_LOADER.load)
+        )
+        payload = {
+            "request_id": "req_00000001",
+            "task_digest": "a" * 64,
+            "source_type": "extension_request",
+        }
+        self.assertIsNone(adapter.validate(
+            "task.received", 1, self.envelope, payload, for_write=True
+        ))
+        with self.assertRaises(EventPayloadSchemaError):
+            adapter.validate(
+                "task.received", 1, self.envelope,
+                {**payload, "unrecognized": "reject"},
+                for_write=True,
+            )
+        with self.assertRaisesRegex(ValueError, "unknown event type"):
+            adapter.validate("task.not_registered", 1, self.envelope, {}, for_write=True)
 
     def test_package_loader_rejects_missing_schema_and_manifest(self):
         with self.assertRaisesRegex(ValueError, "schema is missing"):
