@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ordinal2_candidate_metadata_inventory,
     ordinal2_candidate_schema_and_active_inventory,
     fingerprint_ordinal2_post_candidate,
+    fingerprint_ordinal2_post_committed,
     ORDINAL_2_PENDING_PROJECTION_FIELDS,
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
@@ -178,6 +180,88 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             self.assertEqual(result["expected_final_user_version"], "2")
         finally:
             connection.close()
+
+
+    def test_phase_b_reproduces_committed_read_only_database_byte_for_byte(self):
+        bootstrap, ordinal1_evidence = C1Ordinal1FingerprintCollectorTests()._database()
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "phase-b.sqlite"
+            try:
+                bootstrap.commit()
+                destination = sqlite3.connect(database_path)
+                try:
+                    bootstrap.backup(destination)
+                finally:
+                    destination.close()
+            finally:
+                bootstrap.close()
+
+            migration = sqlite3.connect(database_path)
+            migration.execute("PRAGMA foreign_keys=ON")
+            migration.execute("BEGIN IMMEDIATE")
+            sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
+            values = {
+                69: ("fixture-installation-id", "2026-12-16T00:00:00.000Z"),
+                70: ("2026-12-16T00:00:00.000Z", "2026-12-16T00:00:00.000Z"),
+                71: ("2026-12-16T00:00:00.000Z",),
+                72: ("2026-12-16T00:00:00.000Z",),
+                73: ("2026-12-16T00:00:00.000Z",),
+                74: ("2026-12-16T00:00:00.000Z",),
+                75: ("2026-12-16T00:00:00.000Z",),
+                76: ("2026-12-16T00:00:00.000Z",),
+                77: ("c1/clea-c1-lineage-v1/2", "2026-12-16T00:00:00.000Z"),
+            }
+            for number, _label, statement in sections[:77]:
+                if number >= 69:
+                    migration.execute(statement, values[number])
+                else:
+                    migration.execute(statement)
+            operation_timestamp = "2026-12-16T00:01:00.000Z"
+            ordinal2_evidence = {
+                "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
+                "post_fingerprint_sha256": "0" * 64,
+                "manifest_digest_sha256": "3" * 64,
+                "operation_timestamp_utc": operation_timestamp,
+            }
+            candidate = fingerprint_ordinal2_post_candidate(
+                migration,
+                pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
+            s078 = next(statement for number, _label, statement in sections if number == 78)
+            s079 = next(statement for number, _label, statement in sections if number == 79)
+            migration.execute(s078, (
+                "clea-c1-lineage-v1", 2, ORDINAL_2_ARTIFACT_ID,
+                ORDINAL_2_ARTIFACT_SHA256, 1,
+                "c1_0001_lineage_bootstrap_v1",
+                "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
+                ordinal2_evidence["pre_fingerprint_sha256"],
+                ordinal2_evidence["post_fingerprint_sha256"],
+                operation_timestamp, ordinal2_evidence["manifest_digest_sha256"],
+            ))
+            migration.execute(s079)
+            migration.commit()
+            migration.close()
+
+            committed = sqlite3.connect(f"file:{database_path.as_posix()}?mode=ro", uri=True)
+            try:
+                committed.execute("PRAGMA query_only=ON")
+                reproduced = fingerprint_ordinal2_post_committed(
+                    committed,
+                    phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1_evidence,
+                    ordinal2_operational_fields=ordinal2_evidence,
+                )
+                self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
+                self.assertEqual(reproduced["physical_user_version"], "2")
+                self.assertEqual(reproduced["canonical_envelope_bytes"], candidate["canonical_envelope_bytes"])
+                self.assertEqual(reproduced["fingerprint_sha256"], candidate["fingerprint_sha256"])
+                self.assertEqual(
+                    reproduced["component_digests"], candidate["component_digests"]
+                )
+            finally:
+                committed.close()
 
     def test_ordinal2_schema_inventory_rejects_missing_trigger_and_nonempty_active_table(self):
         connection = self._ordinal2_phase_a_connection()
