@@ -51,8 +51,24 @@ def manifest_object():
         "source_inventory_format_version": SOURCE_INVENTORY_FORMAT_VERSION,
         "source_disposition_contract_version": SOURCE_DISPOSITION_CONTRACT_VERSION,
         "fingerprint_format_version": FINGERPRINT_FORMAT_VERSION,
-        "sqlite_compatibility": {"minimum_version": "3.37.0"},
-        "accepted_baselines": [{"baseline_id": BASELINE_ID}],
+        "sqlite_compatibility": {
+            "minimum_version": "3.37.0",
+            "maximum_version": "3.37.0",
+            "required_pragmas": {"foreign_keys": 1},
+        },
+        "accepted_baselines": [{
+            "baseline_id": BASELINE_ID,
+            "database_encoding": "UTF-8",
+            "user_version": 0,
+            "application_id": 0,
+            "required_foreign_keys": 1,
+            "schema_object_names": [],
+            "quick_check": ["ok"],
+            "foreign_key_check": [],
+            "pre_fingerprint_sha256": BASELINE_FINGERPRINT_SHA256,
+            "source_inventory_sha256": "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce",
+            "source_disposition": "NO_LEGACY_SOURCE",
+        }],
         "artifacts": artifacts,
     }
 
@@ -103,6 +119,48 @@ class C1ManifestVerificationTests(unittest.TestCase):
                 ordinal1_artifact_bytes=SQL,
                 observed_post_fingerprint_sha256="f" * 64,
             )
+
+    def test_rejects_unknown_sqlite_compatibility_field(self):
+        value = manifest_object()
+        value["sqlite_compatibility"]["extra"] = True
+        with self.assertRaisesRegex(ManifestRejected, "sqlite_compatibility key set"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_non_exact_sqlite_runtime(self):
+        value = manifest_object()
+        value["sqlite_compatibility"]["minimum_version"] = "3.37"
+        with self.assertRaisesRegex(ManifestRejected, "pin exact version"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_wrong_required_pragma_type_or_value(self):
+        value = manifest_object()
+        value["sqlite_compatibility"]["required_pragmas"]["foreign_keys"] = True
+        with self.assertRaisesRegex(ManifestRejected, "required_pragmas"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_unknown_accepted_baseline_field(self):
+        value = manifest_object()
+        value["accepted_baselines"][0]["fallback"] = True
+        with self.assertRaisesRegex(ManifestRejected, "Accepted baseline key set"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_nonempty_schema_inventory_in_fresh_baseline(self):
+        value = manifest_object()
+        value["accepted_baselines"][0]["schema_object_names"] = ["tasks"]
+        with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_wrong_baseline_fingerprint(self):
+        value = manifest_object()
+        value["accepted_baselines"][0]["pre_fingerprint_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_wrong_baseline_value_type(self):
+        value = manifest_object()
+        value["accepted_baselines"][0]["user_version"] = "0"
+        with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
 
 
 if __name__ == "__main__":
