@@ -330,3 +330,12 @@ The prior F16/F17 approval IDs may still be used as traceability labels for issu
 This does not waive engineering evidence. Automated tests, exact-version compatibility checks, migration/rollback/recovery validation, data integrity and cross-document consistency remain required. Missing external facts must remain explicit blockers.
 
 Current governance status: SINGLE-DEVELOPER / ASSISTANT-LED DESIGN; NO INDEPENDENT REVIEW GATE; NO SEPARATE IMPLEMENTATION AUTHORIZATION GATE.
+
+## 11. F16-READ-02 disposition — read-error taxonomy selected
+Date: 2026-12-16
+
+F16-READ-02 is reclassified from an external taxonomy-authority/approval request to a completed assistant-led engineering design decision. The authoritative design is `docs/WP01-PR01-C05-F04-APPLICATION-READ-ERROR-CATALOGUE-AND-CONSUMER-SEMANTICS.md`.
+
+The seven stable Application identifiers and consumer/retry semantics are selected there. No event ReasonCode reuse or raw SQLite exception mapping is permitted. Valid exact-key absence remains `None` only after a complete successful read in a valid active snapshot.
+
+**Disposition:** DESIGN DECISION COMPLETE. Runtime mapping and tests remain implementation acceptance tasks. No external role-holder response, independent review or separate implementation authorization is required under the superseding single-developer workflow.
