@@ -158,13 +158,20 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                     connection.close()
 
     def test_schema_ddl_mutation_changes_schema_and_semantic_digests(self) -> None:
-        connection, expected = self._database()
+        baseline_connection, baseline_expected = self._database()
         try:
             baseline = fingerprint_ordinal1_pre(
-                connection, expected_operational_fields=expected
+                baseline_connection, expected_operational_fields=baseline_expected
             )
-            connection.execute("DROP TRIGGER c1_source_inventory_no_update")
-            connection.execute("""
+        finally:
+            baseline_connection.close()
+
+        mutated_connection, mutated_expected = self._database()
+        try:
+            # Mutate the disposable database before the collector makes its
+            # connection query-only. The production collector remains read-only.
+            mutated_connection.execute("DROP TRIGGER c1_source_inventory_no_update")
+            mutated_connection.execute("""
                 CREATE TRIGGER c1_source_inventory_no_update
                 BEFORE UPDATE ON c1_source_inventory
                 WHEN 1
@@ -173,7 +180,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                 END
             """)
             mutated = fingerprint_ordinal1_pre(
-                connection, expected_operational_fields=expected
+                mutated_connection, expected_operational_fields=mutated_expected
             )
             self.assertNotEqual(
                 baseline["component_digests"]["schema_inventory_sha256"],
@@ -183,7 +190,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                 baseline["fingerprint_sha256"], mutated["fingerprint_sha256"]
             )
         finally:
-            connection.close()
+            mutated_connection.close()
 
     def test_rejects_unexpected_schema_object(self) -> None:
         connection, expected = self._database()
