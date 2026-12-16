@@ -390,11 +390,11 @@ def _normalized_ordinal2_installation_metadata_rows(
     connection: sqlite3.Connection,
     *,
     expected_installation_id: str,
-    expected_operation_timestamp_utc: str,
+    expected_database_created_at_utc: str,
 ) -> list[tuple[str, str, str]]:
     """Validate runtime-generated values, then normalize them for stable v2 hashing."""
     _validate_uuid4(expected_installation_id)
-    _validate_utc_timestamp(expected_operation_timestamp_utc)
+    _validate_utc_timestamp(expected_database_created_at_utc)
     rows = _fetch_rows(
         connection,
         "SELECT key, value, updated_at_utc FROM main.installation_metadata ORDER BY key",
@@ -402,13 +402,13 @@ def _normalized_ordinal2_installation_metadata_rows(
     if len(rows) != 9 or {row[0] for row in rows} != ORDINAL2_INSTALLATION_METADATA_KEYS:
         raise FingerprintRejected("ORDINAL_2_POST requires the exact nine installation metadata keys")
     metadata = {key: (value, updated_at) for key, value, updated_at in rows}
-    if metadata["installation_id"] != (expected_installation_id, expected_operation_timestamp_utc):
+    if metadata["installation_id"] != (expected_installation_id, expected_database_created_at_utc):
         raise FingerprintRejected("installation_id differs from admitted ordinal-2 operation values")
     if metadata["database_created_at_utc"] != (
-        expected_operation_timestamp_utc, expected_operation_timestamp_utc
+        expected_database_created_at_utc, expected_database_created_at_utc
     ):
         raise FingerprintRejected("database_created_at_utc differs from admitted ordinal-2 operation timestamp")
-    if any(updated_at != expected_operation_timestamp_utc for _key, _value, updated_at in rows):
+    if any(updated_at != expected_database_created_at_utc for _key, _value, updated_at in rows):
         raise FingerprintRejected("installation_metadata updated_at_utc values are inconsistent")
 
     fixed_values = {
@@ -443,7 +443,7 @@ def ordinal2_candidate_metadata_inventory(
     pending_ledger_projection: dict[str, Any],
     expected_final_user_version: int,
     expected_installation_id: str,
-    expected_operation_timestamp_utc: str,
+    expected_database_created_at_utc: str,
 ) -> dict[str, Any]:
     """Compute the six-table ORDINAL_2_POST metadata candidate for Phase A.
 
@@ -480,7 +480,7 @@ def ordinal2_candidate_metadata_inventory(
                 projected_rows = _normalized_ordinal2_installation_metadata_rows(
                     connection,
                     expected_installation_id=expected_installation_id,
-                    expected_operation_timestamp_utc=expected_operation_timestamp_utc,
+                    expected_database_created_at_utc=expected_database_created_at_utc,
                 )
             else:
                 projected_rows = _fetch_rows(
@@ -517,7 +517,7 @@ def ordinal2_committed_metadata_inventory(
     connection: sqlite3.Connection,
     *,
     expected_installation_id: str,
-    expected_operation_timestamp_utc: str,
+    expected_database_created_at_utc: str,
 ) -> dict[str, Any]:
     """Rebuild the six-table metadata inventory exclusively from committed rows."""
     if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
@@ -550,7 +550,7 @@ def ordinal2_committed_metadata_inventory(
             projected_rows = _normalized_ordinal2_installation_metadata_rows(
                 connection,
                 expected_installation_id=expected_installation_id,
-                expected_operation_timestamp_utc=expected_operation_timestamp_utc,
+                expected_database_created_at_utc=expected_database_created_at_utc,
             )
         else:
             projected_rows = _fetch_rows(
@@ -593,6 +593,7 @@ def fingerprint_ordinal2_post_committed(
     admitted_final_manifest_digest_sha256: str,
     admitted_operation_timestamp_utc: str,
     admitted_installation_id: str,
+    admitted_database_created_at_utc: str,
 ) -> dict[str, Any]:
     """Independently reproduce ORDINAL_2_POST from a fresh committed read-only DB.
 
@@ -690,7 +691,7 @@ def fingerprint_ordinal2_post_committed(
     metadata = ordinal2_committed_metadata_inventory(
         connection,
         expected_installation_id=admitted_installation_id,
-        expected_operation_timestamp_utc=admitted_operation_timestamp_utc,
+        expected_database_created_at_utc=admitted_database_created_at_utc,
     )
     schema_active = ordinal2_candidate_schema_and_active_inventory(
         connection, expected_physical_user_version=2
@@ -998,7 +999,7 @@ def fingerprint_ordinal2_post_candidate(
     pending_ledger_projection: dict[str, Any],
     expected_final_user_version: int,
     expected_installation_id: str,
-    expected_operation_timestamp_utc: str,
+    expected_database_created_at_utc: str,
 ) -> dict[str, Any]:
     """Build the complete Phase-A ORDINAL_2_POST candidate envelope."""
     if not isinstance(connection, sqlite3.Connection):
@@ -1020,7 +1021,7 @@ def fingerprint_ordinal2_post_candidate(
         connection, pending_ledger_projection=pending_ledger_projection,
         expected_final_user_version=expected_final_user_version,
         expected_installation_id=expected_installation_id,
-        expected_operation_timestamp_utc=expected_operation_timestamp_utc,
+        expected_database_created_at_utc=expected_database_created_at_utc,
     )
     schema_active = ordinal2_candidate_schema_and_active_inventory(connection)
     source_rows = _fetch_rows(
