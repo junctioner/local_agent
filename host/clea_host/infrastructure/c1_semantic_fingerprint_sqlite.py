@@ -976,7 +976,7 @@ def fingerprint_ordinal2_post_candidate(
     if not isinstance(canonical, bytes) or canonical.endswith(b"\n") or canonical.startswith(b"\xef\xbb\xbf"):
         raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
     fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
-    result = {
+    return {
         "envelope": envelope,
         "canonical_envelope_bytes": canonical,
         "fingerprint_sha256": fingerprint.hex(),
@@ -1210,7 +1210,7 @@ def fingerprint_ordinal1_pre(
         raise FingerprintRejected(
             "Computed ORDINAL_1_PRE fingerprint does not match both stored post-fingerprint fields"
         )
-    return {
+    result = {
         "envelope": envelope,
         "canonical_envelope_bytes": canonical,
         "fingerprint_sha256": fingerprint.hex(),
