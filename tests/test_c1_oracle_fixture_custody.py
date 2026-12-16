@@ -1,0 +1,116 @@
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.migrations.c1_independent_oracle import inspect_ordinal3_database
+from test_c1_three_stage_independent_oracle_acceptance import (
+    ThreeStageIndependentOracleAcceptanceTests,
+)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@unittest.skipUnless(
+    sqlite3.sqlite_version_info == (3, 37, 0),
+    "C1 fixture custody acceptance requires exact SQLite 3.37.0",
+)
+class C1OracleFixtureCustodyTests(unittest.TestCase):
+    def _candidate(self, directory: str):
+        source, _ordinal3, expected = (
+            ThreeStageIndependentOracleAcceptanceTests()._replay_and_expected(directory)
+        )
+        candidate = Path(directory) / "ordinal3-post-custody-candidate.sqlite"
+        shutil.copyfile(source, candidate)
+        return candidate, expected
+
+    def test_read_only_oracle_preserves_frozen_candidate_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            original_hash = sha256_file(candidate)
+            original_size = candidate.stat().st_size
+            os.chmod(candidate, 0o444)
+
+            evidence = inspect_ordinal3_database(candidate, expected)
+
+            self.assertTrue(evidence["read_only"])
+            self.assertTrue(evidence["transaction_snapshot"])
+            self.assertEqual(original_hash, evidence["database_file_sha256_before"])
+            self.assertEqual(original_hash, evidence["database_file_sha256_after"])
+            self.assertEqual(original_hash, sha256_file(candidate))
+            self.assertEqual(original_size, candidate.stat().st_size)
+
+    def test_schema_object_injection_is_rejected_on_mutation_copy(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-extra-schema.sqlite"
+            shutil.copyfile(candidate, mutated)
+
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute("CREATE TABLE unauthorized_fixture_mutation (id INTEGER)")
+                connection.commit()
+            finally:
+                connection.close()
+
+            with self.assertRaises((RuntimeError, ValueError)):
+                inspect_ordinal3_database(mutated, expected)
+
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+    def test_physical_ledger_identity_mutation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-ledger.sqlite"
+            shutil.copyfile(candidate, mutated)
+
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute(
+                    "UPDATE c1_migration_ledger SET artifact_id=? WHERE ordinal=3",
+                    ("unauthorized-artifact-identity",),
+                )
+                connection.commit()
+            finally:
+                connection.close()
+
+            with self.assertRaises((RuntimeError, ValueError)):
+                inspect_ordinal3_database(mutated, expected)
+
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+    def test_user_version_mutation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-user-version.sqlite"
+            shutil.copyfile(candidate, mutated)
+
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute("PRAGMA user_version=2")
+                connection.commit()
+            finally:
+                connection.close()
+
+            with self.assertRaises((RuntimeError, ValueError)):
+                inspect_ordinal3_database(mutated, expected)
+
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+
+if __name__ == "__main__":
+    unittest.main()
