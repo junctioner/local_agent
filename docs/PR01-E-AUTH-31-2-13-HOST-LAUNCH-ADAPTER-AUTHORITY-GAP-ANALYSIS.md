@@ -170,3 +170,10 @@ execution_enabled=false; all Executors remain disabled. PR #102 must remain Open
 ---
 
 Documentation-only Host Launch Adapter authority gap analysis. The normative start-failure trigger exists; independent durable observation and revalidation authority does not.
+## 10. Superseding LA-01 logical design decision — 2026-12-16
+
+The architectural gap identified in this analysis is now addressed at logical design level by `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`. The selected design introduces a dedicated append-only ProcessCreationObservation captured at the exact process-creation API boundary, committed independently before the business event UoW, and independently read in the same stable Launch predicate snapshot.
+
+This supersedes the earlier statement that no replacement design is defined. The factual source inventory in §§2–3 remains valid for the source revision actually inspected; this addendum does not claim that an adapter or durable store has since been implemented.
+
+The existing execution.start_failed event remains a business assertion, not independent proof. The new logical observation contract does not change Evidence manifest fields, event payload, ReasonCodes, or M2.7.3 eligibility. Physical schema/migration, Windows API failure eligibility matrix, implementation and runtime evidence remain open. LA-01 is therefore logically designed but not implementation-ready; Launch verification remains BLOCKED.
