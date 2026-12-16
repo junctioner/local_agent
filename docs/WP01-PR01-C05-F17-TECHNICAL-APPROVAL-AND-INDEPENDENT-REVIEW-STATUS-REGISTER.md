@@ -339,3 +339,12 @@ F16-READ-02 is reclassified from an external taxonomy-authority/approval request
 The seven stable Application identifiers and consumer/retry semantics are selected there. No event ReasonCode reuse or raw SQLite exception mapping is permitted. Valid exact-key absence remains `None` only after a complete successful read in a valid active snapshot.
 
 **Disposition:** DESIGN DECISION COMPLETE. Runtime mapping and tests remain implementation acceptance tasks. No external role-holder response, independent review or separate implementation authorization is required under the superseding single-developer workflow.
+
+
+## 12. C-03 / F01 design disposition — 2026-12-16
+
+Historical role-approval and independent-review rows in this register are non-gating under the superseding single-developer project workflow.
+
+**C-03 / C05-F01 ContractVersion design: COMPLETE.** The authoritative decision is `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`. The exact v1 opaque selector is resolved by an immutable Application-level registry; the generic ContractVersion Value Object remains lexical-only; two-part and illustrative values remain unsupported. No separate approval or reviewer evidence is required to close this design item.
+
+Remaining work is implementation acceptance evidence: ContractVersion value-object and registry tests, C-01 golden vectors, exact profile integration and adapter verification. These are engineering tasks, not outstanding approval signatures. Runtime compatibility remains NOT DEMONSTRATED.
