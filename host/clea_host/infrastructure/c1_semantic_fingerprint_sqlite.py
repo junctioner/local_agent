@@ -210,9 +210,9 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
     ):
         raise FingerprintRejected("Ledger identity or excluded fields do not match operation evidence")
 
-    inventory = _fetch_rows(connection, "SELECT DISTINCT inventory_digest_sha256 FROM c1_source_inventory")
-    if inventory and (len(inventory) != 1 or inventory[0][0] != expected["inventory_digest_sha256"]):
-        raise FingerprintRejected("Source inventory aggregate digest mismatch")
+    inventory = _fetch_rows(connection, "SELECT inventory_digest_sha256 FROM c1_source_inventory")
+    if inventory:
+        raise FingerprintRejected("Fresh-empty ordinal-1 scope must have no source inventory rows")
     disposition = _fetch_rows(
         connection,
         "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
@@ -280,6 +280,16 @@ def fingerprint_ordinal1_pre(
         raise FingerprintRejected("Ordinal-1 schema object inventory mismatch")
     if any(typ in {"view"} for typ, *_ in schema_rows):
         raise FingerprintRejected("Views are not admitted in ordinal-1 state")
+    autoindexes = {
+        (name, tbl_name)
+        for typ, name, tbl_name, _sql in schema_rows
+        if typ == "index" and name.startswith("sqlite_autoindex_")
+    }
+    if autoindexes != {
+        ("sqlite_autoindex_c1_migration_ledger_1", "c1_migration_ledger"),
+        ("sqlite_autoindex_c1_source_disposition_history_1", "c1_source_disposition_history"),
+    }:
+        raise FingerprintRejected("Ordinal-1 autoindex inventory mismatch")
     if any(typ == "index" and not name.startswith("sqlite_autoindex_") for typ, name, *_ in schema_rows):
         raise FingerprintRejected("Unexpected explicit index in ordinal-1 state")
 
