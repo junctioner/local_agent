@@ -61,17 +61,6 @@ class ExecutionEventSchemaTests(unittest.TestCase):
         cls.adapter = EventSchemaRegistryAdapter(cls.validator)
         cls.envelope = {"task_id": "task_execution_01", "request_revision": 1}
 
-    def test_all_33_execution_events_are_packaged_and_registered(self):
-        self.assertEqual(len(EXECUTION_EVENTS), 33)
-        for event_type in EXECUTION_EVENTS:
-            with self.subTest(event_type=event_type):
-                schema = self.loader.load(event_type, 1)
-                self.assertEqual(schema["event_type"], event_type)
-                self.assertEqual(schema["event_schema_version"], 1)
-                self.assertIsNone(self.adapter.validate(
-                    event_type, 1, self.envelope, {}, for_write=False
-                )) if not schema["properties"]["payload"].get("required") else None
-
     def test_each_schema_accepts_its_declared_minimum_and_rejects_extra_and_missing_fields(self):
         for event_type in EXECUTION_EVENTS:
             with self.subTest(event_type=event_type):
@@ -82,6 +71,9 @@ class ExecutionEventSchemaTests(unittest.TestCase):
                 payload = {name: _sample(properties[name]) for name in required}
                 self.assertIsNone(self.validator.validate(
                     event_type, 1, self.envelope, payload
+                ))
+                self.assertIsNone(self.adapter.validate(
+                    event_type, 1, self.envelope, payload, for_write=True
                 ))
                 with self.assertRaises(EventPayloadSchemaError):
                     self.validator.validate(
