@@ -55,7 +55,7 @@ def _sample(schema):
         }
     if kind == "array":
         count = schema.get("minItems", 0)
-        return [_sample(schema["items"]) for _ in range(count)]
+        return [(_sample(schema["items"]) + "_" + str(i)) if schema["items"].get("type") == "string" and "pattern" not in schema["items"] else _sample(schema["items"]) for i in range(count)]
     raise AssertionError("Unsupported schema fixture: " + repr(schema))
 
 
