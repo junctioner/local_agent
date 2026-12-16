@@ -608,3 +608,15 @@ Remaining work is materialization and engineering evidence: exact SQL artifact b
 **Sequence correction:** C1 ordinal 1 is `c1_0001_lineage_bootstrap_v1`; ordinal 2 is `c1_0002_core_schema_baseline_v1`; ordinal 3 is `c1_0003_process_creation_observation_v1` (LA-01). LA-01 cannot remain ordinal 2 because its required parent application schema is not created by metadata-only ordinal 1. This supersedes the earlier sequence in the LA-01 materialization design.
 
 **Next design item:** close C1 ordinal-2 core schema baseline (all required active application tables/constraints/triggers, empty active graph for deferred legacy populations, source snapshots retained, no v2-style import). Only after that design and exact artifact are materialized can ordinal-3 LA-01 proceed. No DDL/runtime/test execution is claimed; `execution_enabled=false`.
+
+
+
+## 31. C1 ordinal-2 Core Schema Baseline — design closed
+
+Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md`.
+
+**Closed:** exact 21-table active schema inventory, STRICT requirement, C1 amendments to TaskRevision/TaskConflict, EventStore genesis metadata, FK/dependency graph, indexes/triggers, empty-active-graph invariant, `NO_LEGACY_SOURCE` admission, one-transaction materialization, postflight and recovery classification.
+
+**Open:** exact SQL bytes, raw-byte SHA-256, manifest digest, ordinal-1/2 fixture fingerprints, exact trigger SQL, supported SQLite 3.37.0 execution evidence, failure-injection tests, backup/restore evidence and WP11 runner evidence. None is guessed or represented by a placeholder.
+
+**Next:** conduct one concentrated cross-document consistency and schema dependency audit, then close the exact ordinal-2 SQL artifact design boundary (not execute it). LA-01 remains ordinal 3 and cannot proceed until ordinal 2 is materialized and accepted. `LEGACY_IMPORT_DEFERRED` remains on metadata-only maintenance admission. `execution_enabled=false`.
