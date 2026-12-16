@@ -15,6 +15,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     build_ordinal2_pending_ledger_projection,
     ordinal2_candidate_metadata_inventory,
     ordinal2_candidate_schema_and_active_inventory,
+    fingerprint_ordinal2_post_candidate,
     ORDINAL_2_PENDING_PROJECTION_FIELDS,
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
@@ -134,6 +135,39 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             self.assertTrue(all(value == "0" for value in result["active_table_row_counts"].values()))
             self.assertEqual(len(result["schema_inventory_sha256"]), 64)
             self.assertEqual(len(result["active_inventory_sha256"]), 64)
+        finally:
+            connection.close()
+
+    def test_complete_ordinal2_post_candidate_builds_exact_jcs_envelope(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            result = fingerprint_ordinal2_post_candidate(
+                connection, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            self.assertEqual(set(result["envelope"]), {
+                "active_inventory_sha256", "database_encoding", "envelope_version",
+                "integrity_results", "ledger_projection_sha256", "lineage_id",
+                "metadata_inventory_sha256", "ordinal_decimal", "profile_id",
+                "schema_inventory_sha256", "scope", "source_disposition",
+                "source_inventory_sha256", "user_version_decimal",
+                "active_business_table_count_decimal",
+            })
+            self.assertEqual(result["envelope"]["scope"], "ORDINAL_2_POST")
+            self.assertEqual(result["envelope"]["ordinal_decimal"], "2")
+            self.assertEqual(result["envelope"]["user_version_decimal"], "2")
+            self.assertEqual(result["envelope"]["active_business_table_count_decimal"], "20")
+            self.assertEqual(
+                result["envelope"]["ledger_projection_sha256"],
+                result["metadata_inventory"]["component_table_digests"]["c1_migration_ledger"],
+            )
+            self.assertEqual(result["fingerprint_sha256"], hashlib.sha256(
+                b"CLEA-SQLITE-SEMANTIC-FINGERPRINT\\x00v1\\x00"
+                + len(result["canonical_envelope_bytes"]).to_bytes(8, "big")
+                + result["canonical_envelope_bytes"]
+            ).hexdigest())
+            self.assertEqual(result["physical_user_version"], "1")
+            self.assertEqual(result["expected_final_user_version"], "2")
         finally:
             connection.close()
 
