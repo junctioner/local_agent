@@ -244,3 +244,14 @@ F08/F20 is not ready for an M2.9.2 normative amendment until all of the followin
 10. verified external artifact publication/deployment history, or an explicit decision that the design must conservatively assume publication may have occurred.
 
 Until these gates close, F20 remains a project-owner technical design proposal, not implementation-ready. Do not revise immutable v1–v6 artifacts, M2.9.2 normative migration sections, DDL or migration code.
+
+
+## 14. Superseding project decision — lineage and compatibility fence (2026-12-16)
+
+The normative decision is `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`. Historical owner-approval and independent-review gates are superseded by the single-developer workflow.
+
+**F20 DESIGN DECISIONS CLOSED:** original v1–v6 artifacts remain immutable historical lineage; a separate C1 lineage is adopted; manifest canonicalization uses RFC 8785 JCS UTF-8 with SHA-256 domain separation; per-lineage ledger is authoritative for the active lineage; `PRAGMA user_version` mirrors the active lineage's maximum committed ordinal but is not a lineage selector; exact physical baseline predicates and source inventory bind bootstrap; unknown populations are P7/BLOCKED.
+
+WP11's immutable per-user release directories and single HKCU Native Messaging Registry pointer define the supported compatibility-fence contract. Upgrade requires Firefox closed, all installed Host processes verified exited by exact executable path/release identity, backup verified, then atomic Registry switch. Rollback to an old Host is denied when its compatibility matrix excludes the current DB lineage. This is a design contract, not implemented evidence; same-user deliberate execution of retained binaries is outside this per-user operational threat boundary.
+
+**Design closure does not mean implementation-ready.** Installer/process fence, concrete manifest/baseline vectors, migration runner, physical DDL, bootstrap crash recovery, backup/restore and exact SQLite tests remain pending. External artifact/deployment history is still unknown; all unclassified existing DBs remain blocked. No SQL, migration, installer, Registry, process or database operation is claimed.
