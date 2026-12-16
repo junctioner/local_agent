@@ -1,5 +1,4 @@
 """Tests for strict Draft 2020-12 audit payload validation."""
-from importlib.resources import files
 import unittest
 
 from host.clea_host.infrastructure.audit.json_schema_payload_validator import (
@@ -7,16 +6,6 @@ from host.clea_host.infrastructure.audit.json_schema_payload_validator import (
     JsonSchemaEventPayloadValidator,
 )
 from host.clea_host.infrastructure.audit.packaged_schema_loader import PackagedEventSchemaLoader
-
-
-_SCHEMA_NAMES = (
-    "task.received",
-    "task.schema_validated",
-    "task.validation_failed",
-    "task.revision_created",
-    "task.duplicate_received",
-    "task.state_changed",
-)
 
 
 _SCHEMA_LOADER = PackagedEventSchemaLoader()
@@ -125,7 +114,7 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
             _SCHEMA_LOADER.load_manifest()
 
     def test_unknown_schema_fails_closed(self):
-        with self.assertRaisesRegex(ValueError, "unknown test schema"):
+        with self.assertRaisesRegex(ValueError, "schema is missing"):
             self.validator.validate("task.unknown", 1, self.envelope, {})
 
 
