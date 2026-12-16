@@ -6,7 +6,7 @@ from host.clea_host.infrastructure.audit.json_schema_payload_validator import (
     EventPayloadSchemaError,
     JsonSchemaEventPayloadValidator,
 )
-from host.clea_host.infrastructure.audit.strict_json import parse_strict_json_object
+from host.clea_host.infrastructure.audit.packaged_schema_loader import PackagedEventSchemaLoader
 
 
 _SCHEMA_NAMES = (
@@ -19,18 +19,12 @@ _SCHEMA_NAMES = (
 )
 
 
-def _load_schema(event_type, version):
-    if version != 1 or event_type not in _SCHEMA_NAMES:
-        raise ValueError("unknown test schema")
-    resource = files("host.clea_host.infrastructure.audit.schemas").joinpath(
-        f"{event_type}.v{version}.schema.json"
-    )
-    return parse_strict_json_object(resource.read_bytes(), max_bytes=262_144, max_depth=16)
+_SCHEMA_LOADER = PackagedEventSchemaLoader()
 
 
 class JsonSchemaPayloadValidatorTests(unittest.TestCase):
     def setUp(self):
-        self.validator = JsonSchemaEventPayloadValidator(_load_schema)
+        self.validator = JsonSchemaEventPayloadValidator(_SCHEMA_LOADER.load)
         self.envelope = {"task_id": "task_00000001", "request_revision": 1}
 
     def test_task_received_accepts_valid_payload(self):
@@ -117,12 +111,18 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
 
     def test_schema_identity_and_dialect_are_checked(self):
         def wrong_loader(event_type, version):
-            schema = dict(_load_schema(event_type, version))
+            schema = dict(_SCHEMA_LOADER.load(event_type, version))
             schema["event_type"] = "wrong.event"
             return schema
         validator = JsonSchemaEventPayloadValidator(wrong_loader)
         with self.assertRaisesRegex(ValueError, "event_type mismatch"):
             validator.validate("task.received", 1, self.envelope, {})
+
+    def test_package_loader_rejects_missing_schema_and_manifest(self):
+        with self.assertRaisesRegex(ValueError, "schema is missing"):
+            _SCHEMA_LOADER.load("task.not_packaged", 1)
+        with self.assertRaisesRegex(ValueError, "manifest is missing"):
+            _SCHEMA_LOADER.load_manifest()
 
     def test_unknown_schema_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "unknown test schema"):
