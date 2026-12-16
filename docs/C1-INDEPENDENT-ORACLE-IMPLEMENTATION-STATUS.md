@@ -118,3 +118,46 @@ execution remains disabled.
    fixture hashes, artifact hashes, runtime source ID, test counts, and run IDs.
 5. Only after those results are stable, freeze canonical fixture-specific
    expected outputs. Production migration execution remains disabled.
+
+
+## 2026-12-17 acceptance refresh — HEAD d66af45
+
+The latest code commit is `d66af45be4e516b4c4ad2b80e55a1cd8e1f20b66`
+on `impl/wp02-c1-oracle-ordinal3-cli-tests`.
+
+Recorded workflow evidence for this exact commit:
+
+- CLEA CI run `49931872585`: Ubuntu and Windows jobs both completed
+  successfully. The Windows job log reports 263 tests, with 26 skipped,
+  followed by a successful Firefox extension build and package checks.
+- Exact SQLite 3.37.0 Acceptance run `49931872579`: the runtime-gate job
+  completed successfully. Its C1 migration contract suite reports 154 tests,
+  zero failures/errors, and one skip.
+- The 154-test suite includes the read-only Oracle fixture-custody mutation
+  checks, including the new
+  `process_creation_observation_state.last_sequence` mutation rejection.
+  The exact SQLite runtime was 3.37.0.
+
+This refresh confirms CI and the current migration-contract test suite at
+`d66af45`. It does not upgrade the overall independent-oracle status to
+accepted. In particular:
+
+1. The current fixture-custody tests still create disposable replay-derived
+   candidates; they are not committed immutable canonical ordinal-1/2/3
+   fixture images.
+2. There is no committed canonical-fixture raw-byte SHA-256 manifest and
+   fixture-specific frozen expected-output package.
+3. The independent oracle still rejects non-empty recognized source
+   inventories rather than independently reproducing their typed-content
+   digest profile.
+4. The complete normative negative/metamorphic matrix and fully independent
+   expected evidence derived solely from separately admitted Manifest and
+   operation records remain open.
+5. The current SQLite workflow still combines the exact runtime checks and
+   the full C1 contract suite in one job; a dedicated independent-oracle
+   workflow stage has not yet been established.
+
+The exact SQLite 3.37.0 runtime and current migration-contract acceptance are
+therefore green at this commit, while canonical fixture custody and full
+independent-oracle acceptance remain open. Production migration execution
+remains disabled.
