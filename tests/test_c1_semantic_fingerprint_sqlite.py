@@ -157,6 +157,34 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                 finally:
                     connection.close()
 
+    def test_schema_ddl_mutation_changes_schema_and_semantic_digests(self) -> None:
+        connection, expected = self._database()
+        try:
+            baseline = fingerprint_ordinal1_pre(
+                connection, expected_operational_fields=expected
+            )
+            connection.execute("DROP TRIGGER c1_source_inventory_no_update")
+            connection.execute("""
+                CREATE TRIGGER c1_source_inventory_no_update
+                BEFORE UPDATE ON c1_source_inventory
+                WHEN 1
+                BEGIN
+                    SELECT RAISE(ABORT, 'C1_SOURCE_INVENTORY_UPDATE_FORBIDDEN');
+                END
+            """)
+            mutated = fingerprint_ordinal1_pre(
+                connection, expected_operational_fields=expected
+            )
+            self.assertNotEqual(
+                baseline["component_digests"]["schema_inventory_sha256"],
+                mutated["component_digests"]["schema_inventory_sha256"],
+            )
+            self.assertNotEqual(
+                baseline["fingerprint_sha256"], mutated["fingerprint_sha256"]
+            )
+        finally:
+            connection.close()
+
     def test_rejects_unexpected_schema_object(self) -> None:
         connection, expected = self._database()
         try:
