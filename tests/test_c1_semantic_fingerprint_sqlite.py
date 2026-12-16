@@ -481,6 +481,38 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
             temporary.cleanup()
 
 
+    def test_phase_b_rejects_altered_physical_ordinal2_stable_identity(self):
+        temporary, path, readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        readonly.close()
+        writable = sqlite3.connect(path)
+        try:
+            triggers = writable.execute(
+                "SELECT name FROM sqlite_schema WHERE type='trigger' "
+                "AND tbl_name='c1_migration_ledger'"
+            ).fetchall()
+            for (name,) in triggers:
+                writable.execute('DROP TRIGGER "' + name.replace('"', '""') + '"')
+            writable.execute(
+                "UPDATE c1_migration_ledger SET artifact_id=artifact_id || '-tampered' "
+                "WHERE ordinal=2"
+            )
+            writable.commit()
+        finally:
+            writable.close()
+        altered = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        altered.execute("PRAGMA query_only=ON")
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    altered, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_final_manifest_digest_sha256="3" * 64,
+                )
+        finally:
+            altered.close()
+            temporary.cleanup()
+
     def test_phase_b_rejects_wrong_physical_user_version(self):
         temporary, path, readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
         readonly.close()
