@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/task.schema_validated.v1.schema.json",
+  "title": "CLEA task.schema_validated payload v1",
+  "type": "object",
+  "event_type": "task.schema_validated",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "schema_version": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+        "validation_summary": {
+          "type": "object",
+          "properties": {
+            "schema_version": {"type": "integer", "minimum": 1, "maximum": 4294967295},
+            "checked_field_count": {"type": "integer", "minimum": 0, "maximum": 2147483647},
+            "invalid_field_count": {"type": "integer", "const": 0},
+            "canonicalization_version": {"type": "string", "enum": ["clea-event-jcs-v1"]}
+          },
+          "required": ["schema_version", "checked_field_count", "invalid_field_count", "canonicalization_version"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["schema_version", "validation_summary"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["payload"],
+  "additionalProperties": false
+}
