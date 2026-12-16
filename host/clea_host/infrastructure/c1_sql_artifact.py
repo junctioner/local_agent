@@ -37,7 +37,7 @@ def parse_statement_artifact(
 
     digits = "{" + str(marker_width) + "}"
     begin_re = re.compile(
-        r"^-- CLEA-STATEMENT ([0-9]" + digits + r") BEGIN: ([A-Za-z0-9_ ]+)$"
+        r"^-- CLEA-STATEMENT ([0-9]" + digits + r") BEGIN: (.+)$"
     )
     end_re = re.compile(r"^-- CLEA-STATEMENT ([0-9]" + digits + r") END$")
     lines = source.splitlines()
