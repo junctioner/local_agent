@@ -97,7 +97,7 @@ class C1Ordinal1SqlArtifactTests(unittest.TestCase):
                 ),
                 "post_bootstrap_fingerprint_sha256": "2" * 64,
                 "created_at_utc": "2026-12-16T00:00:00.000Z",
-                "inventory_digest_sha256": "3" * 64,
+                "inventory_digest_sha256": (\n                    "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"\n                ),
                 "classified_at_utc": "2026-12-16T00:00:00.000Z",
                 "transition_id": "00000000-0000-4000-8000-000000000001",
                 "operation_id": "00000000-0000-4000-8000-000000000002",
