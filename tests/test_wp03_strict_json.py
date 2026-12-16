@@ -1,10 +1,7 @@
 """Tests for strict audit JSON decoding."""
 import unittest
 
-from host.clea_host.infrastructure.audit.strict_json import (
-    DuplicateJsonKeyError,
-    parse_strict_json_object,
-)
+from host.clea_host.infrastructure.audit.strict_json import parse_strict_json_object
 
 
 class StrictJsonTests(unittest.TestCase):
