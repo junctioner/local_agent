@@ -543,3 +543,19 @@ Consistency invariants:
 - Event payload, Evidence manifest, ReasonCode and F03 read-set exclusions remain unchanged.
 
 This is a design consistency pass, not implementation verification. No DDL, migration, runtime code or tests were executed.
+
+
+## 22. LA-01 Adapter Registry and canonicalization consistency — 2026-12-16
+
+LA-01 §16–17 is normative; M2.9.3 §18 binds the Host port and implementation boundary; F17 §22 and Queue §28 record closure and remaining evidence.
+
+Consistency invariants:
+- Registry identity is the exact four-part tuple `api_family + adapter_id + adapter_version + record_format_version`; the initial CreateProcessW tuple is immutable and no fallback/alias is allowed.
+- The envelope has exactly 18 required keys; nullable fields remain explicit nulls; identifiers, booleans, integers, DWORD bounds, timestamps and Unicode are validated before JCS.
+- Canonical bytes are RFC 8785 JCS UTF-8, no BOM/trailing newline; digest uses the exact domain prefix and lowercase SHA-256 hex.
+- `observation_sequence` is excluded from canonical bytes because it is allocated inside the independent write transaction; it remains separately validated relational commit-order metadata.
+- The golden vectors are design artifacts only; they do not claim runtime implementation or test execution.
+- Persisted INDETERMINATE requires a known FALSE return and call-return timestamp; when API return itself is unknown, no row is written. This aligns the SQL CHECK constraint, typed-result contract, no-synthesis recovery and no-replay rule.
+- Existing event payload, Evidence manifest, ReasonCode, event grouping and F03 read-set exclusions remain unchanged.
+
+This is a documentation consistency pass, not implementation verification. No adapter, canonicalizer, DDL, migration, database or tests were executed. C1 migration materialization, implementation and engineering acceptance remain open.
