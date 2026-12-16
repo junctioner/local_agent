@@ -82,6 +82,10 @@ class C1OracleFixtureCustodyTests(unittest.TestCase):
 
             connection = sqlite3.connect(mutated)
             try:
+                # The production ledger is append-only. Remove only its guard
+                # from this disposable attack copy so the Oracle, rather than
+                # the trigger, is what rejects the altered physical identity.
+                connection.execute("DROP TRIGGER c1_migration_ledger_no_update")
                 connection.execute(
                     "UPDATE c1_migration_ledger SET artifact_id=? WHERE ordinal=3",
                     ("unauthorized-artifact-identity",),
