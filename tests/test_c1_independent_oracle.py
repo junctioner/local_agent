@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts.migrations.c1_independent_oracle import (
-    admit_ordinal2_schema, counted, digest, frame, inspect_database, record, row, u64, value_bytes,
+    admit_ordinal1_schema, admit_ordinal2_schema, counted, digest, frame, inspect_database, record, row, u64, value_bytes,
 )
 
 
@@ -64,7 +64,7 @@ class IndependentOracleCodecTests(unittest.TestCase):
             try:
                 connection.execute("PRAGMA query_only=ON")
                 with self.assertRaisesRegex(RuntimeError, "application table inventory mismatch"):
-                    admit_ordinal2_schema(connection, expected_user_version=1)
+                    admit_ordinal1_schema(connection)
             finally:
                 connection.close()
 
@@ -161,3 +161,37 @@ class IndependentInventoryProjectionTests(unittest.TestCase):
         self.assertEqual(len(fingerprint), 32)
 
 
+
+
+class OrdinalSchemaBoundaryTests(unittest.TestCase):
+    def test_ordinal2_admission_requires_physical_user_version_two(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ordinal1.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("PRAGMA user_version=1")
+            db.commit()
+            db.close()
+            connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                connection.execute("PRAGMA query_only=ON")
+                with self.assertRaisesRegex(RuntimeError, "physical user_version mismatch"):
+                    admit_ordinal2_schema(connection)
+            finally:
+                connection.close()
+
+    def test_ordinal1_admission_rejects_unexpected_explicit_index(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "unexpected.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("PRAGMA user_version=1")
+            db.execute("CREATE TABLE c1_lineage_state (id INTEGER) STRICT")
+            db.execute("CREATE INDEX unexpected_idx ON c1_lineage_state(id)")
+            db.commit()
+            db.close()
+            connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                connection.execute("PRAGMA query_only=ON")
+                with self.assertRaisesRegex(RuntimeError, "application table inventory mismatch"):
+                    admit_ordinal1_schema(connection)
+            finally:
+                connection.close()

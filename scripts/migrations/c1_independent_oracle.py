@@ -150,10 +150,28 @@ ORDINAL2_TRIGGERS = {
 }
 
 
-def admit_ordinal2_schema(connection: sqlite3.Connection, expected_user_version: int = 1) -> dict:
-    """Independently enforce the frozen Ordinal-2 application-object boundary."""
+ORDINAL1_TABLES = {
+    "c1_lineage_state", "c1_migration_ledger", "c1_source_inventory",
+    "c1_source_disposition", "c1_source_disposition_history",
+}
+ORDINAL1_TRIGGERS = {
+    "c1_lineage_state_immutable_fields", "c1_lineage_state_status_monotonic",
+    "c1_lineage_state_no_delete", "c1_migration_ledger_no_update",
+    "c1_migration_ledger_no_delete", "c1_source_inventory_no_update",
+    "c1_source_inventory_no_delete", "c1_source_disposition_no_update",
+    "c1_source_disposition_no_delete", "c1_source_disposition_history_no_update",
+    "c1_source_disposition_history_no_delete",
+}
+
+
+def _admit_schema_boundary(
+    connection: sqlite3.Connection, *, expected_user_version: int,
+    expected_tables: set[str], expected_indexes: set[str],
+    expected_triggers: set[str], active_tables: set[str],
+) -> dict:
+    """Enforce one exact ordinal schema boundary against SQLite 3.37.0."""
     if expected_user_version not in (1, 2):
-        raise ValueError("only physical user_version 1 or 2 is admissible")
+        raise ValueError("unsupported physical user_version")
     if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
         raise RuntimeError("oracle admission requires query_only read-only connection")
     if connection.execute("PRAGMA user_version").fetchone()[0] != expected_user_version:
@@ -186,11 +204,12 @@ def admit_ordinal2_schema(connection: sqlite3.Connection, expected_user_version:
             raise RuntimeError("explicit index has NULL schema SQL")
         {"table": tables, "index": indexes, "trigger": triggers, "view": views}[kind].add(name)
 
-    if tables != ORDINAL2_TABLES:
+    if tables != expected_tables:
         raise RuntimeError("application table inventory mismatch")
-    if indexes - {name for name in indexes if name.startswith("sqlite_autoindex_")} != ORDINAL2_INDEXES:
+    explicit_indexes = indexes - {name for name in indexes if name.startswith("sqlite_autoindex_")}
+    if explicit_indexes != expected_indexes:
         raise RuntimeError("explicit index inventory mismatch")
-    if triggers != ORDINAL2_TRIGGERS:
+    if triggers != expected_triggers:
         raise RuntimeError("trigger inventory mismatch")
     if views:
         raise RuntimeError("views are not admitted")
@@ -206,8 +225,8 @@ def admit_ordinal2_schema(connection: sqlite3.Connection, expected_user_version:
         item for item in listed
         if item[0] == "main" and item[1] != "sqlite_schema"
     ]
-    app_listed = [item for item in main_listed if item[1] in ORDINAL2_TABLES]
-    if len(main_listed) != len(ORDINAL2_TABLES) or len(app_listed) != len(ORDINAL2_TABLES) or {item[1] for item in app_listed} != ORDINAL2_TABLES:
+    app_listed = [item for item in main_listed if item[1] in expected_tables]
+    if len(main_listed) != len(expected_tables) or len(app_listed) != len(expected_tables) or {item[1] for item in app_listed} != expected_tables:
         raise RuntimeError("table_list has missing, extra, or unpaired main-schema rows")
     if any(item[2] != "table" or item[5] != 1 for item in app_listed):
         raise RuntimeError("all admitted application tables must be STRICT")
@@ -217,16 +236,135 @@ def admit_ordinal2_schema(connection: sqlite3.Connection, expected_user_version:
         ).fetchall()
         if not columns or len(columns) != item[3]:
             raise RuntimeError("table_xinfo does not match table_list column count")
-    for table in ORDINAL2_ACTIVE_TABLES:
+    for table in active_tables:
         if connection.execute(f"SELECT 1 FROM main.{_quote(table)} LIMIT 1").fetchone() is not None:
             raise RuntimeError("active business table is not empty: " + table)
     return {
         "application_table_count": len(tables),
-        "active_business_table_count": len(ORDINAL2_ACTIVE_TABLES),
-        "explicit_index_count": len(ORDINAL2_INDEXES),
+        "active_business_table_count": len(active_tables),
+        "explicit_index_count": len(expected_indexes),
         "trigger_count": len(triggers),
         "physical_user_version": expected_user_version,
-        "admission": "ORDINAL_2_SCHEMA_ACCEPTED",
+    }
+
+
+def admit_ordinal1_schema(connection: sqlite3.Connection) -> dict:
+    result = _admit_schema_boundary(
+        connection, expected_user_version=1, expected_tables=ORDINAL1_TABLES,
+        expected_indexes=set(), expected_triggers=ORDINAL1_TRIGGERS,
+        active_tables=set(),
+    )
+    result["admission"] = "ORDINAL_1_SCHEMA_ACCEPTED"
+    return result
+
+
+def admit_ordinal2_schema(connection: sqlite3.Connection) -> dict:
+    result = _admit_schema_boundary(
+        connection, expected_user_version=2, expected_tables=ORDINAL2_TABLES,
+        expected_indexes=ORDINAL2_INDEXES, expected_triggers=ORDINAL2_TRIGGERS,
+        active_tables=ORDINAL2_ACTIVE_TABLES,
+    )
+    result["admission"] = "ORDINAL_2_SCHEMA_ACCEPTED"
+    return result
+
+
+def admit_ordinal_scope(
+    connection: sqlite3.Connection, scope: str, expected: dict
+) -> dict:
+    """Validate scope identities and all excluded physical row fields.
+
+    expected is supplied from separately admitted immutable Manifest and
+    operation evidence. It contains complete physical rows, not digest inputs.
+    """
+    if scope == "ORDINAL_1_PRE":
+        schema = admit_ordinal1_schema(connection)
+        expected_ledger_count = 1
+        expected_ordinal = 1
+    elif scope == "ORDINAL_2_POST":
+        schema = admit_ordinal2_schema(connection)
+        expected_ledger_count = 2
+        expected_ordinal = 2
+    else:
+        raise ValueError("unknown fingerprint scope")
+    required = {
+        "lineage_state_row", "source_disposition_row",
+        "source_disposition_history_row", "ledger_rows",
+    }
+    if scope == "ORDINAL_2_POST":
+        required.add("installation_metadata_rows")
+    if set(expected) != required:
+        raise RuntimeError("scope expectation keys are incomplete or unexpected")
+    if connection.execute("SELECT count(*) FROM main.c1_lineage_state").fetchone()[0] != 1:
+        raise RuntimeError("lineage state cardinality mismatch")
+    if connection.execute("SELECT count(*) FROM main.c1_source_disposition").fetchone()[0] != 1:
+        raise RuntimeError("source disposition cardinality mismatch")
+    if connection.execute("SELECT count(*) FROM main.c1_source_disposition_history").fetchone()[0] != 1:
+        raise RuntimeError("source disposition history cardinality mismatch")
+    if connection.execute("SELECT count(*) FROM main.c1_source_inventory").fetchone()[0] != 0:
+        raise RuntimeError("fresh baseline source inventory must be empty")
+    lineage = connection.execute(
+        "SELECT state_id, lineage_id, lineage_contract_version, manifest_format_version, "
+        "manifest_digest_sha256, bootstrap_artifact_id, baseline_id, "
+        "pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, status, created_at_utc "
+        "FROM main.c1_lineage_state"
+    ).fetchone()
+    if tuple(lineage) != tuple(expected["lineage_state_row"]):
+        raise RuntimeError("lineage state identity or excluded evidence mismatch")
+    disposition_row = connection.execute(
+        "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
+        "classified_at_utc, contract_version FROM main.c1_source_disposition"
+    ).fetchone()
+    if tuple(disposition_row) != tuple(expected["source_disposition_row"]):
+        raise RuntimeError("source disposition identity or excluded timestamp mismatch")
+    disposition = tuple(disposition_row)
+    if disposition[1] != "NO_LEGACY_SOURCE":
+        raise RuntimeError("only the admitted NO_LEGACY_SOURCE baseline is supported")
+    history_row = connection.execute(
+        "SELECT transition_id, from_disposition, to_disposition, inventory_digest_sha256, "
+        "contract_id, operation_id, occurred_at_utc FROM main.c1_source_disposition_history"
+    ).fetchone()
+    if tuple(history_row) != tuple(expected["source_disposition_history_row"]):
+        raise RuntimeError("source disposition history evidence mismatch")
+    history = tuple(history_row)
+    import re
+    if not isinstance(history[0], str) or not re.fullmatch(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}",
+        history[0],
+    ):
+        raise RuntimeError("source disposition transition_id is not UUIDv4")
+    if history[1] is not None or history[2] != "NO_LEGACY_SOURCE":
+        raise RuntimeError("source disposition history transition is invalid")
+    ledger_rows = connection.execute(
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
+        "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 "
+        "FROM main.c1_migration_ledger ORDER BY ordinal"
+    ).fetchall()
+    expected_ledger = [tuple(item) for item in expected["ledger_rows"]]
+    if len(ledger_rows) != expected_ledger_count or ledger_rows != expected_ledger:
+        raise RuntimeError("physical migration ledger chain or excluded evidence mismatch")
+    if any(item[1] != index for index, item in enumerate(ledger_rows, 1)):
+        raise RuntimeError("migration ledger ordinals are not contiguous")
+    lineage_id = tuple(lineage)[1]
+    if any(item[0] != lineage_id for item in ledger_rows):
+        raise RuntimeError("migration ledger lineage identity mismatch")
+    if ledger_rows[0][4:7] != (None, None, None):
+        raise RuntimeError("ordinal-1 predecessor identity must be NULL")
+    if scope == "ORDINAL_2_POST":
+        if ledger_rows[1][4:7] != (1, ledger_rows[0][2], ledger_rows[0][3]):
+            raise RuntimeError("ordinal-2 predecessor does not bind ordinal-1 artifact")
+        metadata_rows = connection.execute(
+            "SELECT key, value, updated_at_utc FROM main.installation_metadata ORDER BY key"
+        ).fetchall()
+        expected_metadata = [tuple(item) for item in expected["installation_metadata_rows"]]
+        if len(metadata_rows) != 9 or metadata_rows != expected_metadata:
+            raise RuntimeError("installation metadata seed rows mismatch")
+    return {
+        "scope": scope, "ordinal": expected_ordinal,
+        "lineage_id": lineage_id, "source_disposition": disposition[1],
+        "source_inventory_row_count": 0,
+        "ledger_row_count": len(ledger_rows), "schema": schema,
+        "excluded_physical_fields_validated": True,
     }
 
 
