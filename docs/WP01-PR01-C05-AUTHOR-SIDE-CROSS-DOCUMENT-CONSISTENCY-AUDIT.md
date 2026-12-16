@@ -501,3 +501,15 @@ Consistency boundaries:
 - The logical contract does not yet choose physical DDL or migration. C1 lineage compatibility and immutable historical migration artifacts remain controlling.
 
 LA-01 logical design is closed; physical schema, migration, adapter, read-side implementation and engineering evidence remain open. No code, DDL, database, process operation or test was executed by these documentation changes.
+## 19. LA-01 CreateProcessW error matrix consistency — 2026-12-16
+
+M2.7.3 §5.2.5 now defines the exact v1 error eligibility matrix, and LA-01 §11 incorporates it. The decision preserves §5.2.4's event type, payload, ReasonCode, Evidence tuple, state transition and transaction grouping. It narrows eligibility to an exact native error allowlist and explicitly excludes access/privilege/elevation/policy/signature/malware blocks; unknown codes fail closed.
+
+Consistency checks:
+- Capture must be direct CreateProcessW BOOL plus immediate same-thread GetLastError after FALSE.
+- The independent ProcessCreationObservation must commit before the business event UoW.
+- Only exact allowlist values can qualify; a localized message or wrapper exception cannot.
+- Existing Launch predicate same-snapshot read set and F03 exclusions remain unchanged.
+- No DDL, migration, runtime adapter, tests or process execution is introduced by this policy update.
+
+Policy design is closed; implementation and engineering evidence remain open.
