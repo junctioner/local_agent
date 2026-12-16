@@ -133,3 +133,12 @@ These questions are deliberately surfaced rather than silently assumed.
 This is the adopted project design baseline for DIG-04/05/06, but it is not implementation authorization. It does not authorize golden-vector generation, runtime code changes, schema or migration changes, API/Port/Repository/UoW changes, CI acceptance, Executor activation, production credential issuance, real process execution, PR merge, or changing PR #102 from Draft.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 13. ContractVersion registry integration closure — 2026-12-16
+
+The persisted selector and its complete mapping are normatively defined by `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`.
+
+The selector is an opaque exact-match key. Its sole initial registry entry maps to the three identifiers already present in this document's envelope. Implementations must not parse the key by splitting on `+`; the immutable Application registry descriptor selects the schema, canonicalization and digest profiles, and the verifier checks exact tuple equality before digest recomputation. The C-01 four-member envelope and byte construction are otherwise unchanged.
+
+Design closure does not constitute golden-vector or runtime evidence. Those remain implementation acceptance criteria.
