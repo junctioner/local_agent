@@ -442,3 +442,9 @@ No original v1-v6 migration, legacy import, DDL, SQL, runtime code or tests are 
 The concentrated cross-document audit is complete. The authoritative sequence is ordinal 1 metadata bootstrap, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 LA-01 `c1_0003_process_creation_observation_v1`. All audited design documents agree on predecessor, source-disposition admission, `user_version`, core object inventory, EventStore genesis, F02/F03 semantics and LA-01's ordinal-3 audit transaction FK addition. No stale LA-01 ordinal-2 identity remains in the audited document set.
 
 Design closure is complete for ordinal 2. Exact SQL bytes, raw checksum, manifest digest, fixture fingerprints, SQLite 3.37.0 execution evidence, fault injection, backup/restore and Windows runner acceptance remain open. No DDL, runtime or test execution is claimed.
+
+
+
+## 27. C1 ordinal-2 statement-level specification status — 2026-12-16
+
+**Statement-level materialization design: CLOSED.** The exact ordered inventory is in `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`: 21 STRICT tables, 13 explicit indexes, 31 triggers, nine installation/genesis metadata seed rows, validation sequence, FK dependency map and ledger/user_version finalization. SQL bytes, checksums, fingerprints and runtime evidence remain open. No executable SQL or migration has been generated or run.
