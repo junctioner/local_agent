@@ -195,3 +195,42 @@ class OrdinalSchemaBoundaryTests(unittest.TestCase):
                     admit_ordinal1_schema(connection)
             finally:
                 connection.close()
+
+
+class IndependentFailClosedProfileTests(unittest.TestCase):
+    def test_nonempty_source_inventory_is_not_misrepresented_as_verified(self):
+        from scripts.migrations.c1_independent_oracle import build_source_inventory
+        with tempfile.TemporaryDirectory() as directory:
+            db = sqlite3.connect(Path(directory) / "source.sqlite")
+            db.execute("""CREATE TABLE c1_source_inventory (
+                inventory_id INTEGER, source_object_name TEXT, source_object_type TEXT,
+                source_schema_sql_sha256 TEXT, row_count INTEGER,
+                typed_content_digest_sha256 TEXT, inventory_format_version TEXT,
+                inventory_digest_sha256 TEXT
+            )""")
+            db.execute("""INSERT INTO c1_source_inventory VALUES
+                (1, 'legacy_items', 'table', ?, 0, ?, 'source-v1', ?)""",
+                ("a" * 64, "b" * 64, "c" * 64))
+            with self.assertRaisesRegex(RuntimeError, "outside the admitted fresh-baseline profile"):
+                build_source_inventory(db)
+            db.close()
+
+    def test_envelope_rejects_wrong_ordinal_for_scope(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        with self.assertRaisesRegex(ValueError, "ordinal and user_version"):
+            build_semantic_envelope(
+                scope="ORDINAL_1_PRE", lineage_id="L", ordinal=2, user_version=1,
+                source_disposition="NO_LEGACY_SOURCE", schema_digest=b"a"*32,
+                source_digest=b"b"*32, active_digest=b"c"*32, metadata_digest=b"d"*32,
+                ledger_digest=b"e"*32, active_business_table_count=0,
+            )
+
+    def test_envelope_rejects_non_sha256_component_width(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        with self.assertRaisesRegex(ValueError, "raw 32-byte SHA-256"):
+            build_semantic_envelope(
+                scope="ORDINAL_1_PRE", lineage_id="L", ordinal=1, user_version=1,
+                source_disposition="NO_LEGACY_SOURCE", schema_digest=b"a"*31,
+                source_digest=b"b"*32, active_digest=b"c"*32, metadata_digest=b"d"*32,
+                ledger_digest=b"e"*32, active_business_table_count=0,
+            )

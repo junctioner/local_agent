@@ -594,6 +594,10 @@ def build_source_inventory(connection: sqlite3.Connection) -> dict:
         "inventory_format_version, inventory_digest_sha256 "
         "FROM main.c1_source_inventory"
     ).fetchall()
+    if source_rows:
+        raise RuntimeError(
+            "non-empty source inventory is outside the admitted fresh-baseline profile"
+        )
     pairs = []
     seen = set()
     for item in source_rows:
@@ -729,8 +733,24 @@ def build_semantic_envelope(
 ) -> tuple[bytes, bytes]:
     if scope not in {"ORDINAL_1_PRE", "ORDINAL_2_POST"}:
         raise ValueError("unknown fingerprint scope")
+    expected_ordinal = 1 if scope == "ORDINAL_1_PRE" else 2
+    if ordinal != expected_ordinal or user_version != expected_ordinal:
+        raise ValueError("ordinal and user_version must match the selected scope")
     if active_business_table_count != (0 if scope == "ORDINAL_1_PRE" else 20):
         raise ValueError("active business table count does not match scope")
+    if source_disposition != "NO_LEGACY_SOURCE":
+        raise ValueError("unsupported source disposition for v1 fresh baseline")
+    for name, value in (
+        ("schema_digest", schema_digest), ("source_digest", source_digest),
+        ("active_digest", active_digest), ("metadata_digest", metadata_digest),
+        ("ledger_digest", ledger_digest),
+    ):
+        if type(value) is not bytes or len(value) != 32:
+            raise ValueError(name + " must be a raw 32-byte SHA-256 digest")
+    if type(lineage_id) is not str or not lineage_id:
+        raise ValueError("lineage_id must be a non-empty string")
+    if any(0xD800 <= ord(char) <= 0xDFFF for char in lineage_id):
+        raise ValueError("lineage_id contains an invalid Unicode surrogate")
     values = {
         "active_business_table_count_decimal": str(active_business_table_count),
         "active_inventory_sha256": active_digest.hex(),
