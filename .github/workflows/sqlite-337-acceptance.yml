@@ -24,7 +24,6 @@ jobs:
           python-version: "3.12"
           channels: conda-forge
           channel-priority: strict
-          auto-activate-base: false
 
       - name: Install exact SQLite runtime
         shell: bash
