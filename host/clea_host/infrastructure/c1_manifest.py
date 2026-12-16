@@ -39,8 +39,8 @@ ARTIFACT_KEYS = {
     "pre_fingerprint_sha256", "post_fingerprint_sha256",
     "schema_object_names",
 }
-_HEX64 = re.compile(r"[0-9a-f]{64}\\Z")
-_DOMAIN = b"CLEA-MIGRATION-LINEAGE-MANIFEST\\x00v1\\x00"
+_HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+_DOMAIN = b"CLEA-MIGRATION-LINEAGE-MANIFEST\x00v1\x00"
 
 
 class ManifestRejected(ValueError):
@@ -67,7 +67,7 @@ def verify_c1_manifest(
     """
     if type(manifest_bytes) is not bytes or not manifest_bytes:
         raise ManifestRejected("Manifest must be non-empty bytes")
-    if manifest_bytes.startswith(b"\\xef\\xbb\\xbf") or manifest_bytes.endswith(b"\\n"):
+    if manifest_bytes.startswith(b"\xef\xbb\xbf") or manifest_bytes.endswith(b"\n"):
         raise ManifestRejected("Manifest must have no BOM or trailing newline")
     try:
         import json
