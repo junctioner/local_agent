@@ -88,6 +88,11 @@ Each test below MUST have an expected hexadecimal byte string and encoded length
 | S-018 | PRAGMA rows returned in different unspecified order | Canonical sort produces same digest |
 | S-019 | PRAGMA rows differ in a semantically meaningful value | Digest changes or scope rejects |
 | S-020 | Duplicate introspection rows | Multiplicity retained; digest changes if count changes |
+| S-021 | Same PRAGMA result rows associated with different parent table/index | Group identity changes the schema digest; groups cannot be swapped |
+| S-022 | Omit or duplicate a PRAGMA result-set group | Reject exact group inventory/cardinality |
+| S-023 | `index_xinfo` groups for two indexes have identical row payloads | Distinct index-name group framing preserves parent identity |
+| S-024 | Change only `sqlite_schema.rootpage` | Fingerprint unchanged; all other schema fields remain covered |
+| S-025 | Recognized source index/trigger/view has NULL `sqlite_schema.sql` | Reject source-object digest construction |
 
 The expected schema inventory includes all admitted application objects and every required introspection record. For C1 ordinal 2, the combined C1-owned table set is five STRICT tables established by ordinal 1 plus 21 STRICT active tables created by ordinal 2 (26 C1 application tables total). The 13 explicit indexes and 34 triggers are ordinal-2 additions, not totals for the combined schema; the ordinal-1 trigger inventory also remains present. The full inventory MUST equal the exact union of both immutable ordinal contracts, including all constraint-backed autoindexes. It is not acceptable to compare only a hand-maintained object count.
 
@@ -113,8 +118,12 @@ The expected schema inventory includes all admitted application objects and ever
 | D-016 | Omit descriptor/data digest pair or swap pair members | Reject or digest mismatch |
 | D-017 | Duplicate inventory pair | Reject exact inventory cardinality |
 | D-018 | Row digest computed using production code as its own expected value | Test invalid; independent oracle required |
+| D-019 | Recognized source object of type table/index/trigger/view | Exact source descriptor type/name/schema digest and nullable row fields match the C1 source inventory contract |
+| D-020 | Recognized source index/trigger/view SQL bytes change | Source-schema digest and source inventory digest change |
+| D-021 | SQLite-generated autoindex appears in schema inventory | Included in schema inventory, but not misclassified as a manifest-recognized source object |
+| D-022 | Source object type/name pair order changes | Canonical type/name byte ordering yields the same digest |
 
-The active inventory MUST contain exactly 20 pairs in both pre and post scopes. Zero-row active tables in pre-state MUST NOT be omitted. The source inventory MUST include every admitted source object, including empty objects.
+The active inventory MUST contain exactly 20 pairs in both pre and post scopes. Zero-row active tables in pre-state MUST NOT be omitted. The source inventory MUST include every manifest-recognized source object, including empty tables and recognized non-table objects. Autoindexes are derived SQLite schema objects: they are included in the schema inventory but are not reclassified as manifest-recognized source objects.
 
 ## 6. C1 metadata and ledger tests
 
@@ -175,7 +184,9 @@ These tests prove the intended distinction between semantic state and physical f
 | I-005 | Change any included schema/data/control value | MUST change or scope reject | Expected to change |
 | I-006 | Change only one of four excluded ledger fields | Fingerprint projection unchanged; independent predicate rejects unless value remains correct | Expected to change |
 | I-007 | Change raw file header/page layout without changing admitted logical state | MUST remain equal only if SQLite 3.37.0 can admit and decode it identically | May differ |
-| I-008 | Change database encoding | Reject; no equivalence claim | Changes |
+| I-008 | Change database encoding | Reject; no equivalence claim |
+| I-009 | Reassign identical introspection result rows to different parent table/index groups | Fingerprint MUST change or scope reject |
+| I-010 | Reorder complete introspection groups without changing group identities/contents | Fingerprint MUST remain equal after canonical group sorting | Changes |
 
 A semantic fingerprint equality claim is valid only when both databases independently pass all admission and scope predicates. The implementation MUST NOT compare fingerprints from one admitted database and one rejected database as equivalent.
 
