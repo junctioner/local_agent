@@ -106,7 +106,7 @@ Trigger semantics:
 - immutable-record guards abort every UPDATE/DELETE;
 - task identity guard prevents changes to `task_id` and `created_at_utc`; only current revision and updated timestamp may change through Task UoW;
 - token identity guard prevents changes to all identity/issuance/digest facts; transition guard permits only `ISSUED → CONSUMED|EXPIRED|REVOKED` with exact `consumed_at_utc` consistency; no terminal transition/reuse;
-- hash-profile guards apply only to `hash_profile_range:%` metadata rows; profiles are insert-only;
+- hash-profile guards apply only to `audit_hash_profile_range:%` metadata rows; profiles are insert-only;
 - audit event/transaction append-only guards are the exact M2.9.2 behavior;
 - projections remain mutable derived records; they are not made append-only by these guards.
 
@@ -122,8 +122,8 @@ Insert exactly these nine key/value records into `installation_metadata`, each w
 5. `genesis_version` — `clea-audit-genesis-v1`.
 6. `canonicalization_version` — `clea-event-jcs-v1`.
 7. `hash_algorithm_version` — `clea-event-hash-v1`.
-8. `hash_profile_range:0000000000000000001` — exact JCS JSON profile for start_sequence 1 and the two versions above.
-9. `schema_format_version` — exact C1 lineage identity plus ordinal 2.
+8. `audit_hash_profile_range:0000000000000000001` — exact JCS JSON profile for start_sequence 1 and the two versions above.
+9. `schema_format_version` — exact ASCII value `c1/<lineage_id>/2`.
 
 Do not seed `last_clean_shutdown_at_utc`; no clean shutdown has yet occurred. Do not seed a genesis event, audit transaction, task, TaskRevision, authorization, token, attempt, idempotency key, projection, result, evidence or recovery record. No other installation metadata key is permitted without a new design decision.
 
