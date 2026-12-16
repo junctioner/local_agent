@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -24,6 +25,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ORDINAL_2_ARTIFACT_SHA256,
     fingerprint_ordinal2_post_candidate,
     fingerprint_ordinal3_post_candidate,
+    fingerprint_ordinal3_post_committed,
     ORDINAL_3_ARTIFACT_ID,
     ORDINAL_3_ARTIFACT_SHA256,
 )
@@ -201,6 +203,115 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
                 )
             finally:
                 connection.close()
+
+    def test_executes_ordinal3_sql_and_reconciles_fresh_readonly_phase_b(self):
+        manifest_bytes = self._build_manifest()
+        manifest = json.loads(manifest_bytes.decode("utf-8"))
+        expected_ordinal3_post = manifest["artifacts"][2]["post_fingerprint_sha256"]
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "clea.sqlite"
+            ordinal1_result = apply_ordinal1(
+                database_path,
+                manifest_bytes=manifest_bytes,
+                sql_artifact_bytes=SQL1,
+                ordinal2_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+                disposable_acceptance=True,
+            )
+            ordinal2_result = apply_ordinal2(
+                database_path,
+                ordinal1_result=ordinal1_result,
+                manifest_bytes=manifest_bytes,
+                ordinal1_artifact_bytes=SQL1,
+                sql_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+                disposable_acceptance=True,
+            )
+            operation_timestamp = FIXTURE_OPERATION_TIMESTAMP_UTC
+            pending = {
+                "lineage_id": LINEAGE_ID,
+                "ordinal": 3,
+                "artifact_id": ORDINAL_3_ARTIFACT_ID,
+                "artifact_sha256": ORDINAL_3_ARTIFACT_SHA256,
+                "predecessor_ordinal": 2,
+                "predecessor_artifact_id": ORDINAL_2_ARTIFACT_ID,
+                "predecessor_artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+            }
+            connection = sqlite3.connect(database_path, isolation_level=None)
+            try:
+                connection.execute("PRAGMA foreign_keys=ON")
+                self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+                connection.execute("BEGIN IMMEDIATE")
+                sections = parse_statement_artifact(
+                    SQL3, expected_count=9, marker_width=3,
+                    artifact_label="ordinal-3-end-to-end-fixture",
+                )
+                for number, _label, statement in sections:
+                    if number > 7:
+                        break
+                    connection.execute(statement)
+                phase_a = fingerprint_ordinal3_post_candidate(
+                    connection,
+                    pending_ledger_projection=pending,
+                    expected_ordinal3_artifact_sha256=ORDINAL_3_ARTIFACT_SHA256,
+                    expected_installation_id=ordinal2_result["installation_id"],
+                    expected_database_created_at_utc=ordinal2_result["database_created_at_utc"],
+                )
+                self.assertEqual(phase_a["fingerprint_sha256"], expected_ordinal3_post)
+                self.assertEqual(phase_a["envelope"]["scope"], "ORDINAL_3_POST")
+                connection.execute(sections[7][2], (
+                    LINEAGE_ID, 3, ORDINAL_3_ARTIFACT_ID, ORDINAL_3_ARTIFACT_SHA256,
+                    2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
+                    ordinal2_result["post_fingerprint_sha256"],
+                    phase_a["fingerprint_sha256"],
+                    operation_timestamp,
+                    ordinal2_result["manifest_digest_sha256"],
+                ))
+                connection.execute(sections[8][2])
+                connection.commit()
+            except Exception:
+                if connection.in_transaction:
+                    connection.rollback()
+                raise
+            finally:
+                connection.close()
+
+            readonly = sqlite3.connect(
+                f"{database_path.resolve().as_uri()}?mode=ro", uri=True
+            )
+            try:
+                readonly.execute("PRAGMA query_only=ON")
+                readonly.execute("BEGIN")
+                phase_b = fingerprint_ordinal3_post_committed(
+                    readonly,
+                    phase_a_candidate=phase_a,
+                    ordinal1_operational_fields=ordinal2_result["ordinal1_admission"],
+                    ordinal2_operational_fields=ordinal2_result["ordinal2_operational_fields"],
+                    ordinal3_operational_fields={
+                        "pre_fingerprint_sha256": ordinal2_result["post_fingerprint_sha256"],
+                        "post_fingerprint_sha256": phase_a["fingerprint_sha256"],
+                        "manifest_digest_sha256": ordinal2_result["manifest_digest_sha256"],
+                        "operation_timestamp_utc": operation_timestamp,
+                    },
+                    admitted_ordinal1_manifest_digest_sha256=ordinal2_result["ordinal1_manifest_digest_sha256"],
+                    admitted_ordinal1_operation_timestamp_utc=ordinal2_result["ordinal1_operation_timestamp_utc"],
+                    admitted_ordinal2_manifest_digest_sha256=ordinal2_result["manifest_digest_sha256"],
+                    admitted_ordinal2_operation_timestamp_utc=ordinal2_result["ordinal2_operational_fields"]["operation_timestamp_utc"],
+                    admitted_ordinal3_artifact_sha256=ORDINAL_3_ARTIFACT_SHA256,
+                    admitted_final_manifest_digest_sha256=ordinal2_result["manifest_digest_sha256"],
+                    admitted_operation_timestamp_utc=operation_timestamp,
+                    admitted_installation_id=ordinal2_result["installation_id"],
+                    admitted_database_created_at_utc=ordinal2_result["database_created_at_utc"],
+                )
+                self.assertEqual(phase_b["fingerprint_sha256"], expected_ordinal3_post)
+                self.assertEqual(phase_b["fingerprint_sha256"], phase_a["fingerprint_sha256"])
+                self.assertEqual(readonly.execute("PRAGMA user_version").fetchone()[0], 3)
+                self.assertEqual(
+                    readonly.execute("SELECT count(*) FROM c1_migration_ledger").fetchone()[0],
+                    3,
+                )
+            finally:
+                readonly.close()
 
     def test_production_migration_remains_disabled(self):
         with self.assertRaisesRegex(Ordinal2Rejected, "Production migration is disabled"):
