@@ -7,6 +7,7 @@ from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
 from host.clea_host.infrastructure.audit.event_schema_registry import (
     CURRENT_WRITE_VERSIONS, HISTORICAL_READ_ONLY_VERSIONS,
 )
+from host.clea_host.infrastructure.audit.packaged_schema_loader import PackagedEventSchemaLoader
 from host.clea_host.infrastructure.audit.schema_manifest import (
     expected_schema_keys, parse_schema_manifest, verify_schema_manifest,
 )
@@ -38,6 +39,11 @@ class SchemaManifestTests(unittest.TestCase):
                 "schema_digest": digest,
             })
         return {"manifest_version": 1, "schemas": rows}, schemas
+
+    def test_packaged_manifest_verifies_all_77_real_schema_digests(self):
+        loader = PackagedEventSchemaLoader()
+        entries = verify_schema_manifest(loader.load_manifest(), loader.load)
+        self.assertEqual(len(entries), 77)
 
     def test_inventory_is_exactly_77_entries(self):
         self.assertEqual(len(CURRENT_WRITE_VERSIONS), 70)
