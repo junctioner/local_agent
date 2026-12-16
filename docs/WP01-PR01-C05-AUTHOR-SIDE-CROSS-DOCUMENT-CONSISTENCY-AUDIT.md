@@ -700,3 +700,10 @@ The new primitive vector document binds P-001–P-022 to the frozen v1 codec: U6
 ## 41. Semantic Fingerprint v1 component-vector consistency audit — 2026-12-16
 
 The synthetic component-vector document is bound to the normative descriptor field order and digest graph. It explicitly feeds raw 32-byte Row digests (not ROW encodings) into the table-data COUNTED stream, then binds the resulting raw table-data digest to the table node and inventory pair codecs. One-pair source/active/metadata examples are identified as pair-codec vectors only; they do not waive the exact full-inventory cardinalities. Synthetic digest-looking descriptor fields are not represented as live C1 fixture facts. No independent oracle, application test, SQLite 3.37.0 runtime or database fixture execution is claimed.
+
+
+## 42. Semantic Fingerprint v1 schema-inventory vector consistency — 2026-12-16
+
+The new synthetic schema-inventory vector catalogue is consistent with the normative byte grammar: schema-object RECORDs use the exact four fields `type, name, tbl_name, sql`; the only excluded sqlite_schema field remains `rootpage`; the schema payload is the outer COUNTED pair of the complete schema-object and introspection-group streams. Every introspection group frames its kind, schema and exact parent name before its COUNTED RECORD sequence. The synthetic vector binds `index_xinfo` to the index name and preserves the empty `foreign_key_list` group as a present zero-record group.
+
+The printed preimage and digest are deterministic synthetic codec results only. They do not establish actual SQLite 3.37.0 PRAGMA output, the full 26-table C1 application schema, complete index/trigger/autoindex inventory, or ordinal fingerprints. SI-001–SI-025 add targeted negative/metamorphic cases; the conformance acceptance contract now explicitly requires these vectors alongside S-001–S-025. No runtime, database, SQL, migration or tests were executed.
