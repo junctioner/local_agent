@@ -104,6 +104,59 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
         finally:
             connection.close()
 
+
+    def test_rejects_each_mutated_excluded_physical_field(self) -> None:
+        mutations = (
+            ("c1_lineage_state_immutable_fields",
+             "UPDATE c1_lineage_state SET manifest_digest_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_lineage_state_immutable_fields",
+             "UPDATE c1_lineage_state SET pre_bootstrap_fingerprint_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_lineage_state_immutable_fields",
+             "UPDATE c1_lineage_state SET post_bootstrap_fingerprint_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_lineage_state_immutable_fields",
+             "UPDATE c1_lineage_state SET created_at_utc = ?",
+             ("2026-12-17T00:00:00.000Z",)),
+            ("c1_migration_ledger_no_update",
+             "UPDATE c1_migration_ledger SET pre_fingerprint_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_migration_ledger_no_update",
+             "UPDATE c1_migration_ledger SET post_fingerprint_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_migration_ledger_no_update",
+             "UPDATE c1_migration_ledger SET manifest_digest_sha256 = ?",
+             ("f" * 64,)),
+            ("c1_migration_ledger_no_update",
+             "UPDATE c1_migration_ledger SET applied_at_utc = ?",
+             ("2026-12-17T00:00:00.000Z",)),
+            ("c1_source_disposition_no_update",
+             "UPDATE c1_source_disposition SET classified_at_utc = ?",
+             ("2026-12-17T00:00:00.000Z",)),
+            ("c1_source_disposition_history_no_update",
+             "UPDATE c1_source_disposition_history SET transition_id = ?",
+             ("00000000-0000-4000-8000-000000000003",)),
+            ("c1_source_disposition_history_no_update",
+             "UPDATE c1_source_disposition_history SET operation_id = ?",
+             ("00000000-0000-4000-8000-000000000004",)),
+            ("c1_source_disposition_history_no_update",
+             "UPDATE c1_source_disposition_history SET occurred_at_utc = ?",
+             ("2026-12-17T00:00:00.000Z",)),
+        )
+        for trigger_name, statement, values in mutations:
+            with self.subTest(statement=statement):
+                connection, expected = self._database()
+                try:
+                    connection.execute(f'DROP TRIGGER "{trigger_name}"')
+                    connection.execute(statement, values)
+                    with self.assertRaises(FingerprintRejected):
+                        fingerprint_ordinal1_pre(
+                            connection, expected_operational_fields=expected
+                        )
+                finally:
+                    connection.close()
+
     def test_rejects_unexpected_schema_object(self) -> None:
         connection, expected = self._database()
         try:
