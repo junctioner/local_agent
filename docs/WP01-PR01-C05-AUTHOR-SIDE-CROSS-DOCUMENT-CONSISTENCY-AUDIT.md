@@ -685,3 +685,8 @@ The semantic fingerprint profile now explicitly defines the source and active in
 ## 38. Semantic Fingerprint v1 conformance and inventory consistency audit — 2026-12-16
 
 The new implementation conformance contract enumerates required positive, negative, boundary, metamorphic and scope tests with expected behavior and evidence requirements. Cross-checking the physical designs surfaced and corrected the ordinal table-count ambiguity: ordinal 1 contributes five STRICT C1 tables and ordinal 2 creates 21 additional STRICT active tables; the combined C1 application set is 26. Ordinal-2 index/trigger counts are additions, while the complete schema fingerprint includes the ordinal-1 inventory. The fingerprint profile now binds PRAGMA result groups to exact parent table/index identities and represents source table/index/trigger/view objects without conflating source-inventory codec digests with the new semantic row digest. Runtime reproduction remains open.
+
+
+## 39. Fingerprint conformance matrix final synchronization — 2026-12-16
+
+The conformance acceptance gate now matches its expanded test catalogue exactly (S-001–S-025, D-001–D-022, I-001–I-010). The fingerprint byte grammar also specifies projected ROW ordinals 0–6 for the ordinal-2 seven-field ledger projection, while full ledger rows retain actual table_xinfo cids. This closes a potential encoder interpretation gap. Implementation/golden-vector evidence remains open.
