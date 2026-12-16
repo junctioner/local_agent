@@ -896,7 +896,7 @@ def build_semantic_envelope(
         for ch in value:
             codepoint = ord(ch)
             if ch == '"':
-                out.append(r'\\"')
+                out.append(r'\"')
             elif ch == "\\":
                 out.append(r"\\")
             elif codepoint in short_escapes:
