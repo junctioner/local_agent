@@ -74,13 +74,15 @@ All textual SQLite metadata is obtained from the admitted UTF-8 database using t
 
 ### 5.1 Schema inventory
 
-The schema inventory contains every row returned by `sqlite_schema` for application objects, including tables, indexes, triggers and views. It also includes the complete introspection result sets for:
-- `PRAGMA table_xinfo(<table>)` for every table;
-- `PRAGMA index_list(<table>)` for every table;
-- `PRAGMA index_xinfo(<index>)` for every index reported;
-- `PRAGMA foreign_key_list(<table>)` for every table.
+The schema inventory contains every application-object row returned by `sqlite_schema`, including tables, explicit indexes, autoindexes, triggers and views. The `sqlite_schema` record uses exactly these fields in this order: `type, name, tbl_name, sql`. The physical `rootpage` field is deliberately excluded because it is a page-allocation locator that may change under VACUUM, backup/restore or page reorganization without changing schema semantics. This is the only excluded `sqlite_schema` field.
 
-Each result row is encoded as a RECORD using the exact result-column names and order returned by the target SQLite API. The mapping is fixed by the SQLite 3.37.0 API contract; the implementation MUST publish the complete mapping in its executable profile and golden vectors. Every result row is included, including autoindexes and generated/hidden columns. The only excluded `sqlite_schema` rows are SQLite's own internal `sqlite_%` metadata objects that are not application schema objects; the exclusion is by exact name prefix and object role, is recorded in the envelope, and does not exclude autoindex metadata returned by `index_list`/`index_xinfo`. Any non-`sqlite_%` object not in the expected inventory is a hard rejection, not an exclusion.
+The introspection result-column mappings are frozen to the SQLite 3.37.0 interfaces:
+- `table_xinfo`: `cid, name, type, notnull, dflt_value, pk, hidden`;
+- `index_list`: `seq, name, unique, origin, partial`;
+- `index_xinfo`: `seqno, cid, name, desc, coll, key`;
+- `foreign_key_list`: `id, seq, table, from, to, on_update, on_delete, match`.
+
+Each result row is encoded as a RECORD using exactly the listed field names and order. Every result row is included, including autoindexes and generated/hidden columns. An autoindex row in `sqlite_schema` is included when its `tbl_name` identifies an inventoried application table; its SQL value may be NULL and must be encoded as NULL. No blanket `sqlite_%` exclusion is permitted: SQLite internal objects such as `sqlite_sequence` or `sqlite_stat*` are not expected for this schema and cause rejection if present. Autoindex names beginning `sqlite_autoindex_` are application-schema objects and are included. Any unexpected object is a hard rejection, not an exclusion.
 
 Schema object ordering is unsigned lexicographic UTF-8 byte order by `type`, then `name`, then `tbl_name`. Within each object, introspection rows retain the documented sequence/ordinal order; where the API does not guarantee a unique order, sort by complete encoded RECORD bytes and retain duplicates. Object SQL NULL is encoded as NULL, not empty text.
 
@@ -118,7 +120,7 @@ Each component digest uses the domain framing in §2. Its payload is `COUNTED` o
 
 For the Row node, the payload is the complete ROW bytes (not a COUNTED list). For every other row in the table, the table-data digest includes the row count and every sorted row encoding, retaining duplicates. A table digest payload is `COUNTED([table_descriptor_bytes, raw_32_byte_table_data_digest])`. Inventory digests include child digests as raw 32-byte values, not their hexadecimal text, and include explicit zero-child counts. No digest is computed by concatenating variable-length values without FRAME/COUNTED framing.
 
-The schema inventory's ordered child stream is: schema-object records in §5.1 order, then for each table in the same object order its table_xinfo records, index_list records, index_xinfo records (index name order), and foreign_key_list records. Each record is individually FRAMEd by COUNTED. The implementation must emit a machine-readable inventory manifest showing the stream order and record counts; this manifest is evidence, not an input that may override live introspection.
+The schema inventory's ordered child stream is: schema-object records in §5.1 order, then for each table in UTF-8 byte order its table_xinfo records, index_list records, index_xinfo records (index name order), and foreign_key_list records. Each result set preserves its documented sequence order; any unspecified tie is broken by complete encoded RECORD bytes with duplicates retained. Each record is individually FRAMEd by COUNTED. The implementation must emit a machine-readable inventory manifest showing the stream order and record counts; this manifest is evidence, not an input that may override live introspection.
 
 ## 7. Exact canonical JSON envelope
 
