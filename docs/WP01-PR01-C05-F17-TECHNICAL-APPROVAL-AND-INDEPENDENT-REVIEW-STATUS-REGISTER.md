@@ -416,7 +416,7 @@ Remaining: implement the immutable registry and canonicalizer; independently rep
 
 **MIGRATION MATERIALIZATION DESIGN: CLOSED; ARTIFACT / FINGERPRINT / RUNTIME EVIDENCE: OPEN.** Normative source: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
 
-LA-01 is fixed as C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It may run only for an exact admitted `NO_LEGACY_SOURCE` population with the WP11 old-runner fence, verified Online Backup, exact baseline and complete preflight. `LEGACY_IMPORT_DEFERRED` cannot advance to this business schema migration.
+LA-01 is C1 ordinal 3 (`c1_0003_process_creation_observation_v1`), after ordinal 1 metadata bootstrap and ordinal 2 core application-schema baseline. It may run only for an exact admitted `NO_LEGACY_SOURCE` population with the WP11 old-runner fence, verified Online Backup, exact baseline and complete preflight. `LEGACY_IMPORT_DEFERRED` cannot advance to either business-schema migration.
 
 The object inventory, manifest fields, raw-byte checksum rule, pre/post baseline fingerprint, one-transaction DDL/ledger/user_version boundary, fresh-connection postflight, uncertain-commit recovery, no-down-migration and compatibility-gated rollback are closed as design. SQL bytes, checksum, concrete fingerprints, runner, installer and exact SQLite 3.37.0 evidence remain open. No migration or test was executed. No independent review or separate implementation authorization gate is introduced.
 
