@@ -175,3 +175,72 @@ No SQL, DDL, migration, database access, backup, restore, test or runtime operat
 This document is a technical design proposal only. It does not amend M2.9.2, alter existing migration artifacts, create or execute a migration, access user databases, perform backup/restore, modify runtime code or migration runners, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102 or change its Draft state.
 
 execution_enabled=false; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 12. Addendum — F08 closure decomposition and bootstrap safety findings
+
+Date: 2026-12-16
+
+### 12.1 Reconciled design boundary
+
+The F08 Path C1 disposition and F20 lineage proposal address different dimensions and must be applied together, not conflated:
+- Path C1 defines the **source disposition** for legacy rows whose TaskRevision provenance cannot be proven: preserve the source snapshot, do not create active TaskRevision/conflict/event/projection records for those rows, and retain a durable deferred/maintenance state.
+- F20's separate lineage-scoped contract defines **which migration sequence and baseline** a database is admitted under. A lineage becoming ACTIVE does not make deferred legacy rows imported or authoritative.
+- Host admission is a third, derived dimension. A lineage-valid database with LEGACY_IMPORT_DEFERRED remains maintenance-deferred and exposes no business services, writes, TaskRevision exact reads or ordinary RO-UoWs, consistent with F18.
+
+This three-dimensional model is retained. No single migration version, lineage marker or source table inventory may stand in for the other dimensions.
+
+### 12.2 Critical compatibility-fence finding
+
+A new lineage ledger by itself cannot prevent an older/unaware binary from executing the original pending v2 migration. Such a binary cannot be assumed to honor a marker or protocol that it does not implement.
+
+Accordingly, the compatibility fence is a hard precondition, not a best-effort check:
+1. Before bootstrap, the deployment/installation boundary must establish that no older or unaware runner can open the database for migration or business writes.
+2. The approved fence must cover concurrent processes, stale background processes, rollback/reinstall paths and crash/restart behavior; a process-local mutex or the new lineage ledger alone is insufficient.
+3. Bootstrap must not mark the new lineage ACTIVE until the fence is established and its evidence is bound to the bootstrap operation.
+4. If the deployment cannot prove exclusion of older runners, the database remains BLOCKED. Do not attempt a bootstrap and hope that older binaries will self-police.
+
+The exact Windows installation/deployment mechanism and recovery semantics remain an owner decision. This addendum does not prescribe an unreviewed OS lock, marker file, registry key, database column or table.
+
+### 12.3 F08/F20 decision register — recommended dispositions, not approvals
+
+| Decision area | Recommended disposition | Required owner(s) | Status |
+|---|---|---|---|
+| Path C1 source handling | Preserve legacy snapshot read-only; deferred rows have no active TaskRevision/conflict/event/projection graph | M2.9.2 + M2.9.3 + event/projection owner | Recommendation recorded; approval pending |
+| Fresh writes while legacy import deferred | Block all business writes and ordinary business UoWs; allow only explicitly approved maintenance/recovery operations | M2.9.2 + Host contract owner | Recommendation recorded; approval pending |
+| Legacy history reads | If exposed, separate read-only non-authoritative surface; never satisfy TaskRevision exact-read APIs | M2.9.2 + M2.9.3 | Recommendation recorded; approval pending |
+| Later legacy import | Separate forward migration/operation after complete Path A evidence or separately approved Path B import contract; all-or-nothing | M2.9.2 + TR-DIGEST | OPEN |
+| Original v1–v6 artifacts | Preserve exact bytes and checksums; no rewrite, synthetic ledger row or semantic relabeling | M2.9.2 | Required invariant; technical approval pending |
+| New lineage manifest/ledger | Immutable manifest and exact artifact checksums; lineage-scoped application ledger; no default/implicit lineage selection | M2.9.2 | OPEN |
+| Manifest canonical bytes/digest framing | Do not choose an algorithm or framing until the owner approves a versioned canonical manifest contract | M2.9.2/security design owner | OPEN |
+| Bootstrap baseline predicates | Define exact schema/data fingerprints for pristine, legacy-only, v1-only, v2-, v5- and v6-applied populations; ledger and physical state must agree | M2.9.2 | OPEN |
+| Original/new ledger precedence and user_version | Explicitly define immutable historical ledger treatment, active-lineage authority and per-lineage user_version meaning | M2.9.2 | OPEN |
+| Older-runner exclusion | Mandatory deployment-level compatibility fence; if it cannot be proven, remain BLOCKED | Host deployment/installer + M2.9.2 | OPEN / CRITICAL |
+| Bootstrap atomicity/recovery | Atomic state transition where SQLite permits; otherwise explicit recovery protocol; ambiguous partial state is RECOVERY_REQUIRED/BLOCKED | M2.9.2 | OPEN |
+| External publication/deployment history | Obtain actual release/package/deployed-database evidence; repository absence is not proof of non-publication | Release/deployment owner | UNKNOWN / EVIDENCE REQUIRED |
+
+### 12.4 Population handling is not an import shortcut
+
+The existing F20 classification remains controlling:
+- pristine/no legacy source is only a candidate for a verified fresh-lineage entry;
+- legacy-present with no target migration may be a C1 deferred candidate only after exact source inventory and snapshot preservation;
+- v1-only must not execute v2 under C1 and remains BLOCKED until an approved bootstrap and older-runner fence exist;
+- v2-, v5- or v6-applied databases must not be relabeled as deferred or have their active graph/events/projections removed;
+- missing, contradictory, mixed or partial ledger/schema/data state remains BLOCKED or RECOVERY_BLOCKED.
+
+No database population has been inspected in this design-only work. These are admission rules, not claims about deployed installations.
+
+### 12.5 Exit criteria before M2.9.2 reconciliation
+
+F08/F20 is not ready for an M2.9.2 normative amendment until all of the following are supplied by the accountable owners:
+1. explicit F08-01 through F08-10 dispositions with author/authority and evidence;
+2. approved source-disposition state ownership and Host admission matrix;
+3. approved lineage manifest format, canonical bytes and digest framing;
+4. approved per-database lineage state and application-ledger ownership/precedence;
+5. exact physical baseline predicates for every supported population;
+6. proven older-runner exclusion and deployment rollback/recovery contract;
+7. atomic bootstrap and crash-recovery contract;
+8. backup/restore, restart and migration-retry consistency rules;
+9. reconciliation against F18/F19, AUTH-31.2.7 RO-UoW lifecycle, TR-READ and the actual migration-runner contract;
+10. verified external artifact publication/deployment history, or an explicit decision that the design must conservatively assume publication may have occurred.
+
+Until these gates close, F20 remains a project-owner technical design proposal, not implementation-ready. Do not revise immutable v1–v6 artifacts, M2.9.2 normative migration sections, DDL or migration code.
