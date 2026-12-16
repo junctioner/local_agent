@@ -410,3 +410,43 @@ The remaining design work is narrowed to:
 - WP03 implementation: **BLOCKED until WP01 E1 passes**. Do not bypass the stage gate.
 
 This addendum supersedes the earlier statement that C-01/C-02/C-03 have no candidate contract. It does not authorize runtime implementation, migrations, EventStore, TaskRevision persistence, Executor activation, or production credentials.
+
+## 14. Governance reconciliation — authoritative review and approval gates
+
+Date: 2026-12-16
+
+### 14.1 Authority and supersession
+
+This addendum resolves the earlier queue wording in §§1, 154–167 and summary table that described separate role approvals and independent review as non-prerequisites/optional.
+
+The controlling project-owner governance records are:
+- `docs/WP01-PR01-PROJECT-OWNER-TECHNICAL-DECISION-ADOPTION-RECORD.md`, which expressly states that project-owner adoption is subject to independent review and records reviewer appointment/review as outstanding;
+- `docs/WP01-PR01-GOVERNANCE-MODULE-OWNER-CLAUSE-APPROVAL-INDEPENDENT-REVIEW-DECISION.md`, which adopts module-owner appointment, clause-scoped approval and independent review, and requires a reviewer other than `bjw`, the author, or a person whose work is under review;
+- `docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md`, which operationalizes clause-scoped approval, reviewer appointment/acceptance and exact-revision review before implementation authorization.
+
+The queue is a tracking document and does not supersede those project-owner governance decisions. Where earlier queue wording conflicts, this addendum controls.
+
+### 14.2 Corrected project workflow
+
+1. Project-owner design adoption records a selected design baseline; it does not replace the accountable technical role's clause-scoped approval.
+2. Each affected technical clause must receive attributable approval from its designated module owner/technical co-approver. Multi-domain changes require each applicable role disposition; one response must not be represented as multiple independent approvals.
+3. Each affected contract decision must receive independent review by an eligible person other than `bjw`, the author, or any person whose work is reviewed. The reviewer must be explicitly appointed by the project owner, accept the appointment, and review exact frozen document revisions/commit.
+4. Implementation authorization is a separate explicit project-owner decision after the required technical approvals and independent review close.
+5. Documentation-only analysis, candidate drafting, source inspection and consistency reconciliation may continue while these implementation gates remain open, provided they do not alter normative runtime contracts, DDL, migrations, adapters, tests, credentials or Executor state.
+
+### 14.3 Current gate status
+
+| Gate | Corrected status |
+|---|---|
+| Project-owner design adoption | Recorded for selected project-level positions |
+| Module-owner designation | `bjw` recorded for the four named roles; designation is not clause approval |
+| Clause-scoped technical approvals | OPEN — no complete attributable clause decision set |
+| Independent reviewer appointment and acceptance | NOT APPOINTED |
+| Independent review against frozen revisions | NOT PERFORMED |
+| Separate implementation authorization | NOT GRANTED |
+
+### 14.4 Safety and limits
+
+This addendum reconciles the queue with existing project-owner governance decisions; it does not create new technical requirements, appoint a reviewer, approve a technical clause, or grant implementation authority. No runtime code, DDL, migration, adapter, test, credential, or Executor state was changed.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
