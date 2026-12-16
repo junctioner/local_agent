@@ -3,19 +3,20 @@
 - Date: 2026-12-16
 - Status: EXECUTION ORDER DECIDED; ORDINAL 1 RELEASE ACCEPTANCE BLOCKED
 - Branch: `impl/wp02-c1-migration-materialization`
-- Current code baseline: `c5a9f037b01d1096b48163e61a77544aceee5792`
-- Current workflow cleanup commit: `4731cddebd6b9a3381be117c6db69b8990d6a955`
+- Current code baseline: `6747c5bf1d7775711d8b2f6273c2fc5eb44e02d2`
+- Latest CLEA CI run: `49762650303` — success.
+- Latest SQLite 3.37.0 Acceptance run: `49762650267` — success.
 - Production execution: disabled. Disposable acceptance only.
 
 ## 1. Verified CI evidence
 
-At commit `c5a9f037b01d1096b48163e61a77544aceee5792`, GitHub Actions completed successfully:
+At commit `6747c5bf1d7775711d8b2f6273c2fc5eb44e02d2`, GitHub Actions completed successfully:
 
 - Ordinary CLEA CI: Ubuntu and Windows jobs succeeded.
 - Exact SQLite acceptance: Python binding and linked SQLite runtime both reported `3.37.0`.
 - Runtime source ID: `2021-11-27 14:13:22 bd41822c7424d393a30e92ff6cb254d25c26769889c1499a18a0b9339f5d6c8a`.
 - Exact SQLite transaction-semantics tests: 3 passed.
-- Complete `test_c1_*.py` suite: 39 tests, 0 failures, 0 errors, 1 expected skip.
+- Complete current C1 suite: passed, including Phase A/B, seven-field digest binding, admission-evidence provenance and independently supplied Manifest/timestamp rejection tests.
 - Hash-pinned `rfc8785==0.1.4` installed successfully.
 
 This establishes test execution on the exact runtime. It does not establish a successful complete ordinal-1 migration.
@@ -30,11 +31,13 @@ The frozen Manifest contract has exactly three ordered artifact entries:
 
 Each entry requires a concrete artifact SHA-256, predecessor binding, pre-fingerprint, post-fingerprint and schema-object catalogue. The verifier rejects placeholders and validates the complete three-entry chain.
 
-Repository inspection on this branch confirms that `migrations/c1/` currently contains only:
+Repository inspection confirms that `migrations/c1/` contains:
 
-- `0001_lineage_bootstrap_v1.sql`
+- `0001_lineage_bootstrap_v1.sql` — materialized.
+- `0002_core_schema_baseline_v1.sql` — materialized as 79 ordered statements; SHA-256 `26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a`.
+- No ordinal-3 SQL artifact yet.
 
-There is no materialized ordinal-2 or ordinal-3 SQL artifact. Consequently, a released three-entry Manifest cannot yet be truthfully instantiated. Guessing ordinal-2/3 checksums or fingerprints to unblock ordinal 1 would permanently bind false artifact identities and is prohibited.
+The final three-entry Manifest still cannot be truthfully instantiated until ordinal 3, its checksum and its independently reproduced fingerprint are materialized. Guessing ordinal-2/3 checksums or fingerprints to unblock ordinal 1 would permanently bind false artifact identities and is prohibited.
 
 The ordinal-1 runner also correctly requires the final Manifest digest and final post-bootstrap fingerprint. The post-fingerprint is not a reason to invent a placeholder: first derive it from the exact ordinal-1 artifact and canonical disposable state, then bind the final Manifest and replay the complete acceptance from a fresh fixture using the final immutable bytes.
 
@@ -50,21 +53,20 @@ Do not label this existing test as complete independent fixture reproduction.
 
 Proceed in this order without reopening the frozen schema design:
 
-### A. Materialize ordinal 2
+### A. Complete the independent database oracle and canonical fixtures
 
-- Translate the frozen ordinal-2 physical design and S001–S079 statement catalogue into one immutable, marker-delimited SQL artifact.
-- Preserve exact statement order, bound-parameter rules, STRICT/table/index/trigger inventory and transaction boundary.
-- Add byte-level artifact tests, parser tests, exact inventory tests and negative mutation tests.
-- Compute the exact raw artifact SHA-256 only after bytes are frozen.
+- Independently open immutable SQLite fixtures using exact SQLite 3.37.0.
+- Derive schema, introspection, typed-row, inventory, ledger, envelope and digest streams without importing the production collector.
+- Freeze ordinal-1-pre and ordinal-2-post fixture hashes and intermediate outputs.
 
 ### B. Materialize ordinal 3
 
 - Translate the frozen LA-01 process-creation observation contract into one immutable SQL artifact.
 - Bind it to the ordinal-2 predecessor and exact schema inventory.
-- Add equivalent parser, byte-level, atomicity and postflight tests.
-- Compute its exact raw artifact SHA-256 after bytes are frozen.
+- Add parser, byte-level, atomicity and postflight tests.
+- Compute its exact raw artifact SHA-256 only after bytes are frozen.
 
-### C. Implement the genuinely independent fixture oracle
+### C. Instantiate the final three-artifact Manifest
 
 - Use a separately authored implementation and dependency graph.
 - Read immutable fixture bytes using an independent read-only SQLite 3.37.0 connection.
@@ -72,16 +74,21 @@ Proceed in this order without reopening the frozen schema design:
 - Emit every intermediate stream as hex plus exact byte length.
 - Freeze canonical ordinal-1-pre and ordinal-2-post fixtures and expected outputs; verify raw fixture hashes are unchanged after every oracle run.
 
-### D. Instantiate the final three-artifact Manifest
-
 - Populate exact artifact checksums, predecessor links, schema-object catalogues and fixture-derived pre/post fingerprints for all three ordinals.
 - Canonicalize to RFC 8785 JCS and compute the external domain-separated Manifest digest.
 - Do not change any SQL artifact after the Manifest is frozen.
 
-### E. Replay ordinal 1 from a clean disposable fixture
+### D. Implement and replay the Ordinal-2 runner
+
+- Admit the final Manifest and exact ordinal-2 artifact bytes/checksum.
+- Execute S001–S079 individually in the required single transaction with all required connection PRAGMAs and in-transaction postconditions.
+- Use the independently admitted ordinal-1 evidence, final Manifest digest and one operation timestamp for S078.
+- Classify uncertain COMMIT by fresh read-only reconciliation; never auto-replay.
+
+### E. Replay ordinal 1 and ordinal 2 from a clean disposable fixture
 
 - Generate a new fixture with exact SQLite 3.37.0.
-- Run the final Manifest and final ordinal-1 SQL through the production runner in disposable-acceptance mode.
+- Run the final Manifest and ordinal-1 / ordinal-2 SQL through their runners in disposable-acceptance mode.
 - Verify in-transaction postconditions, commit outcome, fresh read-only postflight and independent oracle equality.
 - Preserve the complete run record, runtime source ID, compile options, fixture hashes, artifact hashes, logs and intermediate fingerprint streams.
 

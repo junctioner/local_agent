@@ -3,7 +3,7 @@
 - Date: 2026-12-16
 - Branch: `impl/wp02-c1-migration-materialization`
 - Base: `main` at `9252f00cb5d9bb77ea95d0299702a1388c52e205`
-- Status: **IMPLEMENTATION BRANCH PREPARED; ARTIFACT MATERIALIZATION NOT YET STARTED**
+- Status: **ORDINAL 1/2 ARTIFACTS MATERIALIZED; ORDINAL 2 FINGERPRINT ACCEPTANCE IMPLEMENTED; RUNNER/ORACLE/ORDINAL 3 OPEN**
 - Safety: `execution_enabled=false`; all Executors disabled; Production Credential Issuer disabled.
 - Runtime target: Python 3.12; exact SQLite 3.37.0 acceptance required; native Windows; no Docker/WSL2.
 
@@ -16,20 +16,19 @@
 
 ## 2. Frozen C1 implementation sequence
 
-1. **Ordinal 1 — `c1_0001_lineage_bootstrap_v1`**: metadata-only lineage bootstrap, complete immutable source inventory, source disposition, initial C1 ledger and `user_version=1`.
-2. **Ordinal 2 — `c1_0002_core_schema_baseline_v1`**: exact 79-statement artifact S001–S079, 21 STRICT tables, 13 explicit indexes, 34 triggers, nine metadata seed statements, ordinal-2 ledger statement, and `user_version=2`.
-3. **Ordinal 3 — `c1_0003_process_creation_observation_v1`**: LA-01 physical schema and audit transaction sequence binding. This is blocked until ordinal 2 is committed and accepted.
-4. Implement the C1 MigrationRunner, exact artifact/manifest admission, explicit per-statement execution, single-transaction behavior, postflight, uncertain-COMMIT classification, and read-only reconciliation.
-5. Materialize immutable pre/post fixtures and the independent Semantic Fingerprint v1 oracle; run exact SQLite 3.37.0 acceptance on isolated databases only.
+1. **Ordinal 1 — `c1_0001_lineage_bootstrap_v1`**: immutable SQL artifact and disposable bootstrap runner exist; final Manifest/replay acceptance remains blocked.
+2. **Ordinal 2 — `c1_0002_core_schema_baseline_v1`**: immutable 79-statement SQL artifact exists; Phase A candidate and Phase B committed read-only semantic fingerprint collectors are implemented and covered by exact SQLite 3.37.0 tests.
+3. **Ordinal 3 — `c1_0003_process_creation_observation_v1`**: LA-01 physical schema and audit transaction sequence binding remain unmaterialized.
+4. Remaining implementation: independent database oracle and canonical fixtures, ordinal-3 artifact, final three-artifact Manifest, then complete Ordinal-2 migration runner and end-to-end reconciliation.
+5. Production initialization, token issuance, Executors and Production Credential Issuer remain disabled.
 
 ## 3. Immediate work order
 
-1. Materialize and validate ordinal-1 source/baseline inventory contract and immutable artifact bytes.
-2. Produce the ordinal-1 manifest entry and raw-byte checksum without self-reference or placeholder values.
-3. Build ordinal-1 pre/post fixtures and independently reproduce the exact fingerprints.
-4. Only after ordinal 1 is reproducibly accepted, materialize ordinal-2 S001–S079 in the frozen order.
-5. Produce ordinal-2 manifest/checksum, fixture pair and independent oracle outputs.
-6. Implement and test runtime admission/execution only after the immutable artifacts and expected outputs are fixed.
+1. Complete an independently authored database oracle and freeze immutable ordinal-1-pre / ordinal-2-post fixture evidence.
+2. Materialize ordinal 3 from its frozen LA-01 contract and add byte-level/parser/inventory/failure-injection tests.
+3. Produce the final three-artifact Manifest with exact artifact checksums, predecessor links and independently reproduced fingerprints.
+4. Implement the Ordinal-2 runner against the final admitted Manifest: exact runtime/PRAGMAs, explicit S001–S079 execution, one transaction, pre-COMMIT postconditions, uncertain-COMMIT classification and fresh read-only Phase B.
+5. Run end-to-end disposable acceptance from a clean baseline; preserve fixture hashes, runtime source ID, logs and intermediate oracle streams.
 
 ## 4. Non-negotiable implementation rules
 
@@ -45,7 +44,7 @@
 
 ## 5. Current blockers and honest status
 
-- Ordinal-1 exact SQL bytes, complete accepted baseline/source inventory manifest, artifact checksum and fixture-derived fingerprints are not yet materialized.
-- Ordinal-2 exact SQL bytes are not present; S001–S079 is a frozen statement catalogue, not an executable SQL file.
-- No canonical C1 fixture pair, independent oracle run, or exact SQLite 3.37.0 migration acceptance is claimed.
-- This plan records sequencing and guardrails only. It does not claim that SQL, manifests, fixtures, databases, runtime code or migration tests have been generated or executed.
+- Ordinal-1 SQL artifact and runner are present; a final accepted three-artifact Manifest and clean-fixture replay are not yet established.
+- Ordinal-2 SQL artifact is materialized at SHA-256 `26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a`; its Phase A/B fingerprint collectors and exact SQLite 3.37.0 contract tests pass.
+- Ordinal-3 SQL artifact, final C1 Manifest, independently authored database oracle and immutable canonical fixture pair remain open.
+- No complete Ordinal-2 runtime runner or end-to-end migration acceptance is claimed. Production execution remains disabled.
