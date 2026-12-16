@@ -699,3 +699,8 @@ The semantic fingerprint v1 metadata digest now covers complete row inventories 
 ## 43. Inventory pair framing made explicit — 2026-12-16
 
 The semantic fingerprint profile now defines source and active inventory payloads as COUNTED ordered descriptor/data-digest pairs. Every source object (including empty objects) appears once; the active inventory contains exactly 20 table pairs, including zero-row tables in ordinal-1 pre-state. Each pair frames the descriptor RECORD and appends the raw 32-byte table-data digest. This removes any ambiguity in the component digest child stream. Implementation remains open.
+
+
+## 44. Semantic Fingerprint v1 implementation conformance contract — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CONFORMANCE-ACCEPTANCE-CONTRACT.md`. It freezes admission/runtime gates, primitive byte-codec tests, SQLite schema/introspection tests, row/inventory tests, C1 metadata/ledger projection tests, envelope tests, metamorphic invariance tests, ordinal scope matrices, failure classifications, independent golden-vector package and required execution evidence. A review against the ordinal-1 and ordinal-2 physical designs corrected the combined table scope: five STRICT C1 tables from ordinal 1 plus 21 STRICT tables created by ordinal 2 (26 total); ordinal-2's 13 explicit indexes and 34 triggers are additions, not totals for the combined database. The profile also binds each PRAGMA result group to its parent object and supports the exact four source-object types in the C1 source inventory. No implementation, fixture, SQL or runtime test was produced.
