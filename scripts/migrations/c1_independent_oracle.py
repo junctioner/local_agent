@@ -883,10 +883,22 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
     table_streams = {}
     for name in sorted(names, key=lambda value: value.encode("utf-8")):
         if name == "installation_metadata":
-            columns = _column_names(connection, name)
+            normalized_rows, runtime_metadata = _normalized_installation_metadata_rows(connection)
+            encoded_rows = sorted(row(item) for item in normalized_rows)
+            row_preimages = [digest_preimage("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
+            row_digests = [hashlib.sha256(preimage).digest() for preimage in row_preimages]
+            table_payload = counted(row_digests)
+            table_preimage = digest_preimage("CLEA-SQLITE-TABLE-DATA", table_payload)
+            stream = {
+                "row_count": len(normalized_rows), "rows": encoded_rows,
+                "row_preimages": row_preimages, "row_digests": row_digests,
+                "table_data_payload": table_payload,
+                "table_data_preimage": table_preimage,
+                "table_data_digest": hashlib.sha256(table_preimage).digest(),
+            }
         else:
             columns = CONTROL_PROJECTIONS[name]
-        stream = _projected_row_stream_evidence(connection, name, columns)
+            stream = _projected_row_stream_evidence(connection, name, columns)
         count, table_digest = stream["row_count"], stream["table_data_digest"]
         pair = frame(name.encode("utf-8")) + u64(count) + table_digest
         pairs.append(pair)
@@ -910,6 +922,7 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         "digest_preimage": digest_preimage("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "ledger_projection_digest": child_digests["c1_migration_ledger"],
+        "runtime_installation_metadata": runtime_metadata if scope == "ORDINAL_2_POST" else None,
     }
 
 
