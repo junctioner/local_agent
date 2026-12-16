@@ -693,7 +693,7 @@ The semantic fingerprint v1 inventory now includes SQLite 3.37.0 `PRAGMA table_l
 
 ## 42. C1 control-state fingerprint scope closed — 2026-12-16
 
-The semantic fingerprint v1 metadata digest now covers complete row inventories for exactly six C1 control tables: `c1_lineage_state`, `c1_migration_ledger`, `c1_source_inventory`, `c1_source_disposition`, `c1_source_disposition_history`, and `installation_metadata`. All rows/columns are fingerprinted in canonical order; only the ordinal-2 ledger row uses its previously frozen seven-field projection, with four fields independently validated. The table_list scope is also restricted to paired main-schema application objects; pseudo-schema rows are omitted and unexpected temp/internal objects reject. Parent contract synchronized. No runtime evidence is claimed.
+The semantic fingerprint v1 metadata digest covers five C1 control tables in ordinal-1 pre-state and six tables in ordinal-2 post-state, adding `installation_metadata` only after ordinal 2 creates it. All rows/columns are fingerprinted in canonical order; only the ordinal-2 ledger row uses its previously frozen seven-field projection, with four fields independently validated. The table_list scope is also restricted to paired main-schema application objects; pseudo-schema rows are omitted and unexpected temp/internal objects reject. Parent contract synchronized. No runtime evidence is claimed.
 
 
 ## 43. Inventory pair framing made explicit — 2026-12-16
