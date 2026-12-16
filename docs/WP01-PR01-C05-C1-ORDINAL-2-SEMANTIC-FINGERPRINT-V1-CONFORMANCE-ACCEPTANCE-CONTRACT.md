@@ -247,7 +247,7 @@ The implementation is not accepted until the repository contains:
 3. Schema conformance cases S-001 through S-025, plus the deterministic synthetic byte catalogue SI-001 through SI-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-SCHEMA-INVENTORY-GOLDEN-VECTORS.md`, including autoindex, STRICT, WITHOUT ROWID, FK, CHECK, trigger, view, exact parent binding, empty groups, ordering and unexpected-object cases.
 4. Data/inventory vectors D-001 through D-018 covering every SQLite storage class, duplicates, empty tables, embedded NUL, signed zero and boundaries.
 5. Metadata/ledger vectors M-001 through M-016, including paired digest-invariance and independent-predicate failures.
-6. Envelope vectors E-001 through E-018.
+6. Envelope behavioral cases E-001 through E-018, plus exact synthetic JCS byte/digest vectors ENV-001 and ENV-002 and negative/metamorphic vectors ENV-003 through ENV-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CANONICAL-ENVELOPE-GOLDEN-VECTORS.md`.
 7. Metamorphic vectors I-001 through I-008, with before/after semantic and raw hashes.
 8. Complete ordinal-1 and ordinal-2 envelopes, canonical bytes, lengths, intermediate component digests and final digests from the canonical fixture.
 9. An independent reference implementation or independently reviewed hand-computed vectors; no self-generated oracle.
