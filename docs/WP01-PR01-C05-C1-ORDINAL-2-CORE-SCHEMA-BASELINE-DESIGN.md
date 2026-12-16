@@ -24,22 +24,22 @@ C1 is a new lineage. It does not create or append to the original `schema_migrat
 Ordinal 2 requires:
 1. exact C1 ordinal-1 committed state and manifest binding;
 2. exact C1 ordinal-1 ledger/checksum and post-bootstrap fingerprint;
-3. exact recognized source baseline and complete source inventory;
-4. source disposition exactly `NO_LEGACY_SOURCE` or `LEGACY_IMPORT_DEFERRED`;
+3. complete inventory proving the exact `NO_LEGACY_SOURCE` disposition;
+4. no recognized legacy source object or legacy source row;
 5. WP11 old-runner fence, verified SQLite Online Backup, SQLite 3.37.0 or later and all F08/F20 preflight predicates;
 6. no unresolved recovery, contradictory lineage, active graph or unknown schema object.
 
 Disposition behavior:
 
-| Ordinal-1 disposition | Ordinal-2 schema action | Host admission after ordinal 2 |
+| Ordinal-1 disposition | Ordinal-2 schema action | Host admission |
 |---|---|---|
 | `NO_LEGACY_SOURCE` | Create all new active tables empty | May proceed only after full postflight and ordinal-3/Host admission gates |
-| `LEGACY_IMPORT_DEFERRED` | Preserve/rename recognized source tables as immutable snapshots; create all new active tables empty | `MAINTENANCE_DEFERRED`; no business services/UoWs, TaskRevision exact reads, predicate verification or business writes |
+| `LEGACY_IMPORT_DEFERRED` | Ordinal 2 is not eligible; preserve the source and remain on ordinal-1 metadata-only lineage | `MAINTENANCE_DEFERRED`; no business services/UoWs, TaskRevision exact reads, predicate verification or business writes |
 | Missing/unknown/mixed/partial/contradictory | No migration | `MIGRATION_BLOCKED` or `RECOVERY_BLOCKED` |
 
-Creating empty active schema objects for a deferred population does not admit business use. No source row may create an active `tasks`, `task_revisions`, `task_conflicts`, `authorization_requests`, `execution_attempts`, event, transaction, projection, result, evidence or recovery row. No default or fabricated installation business event is inserted.
+No legacy table is renamed, copied, rewritten or normalized by ordinal 2. A deferred population does not receive the new active business schema in this migration sequence. No source row may create an active `tasks`, `task_revisions`, `task_conflicts`, `authorization_requests`, `execution_attempts`, event, transaction, projection, result, evidence or recovery row. No default or fabricated installation business event is inserted.
 
-Ordinal 3 LA-01 remains separately restricted to the exact `NO_LEGACY_SOURCE` admission defined by its contract. A deferred population cannot reach LA-01 merely because empty core tables now exist. Any future import requires a separate, versioned, all-or-nothing forward design and explicit admission contract; this document does not define or authorize it.
+Ordinal 3 LA-01 is also restricted to the exact `NO_LEGACY_SOURCE` admission defined by its contract. A deferred population cannot reach either business-schema artifact. Any future import or schema transition requires a separate, versioned, all-or-nothing forward design and explicit admission contract; this document does not define or authorize it.
 
 ## 3. Exact C1 ordinal-2 object inventory
 
@@ -180,18 +180,11 @@ Creation order is dependency-aware, but all DDL is committed in one ordinal-2 tr
 
 All parent tables exist before child references are validated. Empty active tables contain no business rows. `PRAGMA foreign_key_check` must return zero rows after creation and on fresh-connection postflight.
 
-## 6. Legacy source snapshot handling
+## 6. Legacy source boundary
 
-The C1 core baseline never imports legacy data. For a verified `LEGACY_IMPORT_DEFERRED` source, exact source tables that collide with new active table names must be preserved under their manifest-declared snapshot names within the same atomic ordinal-2 transaction:
-- `tasks` → `legacy_tasks`;
-- `task_conflicts` → `legacy_task_conflicts`;
-- `task_results` → `legacy_task_results`.
+Ordinal 2 accepts only `NO_LEGACY_SOURCE`. It does not rename or otherwise mutate legacy source tables because any recognized legacy source makes the database ineligible for this artifact. The C1 ordinal-1 inventory and source disposition remain unchanged. A database classified `LEGACY_IMPORT_DEFERRED` remains on the metadata-only lineage and cannot receive the active business schema through ordinal 2 or LA-01 ordinal 3.
 
-Only exact table names/schema fingerprints and relationships enumerated by the C1 manifest may be renamed. If a source is already at a manifest-declared snapshot name, retain that name. Any collision, unexpected dependent object, unrecognized FK rewrite, extra object, missing object or mismatch aborts the entire migration. No heuristic table detection.
-
-SQLite rename behavior and foreign-key rewriting must be verified against the exact supported SQLite 3.37.0 runtime before artifact materialization. The source rows and their typed values remain unchanged; only the manifest-authorized table names and schema protection triggers change. UPDATE/DELETE guards are installed on each preserved snapshot. The ordinal-1 inventory remains the immutable pre-rename inventory; postflight resolves the exact source-to-snapshot name mapping from the manifest and proves row count/content digests unchanged. No snapshot row is copied into a new active table.
-
-For `NO_LEGACY_SOURCE`, no legacy snapshot tables are created. Any legacy table found after ordinal-1 classification is a contradiction and blocks ordinal 2.
+This is intentional: the new C1 schema is not a legacy-table compatibility layer. A future separately versioned import/transition design must define its own source preservation, exact provenance and all-or-nothing admission contract. No such import is authorized here.
 
 ## 7. Ordinal-2 atomic materialization protocol
 
@@ -211,16 +204,15 @@ Any unknown or incomplete predicate blocks before DDL.
 
 Using one migration connection with required PRAGMAs and a single `BEGIN IMMEDIATE`:
 1. Re-read and revalidate ordinal-1 predecessor, manifest, source inventory, baseline fingerprint, source disposition and `user_version=1`.
-2. Perform only exact manifest-authorized source table renames for deferred legacy snapshots.
-3. Create the exact 21 STRICT active tables in §3.2 using the C1-amended M2.9.2 definitions in §4.
-4. Create exactly the indexes and triggers in §§3.3–3.4.
-5. Insert only the required `installation_metadata` seed records in §4.5.
-6. Verify all table definitions, STRICT flags, columns, primary/unique keys, CHECKs, foreign keys, indexes, triggers and source snapshot mappings.
-7. Verify all active business tables are empty; verify no active graph row was imported or synthesized.
-8. Verify C1 source disposition remains unchanged and ordinal-1 source inventory is still reconciled to the preserved snapshot tables.
-9. Run `PRAGMA foreign_key_check` (zero rows) and `PRAGMA quick_check` (exactly `ok`).
-10. Compute the exact post-schema fingerprint, append C1 ordinal-2 ledger record with exact artifact/checksum/predecessor/pre/post fingerprints, set `PRAGMA user_version=2`, and verify both within the transaction.
-11. COMMIT once.
+2. Create the exact 21 STRICT active tables in §3.2 using the C1-amended M2.9.2 definitions in §4.
+3. Create exactly the indexes and triggers in §§3.3–3.4.
+4. Insert only the required `installation_metadata` seed records in §4.5.
+5. Verify all table definitions, STRICT flags, columns, primary/unique keys, CHECKs, foreign keys, indexes and triggers.
+6. Verify all active business tables are empty; verify no active graph row was imported or synthesized.
+7. Verify C1 source disposition remains exactly `NO_LEGACY_SOURCE` and ordinal-1 source inventory remains empty and unchanged.
+8. Run `PRAGMA foreign_key_check` (zero rows) and `PRAGMA quick_check` (exactly `ok`).
+9. Compute the exact post-schema fingerprint, append C1 ordinal-2 ledger record with exact artifact/checksum/predecessor/pre/post fingerprints, set `PRAGMA user_version=2`, and verify both within the transaction.
+10. COMMIT once.
 
 No `executescript()`; no external process, filesystem side effect, network, Host pointer switch or UI operation inside the transaction. All DDL, renames, seed metadata, ledger row and user_version change are atomic.
 
@@ -235,8 +227,7 @@ Open a new read-only connection after closing the migration connection. Verify:
 - all active business tables are empty;
 - installation metadata contains exact genesis/profile records and no genesis event row;
 - source disposition and source inventory remain exact;
-- deferred legacy snapshot names/rows/counts/digests match the ordinal-1 inventory;
-- no source row was copied into active tables;
+- no legacy source object exists and the source inventory remains empty and unchanged;
 - `foreign_key_check` and `quick_check` pass;
 - post-schema fingerprint matches the ledger and manifest.
 
@@ -259,8 +250,8 @@ A recovery operation never fabricates a ledger row, deletes an unexpected table,
 ## 9. Acceptance matrix (design requirements; not executed)
 
 - Fresh recognized database after ordinal 1 + `NO_LEGACY_SOURCE`: 21 exact STRICT active tables, all empty, genesis metadata exact, ordinal 2 ledger and user_version=2.
-- Exact deferred legacy source baseline: source tables preserved as read-only snapshots, all new active tables empty, disposition unchanged, Host maintenance-only.
-- Exact source table rename with FK/trigger/index/view dependencies: verified SQLite 3.37.0 behavior and post-rename schema equivalence.
+- Exact `LEGACY_IMPORT_DEFERRED` baseline: ordinal 2 rejected before DDL; source tables and metadata-only lineage unchanged; Host remains maintenance-only.
+- Any recognized legacy source table, including partial or already-renamed snapshot objects, blocks ordinal 2 before DDL.
 - Unknown/partial/contradictory source baseline or unknown object: blocked before DDL.
 - No `schema_migrations` or original v1–v6 migration applied or mutated.
 - No active Task/TaskRevision/Conflict/Auth/Attempt/Event/Transaction/Projection/Result/Evidence/Recovery row synthesized.
@@ -282,7 +273,7 @@ This document is authoritative for C1 ordinal-2 Core Schema Baseline design. It 
 3. `c1_0003_process_creation_observation_v1` (LA-01).
 
 Required synchronization:
-- F08/F20: ordinal-2 empty active schema and deferred source snapshot semantics;
+- F08/F20: ordinal-2 empty active schema and ordinal-2 `NO_LEGACY_SOURCE` admission and deferred-population block;
 - M2.9.2: C1 new schema supersedes original v1-v6 migration path; C1 ledger remains separate;
 - M2.10.7: exact C1 ordinal dispatch, no `executescript()`, fresh postflight;
 - M2.10.8/M2.9.6: EventStore, genesis metadata, transaction and hash invariants;
