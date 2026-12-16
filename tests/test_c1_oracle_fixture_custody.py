@@ -119,5 +119,75 @@ class C1OracleFixtureCustodyTests(unittest.TestCase):
             self.assertEqual(frozen_hash, sha256_file(candidate))
 
 
+    def test_application_id_mutation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-application-id.sqlite"
+            shutil.copyfile(candidate, mutated)
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute("PRAGMA application_id=1129270850")
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "application_id mismatch"):
+                inspect_ordinal3_database(mutated, expected)
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+    def test_unexpected_view_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-extra-view.sqlite"
+            shutil.copyfile(candidate, mutated)
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute("CREATE VIEW unauthorized_fixture_view AS SELECT 1 AS value")
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "application table inventory mismatch|views are not admitted"):
+                inspect_ordinal3_database(mutated, expected)
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+    def test_unexpected_explicit_index_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-extra-index.sqlite"
+            shutil.copyfile(candidate, mutated)
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute(
+                    "CREATE INDEX unauthorized_fixture_index ON process_creation_observations(task_id)"
+                )
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "explicit index inventory mismatch"):
+                inspect_ordinal3_database(mutated, expected)
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+    def test_unexpected_trigger_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-extra-trigger.sqlite"
+            shutil.copyfile(candidate, mutated)
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute(
+                    "CREATE TRIGGER unauthorized_fixture_trigger "
+                    "AFTER INSERT ON process_creation_observations BEGIN SELECT 1; END"
+                )
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "trigger inventory mismatch"):
+                inspect_ordinal3_database(mutated, expected)
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+
 if __name__ == "__main__":
     unittest.main()
