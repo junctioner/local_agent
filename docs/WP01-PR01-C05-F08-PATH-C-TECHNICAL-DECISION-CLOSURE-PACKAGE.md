@@ -171,3 +171,37 @@ Repeat for F08-01 through F08-10. A project-owner recommendation, repository acc
 This package is a decision request and recommendation only. It does not amend M2.9.2, approve a technical clause on behalf of `bjw`, appoint/contact a reviewer, modify code/schema/DDL/migration/API/Ports/Repository/UoW/storage/runtime, run tests or migrations, access or modify a database, create golden vectors, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 11. Addendum — F20 lineage and compatibility-bootstrap reconciliation
+
+Date: 2026-12-16
+
+### 11.1 Reconciliation with F20
+
+F08 Path C1 and F20 Migration Lineage are complementary, not competing alternatives:
+- F08 Path C1 determines that legacy source rows lacking provable TaskRevision provenance remain preserved as non-authoritative snapshots and are not promoted into the active task/revision/conflict/event/projection graph.
+- F20 defines the migration lineage and verified physical baseline under which a database is admitted.
+- Source disposition, migration progress and Host admission remain independent dimensions. A lineage-valid database with `LEGACY_IMPORT_DEFERRED` is still maintenance-deferred and must not expose TaskRevision exact reads, business writes, ordinary business UoWs or active business services.
+
+The F20 addendum further establishes that a second lineage ledger cannot, by itself, prevent an older/unaware runner from executing the original pending v2 migration. Proven exclusion of older runners is a hard bootstrap precondition. If it cannot be demonstrated, the database remains BLOCKED.
+
+### 11.2 Consolidated F08 disposition
+
+| Area | Project-level recommendation | Current gate |
+|---|---|---|
+| Legacy source handling | Path C1 snapshot-only deferral; no synthetic active TaskRevision graph | Technical-owner approval OPEN |
+| Deferred-state behavior | Durable state; safest default blocks all business writes and ordinary business UoWs | Technical-owner approval OPEN |
+| Legacy compatibility reads | Optional isolated read-only, explicitly non-authoritative surface; never substitute for exact TaskRevision read | Technical-owner approval OPEN |
+| Later import | Separate forward operation/migration after proven Path A mapping or approved Path B import contract; all-or-nothing | OPEN |
+| Original migration artifacts | Preserve exact v1–v6 bytes/checksums; no rewrite or fabricated ledger rows | Required invariant; owner approval OPEN |
+| New lineage/bootstrap | Separate immutable manifest and lineage-scoped ledger with exact baseline predicates | F20 design proposal; owner approval OPEN |
+| Older-runner fence | Must prove exclusion of older/unaware runners before bootstrap; ledger marker alone is insufficient | OPEN / CRITICAL |
+| Backup, restart and crash recovery | Preserve source snapshots, both lineage histories, dispositions and recovery evidence; ambiguous state blocks admission | OPEN |
+| Technical-owner F08-01 through F08-10 | Require explicit attributed dispositions | NOT RECEIVED |
+| M2.9.2 normative amendment | Only after all preceding decisions are reconciled and approved | NOT AUTHORIZED |
+
+### 11.3 F08 exit determination
+
+The author-side decision package and its cross-document reconciliation are complete for the currently available design evidence. F08 is **NOT technically closed and NOT implementation-ready** because the designated technical-owner dispositions, lineage/bootstrap physical contract, older-runner deployment fence, baseline fingerprints, recovery protocol and external artifact/deployment evidence remain unavailable.
+
+No M2.9.2 normative text, DDL, migration artifact, migration runner, runtime code or test was modified or executed. No technical-owner approval or independent review is inferred. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
