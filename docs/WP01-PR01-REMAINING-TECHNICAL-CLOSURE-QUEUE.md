@@ -684,3 +684,8 @@ The fingerprint v1 contract now freezes the exact SQLite 3.37.0 result-column ma
 ## 40. Semantic fingerprint descriptor and row-node closure — 2026-12-16
 
 The fingerprint v1 profile now fixes the exact table/source/active descriptor RECORD field orders and uses a per-row domain-separated digest. Rows are sorted by complete canonical ROW bytes; the table-data digest consumes the corresponding raw row digests in that order, preserving duplicate multiplicity. This resolves the row-node/table-node composition rather than leaving the Row domain unused. The parent contract remains bound to this profile. Implementation and golden-vector reproduction remain open.
+
+
+## 41. STRICT table metadata source fixed — 2026-12-16
+
+The semantic fingerprint v1 inventory now includes SQLite 3.37.0 `PRAGMA table_list` with exact columns `schema, name, type, ncol, wr, strict`. The table descriptor's STRICT flag and column count are bound to the matching `table_list` row and cross-checked against `table_xinfo`; disagreement blocks acceptance. This removes ambiguity about how STRICT status is sourced. Parent fixture contract synchronized. No runtime call is claimed.
