@@ -199,3 +199,12 @@ The `CAST(... AS BLOB)` value remains diagnostic only and is not the application
 | Implementation authorization | NOT GRANTED |
 
 No SQLite database was created or opened, no PRAGMA was executed, and no test or runtime operation was performed by this addendum. The recommendation does not amend M2.9.2 or authorize implementation.
+
+
+## 11. Superseding F05 policy decision — 2026-12-16
+
+The recommendation in §10 is now adopted as the project technical decision. The controlling contract is `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`.
+
+**F05 policy/design CLOSED:** new CLEA databases must be UTF-8; set encoding before creating schema objects; startup/migration/restore preflight must reject any existing database whose `PRAGMA encoding` is not `UTF-8`; no in-place conversion is permitted. The strict application-level invariant remains canonical UTF-8 bytes equal to strict UTF-8 encoding of adapter-returned TEXT. `CAST(... AS BLOB)` is diagnostic only.
+
+This adopts the former conservative recommendation and supersedes §10's “owner decision open” wording and the pending owner-disposition rows. It does NOT close adapter evidence: TaskRevision close/reopen, read-only, rollback, backup/restore and exact SQLite 3.37.0 tests remain unexecuted and required. No runtime, DDL, migration or database operation is claimed.
