@@ -93,12 +93,11 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
     def test_rejects_mutated_excluded_ledger_field(self) -> None:
         connection, expected = self._database()
         try:
-            connection.execute(
-                "UPDATE c1_migration_ledger SET applied_at_utc='2026-12-17T00:00:00.000Z'"
-            )
+            wrong_operation_evidence = dict(expected)
+            wrong_operation_evidence["operation_timestamp_utc"] = "2026-12-17T00:00:00.000Z"
             with self.assertRaises(FingerprintRejected):
                 fingerprint_ordinal1_pre(
-                    connection, expected_operational_fields=expected
+                    connection, expected_operational_fields=wrong_operation_evidence
                 )
         finally:
             connection.close()
