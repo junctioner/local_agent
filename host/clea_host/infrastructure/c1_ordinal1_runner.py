@@ -198,8 +198,18 @@ def _postflight(connection, expected_fields, expected_fingerprint):
     return result
 
 
-def apply_ordinal1(database_path, *, manifest_bytes: bytes, sql_artifact_bytes: bytes):
-    """Bootstrap a new database path only; existing paths are never opened."""
+def apply_ordinal1(
+    database_path,
+    *,
+    manifest_bytes: bytes,
+    sql_artifact_bytes: bytes,
+    disposable_acceptance: bool = False,
+):
+    """Bootstrap a new disposable acceptance database; production use is disabled."""
+    if disposable_acceptance is not True:
+        raise Ordinal1Rejected("Production bootstrap is disabled; disposable_acceptance=True is required")
+    if hashlib.sha256(sql_artifact_bytes).hexdigest() != SQL_ARTIFACT_SHA256:
+        raise Ordinal1Rejected("SQL bytes do not match the frozen ordinal-1 artifact")
     runtime = _require_exact_sqlite_runtime()
     sections = parse_ordinal1_statements(sql_artifact_bytes)
     manifest_result = verify_c1_manifest(
