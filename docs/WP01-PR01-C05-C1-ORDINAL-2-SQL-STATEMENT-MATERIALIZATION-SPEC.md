@@ -140,7 +140,22 @@ Execute individual read/check statements to verify:
 - `PRAGMA quick_check` returns exactly `ok`;
 - computed post-schema fingerprint matches the frozen manifest descriptor.
 
-Only then execute S078: insert exactly one C1 ordinal-2 ledger record with exact artifact ID, raw-byte checksum, predecessor identity/checksum, pre-fingerprint, post-fingerprint and manifest digest. Execute S079: set `PRAGMA user_version=2`. Read back both ledger and PRAGMA and require exact agreement before COMMIT.
+Only then execute S078 as one fixed prepared INSERT statement with exactly eleven positional parameters, bound in the C1 ledger column order:
+1. `lineage_id`;
+2. integer ordinal `2`;
+3. artifact ID `c1_0002_core_schema_baseline_v1`;
+4. exact raw-byte SQL artifact SHA-256;
+5. integer predecessor ordinal `1`;
+6. predecessor artifact ID `c1_0001_lineage_bootstrap_v1`;
+7. exact ordinal-1 artifact SHA-256;
+8. exact admitted ordinal-1 pre-fingerprint SHA-256;
+9. exact expected ordinal-2 post-fingerprint SHA-256;
+10. one canonical UTC application timestamp generated for this run;
+11. exact source-controlled Manifest digest SHA-256.
+
+The SQL artifact contains only fixed positional placeholders for these values; no checksum, fingerprint, timestamp, lineage identifier or Manifest digest is interpolated into SQL text. The statement text and placeholder order are immutable and included in the raw artifact checksum. The bound values are validated against the already admitted fixture, frozen artifact and Manifest before execution. Execute S079: set `PRAGMA user_version=2`. Read back both ledger and PRAGMA and require exact agreement before COMMIT.
+
+**Self-reference/cycle rule:** the ordinal-2 post-fingerprint MUST include the ordinal-2 ledger's stable identity fields (lineage, ordinal, artifact ID/checksum and predecessor identity/checksum), but MUST exclude exactly its `pre_fingerprint_sha256`, `post_fingerprint_sha256`, `manifest_digest_sha256` and `applied_at_utc` fields from the hashed ledger projection. Those four fields are independently validated against the admitted pre-fingerprint, computed post-fingerprint, exact Manifest bytes/digest and run timestamp format/value. The SQL artifact checksum is computable because S078 contains placeholders, not its own checksum. The Manifest digest is computable because the post-fingerprint excludes the ledger's Manifest digest field. No other ledger field may be excluded.
 
 ## 4. Foreign-key dependency map
 
