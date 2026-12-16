@@ -270,3 +270,22 @@ This audit does not access, inspect, export, classify or modify any deployed dat
 Candidate: `docs/WP01-PR01-C05-F15-C1-DEFERRED-IMPORT-M2-9-2-MIGRATION-DESIGN-DELTA-CANDIDATE.md`.
 
 F15 converts F08/F11/F12/F13/F14 into a candidate M2.9.2 migration delta. It states that C1 must defer the whole active Task/TaskRevision/conflict/event/projection graph, not merely skip TaskRevision inserts; preserves legacy snapshots; separates schema ledger from source disposition; and requires positive distinction between fresh no-source and legacy-present deferred. It does not select physical storage or amend M2.9.2. Owner approval, artifact compatibility evidence and independent review remain open.
+## 15. Superseding governance and C1 disposition (2026-12-16)
+
+This addendum supersedes only the governance and migration-disposition statements in §§1, 8, 10–12 and 14 where they require separate owner approvals, multi-owner sign-off or an independent reviewer. The user's adopted project governance is single-developer, assistant-led technical decision-making; the assistant selects the recommended technical solution. There is no independent-review gate, no multi-role owner-approval gate and no separate implementation-authorization gate after design closure. These governance changes do not waive engineering assurance, evidence requirements, tests, compatibility, data-integrity checks or recovery requirements.
+
+The substantive historical trust conclusion remains unchanged:
+
+- The audit did not collect per-database P3/P4 evidence. No P3/P4 population is thereby admitted, trusted, or reclassified.
+- A newly closed TaskRevision digest contract does not prove which serialization, schema or digest profile an old Host actually used. Recomputing a digest today cannot establish historical producer provenance.
+- P3/P4 remain blocked from authoritative TaskRevision reads, predicate verification and business-write admission until exact per-database source, artifact, row, event and integrity evidence establishes eligibility.
+- Missing evidence remains UNVERIFIABLE/BLOCKED; do not convert it into a digest FAIL unless the applicable historical profile and source bytes are authoritatively established.
+- No historical row, digest, event, transaction group or projection may be rewritten, backfilled, relabelled or repaired in the verification path.
+
+F08/F20 have since adopted C1 snapshot-only deferral as the governing design for legacy rows without provable TaskRevision provenance. Original v1–v6 migration artifacts and checksums remain immutable historical lineage; C1 is a separate lineage with its own manifest, baseline predicates and ledger. F06 historical import is deferred. This does not automatically classify any existing P3/P4 database as safely deferred: each existing installation remains unknown/P7 or blocked until its actual database, artifact and migration history are evidenced. A database may be classified LEGACY_IMPORT_DEFERRED only after the C1 preflight and lineage contract positively establish that state; unknown or mixed states remain MIGRATION_BLOCKED/RECOVERY_BLOCKED.
+
+TR-DIGEST/F01's current TaskRevision contract is design-closed under the separate C03/F01 decision. This closes the prospective contract definition only. It does not supply missing historical source provenance, authorize F06 import, or satisfy the per-database P3/P4 evidence matrix in §8.
+
+Accordingly, read the §8 “Independent review and owner approval” row as **NOT A REQUIRED GOVERNANCE GATE**. Its removal does not change any technical evidence requirement in the other rows. Read references to “owner decision”, “owner approval”, “reviewer appointment” and “independent review” in §§10–12 and 14 as superseded governance workflow, not outstanding blockers. The technical work/evidence listed in those sections remains required where applicable, and the no-implementation/no-database-access boundary remains in force until the relevant design and operational evidence work is actually undertaken.
+
+No per-database evidence was collected, no migration or database operation was performed, and no tests or runtime implementation are claimed by this addendum.
