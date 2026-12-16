@@ -297,7 +297,10 @@ def fingerprint_ordinal1_pre(
         if typ == "index" and name.startswith("sqlite_autoindex_")
     }
     if autoindexes != {
+        ("sqlite_autoindex_c1_lineage_state_1", "c1_lineage_state"),
         ("sqlite_autoindex_c1_migration_ledger_1", "c1_migration_ledger"),
+        ("sqlite_autoindex_c1_migration_ledger_2", "c1_migration_ledger"),
+        ("sqlite_autoindex_c1_source_inventory_1", "c1_source_inventory"),
         ("sqlite_autoindex_c1_source_disposition_history_1", "c1_source_disposition_history"),
     }:
         raise FingerprintRejected("Ordinal-1 autoindex inventory mismatch")
