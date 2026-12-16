@@ -450,3 +450,19 @@ The queue is a tracking document and does not supersede those project-owner gove
 This addendum reconciles the queue with existing project-owner governance decisions; it does not create new technical requirements, appoint a reviewer, approve a technical clause, or grant implementation authority. No runtime code, DDL, migration, adapter, test, credential, or Executor state was changed.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 15. Superseding workflow — single-developer technical closure
+Date: 2026-12-16
+
+The project owner has directed a single-developer workflow and authorized the assistant to determine the recommended technical solutions. This section supersedes any earlier queue wording that makes role-holder approvals, independent review, or a separate implementation authorization prerequisites.
+
+Execution rules:
+1. Resolve each queue item by selecting a recommended engineering solution and recording its rationale, assumptions, alternatives, risks, downstream impact and acceptance criteria.
+2. Do not wait for separate module-owner appointments, clause-scoped approvals, reviewer appointment or independent-review reports.
+3. Keep unresolved product/business choices and unavailable external facts visible; do not invent evidence.
+4. Maintain engineering assurance through automated tests, exact-version compatibility evidence, migration and rollback/recovery validation, data-integrity checks, and a final cross-document consistency audit.
+5. When the technical design closure checklist is complete, proceed directly to modular implementation under this existing project-owner direction; no additional implementation authorization request is needed.
+
+The prior F16/F17 IDs remain useful as traceability references only. Reclassify their outstanding entries as design decisions, evidence tasks, or genuine external blockers rather than approval requests.
+
+This superseding workflow does not mean the design is already complete. C-02, C-03/F01, F02, F05, F08/F20 and other open technical items must still be resolved before implementation.
