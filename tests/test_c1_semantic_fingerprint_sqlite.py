@@ -252,6 +252,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1_evidence,
                     ordinal2_operational_fields=ordinal2_evidence,
+                    admitted_final_manifest_digest_sha256="3" * 64,
                 )
                 self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
                 self.assertEqual(reproduced["physical_user_version"], "2")
@@ -413,7 +414,23 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             connection, phase_a_candidate=candidate,
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=tampered,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                         )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_requires_separately_admitted_final_manifest_digest(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    connection,
+                    phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_final_manifest_digest_sha256="4" * 64,
+                )
         finally:
             connection.close()
             temporary.cleanup()
@@ -427,6 +444,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     writable, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                 )
         finally:
             writable.close()
@@ -456,6 +474,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                 )
         finally:
             altered.close()
@@ -479,6 +498,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                 )
         finally:
             altered.close()
@@ -518,6 +538,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             altered, phase_a_candidate=candidate,
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=ordinal2,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                         )
                 finally:
                     altered.close()
@@ -555,6 +576,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                            admitted_final_manifest_digest_sha256="3" * 64,
                 )
         finally:
             altered.close()

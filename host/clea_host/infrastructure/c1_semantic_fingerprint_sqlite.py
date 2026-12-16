@@ -463,8 +463,13 @@ def fingerprint_ordinal2_post_committed(
     phase_a_candidate: dict[str, Any],
     ordinal1_operational_fields: dict[str, str],
     ordinal2_operational_fields: dict[str, str],
+    admitted_final_manifest_digest_sha256: str,
 ) -> dict[str, Any]:
-    """Independently reproduce ORDINAL_2_POST from a fresh committed read-only DB."""
+    """Independently reproduce ORDINAL_2_POST from a fresh committed read-only DB.
+
+    admitted_final_manifest_digest_sha256 must come from the separately validated
+    final ordinal-2 Manifest, not from the ledger row or operational-fields map.
+    """
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
     if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
@@ -483,6 +488,11 @@ def fingerprint_ordinal2_post_committed(
         "canonical_envelope_bytes", "fingerprint_sha256", "envelope",
     }.issubset(phase_a_candidate):
         raise FingerprintRejected("Phase B requires the complete Phase-A candidate")
+    if (
+        type(admitted_final_manifest_digest_sha256) is not str
+        or HEX64.fullmatch(admitted_final_manifest_digest_sha256) is None
+    ):
+        raise FingerprintRejected("Invalid separately admitted final Manifest digest")
     ordinal2_required = {
         "pre_fingerprint_sha256", "post_fingerprint_sha256",
         "manifest_digest_sha256", "operation_timestamp_utc",
@@ -493,6 +503,8 @@ def fingerprint_ordinal2_post_committed(
         value = ordinal2_operational_fields[key]
         if type(value) is not str or HEX64.fullmatch(value) is None:
             raise FingerprintRejected(f"Invalid ordinal-2 operational digest: {key}")
+    if ordinal2_operational_fields["manifest_digest_sha256"] != admitted_final_manifest_digest_sha256:
+        raise FingerprintRejected("Ordinal-2 ledger evidence does not match the separately admitted final Manifest digest")
     _validate_utc_timestamp(ordinal2_operational_fields["operation_timestamp_utc"])
     try:
         dt.datetime.fromisoformat(ordinal2_operational_fields["operation_timestamp_utc"][:-1] + "+00:00")
