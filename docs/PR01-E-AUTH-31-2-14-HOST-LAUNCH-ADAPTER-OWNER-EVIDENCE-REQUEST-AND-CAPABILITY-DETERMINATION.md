@@ -188,3 +188,10 @@ Next action after a genuine owner response: perform a provenance and acceptance 
 ---
 
 Documentation-only owner evidence request. This record is not an owner response, capability attestation, approval or implementation authorization.
+## 8. Superseding logical design and evidence disposition — 2026-12-16
+
+The O-01..O-07 request remains a historical request for evidence about any pre-existing production capability. The repository-only determination remains bounded: the inspected Host source did not identify a production process-creation adapter or independent observation store. No external owner response is inferred.
+
+The project has since selected a logical replacement contract in `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`: dedicated append-only ProcessCreationObservation, exact API-boundary capture, independent pre-event commit, and same-snapshot independent read. Thus an owner response is no longer a prerequisite for choosing the project design. The O-01..O-07 factual source findings remain useful as baseline; they do not gate design closure.
+
+Remaining blockers are engineering, not approval: physical schema and C1-compatible migration, exact Windows API/error eligibility matrix, concrete adapter, repository/UoW integration, immutable adapter registry, test vectors, fault/crash tests, backup/restore and exact-runtime acceptance. No separate owner sign-off or independent reviewer is required. No implementation or test pass is claimed.
