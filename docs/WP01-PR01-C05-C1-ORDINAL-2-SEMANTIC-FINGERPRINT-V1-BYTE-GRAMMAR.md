@@ -102,6 +102,19 @@ Ordinal numeric values use the INTEGER value codec. The four excluded ordinal-2 
 `pre_fingerprint_sha256, post_fingerprint_sha256, manifest_digest_sha256, applied_at_utc`.
 No other ledger field may be excluded.
 
+### 5.5 Exact descriptor records
+
+The table descriptor RECORD has exactly these fields in order:
+`schema_name` (TEXT, exact `main`), `table_name` (TEXT, exact SQLite name), `strict` (INTEGER 0 or 1 from the target schema metadata), `column_count` (INTEGER), and `column_inventory_sha256` (TEXT, lowercase hex digest of the COUNTED ordered `table_xinfo` RECORD stream). The table-data row count is the COUNTED child count and is not duplicated as a descriptor field.
+
+Each source-object descriptor RECORD has exactly:
+`object_name` (TEXT), `column_count` (INTEGER), `column_inventory_sha256` (TEXT lowercase hex), and `row_count_decimal` (TEXT canonical nonnegative decimal). The source object's table-data digest is a separate raw 32-byte child in the source-inventory digest stream.
+
+Each active-table descriptor RECORD has exactly:
+`table_name` (TEXT), `column_count` (INTEGER), `column_inventory_sha256` (TEXT lowercase hex), and `row_count_decimal` (TEXT canonical nonnegative decimal). Its table-data digest is a separate raw 32-byte child. The 20 table descriptors are sorted by unsigned lexicographic UTF-8 table-name bytes.
+
+The installation metadata inventory uses the exact row RECORD field order `key, value, updated_at_utc`, matching the authoritative C1 table definition. The ledger projection RECORD uses the exact seven-field order in §5.4. These record field orders are part of the profile and are not inferred from query planner output.
+
 ## 6. Hierarchical digest graph
 
 Each component digest uses the domain framing in §2. Its payload is `COUNTED` over the exact child byte encodings, unless stated otherwise.
@@ -118,7 +131,7 @@ Each component digest uses the domain framing in §2. Its payload is `COUNTED` o
 | Metadata inventory | `CLEA-SQLITE-METADATA-INVENTORY` | sorted installation metadata records and ledger projection RECORD |
 | Semantic envelope | `CLEA-SQLITE-SEMANTIC-FINGERPRINT` | canonical JCS envelope bytes |
 
-For the Row node, the payload is the complete ROW bytes (not a COUNTED list). For every other row in the table, the table-data digest includes the row count and every sorted row encoding, retaining duplicates. A table digest payload is `COUNTED([table_descriptor_bytes, raw_32_byte_table_data_digest])`. Inventory digests include child digests as raw 32-byte values, not their hexadecimal text, and include explicit zero-child counts. No digest is computed by concatenating variable-length values without FRAME/COUNTED framing.
+For each row, first compute its Row digest over the complete ROW bytes (not a COUNTED list). Sort rows by their complete ROW bytes, then feed the corresponding raw 32-byte Row digests to the table-data node through COUNTED. This retains duplicate row digests and the exact row multiplicity. A table digest payload is `COUNTED([table_descriptor_bytes, raw_32_byte_table_data_digest])`. Inventory digests include child digests as raw 32-byte values, not their hexadecimal text, and include explicit zero-child counts. No digest is computed by concatenating variable-length values without FRAME/COUNTED framing.
 
 The schema inventory's ordered child stream is: schema-object records in §5.1 order, then for each table in UTF-8 byte order its table_xinfo records, index_list records, index_xinfo records (index name order), and foreign_key_list records. Each result set preserves its documented sequence order; any unspecified tie is broken by complete encoded RECORD bytes with duplicates retained. Each record is individually FRAMEd by COUNTED. The implementation must emit a machine-readable inventory manifest showing the stream order and record counts; this manifest is evidence, not an input that may override live introspection.
 
