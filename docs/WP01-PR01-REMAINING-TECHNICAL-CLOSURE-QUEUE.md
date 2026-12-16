@@ -709,3 +709,8 @@ Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CONFORMANCE-ACCEP
 ## 45. Fingerprint conformance matrix final synchronization — 2026-12-16
 
 The conformance contract's final gate now explicitly covers all extended cases: schema S-001–S-025, data/source D-001–D-022 and metamorphic I-001–I-010. The fingerprint profile additionally freezes the seven-field ordinal-2 ledger projection's local ROW ordinals (0–6), distinct from underlying table_xinfo cids, and binds the full PRAGMA result groups to parent identities. These are design-level corrections; no tests were executed.
+
+
+## 46. Semantic Fingerprint v1 primitive golden-vector baseline — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-PRIMITIVE-GOLDEN-VECTORS.md`. It freezes P-001–P-022: U64BE boundaries; FRAME and COUNTED empty/duplicate cases; all five SQLite storage-class VALUE encodings; complete RECORD and ROW bytes; and a Row-domain SHA-256 preimage/output. The vector layer is deliberately fixture-independent. Independent oracle reproduction, application implementation, canonical SQLite fixture, schema/data/ledger/Envelope vectors, and exact SQLite 3.37.0 evidence remain open. No runtime tests or database operations were executed.
