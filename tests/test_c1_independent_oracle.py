@@ -284,10 +284,10 @@ class JcsEnvelopeCanonicalizationTests(unittest.TestCase):
 class IndependentJcsStringVectorTests(unittest.TestCase):
     def test_rfc8785_escaped_string_vector_without_production_imports(self):
         from scripts.migrations.c1_independent_oracle import _jcs_quote_string
-        value = "\\b\\t\\n\\f\\r\\x00\\"\\\\/"
+        value = "\b\t\n\f\r\x00\"\\/"
         self.assertEqual(
             _jcs_quote_string(value),
-            r'"\\b\\t\\n\\f\\r\\u0000\\"\\\\/"',
+            r'"\b\t\n\f\r\u0000\"\\/"',
         )
 
     def test_rfc8785_unicode_scalar_string_vector(self):
