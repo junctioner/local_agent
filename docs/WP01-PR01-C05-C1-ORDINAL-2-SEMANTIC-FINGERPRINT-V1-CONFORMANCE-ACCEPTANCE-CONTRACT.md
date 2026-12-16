@@ -284,7 +284,7 @@ Implementation conformance is accepted only when all of the following are true:
 4. D-001 through D-018 pass.
 5. M-001 through M-016 pass.
 6. E-001 through E-018 pass.
-7. I-001 through I-008 pass.
+7. I-001 through I-010 pass.
 8. Both ordinal scope matrices pass against the canonical fixture and migration output.
 9. Golden-vector package is complete and independently reproducible.
 10. Raw-file and semantic-fingerprint evidence is recorded separately.
