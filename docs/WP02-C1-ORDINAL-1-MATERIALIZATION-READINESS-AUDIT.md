@@ -1,5 +1,7 @@
 # WP02 Ordinal-1 Materialization Readiness Audit
 
+> **Superseded for design decisions:** the normative decisions and exact ordinal-1 DDL/trigger catalogue are now frozen in [WP02-C1-DATABASE-BASELINE-AND-ORDINAL-1-CLOSURE-DECISION.md](WP02-C1-DATABASE-BASELINE-AND-ORDINAL-1-CLOSURE-DECISION.md). This audit remains as a historical record of the blockers found before that closure. Its former recommendation to reopen schema decisions is no longer active. Artifact checksums, fixture-derived fingerprints and exact SQLite 3.37.0 evidence remain verification tasks, not open architecture choices.
+
 - Date: 2026-12-16
 - Branch: `impl/wp02-c1-migration-materialization`
 - Scope: determine whether the frozen C1 ordinal-1 physical design contains enough normative inputs to emit immutable SQL, Manifest and checksums.
