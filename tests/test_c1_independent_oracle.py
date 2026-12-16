@@ -313,7 +313,7 @@ class DigestPreimageEvidenceTests(unittest.TestCase):
         import hashlib
         from scripts.migrations.c1_independent_oracle import digest, digest_preimage, u64
         payload = b"abc"
-        expected = b"TEST-DOMAIN\\x00v1\\x00" + u64(3) + payload
+        expected = b"TEST-DOMAIN\x00v1\x00" + u64(3) + payload
         self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
         self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())
 

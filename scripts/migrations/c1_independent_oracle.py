@@ -84,7 +84,7 @@ def digest_preimage(domain: str, payload: bytes) -> bytes:
         raise ValueError("digest domain must be non-empty ASCII")
     if type(payload) is not bytes:
         raise TypeError("digest payload must be bytes")
-    return domain.encode("ascii") + b"\\x00v1\\x00" + u64(len(payload)) + payload
+    return domain.encode("ascii") + b"\x00v1\x00" + u64(len(payload)) + payload
 
 
 def digest(domain: str, payload: bytes) -> bytes:
