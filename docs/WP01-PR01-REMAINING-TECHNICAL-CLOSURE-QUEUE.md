@@ -563,3 +563,11 @@ Date: 2026-12-16
 The first Windows adapter baseline is CreateProcessW. The completed-call contract is nonzero=success, zero=failure, with immediate GetLastError capture on the same thread for FALSE. A TRUE return means process creation succeeded but does not prove application initialization. A crash before result capture remains INDETERMINATE. Source: Microsoft Learn CreateProcessW, https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw.
 
 Still OPEN before implementation: exact mapping of permission/access/privilege-denial errors excluded by M2.7.3 and the supported error eligibility matrix. Preserve exact native error values; do not invent an allowlist or treat every nonzero error as eligible. Unknown classification means no execution.start_failed event.
+## 25. LA-01 exact Windows error eligibility policy
+Date: 2026-12-16
+
+**Status: POLICY DESIGN CLOSED; IMPLEMENTATION / EVIDENCE OPEN.** Normative contract: M2.7.3 §5.2.5 and LA-01 §11.
+
+For direct CreateProcessW FALSE plus immediate same-thread GetLastError capture, the exact v1 event allowlist is 2, 3, 193, 206 and 216. Explicit excluded permission/access/elevation/privilege/policy/signature/malware values are 5, 65, 740, 577, 786, 1259, 1260, 1275, 1277, 1278, 1314, 191, 192, 225 and 226. All other values are event-ineligible in v1. The native DWORD is authoritative; no localized message, HRESULT, exception class or guessed family mapping.
+
+Remaining: C1-compatible physical schema/migration; concrete CreateProcessW adapter and immediate error capture; repository and RO-UoW integration; immutable adapter registry; golden vectors; tests for every allowlist/exclusion and unknown code; crash/fault injection at API-return, observation-persist and business-event boundaries; backup/restore and exact-runtime acceptance. No implementation or test run is claimed; execution_enabled=false.
