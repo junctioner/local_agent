@@ -279,8 +279,8 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
                 stream = counted(_records(GROUPS[group_name], rows))
                 group_outputs.append({
                     "parent_table": table, "group": group_name,
-                    "parent_object": parent_name, "hex": stream.hex(),
-                    "byte_length": len(stream),
+                    "parent_object": parent_name, "record_count": len(rows),
+                    "hex": stream.hex(), "byte_length": len(stream),
                 })
             indexes = connection.execute(
                 f"PRAGMA main.index_list({_quote(table)})"
@@ -293,8 +293,8 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
                 stream = counted(_records(GROUPS["index_xinfo"], rows))
                 group_outputs.append({
                     "parent_table": table, "group": "index_xinfo",
-                    "parent_object": index_name, "hex": stream.hex(),
-                    "byte_length": len(stream),
+                    "parent_object": index_name, "record_count": len(rows),
+                    "hex": stream.hex(), "byte_length": len(stream),
                 })
 
         group_outputs.sort(key=lambda item: (
@@ -303,11 +303,15 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
             item["parent_object"].encode("utf-8"),
         ))
         group_bundle = counted(
-            frame(item["parent_table"].encode("utf-8"))
-            + frame(item["group"].encode("ascii"))
+            frame(item["group"].encode("ascii"))
+            + frame(b"main")
             + frame(item["parent_object"].encode("utf-8"))
-            + frame(bytes.fromhex(item["hex"]))
+            + bytes.fromhex(item["hex"])
             for item in group_outputs
+        )
+        schema_inventory_payload = counted((schema_stream, group_bundle))
+        schema_inventory_digest = digest(
+            "CLEA-SQLITE-SCHEMA-INVENTORY", schema_inventory_payload
         )
         raw_hash_after = hashlib.sha256(database_path.read_bytes()).hexdigest()
         if raw_hash_after != raw_hash_before:
