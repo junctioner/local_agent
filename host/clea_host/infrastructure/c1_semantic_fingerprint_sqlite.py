@@ -1207,6 +1207,237 @@ def ordinal3_candidate_schema_and_active_inventory(
     }
 
 
+ORDINAL_3_PROFILE_ID = "clea-sqlite-semantic-fingerprint/3"
+SCOPE_ORDINAL_3_POST = "ORDINAL_3_POST"
+ORDINAL_3_ARTIFACT_ID = "c1_0003_process_creation_observation_v1"
+ORDINAL_3_PENDING_PROJECTION_FIELDS = ORDINAL_2_PENDING_PROJECTION_FIELDS
+
+
+def build_ordinal3_pending_ledger_projection(
+    connection: sqlite3.Connection,
+    *,
+    pending_ledger_projection: dict[str, Any],
+    expected_final_user_version: int,
+    expected_ordinal3_artifact_sha256: str,
+) -> dict[str, Any]:
+    """Build the explicit three-row stable ledger stream for Ordinal-3 Phase A."""
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    if expected_final_user_version != 3:
+        raise FingerprintRejected("ORDINAL_3_POST requires declared final user_version=3")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+        raise FingerprintRejected("Ordinal-3 Phase A requires physical user_version=2")
+    if type(expected_ordinal3_artifact_sha256) is not str or HEX64.fullmatch(expected_ordinal3_artifact_sha256) is None:
+        raise FingerprintRejected("Invalid exact Ordinal-3 artifact SHA-256")
+    required = set(ORDINAL_3_PENDING_PROJECTION_FIELDS)
+    if type(pending_ledger_projection) is not dict or set(pending_ledger_projection) != required:
+        raise FingerprintRejected("Pending ordinal-3 ledger projection key set mismatch")
+    expected = {
+        "lineage_id": LINEAGE_ID,
+        "ordinal": 3,
+        "artifact_id": ORDINAL_3_ARTIFACT_ID,
+        "artifact_sha256": expected_ordinal3_artifact_sha256,
+        "predecessor_ordinal": 2,
+        "predecessor_artifact_id": ORDINAL_2_ARTIFACT_ID,
+        "predecessor_artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+    }
+    if pending_ledger_projection != expected:
+        raise FingerprintRejected("Pending ordinal-3 ledger identity/chain mismatch")
+    actual = _fetch_rows(
+        connection,
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256 "
+        "FROM main.c1_migration_ledger ORDER BY ordinal",
+    )
+    ordinal1 = (
+        LINEAGE_ID, 1, ORDINAL_1_ARTIFACT_ID, ORDINAL_1_ARTIFACT_SHA256,
+        None, None, None,
+    )
+    ordinal2 = (
+        LINEAGE_ID, 2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
+        1, ORDINAL_1_ARTIFACT_ID, ORDINAL_1_ARTIFACT_SHA256,
+    )
+    if actual != [ordinal1, ordinal2]:
+        raise FingerprintRejected("Ordinal-3 Phase A requires the exact admitted two-row predecessor ledger")
+    return {
+        "ledger_rows": [
+            list(ordinal1), list(ordinal2),
+            [pending_ledger_projection[name] for name in ORDINAL_3_PENDING_PROJECTION_FIELDS],
+        ],
+        "pending_ledger_projection": dict(pending_ledger_projection),
+        "expected_final_user_version": "3",
+        "physical_user_version": "2",
+    }
+
+
+def ordinal3_candidate_metadata_inventory(
+    connection: sqlite3.Connection,
+    *,
+    pending_ledger_projection: dict[str, Any],
+    expected_ordinal3_artifact_sha256: str,
+    expected_installation_id: str,
+    expected_database_created_at_utc: str,
+) -> dict[str, Any]:
+    """Compute the seven-table ORDINAL_3_POST metadata candidate for Phase A."""
+    candidate = build_ordinal3_pending_ledger_projection(
+        connection,
+        pending_ledger_projection=pending_ledger_projection,
+        expected_final_user_version=3,
+        expected_ordinal3_artifact_sha256=expected_ordinal3_artifact_sha256,
+    )
+    if connection.execute("SELECT count(*) FROM main.installation_metadata").fetchone()[0] != 9:
+        raise FingerprintRejected("ORDINAL_3_POST requires exactly nine installation metadata rows")
+    pairs: list[tuple[bytes, bytes]] = []
+    component_digests: dict[str, str] = {}
+    row_counts: dict[str, str] = {}
+    for table_name in ORDINAL_3_METADATA_TABLES:
+        if table_name == "c1_migration_ledger":
+            projected_rows = candidate["ledger_rows"]
+        elif table_name == "installation_metadata":
+            projected_rows = _normalized_ordinal2_installation_metadata_rows(
+                connection,
+                expected_installation_id=expected_installation_id,
+                expected_database_created_at_utc=expected_database_created_at_utc,
+            )
+        elif table_name == "process_creation_observation_state":
+            state_rows = _fetch_rows(
+                connection,
+                "SELECT singleton, last_sequence FROM main.process_creation_observation_state",
+            )
+            if state_rows != [(1, 0)]:
+                raise FingerprintRejected("ORDINAL_3_POST sequence state must be exactly singleton (1, 0)")
+            projected_rows = [(state_rows[0][0],)]
+        else:
+            projected_names = PROJECTIONS[table_name]
+            physical_names = tuple(item[1] for item in _table_columns(connection, table_name))
+            if any(name not in physical_names for name in projected_names):
+                raise FingerprintRejected(f"Projection columns missing from {table_name}")
+            projected_rows = _fetch_rows(
+                connection,
+                "SELECT " + ", ".join(_quote(name) for name in projected_names)
+                + " FROM main." + _quote(table_name),
+            )
+        encoded_rows = [row(values) for values in projected_rows]
+        row_count, table_digest = _table_data_digest(encoded_rows)
+        name_bytes = table_name.encode("utf-8")
+        pairs.append((name_bytes, frame(name_bytes) + u64be(row_count) + table_digest))
+        component_digests[table_name] = table_digest.hex()
+        row_counts[table_name] = str(row_count)
+    pairs.sort(key=lambda item: item[0])
+    metadata_digest = _digest(
+        "CLEA-SQLITE-METADATA-INVENTORY",
+        _counted(item[1] for item in pairs),
+    )
+    return {
+        "metadata_inventory_sha256": metadata_digest.hex(),
+        "ledger_projection_sha256": component_digests["c1_migration_ledger"],
+        "component_table_digests": component_digests,
+        "row_counts": row_counts,
+        "metadata_tables": list(ORDINAL_3_METADATA_TABLES),
+        "candidate_ledger_rows": candidate["ledger_rows"],
+        "expected_final_user_version": "3",
+        "physical_user_version": "2",
+    }
+
+
+def fingerprint_ordinal3_post_candidate(
+    connection: sqlite3.Connection,
+    *,
+    pending_ledger_projection: dict[str, Any],
+    expected_ordinal3_artifact_sha256: str,
+    expected_installation_id: str,
+    expected_database_created_at_utc: str,
+) -> dict[str, Any]:
+    """Build the complete Phase-A ORDINAL_3_POST candidate envelope."""
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 2:
+        raise FingerprintRejected("ORDINAL_3_POST Phase A requires physical user_version=2")
+    if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":
+        raise FingerprintRejected("Database encoding must be exact UTF-8")
+    if connection.execute("PRAGMA application_id").fetchone()[0] != 0:
+        raise FingerprintRejected("ORDINAL_3_POST requires application_id=0")
+    if connection.execute("PRAGMA foreign_key_check").fetchall():
+        raise FingerprintRejected("ORDINAL_3_POST foreign_key_check failed")
+    if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+        raise FingerprintRejected("ORDINAL_3_POST quick_check failed")
+
+    metadata = ordinal3_candidate_metadata_inventory(
+        connection,
+        pending_ledger_projection=pending_ledger_projection,
+        expected_ordinal3_artifact_sha256=expected_ordinal3_artifact_sha256,
+        expected_installation_id=expected_installation_id,
+        expected_database_created_at_utc=expected_database_created_at_utc,
+    )
+    schema_active = ordinal3_candidate_schema_and_active_inventory(
+        connection, expected_physical_user_version=2,
+    )
+    source_rows = _fetch_rows(
+        connection,
+        "SELECT inventory_id, source_object_name, source_object_type, "
+        "source_schema_sql_sha256, row_count, typed_content_digest_sha256, "
+        "inventory_format_version, inventory_digest_sha256 FROM main.c1_source_inventory",
+    )
+    if source_rows:
+        raise FingerprintRejected("Fresh-empty ORDINAL_3_POST requires empty source inventory")
+    source_digest = _digest("CLEA-SQLITE-SOURCE-INVENTORY", _counted([]))
+    disposition_rows = _fetch_rows(
+        connection,
+        "SELECT disposition, inventory_digest_sha256, baseline_id, contract_version "
+        "FROM main.c1_source_disposition",
+    )
+    if disposition_rows != [(
+        "NO_LEGACY_SOURCE", EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST,
+        "c1-fresh-empty-sqlite-utf8-v1", "clea-source-disposition/1",
+    )]:
+        raise FingerprintRejected("ORDINAL_3_POST source disposition is not the admitted empty baseline")
+
+    envelope = {
+        "active_inventory_sha256": schema_active["active_inventory_sha256"],
+        "active_business_table_count_decimal": "21",
+        "database_encoding": "UTF-8",
+        "envelope_version": ENVELOPE_VERSION,
+        "integrity_results": {"foreign_key_check": "PASS", "quick_check": "ok"},
+        "ledger_projection_sha256": metadata["ledger_projection_sha256"],
+        "lineage_id": LINEAGE_ID,
+        "metadata_inventory_sha256": metadata["metadata_inventory_sha256"],
+        "ordinal_decimal": "3",
+        "profile_id": ORDINAL_3_PROFILE_ID,
+        "schema_inventory_sha256": schema_active["schema_inventory_sha256"],
+        "scope": SCOPE_ORDINAL_3_POST,
+        "source_disposition": "NO_LEGACY_SOURCE",
+        "source_inventory_sha256": source_digest.hex(),
+        "user_version_decimal": "3",
+    }
+    canonical = rfc8785.dumps(envelope)
+    if not isinstance(canonical, bytes) or canonical.endswith(b"\\n") or canonical.startswith(b"\\xef\\xbb\\xbf"):
+        raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
+    fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
+    return {
+        "envelope": envelope,
+        "canonical_envelope_bytes": canonical,
+        "fingerprint_sha256": fingerprint.hex(),
+        "inventory_manifest": {
+            "schema_object_count": schema_active["schema_object_count"],
+            "introspection_groups": schema_active["introspection_groups"],
+            "metadata_tables": sorted(ORDINAL_3_METADATA_TABLES, key=lambda name: name.encode("utf-8")),
+            "source_object_count": "0",
+            "active_business_table_count": "21",
+        },
+        "component_digests": {
+            "active_inventory_sha256": schema_active["active_inventory_sha256"],
+            "ledger_projection_sha256": metadata["ledger_projection_sha256"],
+            "metadata_inventory_sha256": metadata["metadata_inventory_sha256"],
+            "schema_inventory_sha256": schema_active["schema_inventory_sha256"],
+            "source_inventory_sha256": source_digest.hex(),
+        },
+        "metadata_inventory": metadata,
+        "schema_and_active_inventory": schema_active,
+        "physical_user_version": "2",
+        "expected_final_user_version": "3",
+    }
+
+
 
 SCOPE_ORDINAL_2_POST = "ORDINAL_2_POST"
 
