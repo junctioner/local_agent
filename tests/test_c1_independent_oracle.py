@@ -360,8 +360,16 @@ class JsonEvidenceEncodingTests(unittest.TestCase):
         self.assertEqual(encoded["count"], 2)
         self.assertIs(encoded["ok"], True)
         self.assertEqual(source["payload"], b"\\x00abc")
+        reverse = {"ok": True, "count": 2, "nested": [b"", {"preimage": b"\\xff\\x00"}],
+                   "payload": b"\\x00abc"}
+        self.assertEqual(
+            list(encode_evidence_tree(reverse)),
+            ["count", "nested", "ok", "payload"],
+        )
 
     def test_unsupported_evidence_types_fail_closed(self):
         from scripts.migrations.c1_independent_oracle import encode_evidence_tree
         with self.assertRaisesRegex(TypeError, "unsupported oracle evidence"):
             encode_evidence_tree(object())
+        with self.assertRaisesRegex(TypeError, "mapping keys must be strings"):
+            encode_evidence_tree({1: "not a JSON object key"})

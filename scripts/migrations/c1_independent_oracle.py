@@ -974,7 +974,12 @@ def encode_evidence_tree(value):
     if type(value) is tuple:
         return [encode_evidence_tree(item) for item in value]
     if type(value) is dict:
-        return {key: encode_evidence_tree(item) for key, item in value.items()}
+        if any(type(key) is not str for key in value):
+            raise TypeError("oracle evidence mapping keys must be strings")
+        return {
+            key: encode_evidence_tree(value[key])
+            for key in sorted(value, key=lambda item: item.encode("utf-8", "strict"))
+        }
     if value is None or type(value) in (str, int, float, bool):
         return value
     raise TypeError("unsupported oracle evidence value: " + type(value).__name__)
