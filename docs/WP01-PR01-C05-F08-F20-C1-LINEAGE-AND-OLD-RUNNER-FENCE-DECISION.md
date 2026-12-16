@@ -239,7 +239,7 @@ No DDL, migration artifact, runtime code, installer, Registry, ACL, process, dat
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
 
 
-## 14. C1 ordinal-2 LA-01 migration binding — 2026-12-16
+## 14. C1 ordinal-3 LA-01 migration binding — 2026-12-16
 
 The detailed materialization contract is now authoritative in `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
 
@@ -247,7 +247,7 @@ C1 ordinal 1 is the metadata-only lineage/bootstrap/source-disposition operation
 
 The ordinal-3 artifact adds the STRICT `process_creation_observations` table, singleton sequence state, nullable `audit_transactions.process_creation_observation_sequence` FK, and the exact append-only indexes/triggers specified by LA-01. The metadata-only ordinal-1 design is authoritative in `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`; ordinal 2 must first establish all LA-01 parent tables without importing legacy rows. The migration manifest binds raw artifact checksum, predecessor, pre/post baseline fingerprints, runtime compatibility and postflight predicate-set version. Checksums and concrete fingerprints remain UNMATERIALIZED until exact SQL bytes and fixtures exist.
 
-The migration is one controlled `BEGIN IMMEDIATE` transaction covering DDL, singleton, integrity/postconditions, per-lineage ledger row and `user_version=2`; post-commit fresh-connection reconciliation is mandatory. No down-migration or automatic retry after uncertain commit. WP11 old-runner fence, verified Online Backup and exact C1 baseline preflight are mandatory before execution.
+The migration is one controlled `BEGIN IMMEDIATE` transaction covering DDL, singleton, integrity/postconditions, per-lineage ledger row and `user_version=3`; post-commit fresh-connection reconciliation is mandatory. No down-migration or automatic retry after uncertain commit. WP11 old-runner fence, verified Online Backup and exact C1 baseline preflight are mandatory before execution.
 
 This closes design only. No SQL artifact, checksum, fingerprint, runner, migration or test has been materialized or executed.
 
