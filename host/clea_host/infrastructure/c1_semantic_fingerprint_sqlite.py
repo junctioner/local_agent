@@ -1877,6 +1877,7 @@ def fingerprint_ordinal3_post_committed(
     admitted_ordinal1_operation_timestamp_utc: str,
     admitted_ordinal2_manifest_digest_sha256: str,
     admitted_ordinal2_operation_timestamp_utc: str,
+    admitted_ordinal3_artifact_sha256: str,
     admitted_final_manifest_digest_sha256: str,
     admitted_operation_timestamp_utc: str,
     admitted_installation_id: str,
@@ -1914,6 +1915,7 @@ def fingerprint_ordinal3_post_committed(
         (admitted_ordinal1_manifest_digest_sha256, "ordinal-1 Manifest"),
         (admitted_ordinal2_manifest_digest_sha256, "ordinal-2 Manifest"),
         (admitted_final_manifest_digest_sha256, "final ordinal-3 Manifest"),
+        (admitted_ordinal3_artifact_sha256, "Ordinal-3 SQL artifact"),
     )
     for value, label in separately_admitted:
         if type(value) is not str or HEX64.fullmatch(value) is None:
@@ -1986,7 +1988,7 @@ def fingerprint_ordinal3_post_committed(
         ordinal2_operational_fields["manifest_digest_sha256"],
     )
     expected_ordinal3 = (
-        LINEAGE_ID, 3, ORDINAL_3_ARTIFACT_ID, ORDINAL_3_ARTIFACT_SHA256,
+        LINEAGE_ID, 3, ORDINAL_3_ARTIFACT_ID, admitted_ordinal3_artifact_sha256,
         2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
         ordinal3_operational_fields["pre_fingerprint_sha256"],
         ordinal3_operational_fields["post_fingerprint_sha256"],
