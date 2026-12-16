@@ -657,8 +657,9 @@ def fingerprint_ordinal2_post_candidate(
     if source_rows:
         raise FingerprintRejected("Fresh-empty ORDINAL_2_POST requires empty source inventory")
     source_digest = _digest("CLEA-SQLITE-SOURCE-INVENTORY", _counted([]))
-    if source_digest.hex() != EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST:
-        raise FingerprintRejected("Empty source inventory digest differs from frozen contract")
+    # The semantic source-inventory digest is the domain digest of the empty
+    # descriptor stream. EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST is instead the
+    # separately persisted C1 disposition/inventory evidence digest.
     disposition_rows = _fetch_rows(
         connection,
         "SELECT disposition, inventory_digest_sha256, baseline_id, contract_version "

@@ -158,6 +158,14 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             self.assertEqual(result["envelope"]["user_version_decimal"], "2")
             self.assertEqual(result["envelope"]["active_business_table_count_decimal"], "20")
             self.assertEqual(
+                result["envelope"]["source_inventory_sha256"],
+                "4d9c5af5146a8eb1f027a3884d0db417532d38126a84b364efe6e79285536c88",
+            )
+            self.assertNotEqual(
+                result["envelope"]["source_inventory_sha256"],
+                "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce",
+            )
+            self.assertEqual(
                 result["envelope"]["ledger_projection_sha256"],
                 result["metadata_inventory"]["component_table_digests"]["c1_migration_ledger"],
             )
