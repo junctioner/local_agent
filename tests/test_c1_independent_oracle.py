@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts.migrations.c1_independent_oracle import (
-    counted, digest, frame, inspect_database, record, row, u64, value_bytes,
+    admit_ordinal2_schema, counted, digest, frame, inspect_database, record, row, u64, value_bytes,
 )
 
 
@@ -49,6 +49,22 @@ class IndependentOracleCodecTests(unittest.TestCase):
                 len(bytes.fromhex(result["schema_object_stream"]["hex"])),
             )
             self.assertEqual(result["database_file_sha256_before"], result["database_file_sha256_after"])
+
+    def test_ordinal2_schema_admission_rejects_unrelated_database(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "not-c1.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("PRAGMA user_version=1")
+            db.execute("CREATE TABLE sample (id INTEGER PRIMARY KEY) STRICT")
+            db.commit()
+            db.close()
+            connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                connection.execute("PRAGMA query_only=ON")
+                with self.assertRaisesRegex(RuntimeError, "application table inventory mismatch"):
+                    admit_ordinal2_schema(connection, expected_user_version=1)
+            finally:
+                connection.close()
 
     def test_runtime_mismatch_is_rejected_before_reading_database(self):
         with tempfile.TemporaryDirectory() as directory:
