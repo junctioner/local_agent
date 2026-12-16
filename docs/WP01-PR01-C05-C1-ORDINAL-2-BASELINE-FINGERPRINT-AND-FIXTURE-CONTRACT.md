@@ -81,6 +81,8 @@ The post-fingerprint describes the complete ordinal-2 logical state and MUST inc
 
 The post-fingerprint is calculated inside the migration transaction before COMMIT and independently recalculated using a fresh read-only connection after COMMIT. Both canonical descriptors and digest values MUST match exactly.
 
+The ordinal-2 ledger row is represented in the post-fingerprint by a deliberately bounded projection. Include exactly: `lineage_id`, `ordinal`, `artifact_id`, `artifact_sha256`, `predecessor_ordinal`, `predecessor_artifact_id`, and `predecessor_artifact_sha256`. Exclude exactly: `pre_fingerprint_sha256`, `post_fingerprint_sha256`, `manifest_digest_sha256`, and `applied_at_utc`. The excluded fields are not ignored: validate the first three against the independently admitted pre-fingerprint, computed post-fingerprint, exact Manifest bytes/digest, and validate the timestamp against the run's recorded canonical UTC value. The ordinal-2 SQL statement uses fixed positional placeholders for all ledger values, so the SQL raw-byte checksum does not depend on its own value. This breaks both SQL-checksum and Manifest/fingerprint self-reference without weakening independent ledger validation. No other ordinal-2 ledger field may be excluded.
+
 ## 4. SQLite schema inventory
 
 The canonical schema inventory MUST be derived from SQLite introspection APIs, not inferred from source SQL text alone.
