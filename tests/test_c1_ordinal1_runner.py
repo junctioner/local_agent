@@ -77,7 +77,12 @@ class C1Ordinal1RunnerTests(unittest.TestCase):
                 return_value={"sqlite_version": "3.37.0", "sqlite_source_id": "test", "compile_options": []},
             ):
                 with self.assertRaisesRegex(Ordinal1Rejected, "overwrite"):
-                    apply_ordinal1(path, manifest_bytes=b"invalid", sql_artifact_bytes=b"invalid")
+                    apply_ordinal1(
+                        path,
+                        manifest_bytes=b"invalid",
+                        sql_artifact_bytes=b"invalid",
+                        disposable_acceptance=True,
+                    )
             self.assertEqual(path.read_bytes(), b"do-not-touch")
 
 
