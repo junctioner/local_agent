@@ -583,3 +583,10 @@ Remaining work is materialization and evidence, not another schema-choice loop: 
 LA-01 §14 now closes writer/reader contracts, transaction ownership, same-snapshot Launch read integration, internal error taxonomy, Application consumption, commit uncertainty and recovery non-replayability. Critical invariant: once CreateProcessW is invoked for an Attempt, no error path may invoke it again for that Attempt. The writer has no hidden retry/upsert; uncertain observation COMMIT prevents event emission. Recovery only classifies exact durable state and never synthesizes events or replays process creation.
 
 Remaining work is implementation/evidence: concrete Protocol/SQLite adapter; C1 migration artifact and frozen checksum/fingerprint; immutable adapter registry; canonical golden vectors; exact-runtime acceptance; tests for all failures and transaction/crash boundaries; backup/restore and old-runner compatibility evidence. No implementation or test is claimed.
+
+
+## 28. LA-01 Adapter Registry and canonical golden vectors — design closed
+
+LA-01 §16–17 closes the immutable exact-tuple Adapter Registry, first CreateProcessW adapter identity/version, exact v1 canonical envelope, RFC 8785 JCS rules, domain-separated SHA-256 profile and two deterministic golden vectors. Unknown/partial tuples, malformed or noncanonical envelopes, type/range/time violations and digest mismatches fail closed. A persisted INDETERMINATE row requires a captured BOOL FALSE and return timestamp; unknown API return means no row.
+
+**No further design choice is pending for this item.** Remaining work is implementation/evidence: registry and canonicalizer, independent golden-vector reproduction, positive/negative/boundary tests, C1 migration artifact/checksum/fingerprint, exact SQLite 3.37.0 acceptance, crash/fault injection, backup/restore and old-runner compatibility. No implementation, DDL, migration or tests are claimed; execution_enabled=false.
