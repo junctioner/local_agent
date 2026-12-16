@@ -648,7 +648,7 @@ INSERT INTO installation_metadata (key, value, updated_at_utc) VALUES ('hash_alg
 -- CLEA-STATEMENT 075 END
 
 -- CLEA-STATEMENT 076 BEGIN: INSERT installation_metadata audit_hash_profile_range:0000000000000000001
-INSERT INTO installation_metadata (key, value, updated_at_utc) VALUES ('audit_hash_profile_range:0000000000000000001', ' {"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}', ?);
+INSERT INTO installation_metadata (key, value, updated_at_utc) VALUES ('audit_hash_profile_range:0000000000000000001', '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}', ?);
 -- CLEA-STATEMENT 076 END
 
 -- CLEA-STATEMENT 077 BEGIN: INSERT installation_metadata schema_format_version
