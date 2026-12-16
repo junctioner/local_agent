@@ -192,6 +192,9 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
             {**unavailable, "policy_digest": "b" * 64},
             {**unavailable, "policy_binding_digest": "f" * 64},
             {**base, "policy_digest": None},
+            {**base, "policy_id": "host.unknown.rule.v1"},
+            {**base, "risk_level": "R5"},
+            {**unavailable, "policy_id": "host.policy.default_deny.v1"},
         )
         for payload in invalid_payloads:
             with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
