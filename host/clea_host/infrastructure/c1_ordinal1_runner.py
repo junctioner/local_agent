@@ -224,6 +224,7 @@ def apply_ordinal1(database_path, *, manifest_bytes: bytes, sql_artifact_bytes: 
         manifest_result, timestamp, transition_id, operation_id
     )
     bindings = _operation_bindings(manifest_result, timestamp, transition_id, operation_id)
+    commit_error = None
     try:
         connection.execute("PRAGMA foreign_keys=ON")
         if connection.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
@@ -247,24 +248,33 @@ def apply_ordinal1(database_path, *, manifest_bytes: bytes, sql_artifact_bytes: 
         if connection.execute("PRAGMA foreign_key_check").fetchall():
             raise Ordinal1Rejected("Ordinal-1 foreign_key_check failed")
         _postflight(connection, expected_fields, artifact["post_fingerprint_sha256"])
-        connection.commit()
+        try:
+            connection.commit()
+        except Exception as exc:
+            # A commit error can be reported after SQLite has durably committed.
+            # Resolve only by a fresh read-only postflight; never retry the write.
+            commit_error = exc
     except Exception as exc:
         try:
             connection.rollback()
         except sqlite3.Error:
             pass
-        connection.close()
         raise Ordinal1Rejected(f"Ordinal-1 transaction rejected: {exc}") from exc
-    connection.close()
+    finally:
+        connection.close()
 
     post = None
     try:
-        post = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        post = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
         post.execute("PRAGMA query_only=ON")
         post_result = _postflight(post, expected_fields, artifact["post_fingerprint_sha256"])
     except Exception as exc:
+        if commit_error is not None:
+            raise Ordinal1Rejected(
+                "Commit outcome is indeterminate; fresh-connection postflight did not prove commit"
+            ) from commit_error
         raise Ordinal1Rejected(
-            "Commit outcome cannot be admitted: fresh-connection postflight failed"
+            "Committed database failed fresh-connection postflight"
         ) from exc
     finally:
         if post is not None:
