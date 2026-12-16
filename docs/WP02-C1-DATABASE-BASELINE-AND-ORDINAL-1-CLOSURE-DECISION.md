@@ -115,6 +115,7 @@ CREATE TABLE c1_migration_ledger (
         OR
         (ordinal > 1 AND predecessor_ordinal = ordinal - 1
             AND predecessor_artifact_id IS NOT NULL
+            AND predecessor_artifact_sha256 IS NOT NULL
             AND length(predecessor_artifact_sha256) = 64)
     )
 ) STRICT;
@@ -286,7 +287,7 @@ No ordinal 2 or 3 SQL is allowed to be guessed from summaries. The existing norm
 - Raw artifact SHA-256 is computed over exact UTF-8 SQL artifact bytes, including the declared final newline policy.
 - Manifest digest is computed only after artifact hashes and all manifest fields are final.
 - Semantic pre/post fingerprints are computed from disposable fixture databases and independently reproduced by an oracle that does not import production canonicalization, migration or fingerprint code.
-- Fingerprints exclude their own value and nondeterministic timestamps; the descriptor defines every included field and ordering.
+- Fingerprints exclude their own value, all fingerprint fields, all nondeterministic timestamps, and the manifest digest fields in lineage/ledger rows. This exclusion is mandatory to break the manifest-digest/post-fingerprint cycle: the manifest contains the post-fingerprint, while the database stores the digest of that manifest. All other lineage identity, baseline, artifact identity/checksum, source disposition, schema and inventory fields remain included and ordered by the versioned descriptor.
 - The canonical fresh-empty fixture is immutable, with raw file SHA-256 recorded.
 - Exact SQLite 3.37.0 runtime evidence is mandatory; record `sqlite_version()`, `sqlite_source_id()`, compile options, encoding, journal mode, foreign_keys and relevant PRAGMAs.
 - CI on a newer SQLite version is useful but does not substitute for 3.37.0.
