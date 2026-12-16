@@ -155,7 +155,7 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
                 ).fetchall()
             }
             ordinal2_trigger_names = {
-                re.search(r"CREATE TRIGGER\\s+([A-Za-z0-9_]+)", statement, re.IGNORECASE).group(1)
+                re.search(r"CREATE TRIGGER\s+([A-Za-z0-9_]+)", statement, re.IGNORECASE).group(1)
                 for _, _, statement in self.sections[34:68]
             }
             self.assertEqual(len(ordinal2_trigger_names), 34)
