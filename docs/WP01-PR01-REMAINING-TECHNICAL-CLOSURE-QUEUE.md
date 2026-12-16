@@ -489,3 +489,13 @@ Date: 2026-12-16
 The existing M2.9.2 seven-field TaskRevision row is retained. The exact v1 selector `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1` is an opaque key resolved by an immutable Application-level registry. Its descriptor explicitly maps the three semantic identifiers. The shared ContractVersion Value Object performs lexical validation only. No separator parsing, alias, normalization, fallback, extra digest-profile column or historical rewrite is permitted. Two-part values and the illustrative `canonical-json/1` string remain unsupported.
 
 C-03/F01 design is closed. Runtime implementation, registry integrity tests, golden vectors and adapter evidence are implementation acceptance work. This closure does not close F02, F05 or F08/F20.
+
+
+## 18. C05-F02 — TaskRevision duplicate and atomic write closure
+Date: 2026-12-16
+
+**Status: CLOSED — PROJECT DESIGN.** Normative decision: `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`.
+
+Retain the composite primary key, task-scoped digest uniqueness and append-only revision rows. Duplicate identity requires exact payload bytes and complete ContractVersion/descriptor agreement, not digest equality alone. Classify duplicates inside a `BEGIN IMMEDIATE` business UoW before writes; exact duplicate is a no-op with no revision/event/projection/TaskConflict mutation. New content or a different registered contract allocates the next revision atomically. A digest mismatch is an integrity failure; unrelated SQLite constraint errors are not duplicate success.
+
+F02 design is closed. Concurrency, rollback, adapter and exact SQLite-version tests remain implementation acceptance evidence. F05 and F08/F20 remain open.
