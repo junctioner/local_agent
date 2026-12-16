@@ -434,3 +434,11 @@ C1 ordinal-1 physical design is closed in `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTS
 The artifact `c1_0002_core_schema_baseline_v1` creates 21 STRICT active application tables, exact indexes/triggers and EventStore genesis/profile metadata, all business tables empty. It is eligible only after exact ordinal 1 and `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` remains metadata-only and cannot advance to ordinal 2 or LA-01 ordinal 3. LA-01 remains ordinal 3 and requires exact ordinal-2 predecessor/fingerprint and `user_version=2`.
 
 No original v1-v6 migration, legacy import, DDL, SQL, runtime code or tests are executed by this design. No independent reviewer or separate implementation authorization gate is introduced; engineering acceptance evidence remains mandatory.
+
+
+
+## 26. C1 ordinal-2 cross-document consistency audit — 2026-12-16
+
+The concentrated cross-document audit is complete. The authoritative sequence is ordinal 1 metadata bootstrap, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 LA-01 `c1_0003_process_creation_observation_v1`. All audited design documents agree on predecessor, source-disposition admission, `user_version`, core object inventory, EventStore genesis, F02/F03 semantics and LA-01's ordinal-3 audit transaction FK addition. No stale LA-01 ordinal-2 identity remains in the audited document set.
+
+Design closure is complete for ordinal 2. Exact SQL bytes, raw checksum, manifest digest, fixture fingerprints, SQLite 3.37.0 execution evidence, fault injection, backup/restore and Windows runner acceptance remain open. No DDL, runtime or test execution is claimed.
