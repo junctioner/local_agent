@@ -714,3 +714,8 @@ The conformance contract's final gate now explicitly covers all extended cases: 
 ## 46. Semantic Fingerprint v1 primitive golden-vector baseline — 2026-12-16
 
 Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-PRIMITIVE-GOLDEN-VECTORS.md`. It freezes P-001–P-022: U64BE boundaries; FRAME and COUNTED empty/duplicate cases; all five SQLite storage-class VALUE encodings; complete RECORD and ROW bytes; and a Row-domain SHA-256 preimage/output. The vector layer is deliberately fixture-independent. Independent oracle reproduction, application implementation, canonical SQLite fixture, schema/data/ledger/Envelope vectors, and exact SQLite 3.37.0 evidence remain open. No runtime tests or database operations were executed.
+
+
+## 47. Semantic Fingerprint v1 synthetic component vectors — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPONENT-GOLDEN-VECTORS.md`. It freezes synthetic Table Descriptor, Active-table Descriptor, Source-object Descriptor, row/table-data digest, Table node, and source/active/metadata pair-framing examples. The vectors explicitly distinguish ROW bytes from raw Row-digest bytes in the table-data COUNTED stream and label one-pair examples as codec-only, not complete inventories. No actual fixture/schema/inventory/final fingerprint values are claimed; independent oracle and SQLite 3.37.0 evidence remain open. No runtime tests or database operations were executed.
