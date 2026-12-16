@@ -419,3 +419,8 @@ Remaining: implement the immutable registry and canonicalizer; independently rep
 LA-01 is fixed as C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It may run only for an exact admitted `NO_LEGACY_SOURCE` population with the WP11 old-runner fence, verified Online Backup, exact baseline and complete preflight. `LEGACY_IMPORT_DEFERRED` cannot advance to this business schema migration.
 
 The object inventory, manifest fields, raw-byte checksum rule, pre/post baseline fingerprint, one-transaction DDL/ledger/user_version boundary, fresh-connection postflight, uncertain-commit recovery, no-down-migration and compatibility-gated rollback are closed as design. SQL bytes, checksum, concrete fingerprints, runner, installer and exact SQLite 3.37.0 evidence remain open. No migration or test was executed. No independent review or separate implementation authorization gate is introduced.
+
+
+## 24. C1 ordinal-1 bootstrap design status — 2026-12-16
+
+C1 ordinal-1 physical design is closed in `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`; exact SQL bytes, checksums, fixture fingerprints and runtime acceptance remain open. The corrected sequence is ordinal 1 metadata bootstrap, ordinal 2 C1 core schema baseline, ordinal 3 LA-01 ProcessCreationObservation. This replaces the earlier LA-01 ordinal-2 assignment. No independent reviewer or separate implementation authorization gate is introduced; engineering acceptance evidence remains required.
