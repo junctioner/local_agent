@@ -736,23 +736,26 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
             ("column_inventory_sha256", _column_inventory_digest(connection, name).hex()),
             ("row_count_decimal", str(count)),
         ))
-        descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", active_descriptor)
-        table_payload = counted((active_descriptor, table_digest))
+        table_descriptor = _table_descriptor(connection, name)
+        descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", table_descriptor)
+        table_payload = counted((table_descriptor, table_digest))
         table_node_digest = digest("CLEA-SQLITE-TABLE", table_payload)
         pair = frame(active_descriptor) + table_digest
         pairs.append((pair, name, descriptor, table_digest, count, stream,
-                      active_descriptor, descriptor_digest, table_payload, table_node_digest))
+                      active_descriptor, table_descriptor, descriptor_digest,
+                      table_payload, table_node_digest))
     payload = counted(item[0] for item in pairs)
     return {
         "pair_count": len(pairs),
         "pairs": [{
-            "table": item[1], "descriptor_hex": item[6].hex(),
-            "descriptor_sha256": item[7].hex(),
+            "table": item[1], "active_descriptor_hex": item[6].hex(),
+            "table_descriptor_hex": item[7].hex(),
+            "table_descriptor_sha256": item[8].hex(),
             "table_data_payload_hex": item[5]["table_data_payload"].hex(),
             "row_hex": [value.hex() for value in item[5]["rows"]],
             "row_digest_hex": [value.hex() for value in item[5]["row_digests"]],
             "table_data_sha256": item[3].hex(), "row_count": item[4],
-            "table_payload_hex": item[8].hex(), "table_sha256": item[9].hex(),
+            "table_payload_hex": item[9].hex(), "table_sha256": item[10].hex(),
         } for item in pairs],
         "payload": payload,
         "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
@@ -768,20 +771,30 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         raise ValueError("unknown fingerprint scope")
     pairs = []
     child_digests = {}
+    table_streams = {}
     for name in sorted(names, key=lambda value: value.encode("utf-8")):
         if name == "installation_metadata":
             columns = _column_names(connection, name)
         else:
             columns = CONTROL_PROJECTIONS[name]
-        count, table_digest, row_bytes = _projected_row_stream(connection, name, columns)
+        stream = _projected_row_stream_evidence(connection, name, columns)
+        count, table_digest = stream["row_count"], stream["table_data_digest"]
         pair = frame(name.encode("utf-8")) + u64(count) + table_digest
         pairs.append(pair)
         child_digests[name] = table_digest
+        table_streams[name] = {
+            "row_hex": [value.hex() for value in stream["rows"]],
+            "row_digest_hex": [value.hex() for value in stream["row_digests"]],
+            "table_data_payload_hex": stream["table_data_payload"].hex(),
+            "table_data_sha256": table_digest.hex(),
+            "row_count": count,
+        }
     payload = counted(pairs)
     return {
         "pair_count": len(pairs),
         "pairs_hex": [item.hex() for item in pairs],
         "child_digests": {name: value.hex() for name, value in child_digests.items()},
+        "table_streams": table_streams,
         "payload": payload,
         "digest": digest("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "ledger_projection_digest": child_digests["c1_migration_ledger"],
