@@ -17,7 +17,7 @@ END = re.compile(r"-- CLEA-STATEMENT ([0-9]{3}) END")
 
 
 def parse_ordinal2_statements(raw: bytes) -> list[tuple[int, str, str]]:
-    if not raw or raw.startswith(b"\\xef\\xbb\\xbf") or b"\\r" in raw or not raw.endswith(b"\\n"):
+    if not raw or raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw or not raw.endswith(b"\n"):
         raise ValueError("ordinal-2 artifact must be non-empty BOM-free LF bytes with final LF")
     source = raw.decode("ascii", errors="strict")
     lines = source.splitlines()
