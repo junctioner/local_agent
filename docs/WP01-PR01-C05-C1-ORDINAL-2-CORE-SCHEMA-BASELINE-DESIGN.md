@@ -156,8 +156,8 @@ Ordinal 2 seeds `installation_metadata` with exactly the required initial record
 - `genesis_version`: `clea-audit-genesis-v1`;
 - `canonicalization_version`: `clea-event-jcs-v1`;
 - `hash_algorithm_version`: `clea-event-hash-v1`;
-- `hash_profile_range:0000000000000000001`: the exact JCS profile object for sequence 1 and the two versions above;
-- `schema_format_version`: exact C1 lineage ID plus committed ordinal 2.
+- `audit_hash_profile_range:0000000000000000001`: the exact JCS profile object for sequence 1 and the two versions above;
+- `schema_format_version`: exact ASCII value `c1/<lineage_id>/2`.
 
 Genesis hash is the M2.10.8 fixed value:
 `6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8`.
