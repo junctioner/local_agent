@@ -590,3 +590,12 @@ Remaining work is implementation/evidence: concrete Protocol/SQLite adapter; C1 
 LA-01 §16–17 closes the immutable exact-tuple Adapter Registry, first CreateProcessW adapter identity/version, exact v1 canonical envelope, RFC 8785 JCS rules, domain-separated SHA-256 profile and two deterministic golden vectors. Unknown/partial tuples, malformed or noncanonical envelopes, type/range/time violations and digest mismatches fail closed. A persisted INDETERMINATE row requires a captured BOOL FALSE and return timestamp; unknown API return means no row.
 
 **No further design choice is pending for this item.** Remaining work is implementation/evidence: registry and canonicalizer, independent golden-vector reproduction, positive/negative/boundary tests, C1 migration artifact/checksum/fingerprint, exact SQLite 3.37.0 acceptance, crash/fault injection, backup/restore and old-runner compatibility. No implementation, DDL, migration or tests are claimed; execution_enabled=false.
+
+
+## 29. C1 LA-01 migration materialization design — closed
+
+Normative document: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
+
+LA-01 is C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It is allowed only for an exact `NO_LEGACY_SOURCE` baseline; deferred legacy populations cannot advance. The new object inventory, manifest/checksum/fingerprint contract, admission predicates, single-transaction protocol, postflight, failure/recovery classification and rollback rules are closed as design.
+
+Remaining work is materialization and engineering evidence: exact SQL artifact bytes and SHA-256; C1 manifest digest; ordinal-1/ordinal-2 fixture fingerprints; exact SQLite 3.37.0 validation of nullable FK addition or rebuild; WP02 runner and WP11 fence implementation/acceptance; crash/fault injection; backup/restore and compatibility tests. No code, DDL, migration or tests have been run. `execution_enabled=false`.
