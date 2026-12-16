@@ -14,6 +14,7 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     GROUP_COLUMNS,
     build_ordinal2_pending_ledger_projection,
     ordinal2_candidate_metadata_inventory,
+    ordinal2_candidate_schema_and_active_inventory,
     ORDINAL_2_PENDING_PROJECTION_FIELDS,
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
@@ -118,6 +119,41 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             self.assertEqual(len(result["metadata_inventory_sha256"]), 64)
             self.assertEqual(result["ledger_projection_sha256"],
                              result["component_table_digests"]["c1_migration_ledger"])
+        finally:
+            connection.close()
+
+    def test_ordinal2_schema_and_active_inventory_covers_exact_objects_and_empty_tables(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            result = ordinal2_candidate_schema_and_active_inventory(connection)
+            self.assertEqual(result["application_table_count"], "26")
+            self.assertEqual(result["trigger_count"], "45")
+            self.assertEqual(result["explicit_index_count"], "13")
+            self.assertEqual(result["active_business_table_count_decimal"], "20")
+            self.assertEqual(len(result["active_table_row_counts"]), 20)
+            self.assertTrue(all(value == "0" for value in result["active_table_row_counts"].values()))
+            self.assertEqual(len(result["schema_inventory_sha256"]), 64)
+            self.assertEqual(len(result["active_inventory_sha256"]), 64)
+        finally:
+            connection.close()
+
+    def test_ordinal2_schema_inventory_rejects_missing_trigger_and_nonempty_active_table(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            connection.execute("DROP TRIGGER tasks_no_delete")
+            with self.assertRaises(FingerprintRejected):
+                ordinal2_candidate_schema_and_active_inventory(connection)
+        finally:
+            connection.close()
+
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            connection.execute(
+                "INSERT INTO tasks (task_id, created_at_utc, updated_at_utc) "
+                "VALUES ('task-1', '2026-12-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z')"
+            )
+            with self.assertRaises(FingerprintRejected):
+                ordinal2_candidate_schema_and_active_inventory(connection)
         finally:
             connection.close()
 
