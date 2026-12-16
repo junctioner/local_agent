@@ -424,3 +424,13 @@ The object inventory, manifest fields, raw-byte checksum rule, pre/post baseline
 ## 24. C1 ordinal-1 bootstrap design status — 2026-12-16
 
 C1 ordinal-1 physical design is closed in `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`; exact SQL bytes, checksums, fixture fingerprints and runtime acceptance remain open. The corrected sequence is ordinal 1 metadata bootstrap, ordinal 2 C1 core schema baseline, ordinal 3 LA-01 ProcessCreationObservation. This replaces the earlier LA-01 ordinal-2 assignment. No independent reviewer or separate implementation authorization gate is introduced; engineering acceptance evidence remains required.
+
+
+
+## 25. C1 ordinal-2 Core Schema Baseline design status — 2026-12-16
+
+**C1 ordinal-2 Core Schema Baseline: DESIGN CLOSED; SQL/CHECKSUM/FINGERPRINT/RUNTIME EVIDENCE OPEN.** Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md`.
+
+The artifact `c1_0002_core_schema_baseline_v1` creates 21 STRICT active application tables, exact indexes/triggers and EventStore genesis/profile metadata, all business tables empty. It is eligible only after exact ordinal 1 and `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` remains metadata-only and cannot advance to ordinal 2 or LA-01 ordinal 3. LA-01 remains ordinal 3 and requires exact ordinal-2 predecessor/fingerprint and `user_version=2`.
+
+No original v1-v6 migration, legacy import, DDL, SQL, runtime code or tests are executed by this design. No independent reviewer or separate implementation authorization gate is introduced; engineering acceptance evidence remains mandatory.
