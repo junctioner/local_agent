@@ -193,6 +193,8 @@ def verify_c1_manifest(
                 raise ManifestRejected(f"Artifact {ordinal} predecessor ID mismatch")
             if type(artifact["predecessor_artifact_sha256"]) is not str or artifact["predecessor_artifact_sha256"] != previous["artifact_sha256"]:
                 raise ManifestRejected(f"Artifact {ordinal} predecessor checksum mismatch")
+            if artifact["pre_fingerprint_sha256"] != previous["post_fingerprint_sha256"]:
+                raise ManifestRejected(f"Artifact {ordinal} pre-fingerprint does not bind predecessor post-fingerprint")
 
     supplied_artifacts = (
         ordinal1_artifact_bytes,

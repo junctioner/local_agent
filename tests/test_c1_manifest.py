@@ -38,7 +38,7 @@ def manifest_object():
             "predecessor_ordinal": None if previous is None else ordinal - 1,
             "predecessor_artifact_id": None if previous is None else previous["artifact_id"],
             "predecessor_artifact_sha256": None if previous is None else previous["artifact_sha256"],
-            "pre_fingerprint_sha256": BASELINE_FINGERPRINT_SHA256 if ordinal == 1 else "1" * 64,
+            "pre_fingerprint_sha256": BASELINE_FINGERPRINT_SHA256 if previous is None else previous["post_fingerprint_sha256"],
             "post_fingerprint_sha256": str(ordinal) * 64,
             "schema_object_names": [f"object_{ordinal}"],
         }
@@ -106,6 +106,24 @@ class C1ManifestVerificationTests(unittest.TestCase):
         value["artifacts"][1]["predecessor_artifact_sha256"] = "f" * 64
         with self.assertRaisesRegex(ManifestRejected, "predecessor checksum"):
             verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
+
+    def test_rejects_ordinal2_pre_fingerprint_discontinuity(self):
+        value = manifest_object()
+        value["artifacts"][1]["pre_fingerprint_sha256"] = "f" * 64
+        with self.assertRaisesRegex(ManifestRejected, "pre-fingerprint does not bind predecessor"):
+            verify_c1_manifest(
+                rfc8785.dumps(value), ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3,
+            )
+
+    def test_rejects_ordinal3_pre_fingerprint_discontinuity(self):
+        value = manifest_object()
+        value["artifacts"][2]["pre_fingerprint_sha256"] = "f" * 64
+        with self.assertRaisesRegex(ManifestRejected, "pre-fingerprint does not bind predecessor"):
+            verify_c1_manifest(
+                rfc8785.dumps(value), ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3,
+            )
 
     def test_rejects_noncanonical_whitespace(self):
         raw = b'{ "format_version": "not-canonical" }'
