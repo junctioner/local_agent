@@ -108,7 +108,7 @@ The expected schema inventory includes all admitted application objects and ever
 | D-006 | Source object empty but recognized | Object remains in source inventory |
 | D-007 | Source object missing or unexpected source object added | Reject source inventory/disposition predicate |
 | D-008 | Source object row count changes | Digest and count change; reject unchanged-source predicate |
-| D-009 | One of 20 active tables missing from inventory | Reject |
+| D-009 | One of 20 active tables missing from ordinal-2 post-state inventory | Reject |
 | D-010 | Any active business table contains a row in ordinal-2 post-state | Reject post-state predicate |
 | D-011 | Reorder source-object enumeration | Same digest after canonical name sort |
 | D-012 | Reorder active table enumeration | Same digest after canonical name sort |
@@ -123,13 +123,13 @@ The expected schema inventory includes all admitted application objects and ever
 | D-021 | SQLite-generated autoindex appears in schema inventory | Included in schema inventory, but not misclassified as a manifest-recognized source object |
 | D-022 | Source object type/name pair order changes | Canonical type/name byte ordering yields the same digest |
 
-The active inventory MUST contain exactly 20 pairs in both pre and post scopes. Zero-row active tables in pre-state MUST NOT be omitted. The source inventory MUST include every manifest-recognized source object, including empty tables and recognized non-table objects. Autoindexes are derived SQLite schema objects: they are included in the schema inventory but are not reclassified as manifest-recognized source objects.
+The active inventory MUST contain zero pairs in ordinal-1 pre-state because ordinal 2 has not created the 20 active business tables; it MUST contain exactly 20 pairs in ordinal-2 post-state, including zero-row tables. The metadata inventory MUST contain exactly five C1 control-table pairs in pre-state and six pairs in post-state after `installation_metadata` is created. The source inventory MUST include every manifest-recognized source object, including empty tables and recognized non-table objects. Autoindexes are derived SQLite schema objects: they are included in the schema inventory but are not reclassified as manifest-recognized source objects.
 
 ## 6. C1 metadata and ledger tests
 
 | ID | Input / mutation | Expected result |
 |---|---|---|
-| M-001 | Exact six C1 control/metadata tables | All six included in metadata inventory |
+| M-001 | Exact scope-specific C1 metadata tables | Five control tables pre-state; six tables post-state including installation_metadata |
 | M-002 | Missing or extra C1 control/metadata table | Reject |
 | M-003 | Change any row in lineage state | Metadata digest changes |
 | M-004 | Change any source inventory row | Metadata digest changes |
@@ -199,7 +199,7 @@ All must pass:
 - `user_version=1`;
 - exact ordinal-1 ledger state;
 - exact source disposition and source inventory;
-- 20 active business tables present with zero rows;
+- no ordinal-2 active business tables or rows exist; active inventory is the explicit zero-pair digest;
 - exact admitted baseline schema and metadata;
 - no ordinal-2 schema objects, metadata, or ledger row;
 - UTF-8 database encoding;
@@ -245,7 +245,7 @@ The implementation is not accepted until the repository contains:
 1. A versioned vector manifest identifying profile, envelope schema, codec, test runtime and oracle implementation.
 2. Primitive vectors P-001 through P-022 with exact input bytes, expected output bytes, length and digest where applicable.
 3. Schema conformance cases S-001 through S-025, plus the deterministic synthetic byte catalogue SI-001 through SI-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-SCHEMA-INVENTORY-GOLDEN-VECTORS.md`, including autoindex, STRICT, WITHOUT ROWID, FK, CHECK, trigger, view, exact parent binding, empty groups, ordering and unexpected-object cases.
-4. Data/inventory vectors D-001 through D-018 covering every SQLite storage class, duplicates, empty tables, embedded NUL, signed zero and boundaries.
+4. Data/inventory vectors D-001 through D-038 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-DATA-INVENTORY-GOLDEN-VECTORS.md`, covering all SQLite storage classes, duplicate multiplicity, empty tables, exact active/metadata scope cardinalities, source object types, and ledger projection binding.
 5. Metadata/ledger vectors M-001 through M-016, including paired digest-invariance and independent-predicate failures.
 6. Envelope behavioral cases E-001 through E-018, plus exact synthetic JCS byte/digest vectors ENV-001 and ENV-002 and negative/metamorphic vectors ENV-003 through ENV-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CANONICAL-ENVELOPE-GOLDEN-VECTORS.md`.
 7. Metamorphic vectors I-001 through I-008, with before/after semantic and raw hashes.
@@ -281,7 +281,7 @@ Implementation conformance is accepted only when all of the following are true:
 1. G-001 through G-010 pass.
 2. P-001 through P-022 pass.
 3. S-001 through S-025 pass.
-4. D-001 through D-022 pass.
+4. D-001 through D-038 pass.
 5. M-001 through M-016 pass.
 6. E-001 through E-018 pass.
 7. I-001 through I-010 pass.
