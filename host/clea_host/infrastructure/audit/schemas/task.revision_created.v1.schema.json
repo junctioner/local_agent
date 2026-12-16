@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/task.revision_created.v1.schema.json",
+  "title": "CLEA task.revision_created payload v1",
+  "type": "object",
+  "event_type": "task.revision_created",
+  "event_schema_version": 1,
+  "properties": {"payload": {
+    "type": "object",
+    "properties": {
+      "previous_revision": {"type": "integer", "minimum": 1, "maximum": 2147483646},
+      "new_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "required": ["previous_revision", "new_digest"],
+    "additionalProperties": false
+  }},
+  "required": ["payload"],
+  "additionalProperties": false
+}
