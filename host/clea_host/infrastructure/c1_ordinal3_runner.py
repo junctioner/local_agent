@@ -249,6 +249,8 @@ def apply_ordinal3(
         )
     except Exception as exc:
         raise Ordinal3Rejected(f"Complete C1 Manifest admission failed: {exc}") from exc
+    if hashlib.sha256(ordinal1_artifact_bytes).hexdigest() != ORDINAL_1_ARTIFACT_SHA256:
+        raise Ordinal3Rejected("Ordinal-1 SQL bytes do not match the frozen artifact")
     if hashlib.sha256(ordinal1_artifact_bytes).hexdigest() != manifest_result["ordinal1_artifact_sha256"]:
         raise Ordinal3Rejected("Ordinal-1 SQL bytes do not match the admitted Manifest")
     if hashlib.sha256(ordinal2_artifact_bytes).hexdigest() != ORDINAL_2_ARTIFACT_SHA256:
