@@ -49,8 +49,7 @@
         "reason_code",
         "risk_level"
       ],
-      "additionalProperties": false,
-      "allOf": []
+      "additionalProperties": false
     }
   },
   "required": [
