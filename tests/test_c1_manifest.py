@@ -22,6 +22,9 @@ from host.clea_host.infrastructure.c1_manifest import (
 )
 
 SQL = b"-- exact ordinal-1 artifact bytes\n"
+SQL2 = b"-- exact ordinal-2 artifact bytes\n"
+SQL3 = b"-- exact ordinal-3 artifact bytes\n"
+SQL_ARTIFACTS = (SQL, SQL2, SQL3)
 
 
 def manifest_object():
@@ -31,7 +34,7 @@ def manifest_object():
         artifact = {
             "ordinal": ordinal,
             "artifact_id": artifact_id,
-            "artifact_sha256": hashlib.sha256(SQL + str(ordinal).encode()).hexdigest(),
+            "artifact_sha256": hashlib.sha256(SQL_ARTIFACTS[ordinal - 1]).hexdigest(),
             "predecessor_ordinal": None if previous is None else ordinal - 1,
             "predecessor_artifact_id": None if previous is None else previous["artifact_id"],
             "predecessor_artifact_sha256": None if previous is None else previous["artifact_sha256"],
@@ -41,7 +44,6 @@ def manifest_object():
         }
         artifacts.append(artifact)
         previous = artifact
-    artifacts[0]["artifact_sha256"] = hashlib.sha256(SQL).hexdigest()
     artifacts[1]["predecessor_artifact_sha256"] = artifacts[0]["artifact_sha256"]
     return {
         "format_version": MANIFEST_FORMAT_VERSION,
@@ -76,18 +78,23 @@ def manifest_object():
 class C1ManifestVerificationTests(unittest.TestCase):
     def test_accepts_canonical_manifest_and_binds_ordinal1_artifact(self):
         raw = rfc8785.dumps(manifest_object())
-        result = verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL)
+        result = verify_c1_manifest(
+            raw, ordinal1_artifact_bytes=SQL,
+            ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3,
+        )
         expected = hashlib.sha256(
             b"CLEA-MIGRATION-LINEAGE-MANIFEST\x00v1\x00" + raw
         ).hexdigest()
         self.assertEqual(result["manifest_digest_sha256"], expected)
         self.assertEqual(result["ordinal1_artifact_sha256"], hashlib.sha256(SQL).hexdigest())
+        self.assertEqual(result["ordinal2_artifact_sha256"], hashlib.sha256(SQL2).hexdigest())
+        self.assertEqual(result["ordinal3_artifact_sha256"], hashlib.sha256(SQL3).hexdigest())
 
     def test_rejects_unknown_top_level_key(self):
         value = manifest_object()
         value["unexpected"] = True
         with self.assertRaisesRegex(ManifestRejected, "top-level key set"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_duplicate_json_keys(self):
         raw = b'{"format_version":"a","format_version":"b"}'
@@ -110,6 +117,34 @@ class C1ManifestVerificationTests(unittest.TestCase):
             verify_c1_manifest(
                 rfc8785.dumps(manifest_object()),
                 ordinal1_artifact_bytes=SQL + b"tampered",
+                ordinal2_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+            )
+
+    def test_rejects_ordinal2_sql_checksum_mismatch(self):
+        with self.assertRaisesRegex(ManifestRejected, "Ordinal 2 SQL artifact checksum mismatch"):
+            verify_c1_manifest(
+                rfc8785.dumps(manifest_object()),
+                ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2 + b"tampered",
+                ordinal3_artifact_bytes=SQL3,
+            )
+
+    def test_rejects_ordinal3_sql_checksum_mismatch(self):
+        with self.assertRaisesRegex(ManifestRejected, "Ordinal 3 SQL artifact checksum mismatch"):
+            verify_c1_manifest(
+                rfc8785.dumps(manifest_object()),
+                ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3 + b"tampered",
+            )
+
+    def test_rejects_missing_ordinal2_or_ordinal3_artifact_bytes(self):
+        with self.assertRaisesRegex(ManifestRejected, "Ordinal 2 raw SQL artifact bytes are required"):
+            verify_c1_manifest(
+                rfc8785.dumps(manifest_object()),
+                ordinal1_artifact_bytes=SQL,
+                ordinal3_artifact_bytes=SQL3,
             )
 
     def test_rejects_observed_post_fingerprint_mismatch(self):
@@ -117,6 +152,8 @@ class C1ManifestVerificationTests(unittest.TestCase):
             verify_c1_manifest(
                 rfc8785.dumps(manifest_object()),
                 ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
                 observed_post_fingerprint_sha256="f" * 64,
             )
 
