@@ -397,3 +397,14 @@ Accordingly:
 - engineering assurance remains required and must be evidenced through tests, compatibility checks, migration/rollback/recovery validation, data-integrity verification and cross-document consistency review.
 
 This change resolves governance-process blockers only. It does not close the technical design findings or claim that tests/evidence already exist. Implementation remains deferred until the design closure checklist is satisfied. The previous governance conflict resolution in §9 is superseded only to the extent it retained mandatory independent review and separate authorization.
+
+## 11. C-02 / C05-F04 read-error design closure
+Date: 2026-12-16
+
+The C-02/C05-F04 read-error identifier gap is now closed at project-design level by `docs/WP01-PR01-C05-F04-APPLICATION-READ-ERROR-CATALOGUE-AND-CONSUMER-SEMANTICS.md`. The design selects seven stable Application codes, defines their semantic precedence, safe messages, retryability, consumer handling and acceptance criteria.
+
+The exact-key absence case remains `None` only after a complete successful read in a valid active snapshot. The current admitted Launch Evidence predicate remains unchanged and does not require TaskRevision/binding reads. The earlier F21 OPEN/BLOCKED determination for the stable read-error identifier crosswalk is superseded by the F21 §8 addendum.
+
+**Updated C-02 disposition:** CLOSED — DESIGN. Runtime mapping, internal exception classes, adapter integration and tests remain implementation acceptance work. F01 ContractVersion registry compatibility remains OPEN / NOT DEMONSTRATED; this C-02 closure does not resolve F01.
+
+No runtime code, DDL, migration, adapter, test, credential or Executor state was changed. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
