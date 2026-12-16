@@ -1,6 +1,6 @@
 # WP01 PR01 — C05 LA-01 Durable Process-Creation Observation Contract
 
-- Status: **AUTHORITATIVE DESIGN DECISION — LOGICAL CONTRACT CLOSED; PHYSICAL SCHEMA AND IMPLEMENTATION OPEN**
+- Status: **AUTHORITATIVE DESIGN DECISION — LOGICAL / PHYSICAL SCHEMA / REPOSITORY-UOW / ADAPTER REGISTRY AND CANONICAL VECTOR DESIGN CLOSED; IMPLEMENTATION AND EVIDENCE OPEN**
 - Date: 2026-12-16
 - Repository: junctioner/local_agent
 - Branch: design/wp01-pr01-e-auth-08-authorization-schema-closure
@@ -257,9 +257,6 @@ CREATE TABLE process_creation_observations (
             AND (
                 (api_returned_success = 0 AND native_error_domain IS NULL
                     AND native_error_code IS NULL)
-                OR
-                (api_returned_success IS NULL AND call_returned_at_utc IS NULL
-                    AND native_error_domain IS NULL AND native_error_code IS NULL)
             )
         )
     )
@@ -278,7 +275,7 @@ For the selected `CreateProcessW` adapter:
 - BOOL TRUE requires `CREATED`, null error fields, and the returned process/thread IDs. Process and thread handles are transient adapter resources and are never persisted.
 - BOOL FALSE requires immediate same-thread GetLastError capture. A captured DWORD (including zero or an unlisted value) is stored exactly as `WIN32` and yields `DEFINITE_NOT_CREATED`; event eligibility remains a separate policy decision under §11.
 - BOOL FALSE with unavailable/incomplete error capture may be stored as `INDETERMINATE` with the exact observed FALSE return and null error fields. It can never authorize `execution.start_failed`.
-- If the adapter cannot establish whether the API returned, it may persist an `INDETERMINATE` row only if it can safely establish the attempt binding and commit that row. A crash before any durable observation leaves no row; absence is not an observation and the attempt remains UNKNOWN/RECOVERY_REQUIRED.
+- If the adapter cannot establish that the API returned, it must not persist an observation row: `api_returned_success`, `call_returned_at_utc` and the outcome are not fabricable. `INDETERMINATE` is persisted only when BOOL FALSE and its return timestamp are known but immediate GetLastError capture is unavailable/incomplete. A crash before durable observation leaves no row; absence is not an observation and the attempt remains UNKNOWN/RECOVERY_REQUIRED.
 - No fabricated row is created after restart from PID absence, logs, exceptions or process enumeration.
 
 The adapter registry is immutable and versioned outside mutable observation rows. The verifier accepts only exact registered `adapter_id + adapter_version + api_family + record_format_version` tuples. Unknown tuples fail closed.
@@ -436,3 +433,127 @@ These are acceptance criteria only. No runtime behavior or test execution is cla
 **Repository/UoW and failure-consumption design: CLOSED.** The write/read signatures, transaction ownership, exact snapshot reuse, error taxonomy, Application disposition, commit uncertainty and no-replay recovery fence are selected.
 
 Still open: concrete Protocol and SQLite adapter, C1 migration artifact/checksum/fingerprint, immutable adapter registry, canonical golden vectors, exact SQLite 3.37.0 acceptance, implementation tests and fault injection, backup/restore, old-runner fence and cross-document implementation evidence. No DDL, migration, runtime code or tests were created or executed. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
+
+
+## 16. Immutable adapter registry and canonical golden vectors — 2026-12-16
+
+**Adapter registry and canonical-record contract: CLOSED — DESIGN.** This section is normative for the first CreateProcessW adapter release and the v1 observation envelope.
+
+### 16.1 Exact registry identity
+
+A registry entry is selected by the complete exact tuple:
+
+`(api_family, adapter_id, adapter_version, record_format_version)`
+
+The only initially registered tuple is:
+
+| Field | Exact value |
+|---|---|
+| `api_family` | `WIN32_CREATE_PROCESS_W` |
+| `adapter_id` | `clea.win32.create_process_w` |
+| `adapter_version` | `1.0.0` |
+| `record_format_version` | `clea-process-creation-observation/1` |
+
+No prefix matching, case folding, trimming, alias, default adapter, version negotiation fallback or “latest compatible” selection is permitted. A missing, unknown, partially matching or retired tuple is `PROCESS_CREATION_OBSERVATION_CONTRACT_UNSUPPORTED`; the row is not accepted and no business event may be emitted.
+
+Registry entries are immutable once used by a committed observation. The registry may be represented as a version-controlled code/data manifest; it is not mutable observation-row metadata and does not require a second runtime database table. Adding support creates a new exact entry. Never edit the meaning of an existing tuple in place.
+
+A new `adapter_version` is mandatory if any of these change: native API entry point or calling convention; BOOL/GetLastError capture boundary; thread affinity or timing of native error capture; interpretation of native return/error fields; process/thread identifier semantics; outcome classification; adapter-produced field meaning; or any behavior that could change which observations are accepted. A new `record_format_version` is mandatory if field names, required/nullable status, types, timestamp/identifier encoding, canonicalization profile, or digest domain/profile changes. If both behavior and envelope change, both version components change. Documentation-only corrections that do not alter executable semantics or bytes do not require a version increment.
+
+The tuple deliberately does not include Windows build, process bitness or locale: those do not select the v1 record interpretation. The adapter must still record exact native DWORDs and comply with the Windows API contract on every supported host. If a future platform/API variant changes semantics, it receives a distinct `api_family` and/or adapter version; it must not be silently folded into this entry.
+
+### 16.2 Canonical envelope — exact fields and value rules
+
+The v1 envelope contains exactly these 18 keys; every key is present, including nullable keys:
+
+```json
+{
+  "adapter_id": "clea.win32.create_process_w",
+  "adapter_version": "1.0.0",
+  "api_family": "WIN32_CREATE_PROCESS_W",
+  "api_returned_success": false,
+  "call_returned_at_utc": "2026-12-16T09:00:00.125Z",
+  "call_started_at_utc": "2026-12-16T09:00:00.100Z",
+  "execution_attempt_id": "att_01JFD3K8M7Q2R5T9V0W1X2Y3Z4",
+  "host_installation_id": "host_01JFD3K8M7Q2R5T9V0W1X2Y3Z4",
+  "host_session_id": "sess_01JFD3K8M7Q2R5T9V0W1X2Y3Z4",
+  "native_error_code": 2,
+  "native_error_domain": "WIN32",
+  "observation_id": "pco_01JFD3K8M7Q2R5T9V0W1X2Y3Z4",
+  "outcome": "DEFINITE_NOT_CREATED",
+  "process_id": null,
+  "record_format_version": "clea-process-creation-observation/1",
+  "recorded_at_utc": "2026-12-16T09:00:00.130Z",
+  "task_id": "task_01JFD3K8M7Q2R5T9V0W1X2Y3Z4",
+  "thread_id": null
+}
+```
+
+Normative value rules:
+
+- The key set is exact. Missing keys, extra keys, duplicate object keys, non-object roots and wrong JSON types are rejected before canonicalization.
+- IDs are opaque, exact, non-empty ASCII strings under the corresponding Domain identifier grammar. Preserve their exact code points and case; do not trim, lowercase, uppercase, normalize or parse/reformat them.
+- `api_family`, `adapter_id`, `adapter_version`, `record_format_version`, `native_error_domain` and `outcome` are exact registered/enum strings. No aliases.
+- `api_returned_success` is JSON boolean, never integer 0/1 or string. `native_error_code`, `process_id` and `thread_id` are JSON integers only, never floating point or numeric strings. DWORD values are in inclusive range 0..4294967295. Nullable values are explicit JSON `null`, never omitted.
+- `CREATED`: `api_returned_success=true`; both IDs are DWORD integers; native error fields are null.
+- `DEFINITE_NOT_CREATED`: `api_returned_success=false`; `native_error_domain="WIN32"`; native error code is a DWORD integer; process/thread IDs are null.
+- `INDETERMINATE`: `api_returned_success=false`; `call_returned_at_utc` is present; process/thread IDs are null; native error fields are both null because immediate error capture was unavailable/incomplete. A null API return is never a persisted v1 envelope.
+- All timestamps are UTC RFC 3339 strings with exactly millisecond precision and literal `Z`: `YYYY-MM-DDTHH:mm:ss.sssZ`. Offsets other than Z, missing fractions, more than three fractional digits, leap-second notation and invalid calendar values are rejected. Require `call_started_at_utc <= call_returned_at_utc <= recorded_at_utc`. These timestamps are descriptive and do not prove SQLite commit order.
+- JSON numbers are restricted to the integer fields above. No floating-point value is permitted anywhere in the v1 envelope. No NaN or Infinity.
+- Strings must be valid Unicode scalar sequences encoded as UTF-8. Reject unpaired surrogates and invalid UTF-8. Do not apply NFC/NFD or any other Unicode normalization; identifiers are ASCII by grammar.
+- Canonical bytes are RFC 8785 JCS UTF-8, no BOM, no trailing newline. The source JSON property order is irrelevant; canonicalization sorts properties according to JCS. The stored canonical text must byte-match the canonical re-encoding.
+
+`observation_sequence` is deliberately excluded from the envelope and digest: it is allocated atomically inside the writer transaction after the native observation is already captured. It remains relational commit-order metadata and is independently validated against the sequence singleton and event transaction FK. `digest_sha256` is also excluded from the envelope to avoid self-reference.
+
+### 16.3 Digest profile and golden vectors
+
+The v1 digest is lowercase hexadecimal SHA-256:
+
+```text
+SHA256(
+  UTF8("CLEA-PROCESS-CREATION-OBSERVATION") ||
+  0x00 || UTF8("v1") || 0x00 ||
+  canonical_observation_utf8
+)
+```
+
+The exact byte prefix is `43 4c 45 41 2d 50 52 4f 43 45 53 53 2d 43 52 45 41 54 49 4f 4e 2d 4f 42 53 45 52 56 41 54 49 4f 4e 00 76 31 00`. Digest storage is exactly 64 lowercase hexadecimal characters. Uppercase hex, prefixes such as `sha256:`, base64, truncated hashes and alternate domain labels are invalid.
+
+**Golden vector A — definite failure, DWORD 2.** Input is the 18-key example in §16.2. Its canonical UTF-8 byte length is 722; expected digest:
+
+```text
+680382bc6bb83650dff42680a45df3fce646d768426e52c0410ba466d1b4b97e
+```
+
+**Golden vector B — successful creation.** Starting from the same identity and timestamps, set `api_returned_success=true`, `native_error_code=null`, `native_error_domain=null`, `outcome="CREATED"`, `process_id=4242`, `thread_id=4243`. Canonical UTF-8 byte length is 708; expected digest:
+
+```text
+ae8adc027a3beef0757f2c8e7398e842cb20ac272447b2664141a2c5743f2feb
+```
+
+These are deterministic design vectors, not a claim that an implementation or test suite has run. The implementation must reproduce the exact canonical bytes and digests independently before acceptance.
+
+### 16.4 Required rejection and equivalence vectors
+
+The conformance suite must prove all of the following:
+
+1. Reordering source-object properties produces the same canonical bytes and digest.
+2. Any extra key, missing key or duplicate JSON key is rejected; it is not ignored or overwritten.
+3. A floating-point representation such as `2.0`, a numeric string, boolean-as-integer, NaN or Infinity is rejected.
+4. Invalid UTF-8, unpaired surrogate, malformed timestamp, non-Z offset, excess timestamp precision or timestamp order violation is rejected.
+5. DWORD -1 or 4294967296 is rejected; 0 and 4294967295 remain representable exactly.
+6. A mismatch between canonical JSON and any relational projection column is an integrity failure.
+7. A digest mismatch, uppercase digest, wrong domain prefix or wrong record-format profile is rejected.
+8. Any unregistered tuple, including a single-field near match, is unsupported; no alias/default fallback occurs.
+9. A v1 `INDETERMINATE` record with null API return or null call-return timestamp is rejected; no row is written if the API return itself was not captured.
+10. `observation_sequence` is not accepted from caller input and cannot influence the canonical digest; the repository allocates and verifies it transactionally.
+
+### 16.5 Corrected indeterminate persistence boundary
+
+This section resolves the prior permissive SQL branch and prose ambiguity. A persisted v1 row always proves that the adapter captured a completed BOOL return. For `INDETERMINATE`, the completed return is FALSE but immediate GetLastError capture was unavailable/incomplete. If the adapter cannot establish that the API returned, it has no valid v1 observation to persist; it must leave no row and enter UNKNOWN/RECOVERY_REQUIRED. This does not weaken the no-replay rule and does not convert absence into evidence.
+
+## 17. Adapter and canonicalization design closure
+
+**Adapter registry, exact v1 envelope, canonicalization rules, digest profile and golden-vector contract: CLOSED — DESIGN.** Remaining work is implementation of the immutable registry and canonicalizer, independent reproduction of both vectors, positive/negative/boundary tests, C1 migration materialization, exact SQLite 3.37.0 acceptance, backup/restore and cross-document implementation evidence.
+
+No adapter, canonicalizer, DDL, migration or test was implemented or executed by this design update. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
