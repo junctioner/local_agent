@@ -348,3 +348,8 @@ Historical role-approval and independent-review rows in this register are non-ga
 **C-03 / C05-F01 ContractVersion design: COMPLETE.** The authoritative decision is `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`. The exact v1 opaque selector is resolved by an immutable Application-level registry; the generic ContractVersion Value Object remains lexical-only; two-part and illustrative values remain unsupported. No separate approval or reviewer evidence is required to close this design item.
 
 Remaining work is implementation acceptance evidence: ContractVersion value-object and registry tests, C-01 golden vectors, exact profile integration and adapter verification. These are engineering tasks, not outstanding approval signatures. Runtime compatibility remains NOT DEMONSTRATED.
+
+
+## 13. C05-F02 design disposition — 2026-12-16
+
+**F02 DESIGN: COMPLETE.** The controlling decision is `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`. Historical clause-approval and independent-review entries are non-gating. The selected semantics retain task-scoped digest uniqueness, require full duplicate-fact equality, classify duplicates inside a `BEGIN IMMEDIATE` transaction before writes, and make exact duplicates no-op returns. Concurrency and rollback tests remain implementation evidence; runtime behavior is not yet demonstrated.
