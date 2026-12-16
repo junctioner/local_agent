@@ -310,6 +310,88 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
                     readonly.execute("SELECT count(*) FROM c1_migration_ledger").fetchone()[0],
                     3,
                 )
+                from scripts.migrations.c1_independent_oracle import (
+                    fingerprint_ordinal3_independent,
+                )
+                ordinal1_op = ordinal2_result["ordinal1_operation_timestamp_utc"]
+                ordinal2_op = ordinal2_result["ordinal2_operational_fields"]["operation_timestamp_utc"]
+                manifest_digest = ordinal2_result["manifest_digest_sha256"]
+                empty_inventory = "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"
+                ordinal1_descriptor, ordinal2_descriptor, ordinal3_descriptor = manifest["artifacts"]
+                expected = {
+                    "lineage_state_row": (
+                        1, LINEAGE_ID, "clea-migration-lineage/1",
+                        "clea-migration-manifest-jcs/1", manifest_digest,
+                        ORDINAL_1_ARTIFACT_ID, "c1-fresh-empty-sqlite-utf8-v1",
+                        BASELINE_FINGERPRINT_SHA256,
+                        ordinal1_descriptor["post_fingerprint_sha256"],
+                        "ACTIVE", ordinal1_op,
+                    ),
+                    "source_disposition_row": (
+                        1, "NO_LEGACY_SOURCE", empty_inventory,
+                        "c1-fresh-empty-sqlite-utf8-v1", ordinal1_op,
+                        "clea-source-disposition/1",
+                    ),
+                    "source_disposition_history_row": (
+                        ordinal1_result["transition_id"], None, "NO_LEGACY_SOURCE",
+                        empty_inventory, "clea-source-disposition/1",
+                        ordinal1_result["operation_id"], ordinal1_op,
+                    ),
+                    "ledger_rows": [
+                        (
+                            LINEAGE_ID, 1, ordinal1_descriptor["artifact_id"],
+                            ordinal1_descriptor["artifact_sha256"], None, None, None,
+                            ordinal1_descriptor["pre_fingerprint_sha256"],
+                            ordinal1_descriptor["post_fingerprint_sha256"],
+                            ordinal1_op, manifest_digest,
+                        ),
+                        (
+                            LINEAGE_ID, 2, ordinal2_descriptor["artifact_id"],
+                            ordinal2_descriptor["artifact_sha256"], 1,
+                            ordinal1_descriptor["artifact_id"],
+                            ordinal1_descriptor["artifact_sha256"],
+                            ordinal2_result["ordinal2_operational_fields"]["pre_fingerprint_sha256"],
+                            ordinal2_result["ordinal2_operational_fields"]["post_fingerprint_sha256"],
+                            ordinal2_op, manifest_digest,
+                        ),
+                        (
+                            LINEAGE_ID, 3, ordinal3_descriptor["artifact_id"],
+                            ordinal3_descriptor["artifact_sha256"], 2,
+                            ordinal2_descriptor["artifact_id"],
+                            ordinal2_descriptor["artifact_sha256"],
+                            ordinal2_result["post_fingerprint_sha256"],
+                            phase_a["fingerprint_sha256"],
+                            operation_timestamp, manifest_digest,
+                        ),
+                    ],
+                    "installation_metadata_rows": [
+                        ("audit_hash_profile_range:0000000000000000001",
+                         '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}',
+                         ordinal2_result["database_created_at_utc"]),
+                        ("canonicalization_version", "clea-event-jcs-v1",
+                         ordinal2_result["database_created_at_utc"]),
+                        ("database_created_at_utc", ordinal2_result["database_created_at_utc"],
+                         ordinal2_result["database_created_at_utc"]),
+                        ("genesis_version", "clea-audit-genesis-v1",
+                         ordinal2_result["database_created_at_utc"]),
+                        ("hash_algorithm_version", "clea-event-hash-v1",
+                         ordinal2_result["database_created_at_utc"]),
+                        ("installation_id", ordinal2_result["installation_id"],
+                         ordinal2_result["database_created_at_utc"]),
+                        ("last_event_hash", "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8",
+                         ordinal2_result["database_created_at_utc"]),
+                        ("last_event_sequence", "0", ordinal2_result["database_created_at_utc"]),
+                        ("schema_format_version", "c1/clea-c1-lineage-v1/2",
+                         ordinal2_result["database_created_at_utc"]),
+                    ],
+                }
+                oracle = fingerprint_ordinal3_independent(readonly, expected)
+                self.assertEqual(
+                    oracle["fingerprint_sha256"], phase_a["fingerprint_sha256"]
+                )
+                self.assertEqual(
+                    oracle["fingerprint_sha256"], phase_b["fingerprint_sha256"]
+                )
             finally:
                 readonly.close()
 
