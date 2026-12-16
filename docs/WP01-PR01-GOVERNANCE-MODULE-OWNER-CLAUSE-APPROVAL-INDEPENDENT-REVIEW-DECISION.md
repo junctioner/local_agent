@@ -74,3 +74,19 @@ The repository-only search did not establish a prior named appointment. The curr
 This decision does not select a digest formula, approve an alias between `rfc8785/1` and another version label, define new schema/signatures, modify implementation, or authorize implementation. It does not run tests/CI, request reviewers, contact external people, change PR status, merge/close PR #102, activate Executors, or issue credentials.
 
 `execution_enabled=false` remains in force. All Executors and the Production Credential Issuer remain disabled.
+
+## 7. Superseding project-owner direction — single-developer governance
+Date: 2026-12-16
+
+The project owner has explicitly superseded the multi-role approval and independent-review workflow for this project. The project is to be delivered by one developer. The assistant is directed to determine and document the recommended technical solutions, trade-offs, assumptions, risks and acceptance criteria, and to proceed through design closure without waiting for additional role-holder approvals.
+
+Effective governance for this work:
+- No separate module-owner appointments or clause-scoped technical approvals are required.
+- No independent reviewer appointment, independence declaration or independent-review report is required.
+- No separate post-design implementation authorization gate is required. Once the design closure criteria are met, implementation may proceed under this project-owner direction.
+- The assistant's technical recommendations are the working design decisions unless a material product/business choice requires the project owner's input. Unresolved facts must be recorded as assumptions or blockers, not fabricated.
+- Engineering assurance remains mandatory: automated tests, reproducible evidence, data-integrity checks, migration/rollback safety, security review by the implementer, and cross-document consistency checks.
+
+This addendum supersedes §§1, 4 and 6 to the extent they require multiple role approvals, independent review, or a separate implementation authorization. Earlier records remain historical evidence of the workflow previously used, not current gates.
+
+This is a project-owner governance instruction, not evidence that technical design is already closed. Runtime implementation must still wait until the remaining design decisions and implementation specifications are complete.
