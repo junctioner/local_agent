@@ -250,3 +250,10 @@ The ordinal-2 artifact adds the STRICT `process_creation_observations` table, si
 The migration is one controlled `BEGIN IMMEDIATE` transaction covering DDL, singleton, integrity/postconditions, per-lineage ledger row and `user_version=2`; post-commit fresh-connection reconciliation is mandatory. No down-migration or automatic retry after uncertain commit. WP11 old-runner fence, verified Online Backup and exact C1 baseline preflight are mandatory before execution.
 
 This closes design only. No SQL artifact, checksum, fingerprint, runner, migration or test has been materialized or executed.
+
+
+## 15. C1 ordinal-1 physical design binding — 2026-12-16
+
+The authoritative physical contract is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. Ordinal 1 creates the five STRICT C1 metadata/source tables, exact append-only and lineage-state guards, complete typed source inventory, initial source disposition/history, lineage state and ordinal-1 C1 ledger in one `BEGIN IMMEDIATE` transaction. It leaves source rows in place and creates no active Task/TaskRevision/event/projection graph. The original `schema_migrations` ledger remains immutable; C1 uses `c1_migration_ledger`; `PRAGMA user_version` mirrors the active C1 ordinal only.
+
+The previous sequence that placed LA-01 at ordinal 2 is superseded. Correct sequence: ordinal 1 `c1_0001_lineage_bootstrap_v1`; ordinal 2 `c1_0002_core_schema_baseline_v1`; ordinal 3 `c1_0003_process_creation_observation_v1`. This corrects the dependency because metadata-only ordinal 1 does not create the parent application schema required by LA-01. Ordinal-2 core schema design/materialization is a separate prerequisite. Exact SQL bytes/checksums/fingerprints and all runtime evidence remain open; no migration is executed.
