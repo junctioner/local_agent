@@ -1203,7 +1203,7 @@ def build_ordinal3_inventory_components(connection: sqlite3.Connection) -> dict:
     """Build independent Ordinal-3 schema, active and metadata inventories."""
     admission = admit_ordinal3_schema(connection)
     source = build_source_inventory(connection)
-    if source["row_count"] != 0:
+    if source["pair_count"] != 0:
         raise RuntimeError("Ordinal-3 fresh baseline source inventory must be empty")
     schema = build_ordinal3_schema_inventory(connection)
     active = build_active_inventory(connection, "ORDINAL_3_POST")
@@ -1218,4 +1218,106 @@ def build_ordinal3_inventory_components(connection: sqlite3.Connection) -> dict:
         "source_inventory": source, "active_inventory": active,
         "metadata_inventory": metadata, "ledger_projection": ledger,
         "complete_c1_fingerprint": True,
+    }
+
+
+def admit_ordinal3_scope(connection: sqlite3.Connection, expected: dict) -> dict:
+    """Validate all three committed physical ledger rows and excluded evidence.
+
+    expected must be sourced from independently admitted manifests and operation
+    records; the oracle never treats database-resident excluded values as authority.
+    """
+    schema = admit_ordinal3_schema(connection)
+    required = {
+        "lineage_state_row", "source_disposition_row",
+        "source_disposition_history_row", "ledger_rows",
+        "installation_metadata_rows",
+    }
+    if type(expected) is not dict or set(expected) != required:
+        raise RuntimeError("Ordinal-3 expected evidence keys are incomplete or unexpected")
+    for table, count in (
+        ("c1_lineage_state", 1), ("c1_source_disposition", 1),
+        ("c1_source_disposition_history", 1), ("c1_source_inventory", 0),
+        ("installation_metadata", 9),
+    ):
+        if connection.execute(
+            f"SELECT count(*) FROM main.{_quote(table)}"
+        ).fetchone()[0] != count:
+            raise RuntimeError("Ordinal-3 control table cardinality mismatch: " + table)
+    lineage = connection.execute(
+        "SELECT state_id, lineage_id, lineage_contract_version, manifest_format_version, "
+        "manifest_digest_sha256, bootstrap_artifact_id, baseline_id, "
+        "pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, status, created_at_utc "
+        "FROM main.c1_lineage_state"
+    ).fetchone()
+    disposition = connection.execute(
+        "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
+        "classified_at_utc, contract_version FROM main.c1_source_disposition"
+    ).fetchone()
+    history = connection.execute(
+        "SELECT transition_id, from_disposition, to_disposition, inventory_digest_sha256, "
+        "contract_id, operation_id, occurred_at_utc FROM main.c1_source_disposition_history"
+    ).fetchone()
+    if tuple(lineage or ()) != tuple(expected["lineage_state_row"]):
+        raise RuntimeError("Ordinal-3 lineage identity or excluded evidence mismatch")
+    if tuple(disposition or ()) != tuple(expected["source_disposition_row"]):
+        raise RuntimeError("Ordinal-3 source disposition identity or timestamp mismatch")
+    if tuple(history or ()) != tuple(expected["source_disposition_history_row"]):
+        raise RuntimeError("Ordinal-3 disposition history evidence mismatch")
+    if lineage[0] != 1 or lineage[9] != "ACTIVE" or disposition[1] != "NO_LEGACY_SOURCE":
+        raise RuntimeError("Ordinal-3 lineage/disposition state is not admitted")
+    if disposition[3] != lineage[6] or history[1] is not None or history[2] != "NO_LEGACY_SOURCE":
+        raise RuntimeError("Ordinal-3 lineage/disposition relationship mismatch")
+    if history[3] != disposition[2] or history[4] != disposition[5] or history[6] != disposition[4]:
+        raise RuntimeError("Ordinal-3 disposition history does not bind disposition")
+    ledger = connection.execute(
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
+        "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 "
+        "FROM main.c1_migration_ledger ORDER BY ordinal"
+    ).fetchall()
+    expected_ledger = [tuple(item) for item in expected["ledger_rows"]]
+    if len(expected_ledger) != 3 or ledger != expected_ledger:
+        raise RuntimeError("Ordinal-3 three-row ledger or excluded operational fields mismatch")
+    if [item[1] for item in ledger] != [1, 2, 3]:
+        raise RuntimeError("Ordinal-3 ledger ordinals are not contiguous")
+    if any(item[0] != lineage[1] for item in ledger):
+        raise RuntimeError("Ordinal-3 ledger lineage identity mismatch")
+    if ledger[0][4:7] != (None, None, None):
+        raise RuntimeError("Ordinal-1 predecessor must be NULL")
+    if ledger[1][2] != "c1_0002_core_schema_baseline_v1" or ledger[1][4:7] != (
+        1, ledger[0][2], ledger[0][3]
+    ):
+        raise RuntimeError("Ordinal-2 predecessor chain mismatch")
+    if ledger[2][2] != "c1_0003_process_creation_observation_v1" or ledger[2][4:7] != (
+        2, ledger[1][2], ledger[1][3]
+    ):
+        raise RuntimeError("Ordinal-3 predecessor chain mismatch")
+    for row_value in ledger:
+        for digest_value in (row_value[3], row_value[7], row_value[8], row_value[10]):
+            if type(digest_value) is not str or re.fullmatch(r"[0-9a-f]{64}", digest_value) is None:
+                raise RuntimeError("Ordinal-3 ledger digest field is not lowercase SHA-256")
+    if ledger[1][7] != ledger[0][8] or ledger[2][7] != ledger[1][8]:
+        raise RuntimeError("Ordinal-3 ledger pre-fingerprint chain mismatch")
+    if ledger[0][10] != lineage[4] or ledger[0][7] != lineage[7] or ledger[0][8] != lineage[8]:
+        raise RuntimeError("Ordinal-1 ledger does not bind lineage state")
+    if not (lineage[10] == disposition[4] == history[6] == ledger[0][9]):
+        raise RuntimeError("Ordinal-1 operation timestamps do not agree")
+    metadata = connection.execute(
+        "SELECT key, value, updated_at_utc FROM main.installation_metadata ORDER BY key"
+    ).fetchall()
+    expected_metadata = [tuple(item) for item in expected["installation_metadata_rows"]]
+    if metadata != expected_metadata or len(metadata) != 9:
+        raise RuntimeError("Ordinal-3 installation metadata rows mismatch")
+    if any(item[2] != ledger[1][9] for item in metadata):
+        raise RuntimeError("Installation metadata timestamp does not bind Ordinal-2 operation")
+    if connection.execute(
+        "SELECT singleton, last_sequence FROM main.process_creation_observation_state"
+    ).fetchall() != [(1, 0)]:
+        raise RuntimeError("Ordinal-3 sequence state must be exactly singleton (1, 0)")
+    return {
+        "scope": "ORDINAL_3_POST", "ordinal": 3, "lineage_id": lineage[1],
+        "ledger_row_count": 3, "source_inventory_row_count": 0,
+        "excluded_physical_fields_validated": True,
+        "schema": schema, "sequence_state": [1, 0],
     }
