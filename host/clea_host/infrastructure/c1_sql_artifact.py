@@ -26,7 +26,7 @@ def parse_statement_artifact(
         raise SqlArtifactRejected("statement marker width must be 2 or 3")
     if type(expected_count) is not int or expected_count <= 0:
         raise SqlArtifactRejected("expected statement count must be a positive integer")
-    if raw.startswith(b"\\xef\\xbb\\xbf") or b"\\r" in raw or not raw.endswith(b"\\n"):
+    if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw or not raw.endswith(b"\n"):
         raise SqlArtifactRejected(
             f"{artifact_label} artifact must be BOM-free LF bytes with a final LF"
         )
@@ -36,7 +36,9 @@ def parse_statement_artifact(
         raise SqlArtifactRejected(f"{artifact_label} artifact must be ASCII") from exc
 
     digits = "{" + str(marker_width) + "}"
-    begin_re = re.compile(r"^-- CLEA-STATEMENT ([0-9]" + digits + r") BEGIN: ([A-Za-z0-9_ ]+)$")
+    begin_re = re.compile(
+        r"^-- CLEA-STATEMENT ([0-9]" + digits + r") BEGIN: ([A-Za-z0-9_ ]+)$"
+    )
     end_re = re.compile(r"^-- CLEA-STATEMENT ([0-9]" + digits + r") END$")
     lines = source.splitlines()
     sections: list[tuple[int, str, str]] = []
@@ -68,9 +70,11 @@ def parse_statement_artifact(
         if int(end.group(1)) != number:
             raise SqlArtifactRejected("statement end marker identity mismatch")
 
-        statement = "\\n".join(statement_lines).strip()
+        statement = "\n".join(statement_lines).strip()
         if not statement or not statement.endswith(";"):
-            raise SqlArtifactRejected(f"statement {number} must be non-empty and end with a semicolon")
+            raise SqlArtifactRejected(
+                f"statement {number} must be non-empty and end with a semicolon"
+            )
         sections.append((number, label, statement))
         index += 1
 
