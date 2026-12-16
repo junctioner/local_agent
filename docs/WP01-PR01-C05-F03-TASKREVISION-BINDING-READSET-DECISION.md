@@ -114,3 +114,12 @@ The owner may reject or revise this project-owner recommendation. No owner respo
 This record does not claim `bjw` personal approval; does not amend M2.9.2/M2.9.3/AUTH-31.2.5/AUTH-31.2.7; does not add a BindingRepository, field, table, digest, foreign key, SQL, schema, migration, Protocol signature, adapter, or runtime behavior; does not claim Launch Evidence readiness or adapter conformance; does not run tests; does not appoint/contact a reviewer; does not authorize TaskRevision implementation, Executor activation, production credential issuance, or real process execution; and does not change PR #102 state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 10. Superseding C05-F03 closure — 2026-12-16
+
+The current Launch predicate's exact read-set disposition is now closed by `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`.
+
+AUTH-31.2.10 XCR-01 and XCR-02 are adopted: TaskRevision, `request_revision`, `current_revision`, request digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are explicitly excluded from the mandatory current Launch read set. The Launch predicate requires exact Evidence/Attempt/Task association, authoritative event-ledger and transaction-group reads, and one same-snapshot RO-UoW. C-02's exact TaskRevision reader remains available to other use cases that require it; this decision does not remove or weaken that capability.
+
+The former owner-authored relationship-map and independent-review requirements are non-gating under the single-developer workflow. **C05-F03 CLOSED — DESIGN for the current Launch predicate.** LA-01, LV-01/LV-02, VS-01 and concrete adapter evidence remain separate blockers. No runtime or test execution is claimed.
