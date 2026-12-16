@@ -286,3 +286,11 @@ Required synchronization:
 Design closure does not materialize SQL bytes, checksums, manifest digest, pre/post fingerprints, exact trigger SQL, fixtures or Windows/SQLite runtime evidence. Those remain open engineering artifacts/evidence. No implementation authorization gate, independent reviewer or multi-role approval is introduced. Engineering acceptance gates remain mandatory.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+
+## 11. Statement-level materialization binding — 2026-12-16
+
+The ordered statement catalog is frozen in `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`. It fixes the order and count of 21 STRICT table definitions, 13 explicit indexes, 31 triggers, nine installation/genesis metadata seed rows, in-transaction validation and C1 ordinal-2 ledger/user_version finalization. It also fixes the FK dependency map and the no-legacy/no-business-row boundary.
+
+The statement specification is not executable SQL and does not materialize artifact bytes or checksums. Exact DDL SQL, raw checksum, manifest digest, fixture fingerprints and SQLite 3.37.0 execution evidence remain open.
