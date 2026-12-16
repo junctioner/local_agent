@@ -1179,10 +1179,10 @@ def ordinal3_candidate_schema_and_active_inventory(
         if row_count != 0:
             raise FingerprintRejected(f"First-release active table must be empty: {table_name}")
         descriptor = record([
-            ("table_name", sqlite_value(table_name)),
-            ("column_count", sqlite_value(len(columns))),
-            ("column_inventory_sha256", sqlite_value(column_digest)),
-            ("row_count_decimal", sqlite_value(str(row_count))),
+            ("table_name", table_name),
+            ("column_count", len(columns)),
+            ("column_inventory_sha256", column_digest),
+            ("row_count_decimal", str(row_count)),
         ])
         active_pairs.append((
             table_name.encode("utf-8"),
