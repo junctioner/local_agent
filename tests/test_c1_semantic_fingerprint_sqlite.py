@@ -162,7 +162,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 result["metadata_inventory"]["component_table_digests"]["c1_migration_ledger"],
             )
             self.assertEqual(result["fingerprint_sha256"], hashlib.sha256(
-                b"CLEA-SQLITE-SEMANTIC-FINGERPRINT\\x00v1\\x00"
+                b"CLEA-SQLITE-SEMANTIC-FINGERPRINT\x00v1\x00"
                 + len(result["canonical_envelope_bytes"]).to_bytes(8, "big")
                 + result["canonical_envelope_bytes"]
             ).hexdigest())

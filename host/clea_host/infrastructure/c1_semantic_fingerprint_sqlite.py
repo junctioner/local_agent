@@ -701,7 +701,7 @@ def fingerprint_ordinal2_post_candidate(
         raise FingerprintRejected("Envelope ledger digest does not bind metadata ledger table digest")
 
     canonical = rfc8785.dumps(envelope)
-    if not isinstance(canonical, bytes) or canonical.endswith(b"\\n") or canonical.startswith(b"\\xef\\xbb\\xbf"):
+    if not isinstance(canonical, bytes) or canonical.endswith(b"\n") or canonical.startswith(b"\xef\xbb\xbf"):
         raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
     fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
     return {
