@@ -49,7 +49,7 @@ Exactly one row per database, primary key constrained to `state_id=1`.
 
 Required columns:
 - `state_id INTEGER NOT NULL PRIMARY KEY CHECK(state_id=1)`;
-- `lineage_id TEXT NOT NULL`;
+- `lineage_id TEXT NOT NULL UNIQUE`;
 - `lineage_contract_version TEXT NOT NULL`;
 - `manifest_format_version TEXT NOT NULL`;
 - `manifest_digest_sha256 TEXT NOT NULL CHECK(length(...)=64)`;
@@ -78,7 +78,7 @@ STRICT, append-only, per-lineage ledger. Required columns:
 - `manifest_digest_sha256 TEXT NOT NULL CHECK(length(manifest_digest_sha256)=64)`;
 - primary key `(lineage_id, ordinal)`;
 - unique `(lineage_id, artifact_id)`;
-- foreign key `lineage_id` to `c1_lineage_state(lineage_id)` with RESTRICT semantics, using the exact unique key required by SQLite.
+- foreign key `lineage_id` to `c1_lineage_state(lineage_id)` with RESTRICT semantics; `c1_lineage_state.lineage_id` is explicitly UNIQUE so the parent key is valid under SQLite foreign-key rules.
 
 Ordinal 1 has NULL predecessor fields and exact manifest-declared bootstrap artifact identity/checksum. Ordinal N>1 must identify exactly ordinal N-1 and its exact artifact ID/checksum. No gaps, duplicate ordinals, unknown artifact IDs, or checksum substitutions are permitted. Insert-only trigger prevents UPDATE/DELETE. The source-controlled manifest is the authority; a database ledger row is evidence of a committed application, not permission to invent an artifact.
 
