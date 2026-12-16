@@ -122,6 +122,22 @@ The expected schema inventory includes all admitted application objects and ever
 | D-020 | Recognized source index/trigger/view SQL bytes change | Source-schema digest and source inventory digest change |
 | D-021 | SQLite-generated autoindex appears in schema inventory | Included in schema inventory, but not misclassified as a manifest-recognized source object |
 | D-022 | Source object type/name pair order changes | Canonical type/name byte ordering yields the same digest |
+| D-023 | Reorder the same row multiset, including one duplicate | Same table-data digest after ROW-byte sorting |
+| D-024 | Remove one duplicate row | Digest changes; multiplicity is significant |
+| D-025 | Change REAL -0.0 to +0.0 | Different VALUE bytes and table-data digest |
+| D-026 | Change TEXT U+00E9 to BLOB with identical UTF-8 bytes | Different VALUE bytes and table-data digest |
+| D-027 | Truncate TEXT at an embedded NUL | Different VALUE bytes and table-data digest |
+| D-028 | Supply 20 active table pairs in ordinal-1 pre-state | Reject; pre-state active inventory has zero pairs |
+| D-029 | Omit or add an active table pair in ordinal-2 post-state | Reject; exactly 20 identities required |
+| D-030 | Include installation_metadata in ordinal-1 metadata inventory | Reject; table is created by ordinal 2 |
+| D-031 | Omit installation_metadata from ordinal-2 metadata inventory | Reject; exactly six identities required |
+| D-032 | Omit one of the five ordinal-1 C1 control tables | Reject; exactly five identities required |
+| D-033 | Use full 11-column ordinal-2 ledger row or project ordinal-1 row to seven fields | Reject; projection applies only to ordinal-2 row |
+| D-034 | Use underlying table_xinfo cids instead of local projection ordinals 0–6 | Reject |
+| D-035 | Envelope ledger_projection_sha256 differs from the c1_migration_ledger metadata child digest | Reject component-binding predicate |
+| D-036 | Reorder metadata table names or source object pairs | Same digest after canonical ordering |
+| D-037 | Promote a SQLite-generated autoindex to manifest source inventory | Reject; autoindexes belong to schema inventory only |
+| D-038 | Use synthetic source-object examples as a NO_LEGACY_SOURCE fixture | Reject; source set must match admitted manifest/disposition |
 
 The active inventory MUST contain zero pairs in ordinal-1 pre-state because ordinal 2 has not created the 20 active business tables; it MUST contain exactly 20 pairs in ordinal-2 post-state, including zero-row tables. The metadata inventory MUST contain exactly five C1 control-table pairs in pre-state and six pairs in post-state after `installation_metadata` is created. The source inventory MUST include every manifest-recognized source object, including empty tables and recognized non-table objects. Autoindexes are derived SQLite schema objects: they are included in the schema inventory but are not reclassified as manifest-recognized source objects.
 
