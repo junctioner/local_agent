@@ -114,6 +114,8 @@ Each source-object descriptor RECORD has exactly:
 Each active-table descriptor RECORD has exactly:
 `table_name` (TEXT), `column_count` (INTEGER), `column_inventory_sha256` (TEXT lowercase hex), and `row_count_decimal` (TEXT canonical nonnegative decimal). Its table-data digest is a separate raw 32-byte child. The 20 table descriptors are sorted by unsigned lexicographic UTF-8 table-name bytes.
 
+The source-inventory payload is a COUNTED sequence of pairs sorted by source-object name. Each pair is `FRAME(source_descriptor_RECORD_bytes) || raw_32_byte_table_data_digest`; every recognized source object appears exactly once, including zero-row objects. The active-inventory payload is a COUNTED sequence of exactly 20 pairs sorted by active table-name bytes, each encoded as `FRAME(active_table_descriptor_RECORD_bytes) || raw_32_byte_table_data_digest`. The ordinal-1 pre-state uses the same 20-table list with zero rows and therefore a non-omitted deterministic active-inventory digest. A missing or extra pair is rejection.
+
 The metadata inventory payload is a COUNTED sequence of exactly six pairs. Each pair is `FRAME(UTF8(table_name)) || U64BE(row_count) || raw_32_byte_table_data_digest`, ordered by UTF-8 table-name bytes. The six names are exactly `c1_lineage_state`, `c1_migration_ledger`, `c1_source_disposition`, `c1_source_disposition_history`, `c1_source_inventory`, and `installation_metadata`. The table-data digest is computed by §6 over each table's canonical rows. The ordinal-2 ledger row's special seven-field projection is encoded as its row input; the other ledger rows use their complete table column set. The count is the number of encoded rows (not the number of ledger columns).
 
 The metadata inventory digest covers complete row inventories for `installation_metadata`, `c1_lineage_state`, `c1_source_inventory`, `c1_source_disposition`, and `c1_source_disposition_history`, plus the C1 migration ledger rows. For each of these tables, columns use exact `table_xinfo` order, rows use the ROW codec, sort by complete ROW bytes, and retain duplicates. Table names sort by unsigned lexicographic UTF-8 bytes. This makes all C1 control-state and source-disposition metadata part of the fingerprint rather than only selected summary fields.
@@ -131,8 +133,8 @@ Each component digest uses the domain framing in §2. Its payload is `COUNTED` o
 | Table descriptor | `CLEA-SQLITE-TABLE-DESCRIPTOR` | one complete table RECORD |
 | Table | `CLEA-SQLITE-TABLE` | table descriptor bytes, table-data digest bytes |
 | Schema inventory | `CLEA-SQLITE-SCHEMA-INVENTORY` | sorted schema-object RECORDs and introspection RECORDs |
-| Source inventory | `CLEA-SQLITE-SOURCE-INVENTORY` | sorted source object descriptors and table-data digests |
-| Active inventory | `CLEA-SQLITE-ACTIVE-INVENTORY` | 20 sorted active table descriptors and table digests |
+| Source inventory | `CLEA-SQLITE-SOURCE-INVENTORY` | sorted source-object descriptor/data-digest pairs |
+| Active inventory | `CLEA-SQLITE-ACTIVE-INVENTORY` | 20 sorted active-table descriptor/data-digest pairs |
 | Metadata inventory | `CLEA-SQLITE-METADATA-INVENTORY` | six control-table descriptors and their raw 32-byte table-data digests, ordered by table-name bytes |
 | Semantic envelope | `CLEA-SQLITE-SEMANTIC-FINGERPRINT` | canonical JCS envelope bytes |
 
