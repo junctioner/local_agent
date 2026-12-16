@@ -655,3 +655,8 @@ The statement specification and fingerprint contract now explicitly eliminate ci
 ## 32. C1 ordinal-2 semantic fingerprint v1 cross-document binding — 2026-12-16
 
 The exact canonical byte grammar and envelope are authoritative in `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md`; the parent baseline fingerprint/fixture contract now binds it. The queue records the design closure boundary. The new profile freezes the exact 15-key envelope, storage-class byte encoding, record/row framing, inventory ordering, digest domains and ledger projection without introducing a self-reference. Executable SQLite 3.37.0 mapping, code, golden-vector reproduction, fixture and runtime evidence remain open. No SQL, migration or runtime test was generated or executed.
+
+
+## 33. Semantic fingerprint SQLite schema inventory precision — 2026-12-16
+
+The fingerprint profile and parent contract agree on the SQLite 3.37.0 PRAGMA result-column mappings and schema inventory boundary. The `sqlite_schema.rootpage` physical locator alone is excluded; autoindexes remain part of the application schema inventory, while unexpected SQLite internal objects are rejected. This avoids treating physical page allocation as semantic schema while preventing broad internal-object exclusions from hiding drift. Implementation and runtime evidence remain open.
