@@ -146,3 +146,49 @@ This audit does not:
 - authorize implementation, Executor activation, production credential issuance, or real process execution.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 7. Addendum — expanded branch inventory and version-authority reconciliation
+
+Date: 2026-12-16
+
+This addendum records a second, branch-scoped source census using the GitHub Contents/Git Trees API. It refines the earlier limited path inspection; it does not convert absence from the inspected tree into a claim about external artifacts or other branches.
+
+### 7.1 Application error mapping inventory
+
+The complete `host/clea_host/application` directory on this design branch contains only:
+- `__init__.py`;
+- `task_request_factory.py`.
+
+There is no checked-in `application/errors.py`, `application/error_mapping.py`, or `application/contract_mapping.py` in that directory at this branch revision.
+
+The existing `TaskValidationError` in `task_request_factory.py` does expose stable validation codes for untrusted Task Protocol intake (for example, task shape, identifier, type, executor, timeout, and JSON validation failures). Those codes belong to request construction/validation. They do not classify exact TaskRevision reads, RO-UoW lifecycle failures, snapshot availability, persisted identity contradictions, or unsupported persisted ContractVersion values. They therefore cannot be reused as the C05-F04 read-error crosswalk without an authoritative semantic mapping.
+
+The complete `host/clea_host/domain` directory at this branch revision contains:
+`__init__.py`, `enums.py`, `errors.py`, `identifiers.py`, `immutable_json.py`, `reason_codes.py`, `states.py`, `task.py`, and `value_objects.py`.
+The inspected `errors.py` remains limited to generic/domain-validation errors and `CanonicalizationFailure(code="JCS_INPUT_INVALID")`; the inspected `value_objects.py` and `identifiers.py` do not define ContractVersion.
+
+**Refined determination:** the branch's checked-in Application/Domain implementation surface has no authoritative read-error mapping module or TaskRevision/RO-UoW read taxonomy. C05-F04 remains OPEN / BLOCKED pending an owner-authored mapping or separately authorized catalogue amendment. No identifiers are proposed by this addendum.
+
+### 7.2 ContractVersion authority reconciliation
+
+The source documents distinguish three separate facts:
+
+1. M2.10.6 §4.4 calls ContractVersion a controlled/fixed-format string and gives `task-schema/1.0+canonical-json/1` as an example. M2.10.6 §2 explicitly describes its directory layout as a target structure, not proof that the modules exist in the current repository.
+2. AUTH-16 §2's owner-approved version taxonomy enumerates EventSchemaVersion, SchemaVersion, PolicyVersion, TemplateVersion, RendererVersion, ResolverVersion, AuthorizationFlowVersion, CanonicalizationVersion, and HostVersion. It does not define a TaskRevision three-component ContractVersion grammar or a validator/registry for it. AUTH-16 §1 and §8 also state that synchronization into M2.10.6 and PR01-A remains pending.
+3. C05-F01 proposes the exact three-component TaskRevision selector `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`, explicitly extending the earlier illustrative two-component example and requiring a dedicated exact-match registry. This is a project-owner design baseline, not evidence that such a registry has been implemented or owner-approved at the technical clause level.
+
+The branch's checked-in Application and Domain inventories contain no ContractVersion validator, parser, registry, or TaskRevision contract-mapping module. The M2.10.6 example and AUTH-16 typed-version taxonomy must not be treated as an implementation of the C05-F01 three-component selector.
+
+**Refined determination:** F01 compatibility remains OPEN / NOT DEMONSTRATED. The required design closure is to identify or authorize the exact owner-controlled ContractVersion grammar/registry and reconcile its normative definition across C05-F01, C-01/C-03, M2.9.2/M2.9.3, M2.10.6, AUTH-16/AUTH-17, and PR01-A before implementation. Do not silently interpret the earlier two-component examples as aliases or accepted legacy mappings.
+
+### 7.3 Updated residual status
+
+| Item | Updated evidence | Status |
+|---|---|---|
+| C05-F04 stable read-error identifiers | Full checked-in Application/Domain directory inventory; intake validation codes are not read-error codes | OPEN / BLOCKED |
+| F01 three-component ContractVersion runtime compatibility | No implementation in inspected Application/Domain tree; normative version-document synchronization remains pending | OPEN / NOT DEMONSTRATED |
+| F01 cross-document grammar authority | C05-F01 proposal extends earlier illustrative two-component examples; exact owner-controlled registry contract still requires reconciliation | OPEN |
+| Implementation authorization | No change | NOT GRANTED |
+
+No runtime code, DDL, migration, adapter, test, credential, or Executor state was changed by this addendum. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
