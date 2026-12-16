@@ -646,3 +646,12 @@ The statement catalog is frozen at exactly 79 mutating statements (S001–S079);
 ## 34. C1 ordinal-1 FK parent-key design correction — closed
 
 `c1_lineage_state.lineage_id` is now explicitly UNIQUE, satisfying the SQLite parent-key requirement for the C1 ledger's lineage FK. Design correction is committed; exact SQLite 3.37.0 FK enforcement test remains part of materialization acceptance.
+
+
+## 35. C1 ordinal-2 materialization acceptance contract — 2026-12-16
+
+Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZATION-ACCEPTANCE-CONTRACT.md`.
+
+**Design closed:** exact terminal outcomes; immutable ordinal-1 admission and `NO_LEGACY_SOURCE` checks; pre-transaction connection settings; one `BEGIN IMMEDIATE` transaction for S001–S079; exact in-transaction postconditions; positive-COMMIT plus fresh read-only postflight; failure injection before/during/after every mutating statement; uncertain-COMMIT reconciliation; isolated backup/restore and immutable evidence package.
+
+**Still open:** executable SQL bytes, manifest/checksum/fingerprints, implementation, exact SQLite 3.37.0 execution, Windows runner acceptance, failure-injection results and verified backup/restore evidence. No SQL or migration has been generated or executed. `execution_enabled=false`.
