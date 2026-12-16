@@ -17,14 +17,14 @@ class C1SemanticFingerprintPrimitiveTests(unittest.TestCase):
             "010000000000000008fffffffffffffffe",
         )
         self.assertEqual(
-            sqlite_value("a\\x00b").hex(),
+            sqlite_value("a\x00b").hex(),
             "030000000000000003610062",
         )
-        self.assertEqual(sqlite_value(b"\\x00").hex(), "04000000000000000100")
+        self.assertEqual(sqlite_value(b"\x00").hex(), "04000000000000000100")
 
     def test_record_row_and_domain_digest_golden_vector(self) -> None:
-        values = [None, -2, "a\\x00b"]
-        encoded_record = record([("n", None), ("i", -2), ("t", "a\\x00b")])
+        values = [None, -2, "a\x00b"]
+        encoded_record = record([("n", None), ("i", -2), ("t", "a\x00b")])
         encoded_row = row(values)
         self.assertEqual(
             encoded_record.hex(),
@@ -49,7 +49,7 @@ class C1SemanticFingerprintPrimitiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             record([("x", 1), ("x", 2)])
         self.assertNotEqual(sqlite_value(0.0), sqlite_value(-0.0))
-        self.assertEqual(counted([]), b"\\x00" * 8)
+        self.assertEqual(counted([]), b"\x00" * 8)
 
 
 if __name__ == "__main__":
