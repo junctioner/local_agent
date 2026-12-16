@@ -41,7 +41,7 @@ class C1Ordinal1RunnerTests(unittest.TestCase):
 
     def test_parser_rejects_non_ascii_sql(self):
         with self.assertRaisesRegex(Ordinal1Rejected, "ASCII"):
-            parse_ordinal1_statements(b"-- \\xc3\\xa9\\n")
+            parse_ordinal1_statements(b"-- \xc3\xa9\n")
 
     def test_baseline_verifier_accepts_empty_utf8_database(self):
         connection = sqlite3.connect(":memory:")
