@@ -670,3 +670,8 @@ The fingerprint profile now defines exact table, source-object and active-table 
 ## 35. STRICT metadata fingerprint source cross-document binding — 2026-12-16
 
 The fingerprint profile now includes `PRAGMA table_list` and binds each table descriptor's STRICT flag and column count to the matching row, cross-checked against `table_xinfo`. The parent baseline/fixture contract records the same rule. The inventory therefore fingerprints the actual SQLite 3.37.0 STRICT property rather than inferring it from SQL text. Runtime evidence remains open.
+
+
+## 36. C1 control-state fingerprint and table-list scope audit — 2026-12-16
+
+The semantic fingerprint profile and parent contract now agree that the metadata digest covers all rows in the six C1 control/metadata tables, applying the bounded projection only to the ordinal-2 ledger row. The profile also pairs main-schema application objects with `table_list` records and rejects unexpected temp/internal objects, while excluding only SQLite pseudo-schema rows. This prevents control-state drift from escaping the semantic fingerprint. Executable reproduction remains open.
