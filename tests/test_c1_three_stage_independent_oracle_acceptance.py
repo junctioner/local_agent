@@ -103,7 +103,7 @@ class ThreeStageIndependentOracleAcceptanceTests(unittest.TestCase):
                     ordinal2_fields["manifest_digest_sha256"],
                 ],
                 [
-                    LINEAGE_ID, 3, ORDINAL3_ARTIFACT_ID, ordinal3_fields["artifact_sha256"],
+                    LINEAGE_ID, 3, ORDINAL3_ARTIFACT_ID, ordinal3["artifact_sha256"],
                     2, ORDINAL2_ARTIFACT_ID, ordinal2["artifact_sha256"],
                     ordinal3_fields["pre_fingerprint_sha256"],
                     ordinal3_fields["post_fingerprint_sha256"],
