@@ -20,9 +20,12 @@ The independent implementation has advanced to the inventory/projection slice:
 - It implements the schema-inventory digest framing and a fixed 15-key compact UTF-8 envelope serializer with a domain-separated semantic digest primitive.
 - It now exposes exact domain-separated digest preimages for row, table-data, table-descriptor, table, schema-inventory, source-inventory, active-inventory and metadata-inventory nodes, alongside the corresponding digest values.
 - Row-level preimages and table-data preimages are emitted in metadata, ledger and active-table evidence; active-table evidence also emits table-descriptor and table-node preimages.
+
+- The inventory component builder now also emits a deterministic JSON-safe evidence tree. Each byte string is represented as a lossless lowercase hex value plus its exact byte length; nested lists, tuples and mappings are traversed without changing scalar values. Unsupported Python object types fail closed.
+- Tests cover empty/non-empty byte strings, nested evidence, exact lengths, scalar preservation and rejection of unsupported values.
 - The envelope JCS implementation is intentionally limited to the normative fixed ASCII-key/string-value envelope model. Independent tests now cover RFC 8785 string escaping, Unicode scalar handling and ASCII key sorting; this is not yet a claim of complete general-purpose RFC 8785 conformance.
 
-The Python tests now exercise the inventory projections, ledger excluded-field invariance, metadata/ledger digest equality, explicit zero-pair pre-state active inventory, ordinal-specific schema admission rejection, fail-closed non-empty source inventory, envelope scope/digest-width checks, and exact envelope key count in addition to the primitive codec and read-only introspection. The exact SQLite 3.37.0 workflow discovers this test through its existing `test_c1_*.py` suite selector.
+The Python tests now exercise the inventory projections, ledger excluded-field invariance, metadata/ledger digest equality, explicit zero-pair pre-state active inventory, ordinal-specific schema admission rejection, fail-closed non-empty source inventory, envelope scope/digest-width checks, exact envelope key count, JCS string vectors, digest preimage framing, row-preimage identity and lossless JSON evidence encoding in addition to the primitive codec and read-only introspection. The exact SQLite 3.37.0 workflow discovers this test through its existing `test_c1_*.py` suite selector.
 
 ## Explicit limitations
 
