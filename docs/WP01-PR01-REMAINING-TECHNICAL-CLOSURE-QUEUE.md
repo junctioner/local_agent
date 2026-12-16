@@ -655,3 +655,12 @@ Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZATION-ACCEPTANCE-
 **Design closed:** exact terminal outcomes; immutable ordinal-1 admission and `NO_LEGACY_SOURCE` checks; pre-transaction connection settings; one `BEGIN IMMEDIATE` transaction for S001–S079; exact in-transaction postconditions; positive-COMMIT plus fresh read-only postflight; failure injection before/during/after every mutating statement; uncertain-COMMIT reconciliation; isolated backup/restore and immutable evidence package.
 
 **Still open:** executable SQL bytes, manifest/checksum/fingerprints, implementation, exact SQLite 3.37.0 execution, Windows runner acceptance, failure-injection results and verified backup/restore evidence. No SQL or migration has been generated or executed. `execution_enabled=false`.
+
+
+## 36. C1 ordinal-2 fixture and semantic fingerprint contract — 2026-12-16
+
+Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`.
+
+**Design closed:** raw file SHA-256 is distinct from semantic database fingerprint; canonical ordinal-1 fixture provenance; pre-fingerprint and post-fingerprint inventory scopes; exact SQLite storage-class preservation requirements; deterministic schema/source inventory; fingerprint exclusions; isolated Online Backup/restore comparison; and binding of fixture, artifact, Manifest, runtime and pre/post evidence.
+
+**Open concrete artifacts/evidence:** exact canonical envelope and byte-framing constants, executable implementation and independently reproduced golden vectors, canonical fixture and raw checksum, actual pre/post fingerprints, exact SQLite 3.37.0 behavior, failure injection, backup/restore and Windows runner evidence. No SQL or migration was generated or executed. `execution_enabled=false`.
