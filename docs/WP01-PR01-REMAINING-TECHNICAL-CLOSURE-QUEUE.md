@@ -664,3 +664,8 @@ Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FI
 **Design closed:** raw file SHA-256 is distinct from semantic database fingerprint; canonical ordinal-1 fixture provenance; pre-fingerprint and post-fingerprint inventory scopes; exact SQLite storage-class preservation requirements; deterministic schema/source inventory; fingerprint exclusions; isolated Online Backup/restore comparison; and binding of fixture, artifact, Manifest, runtime and pre/post evidence.
 
 **Open concrete artifacts/evidence:** exact canonical envelope and byte-framing constants, executable implementation and independently reproduced golden vectors, canonical fixture and raw checksum, actual pre/post fingerprints, exact SQLite 3.37.0 behavior, failure injection, backup/restore and Windows runner evidence. No SQL or migration was generated or executed. `execution_enabled=false`.
+
+
+## 37. C1 ordinal-2 ledger self-reference correction — 2026-12-16
+
+A dependency review identified a circularity risk if S078 embedded the SQL artifact's own checksum or Manifest digest as SQL literals, or if the post-fingerprint hashed its own ledger fingerprint fields. The design is corrected: S078 is a fixed prepared INSERT with eleven positional parameters; values are bound, never interpolated. The post-fingerprint includes the ledger's seven stable identity/predecessor fields and excludes exactly `pre_fingerprint_sha256`, `post_fingerprint_sha256`, `manifest_digest_sha256` and `applied_at_utc`; all four are independently validated. The SQL artifact checksum and Manifest digest are therefore computable without self-reference. No SQL was generated or executed.
