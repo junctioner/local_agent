@@ -203,6 +203,8 @@ def apply_ordinal1(
     *,
     manifest_bytes: bytes,
     sql_artifact_bytes: bytes,
+    ordinal2_artifact_bytes: bytes | None = None,
+    ordinal3_artifact_bytes: bytes | None = None,
     disposable_acceptance: bool = False,
 ):
     """Bootstrap a new disposable acceptance database; production use is disabled."""
@@ -216,7 +218,10 @@ def apply_ordinal1(
         raise Ordinal1Rejected("SQL bytes do not match the frozen ordinal-1 artifact")
     sections = parse_ordinal1_statements(sql_artifact_bytes)
     manifest_result = verify_c1_manifest(
-        manifest_bytes, ordinal1_artifact_bytes=sql_artifact_bytes
+        manifest_bytes,
+        ordinal1_artifact_bytes=sql_artifact_bytes,
+        ordinal2_artifact_bytes=ordinal2_artifact_bytes,
+        ordinal3_artifact_bytes=ordinal3_artifact_bytes,
     )
     artifact = manifest_result["manifest"]["artifacts"][0]
     if len(set(artifact["post_fingerprint_sha256"])) == 1:
