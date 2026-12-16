@@ -237,3 +237,16 @@ Before any existing database can be bootstrapped or admitted:
 No DDL, migration artifact, runtime code, installer, Registry, ACL, process, database, backup, restore or test was changed or executed. No CI evidence is claimed.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 14. C1 ordinal-2 LA-01 migration binding — 2026-12-16
+
+The detailed materialization contract is now authoritative in `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
+
+C1 ordinal 1 remains the lineage bootstrap/baseline/source-disposition operation. LA-01 is C1 ordinal 2, stable artifact ID `c1_0002_process_creation_observation_v1`, and may run only after ordinal 1 is committed and source disposition is exactly `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` remains maintenance-only and cannot advance to ordinal 2. Unknown or contradictory populations remain blocked.
+
+The ordinal-2 artifact adds the STRICT `process_creation_observations` table, singleton sequence state, nullable `audit_transactions.process_creation_observation_sequence` FK, and the exact append-only indexes/triggers specified by LA-01. The migration manifest binds raw artifact checksum, predecessor, pre/post baseline fingerprints, runtime compatibility and postflight predicate-set version. Checksums and concrete fingerprints remain UNMATERIALIZED until exact SQL bytes and fixtures exist.
+
+The migration is one controlled `BEGIN IMMEDIATE` transaction covering DDL, singleton, integrity/postconditions, per-lineage ledger row and `user_version=2`; post-commit fresh-connection reconciliation is mandatory. No down-migration or automatic retry after uncertain commit. WP11 old-runner fence, verified Online Backup and exact C1 baseline preflight are mandatory before execution.
+
+This closes design only. No SQL artifact, checksum, fingerprint, runner, migration or test has been materialized or executed.
