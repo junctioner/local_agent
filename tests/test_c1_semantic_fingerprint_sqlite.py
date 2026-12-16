@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+import sqlite3
+import unittest
+from pathlib import Path
+
+from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
+    FingerprintRejected,
+    fingerprint_ordinal1_pre,
+)
+from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
+
+
+class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
+    def _database(self) -> tuple[sqlite3.Connection, dict[str, str]]:
+        connection = sqlite3.connect(":memory:")
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("BEGIN IMMEDIATE")
+        timestamp = "2026-12-16T00:00:00.000Z"
+        pre = "8238ae3fe9a93fdc835775a54f2a10a3246cd07848358a531eed253cbd93e2db"
+        post = "2" * 64
+        manifest = "1" * 64
+        inventory = "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"
+        params = {
+            "lineage_id": "clea-c1-lineage-v1",
+            "lineage_contract_version": "clea-migration-lineage/1",
+            "manifest_format_version": "clea-migration-manifest-jcs/1",
+            "manifest_digest_sha256": manifest,
+            "bootstrap_artifact_id": "c1_0001_lineage_bootstrap_v1",
+            "baseline_id": "c1-fresh-empty-sqlite-utf8-v1",
+            "pre_bootstrap_fingerprint_sha256": pre,
+            "post_bootstrap_fingerprint_sha256": post,
+            "created_at_utc": timestamp,
+            "inventory_digest_sha256": inventory,
+            "classified_at_utc": timestamp,
+            "transition_id": "00000000-0000-4000-8000-000000000001",
+            "operation_id": "00000000-0000-4000-8000-000000000002",
+            "occurred_at_utc": timestamp,
+            "artifact_id": "c1_0001_lineage_bootstrap_v1",
+            "artifact_sha256": EXPECTED_ARTIFACT_SHA256,
+            "pre_fingerprint_sha256": pre,
+            "post_fingerprint_sha256": post,
+            "applied_at_utc": timestamp,
+        }
+        root = Path(__file__).resolve().parents[1]
+        sql = (root / "migrations/c1/0001_lineage_bootstrap_v1.sql").read_text(encoding="utf-8")
+        lines = sql.splitlines()
+        sections = []
+        i = 0
+        while i < len(lines):
+            if lines[i].startswith("-- CLEA-STATEMENT ") and " BEGIN: " in lines[i]:
+                number = int(lines[i].split()[1])
+                end = f"-- CLEA-STATEMENT {number:02d} END"
+                i += 1
+                body = []
+                while i < len(lines) and lines[i] != end:
+                    body.append(lines[i]); i += 1
+                sections.append((number, "\n".join(body).strip()))
+            i += 1
+        for number, statement in sections:
+            if number in (17, 18, 19, 20):
+                connection.execute(statement, params)
+            else:
+                connection.execute(statement)
+        return connection, {
+            "manifest_digest_sha256": manifest,
+            "pre_fingerprint_sha256": pre,
+            "post_fingerprint_sha256": post,
+            "operation_timestamp_utc": timestamp,
+            "inventory_digest_sha256": inventory,
+        }
+
+    def test_collects_canonical_ordinal1_envelope(self) -> None:
+        connection, expected = self._database()
+        try:
+            result = fingerprint_ordinal1_pre(
+                connection, expected_operational_fields=expected
+            )
+            self.assertEqual(result["envelope"]["scope"], "ORDINAL_1_PRE")
+            self.assertEqual(result["envelope"]["ordinal_decimal"], "1")
+            self.assertEqual(result["envelope"]["active_business_table_count_decimal"], "0")
+            self.assertEqual(len(result["fingerprint_sha256"]), 64)
+            self.assertTrue(result["canonical_envelope_bytes"].startswith(b"{"))
+            self.assertEqual(result["inventory_manifest"]["source_object_count"], "0")
+            self.assertEqual(len(result["inventory_manifest"]["introspection_groups"]), 25)
+        finally:
+            connection.close()
+
+    def test_rejects_mutated_excluded_ledger_field(self) -> None:
+        connection, expected = self._database()
+        try:
+            connection.execute(
+                "UPDATE c1_migration_ledger SET applied_at_utc='2026-12-17T00:00:00.000Z'"
+            )
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal1_pre(
+                    connection, expected_operational_fields=expected
+                )
+        finally:
+            connection.close()
+
+    def test_rejects_unexpected_schema_object(self) -> None:
+        connection, expected = self._database()
+        try:
+            connection.execute("CREATE TABLE unexpected (id INTEGER) STRICT")
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal1_pre(
+                    connection, expected_operational_fields=expected
+                )
+        finally:
+            connection.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
