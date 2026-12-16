@@ -13,6 +13,9 @@ _SCHEMA_NAMES = (
     "task.received",
     "task.schema_validated",
     "task.validation_failed",
+    "task.revision_created",
+    "task.duplicate_received",
+    "task.state_changed",
 )
 
 
@@ -80,6 +83,37 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
         ):
             with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
                 self.validator.validate("task.validation_failed", 1, self.envelope, payload)
+
+
+    def test_task_revision_created_requires_monotonic_revision_and_digest(self):
+        self.assertIsNone(self.validator.validate(
+            "task.revision_created", 1, self.envelope,
+            {"previous_revision": 1, "new_digest": "b" * 64},
+        ))
+        for payload in (
+            {"previous_revision": 0, "new_digest": "b" * 64},
+            {"previous_revision": 1, "new_digest": "B" * 64},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("task.revision_created", 1, self.envelope, payload)
+
+    def test_task_duplicate_received_requires_explicit_digest_match_boolean(self):
+        valid = {"request_id": "req_00000002", "existing_event_id": "evt_00000001", "digest_match": False}
+        self.assertIsNone(self.validator.validate(
+            "task.duplicate_received", 1, self.envelope, valid
+        ))
+        invalid = {**valid, "digest_match": "false"}
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("task.duplicate_received", 1, self.envelope, invalid)
+
+    def test_task_state_changed_uses_closed_task_state_enum(self):
+        valid = {"from_state": "RECEIVED", "to_state": "ELIGIBLE", "causing_event_id": "evt_00000001"}
+        self.assertIsNone(self.validator.validate(
+            "task.state_changed", 1, self.envelope, valid
+        ))
+        invalid = {**valid, "to_state": "MAGIC"}
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("task.state_changed", 1, self.envelope, invalid)
 
     def test_schema_identity_and_dialect_are_checked(self):
         def wrong_loader(event_type, version):
