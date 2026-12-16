@@ -1,21 +1,15 @@
 name: CLEA SQLite 3.37.0 Acceptance
 
 on:
-  workflow_dispatch:
   push:
     branches: ["impl/**"]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: clea-sqlite-337-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  sqlite-337-acceptance-runtime:
+  sqlite337:
     name: SQLite 3.37.0 runtime gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -33,20 +27,16 @@ jobs:
           auto-activate-base: false
 
       - name: Install exact SQLite runtime
-        shell: bash -l {0}
-        run: conda install --yes sqlite=3.37.0
+        run: conda install --name c1-sqlite-337 --yes sqlite=3.37.0
 
       - name: Verify exact Python SQLite binding and runtime
-        shell: bash -l {0}
         run: |
-          python -c "import sqlite3; assert sqlite3.sqlite_version_info == (3, 37, 0), sqlite3.sqlite_version; print(sqlite3.sqlite_version); print(sqlite3.connect(':memory:').execute('select sqlite_source_id()').fetchone()[0])"
+          conda run --name c1-sqlite-337 python -c "import sqlite3; assert sqlite3.sqlite_version_info == (3, 37, 0), sqlite3.sqlite_version; print(sqlite3.sqlite_version); print(sqlite3.connect(':memory:').execute('select sqlite_source_id()').fetchone()[0])"
 
       - name: Install hash-pinned Python canonicalizer
-        shell: bash -l {0}
-        run: python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
+        run: conda run --name c1-sqlite-337 python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
 
       - name: Test exact SQLite 3.37.0 transaction semantics and C1 gates
-        shell: bash -l {0}
         run: |
-          python -m unittest tests.test_c1_sqlite_337_runtime -v
-          python -m unittest tests.test_c1_ordinal1_runner -v
+          conda run --name c1-sqlite-337 python -m unittest tests.test_c1_sqlite_337_runtime -v
+          conda run --name c1-sqlite-337 python -m unittest tests.test_c1_ordinal1_runner -v
