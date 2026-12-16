@@ -54,6 +54,8 @@ No canonical expected digest is generated or guessed in this stage. Production m
 
 
 ## Latest incremental evidence
+- The initial C1 ordinal-3 SQL artifact (`migrations/c1/0003_process_creation_observation_v1.sql`) is now materialized as nine individually executable statements. Exact SQLite 3.37.0 component acceptance executed all nine statements in one `BEGIN IMMEDIATE` transaction against synthetic parent tables; both SQLite Acceptance and Ubuntu/Windows CLEA CI passed at HEAD `517898983c7036903e0ee831f576d34b5c2acb7f`. This does not constitute canonical ordinal-2 fixture or final Manifest acceptance.
+
 
 - Exact SQLite 3.37.0 component acceptance now exercises the LA-01 nullable `audit_transactions` FK-column DDL against STRICT scratch tables with `PRAGMA foreign_keys=ON` and an explicit `BEGIN IMMEDIATE` transaction. It verifies pre-existing transaction rows receive NULL, the ledger table remains STRICT, invalid references are rejected, valid references are accepted, and `foreign_key_check` is clean.
 - This component test passed in the exact SQLite 3.37.0 workflow on 2026-12-16 (run `49772104994`); CLEA CI also passed on Ubuntu and Windows (run `49772104911`), both at HEAD `8a1febff4713372c16493e7827c8d72b89171d82`.

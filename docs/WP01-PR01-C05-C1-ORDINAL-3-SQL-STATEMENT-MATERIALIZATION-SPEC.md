@@ -41,6 +41,16 @@ All statements are executed individually in one \`BEGIN IMMEDIATE\` transaction.
 
 The separate runtime acceptance test verifies nullable FK-column addition against STRICT scratch tables with foreign keys enabled and an explicit write transaction. It verifies existing rows remain NULL, invalid references fail, valid references succeed, and \`foreign_key_check\` is clean. This proves the SQLite operation is supported in the tested conditions; it is not a canonical ordinal-2 fixture or full migration acceptance.
 
+
+### 3.1 Exact SQLite 3.37.0 artifact execution evidence
+
+The nine statements in the materialized artifact were parsed and executed individually, in order, inside one explicit `BEGIN IMMEDIATE` transaction against a synthetic parent-schema fixture on the exact SQLite 3.37.0 runtime. The test verifies the UTF-8/no-BOM/final-LF artifact envelope, contiguous statement markers, both STRICT tables, singleton seed, ordinal-3 ledger insertion, `user_version=3`, preservation of pre-existing audit rows as NULL, valid and invalid audit references, and observation UPDATE/DELETE rejection.
+
+- CLEA SQLite 3.37.0 Acceptance: **PASS**, run `49772703986`, HEAD `517898983c7036903e0ee831f576d34b5c2acb7f`.
+- CLEA CI: **PASS**, Ubuntu and Windows, run `49772704097`, same HEAD.
+
+This is exact-runtime artifact component acceptance only. The parent tables in this test are intentionally synthetic and do not prove compatibility with the complete canonical ordinal-2 fixture or its independently admitted Manifest/operation evidence.
+
 ## 4. Remaining acceptance gates
 
 1. Parse and execute all nine statements individually through the ordinal-3 runner.
