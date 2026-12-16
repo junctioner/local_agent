@@ -117,7 +117,10 @@ The exact ordinal-2 trigger inventory is:
 - `results_no_update`, `results_no_delete`;
 - `evidence_no_update`, `evidence_no_delete`;
 - `recovery_observations_no_update`, `recovery_observations_no_delete`;
-- `installation_metadata_hash_profile_no_update`, `installation_metadata_hash_profile_no_delete`.
+- `recovery_sessions_identity_immutable`, `recovery_sessions_no_delete`;
+- `installation_metadata_key_immutable`, `installation_metadata_no_delete`, `installation_metadata_hash_profile_no_update`.
+
+This inventory is authoritative and contains exactly 34 triggers, matching the frozen S035–S068 statement catalog and the baseline fingerprint contract. The prior 31-trigger list was incomplete: it omitted the two recovery-session guards and incorrectly used `installation_metadata_hash_profile_no_delete` in place of the three installation-metadata guards above. Hash-profile rows remain insert-only through `installation_metadata_hash_profile_no_update`; all metadata keys are immutable and metadata rows cannot be deleted.
 
 Immutable records are append-only. Task rows may update only the current-revision pointer and update timestamp; task identity and creation time are immutable, and task deletion is forbidden. Authorization request identity and creation/expiry facts are immutable; lifecycle state remains event-derived. Capability-token updates are restricted to the allowed state/consumed-time transition; identity, hash, authorization, task/resource digest, policy and issued/expiry facts never change. Projection rows are mutable derived state and are not append-only. `tasks` may update only its current-revision pointer and update timestamp under the Task aggregate UoW; task identity and creation time are immutable. `recovery_sessions` may update only its controlled recovery lifecycle fields. Recovery-session identity/trigger/start-time facts are immutable; only controlled lifecycle fields may change. Installation metadata keys are immutable and no metadata row may be deleted. Installation metadata event-head values are updated only by EventStore within the same event UoW; hash-profile range keys are insert-only.
 
