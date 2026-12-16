@@ -332,6 +332,136 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             connection.close()
 
 
+class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
+    def _committed_fixture(self):
+        bootstrap, ordinal1_evidence = C1Ordinal1FingerprintCollectorTests()._database()
+        temporary = tempfile.TemporaryDirectory()
+        database_path = Path(temporary.name) / "phase-b-negative.sqlite"
+        bootstrap.commit()
+        destination = sqlite3.connect(database_path)
+        try:
+            bootstrap.backup(destination)
+        finally:
+            destination.close()
+            bootstrap.close()
+
+        migration = sqlite3.connect(database_path)
+        migration.execute("PRAGMA foreign_keys=ON")
+        migration.execute("BEGIN IMMEDIATE")
+        sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
+        timestamp = "2026-12-16T00:00:00.000Z"
+        values = {
+            69: ("fixture-installation-id", timestamp),
+            70: (timestamp, timestamp),
+            71: (timestamp,), 72: (timestamp,), 73: (timestamp,),
+            74: (timestamp,), 75: (timestamp,), 76: (timestamp,),
+            77: ("c1/clea-c1-lineage-v1/2", timestamp),
+        }
+        for number, _label, statement in sections[:77]:
+            migration.execute(statement, values[number] if number >= 69 else ())
+        operation_timestamp = "2026-12-16T00:01:00.000Z"
+        ordinal2_evidence = {
+            "pre_fingerprint_sha256": ordinal1_evidence["post_fingerprint_sha256"],
+            "post_fingerprint_sha256": "0" * 64,
+            "manifest_digest_sha256": "3" * 64,
+            "operation_timestamp_utc": operation_timestamp,
+        }
+        pending = {
+            "lineage_id": "clea-c1-lineage-v1", "ordinal": 2,
+            "artifact_id": ORDINAL_2_ARTIFACT_ID,
+            "artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+            "predecessor_ordinal": 1,
+            "predecessor_artifact_id": "c1_0001_lineage_bootstrap_v1",
+            "predecessor_artifact_sha256": "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
+        }
+        candidate = fingerprint_ordinal2_post_candidate(
+            migration, pending_ledger_projection=pending,
+            expected_final_user_version=2,
+        )
+        ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
+        statements = {number: statement for number, _label, statement in sections}
+        migration.execute(statements[78], (
+            "clea-c1-lineage-v1", 2, ORDINAL_2_ARTIFACT_ID,
+            ORDINAL_2_ARTIFACT_SHA256, 1, "c1_0001_lineage_bootstrap_v1",
+            "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
+            ordinal2_evidence["pre_fingerprint_sha256"],
+            ordinal2_evidence["post_fingerprint_sha256"], operation_timestamp,
+            ordinal2_evidence["manifest_digest_sha256"],
+        ))
+        migration.execute(statements[79])
+        migration.commit()
+        migration.close()
+        committed = sqlite3.connect(f"file:{database_path.as_posix()}?mode=ro", uri=True)
+        committed.execute("PRAGMA query_only=ON")
+        return temporary, database_path, committed, candidate, ordinal1_evidence, ordinal2_evidence
+
+    def test_each_ordinal2_excluded_evidence_field_is_mandatory_and_bound_to_physical_ledger(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            for field in (
+                "pre_fingerprint_sha256", "post_fingerprint_sha256",
+                "manifest_digest_sha256", "operation_timestamp_utc",
+            ):
+                with self.subTest(field=field):
+                    tampered = dict(ordinal2)
+                    tampered[field] = (
+                        "2026-12-16T00:02:00.000Z"
+                        if field == "operation_timestamp_utc" else "f" * 64
+                    )
+                    with self.assertRaises(FingerprintRejected):
+                        fingerprint_ordinal2_post_committed(
+                            connection, phase_a_candidate=candidate,
+                            ordinal1_operational_fields=ordinal1,
+                            ordinal2_operational_fields=tampered,
+                        )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_connection_without_query_only(self):
+        temporary, path, _readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        writable = sqlite3.connect(path)
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    writable, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                )
+        finally:
+            writable.close()
+            _readonly.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_missing_physical_ordinal2_ledger_row(self):
+        temporary, path, _readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        writable = sqlite3.connect(path)
+        try:
+            triggers = writable.execute(
+                "SELECT name FROM sqlite_schema WHERE type='trigger' "
+                "AND tbl_name='c1_migration_ledger'"
+            ).fetchall()
+            for (name,) in triggers:
+                writable.execute('DROP TRIGGER "' + name.replace('"', '""') + '"')
+            writable.execute("DELETE FROM c1_migration_ledger WHERE ordinal=2")
+            writable.commit()
+        finally:
+            writable.close()
+            _readonly.close()
+        altered = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        altered.execute("PRAGMA query_only=ON")
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    altered, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                )
+        finally:
+            altered.close()
+            temporary.cleanup()
+
+
 class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
     def _database(self, post_digest: str | None = None) -> tuple[sqlite3.Connection, dict[str, str]]:
         connection = sqlite3.connect(":memory:")
