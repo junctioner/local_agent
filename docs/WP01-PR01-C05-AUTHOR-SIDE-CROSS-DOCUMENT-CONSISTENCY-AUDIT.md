@@ -650,3 +650,8 @@ The normative document is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-
 ## 31. C1 ordinal-2 S078 and fingerprint self-reference audit — 2026-12-16
 
 The statement specification and fingerprint contract now explicitly eliminate circular dependencies: S078 uses eleven fixed positional bind parameters and never interpolates its own SQL checksum or Manifest digest. The ordinal-2 post-fingerprint includes the ledger's stable identity/predecessor fields and excludes only the four self-referential/volatile ledger fields (pre-fingerprint, post-fingerprint, Manifest digest and applied timestamp), which remain independently checked. The acceptance contract records the same rule. No SQL or runtime test has been generated or executed.
+
+
+## 32. C1 ordinal-2 semantic fingerprint v1 cross-document binding — 2026-12-16
+
+The exact canonical byte grammar and envelope are authoritative in `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md`; the parent baseline fingerprint/fixture contract now binds it. The queue records the design closure boundary. The new profile freezes the exact 15-key envelope, storage-class byte encoding, record/row framing, inventory ordering, digest domains and ledger projection without introducing a self-reference. Executable SQLite 3.37.0 mapping, code, golden-vector reproduction, fixture and runtime evidence remain open. No SQL, migration or runtime test was generated or executed.
