@@ -949,7 +949,7 @@ def ordinal2_candidate_schema_and_active_inventory(
     active_pairs: list[tuple[bytes, bytes]] = []
     active_counts: dict[str, str] = {}
     active_table_digests: dict[str, str] = {}
-    for table_name in sorted(ORDINAL_2_ACTIVE_TABLES, key=lambda s: s.encode("utf-8")):
+    for table_name in sorted(ORDINAL_3_ACTIVE_TABLES, key=lambda s: s.encode("utf-8")):
         table_info = table_list_by_name[table_name]
         columns = _table_columns(connection, table_name)
         if len(columns) != table_info[3] or not columns:
@@ -1512,7 +1512,7 @@ def fingerprint_ordinal2_post_candidate(
         "source_disposition": "NO_LEGACY_SOURCE",
         "source_inventory_sha256": source_digest.hex(),
         "user_version_decimal": "2",
-        "active_business_table_count_decimal": "20",
+        "active_business_table_count_decimal": "21",
     }
     expected_keys = {
         "active_inventory_sha256", "database_encoding", "envelope_version",
