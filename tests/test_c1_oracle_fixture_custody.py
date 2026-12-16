@@ -42,7 +42,10 @@ class C1OracleFixtureCustodyTests(unittest.TestCase):
             original_size = candidate.stat().st_size
             os.chmod(candidate, 0o444)
 
-            evidence = inspect_ordinal3_database(candidate, expected)
+            try:
+                evidence = inspect_ordinal3_database(candidate, expected)
+            finally:
+                os.chmod(candidate, 0o600)
 
             self.assertTrue(evidence["read_only"])
             self.assertTrue(evidence["transaction_snapshot"])
