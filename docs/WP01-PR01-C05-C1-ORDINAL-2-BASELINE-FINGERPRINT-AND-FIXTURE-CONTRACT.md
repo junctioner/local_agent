@@ -208,7 +208,21 @@ All values must be concrete and cross-reference the exact run identity. The ordi
 
 Any mismatch, unsupported storage-class behavior, source drift, missing object, extra object, changed row multiplicity, unrecognized encoding, or unclassified excluded field blocks acceptance.
 
-## 11. Closure and remaining evidence
+## 11. Semantic Fingerprint v1 byte-grammar binding
+
+The exact profile is frozen in `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md`. It normatively defines:
+- profile/envelope/codec identifiers;
+- U64BE, FRAME, COUNTED, typed SQLite value, RECORD and ROW encodings;
+- exact UTF-8-only admission and lossless storage-class handling;
+- schema/source/active/metadata inventory composition and deterministic ordering;
+- hierarchical SHA-256 domains and raw-digest-byte composition;
+- the exact 15-key RFC 8785 envelope, with all potentially wide integers represented as canonical decimal strings;
+- ordinal-1 pre and ordinal-2 post scope predicates and the ledger's exact 7-field included / 4-field independently validated excluded projection;
+- mandatory primitive, schema, data, full-envelope and negative golden-vector obligations.
+
+This closes the design-level canonical envelope schema and byte-framing constants previously listed as open. It does not close executable SQLite 3.37.0 PRAGMA column mapping, code, golden-vector reproduction, fixture generation, actual pre/post digests, backup/restore, failure-injection or Windows runtime evidence. No SQL or migration is generated or executed.
+
+## 12. Closure and remaining evidence
 
 This contract closes the design distinction between raw file identity and semantic state identity, defines the ordinal-1 fixture provenance, the pre/post inventory scopes, SQLite value preservation requirements, canonical envelope/digest boundary, exclusions, and backup/restore comparison rules.
 
