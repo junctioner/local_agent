@@ -11,11 +11,9 @@
       "properties": {
         "cancel_stage": {
           "type": "string",
-          "enum": [
-            "risk_notice",
-            "confirmation",
-            "authorization_request"
-          ]
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
         },
         "reason_code": {
           "type": "string",
