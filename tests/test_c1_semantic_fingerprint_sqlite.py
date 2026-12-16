@@ -49,7 +49,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
         i = 0
         while i < len(lines):
             if lines[i].startswith("-- CLEA-STATEMENT ") and " BEGIN: " in lines[i]:
-                number = int(lines[i].split()[1])
+                number = int(lines[i].split()[2])
                 end = f"-- CLEA-STATEMENT {number:02d} END"
                 i += 1
                 body = []
