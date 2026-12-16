@@ -261,5 +261,134 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
                         event_type, 1, self.envelope, payload, for_write=True
                     )
 
+    def test_authorization_event_v1_payload_contracts(self):
+        digest = "a" * 64
+        common_view = {
+            "confirmation_view_id": "view_00000001",
+            "confirmation_view_schema_version": "1",
+            "template_version": "confirm-v1",
+            "locale": "zh-CN",
+            "confirmation_view_digest": digest,
+        }
+        valid = {
+            "authorization.requested": {
+                "risk_level": "R1", "confirmation_level": "single", "task_digest": digest,
+            },
+            "authorization.prompted": {
+                "prompt_stage": "confirmation", "ui_session_id": "ui_00000001",
+                "observed_at_utc": "2026-12-16T10:00:00Z", **common_view,
+            },
+            "authorization.risk_acknowledged": {
+                "risk_level": "R3", "task_digest": digest, "prompt_event_id": "evt_prompt_01",
+                "risk_notice_snapshot_id": "risk_00000001", "risk_notice_schema_version": "1",
+                "template_version": "risk-v1", "locale": "zh-CN",
+                "risk_notice_digest": digest, "ui_session_id": "ui_00000001",
+                "challenge_result": "verified",
+            },
+            "authorization.confirmed": {
+                "confirmation_level": "single", "task_digest": digest, "policy_version": "1.0",
+                "prompt_event_id": "evt_prompt_02", **common_view, "ui_session_id": "ui_00000001",
+            },
+            "authorization.cancelled": {"cancel_stage": "confirmation", "reason_code": "USER_CANCELLED"},
+            "authorization.expired": {
+                "expiration_stage": "request", "expired_at_utc": "2026-12-16T10:00:00Z",
+                "deadline_utc": "2026-12-16T09:59:00Z",
+            },
+            "authorization.issued": {
+                "task_digest": digest, "resource_digest": "b" * 64, "policy_version": "1.0",
+                "expires_at_utc": "2026-12-16T10:05:00Z", "max_uses": 1,
+            },
+            "authorization.consumed": {
+                "idempotency_key_digest": digest, "attempt_created_event_id": "evt_attempt_01",
+                "idempotency_key_event_id": "evt_key_01", "start_intent_event_id": "evt_start_01",
+                "task_state_changed_event_id": "evt_state_01", "transaction_id": "txn_00000001",
+            },
+            "authorization.revoked": {
+                "reason_code": "USER_REVOKED", "revoked_at_utc": "2026-12-16T10:00:00Z",
+            },
+            "authorization.denied": {"reason_code": "POLICY_RECHECK_FAILED", "policy_version": "1.0"},
+            "authorization.replay_rejected": {"replay_type": "token_reuse", "reason_code": "TOKEN_ALREADY_CONSUMED"},
+        }
+        for event_type, payload in valid.items():
+            with self.subTest(event_type=event_type):
+                self.assertIsNone(self.validator.validate(event_type, 1, self.envelope, payload))
+                with self.assertRaises(EventPayloadSchemaError):
+                    self.validator.validate(event_type, 1, self.envelope, {**payload, "unrecognized": True})
+
+    def test_authorization_prompted_enforces_stage_specific_immutable_snapshot(self):
+        base = {
+            "prompt_stage": "risk_notice", "ui_session_id": "ui_00000001",
+            "observed_at_utc": "2026-12-16T10:00:00Z",
+            "risk_notice_snapshot_id": "risk_00000001", "risk_notice_schema_version": "1",
+            "template_version": "risk-v1", "locale": "en-US", "risk_notice_digest": "a" * 64,
+        }
+        self.assertIsNone(self.validator.validate("authorization.prompted", 1, self.envelope, base))
+        confirmation = {
+            "prompt_stage": "confirmation", "ui_session_id": "ui_00000001",
+            "observed_at_utc": "2026-12-16T10:00:00Z",
+            "confirmation_view_id": "view_00000001", "confirmation_view_schema_version": "1",
+            "template_version": "confirm-v1", "locale": "en-US",
+            "confirmation_view_digest": "b" * 64,
+            "source_risk_notice_snapshot_id": "risk_00000001",
+            "source_risk_notice_digest": "a" * 64,
+        }
+        self.assertIsNone(self.validator.validate("authorization.prompted", 1, self.envelope, confirmation))
+        invalid = (
+            {**base, "risk_notice_digest": "A" * 64},
+            {k: v for k, v in base.items() if k != "risk_notice_snapshot_id"},
+            {**confirmation, "source_risk_notice_digest": None},
+            {**base, "confirmation_view_id": "unexpected"},
+        )
+        for payload in invalid:
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("authorization.prompted", 1, self.envelope, payload)
+
+    def test_authorization_risk_and_confirmation_levels_cannot_bypass_two_stage_flow(self):
+        digest = "c" * 64
+        for payload in (
+            {"risk_level": "R3", "confirmation_level": "single", "task_digest": digest},
+            {"risk_level": "R1", "confirmation_level": "double", "task_digest": digest},
+            {"risk_level": "R5", "confirmation_level": "single", "task_digest": digest},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("authorization.requested", 1, self.envelope, payload)
+        double_without_source = {
+            "confirmation_level": "double", "task_digest": digest, "policy_version": "1.0",
+            "prompt_event_id": "evt_prompt_03", "confirmation_view_id": "view_00000003",
+            "confirmation_view_schema_version": "1", "template_version": "confirm-v1",
+            "locale": "en-US", "confirmation_view_digest": digest, "ui_session_id": "ui_00000003",
+        }
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("authorization.confirmed", 1, self.envelope, double_without_source)
+        risk_ack = {
+            "risk_level": "R2", "task_digest": digest, "prompt_event_id": "evt_prompt_04",
+            "risk_notice_snapshot_id": "risk_00000004", "risk_notice_schema_version": "1",
+            "template_version": "risk-v1", "locale": "en-US", "risk_notice_digest": digest,
+            "ui_session_id": "ui_00000004", "challenge_result": "verified",
+        }
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("authorization.risk_acknowledged", 1, self.envelope, risk_ack)
+
+    def test_authorization_credential_events_enforce_single_use_and_digest_links(self):
+        issued = {
+            "task_digest": "a" * 64, "resource_digest": "b" * 64, "policy_version": "1.0",
+            "expires_at_utc": "2026-12-16T10:05:00Z", "max_uses": 1,
+        }
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("authorization.issued", 1, self.envelope, {**issued, "max_uses": 2})
+        expired = {
+            "expiration_stage": "credential", "expired_at_utc": "2026-12-16T10:06:00Z",
+            "deadline_utc": "2026-12-16T10:05:00Z",
+        }
+        self.assertIsNone(self.validator.validate("authorization.expired", 1, self.envelope, expired))
+        consumed = {
+            "idempotency_key_digest": "a" * 64, "attempt_created_event_id": "evt_attempt_01",
+            "idempotency_key_event_id": "evt_key_01", "start_intent_event_id": "evt_start_01",
+            "task_state_changed_event_id": "evt_state_01", "transaction_id": "txn_00000001",
+        }
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("authorization.consumed", 1, self.envelope, {**consumed, "transaction_id": ""})
+
+
 if __name__ == "__main__":
     unittest.main()
