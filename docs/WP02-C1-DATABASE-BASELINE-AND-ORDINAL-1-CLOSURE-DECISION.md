@@ -284,10 +284,10 @@ No ordinal 2 or 3 SQL is allowed to be guessed from summaries. The existing norm
 
 ## 8. Fingerprint and release evidence rules
 
-- Raw artifact SHA-256 is computed over exact UTF-8 SQL artifact bytes, including the declared final newline policy. The first ordinal-1 SQL artifact and its bound parameters are frozen in [WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md](WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md).
+- Raw artifact SHA-256 is computed over exact UTF-8 SQL artifact bytes, including the declared final newline policy. The first ordinal-1 SQL artifact and its bound parameters are frozen in [WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md](WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md). Repository `.gitattributes` enforces LF checkout for SQL files so Windows does not silently change canonical artifact bytes.
 - Manifest digest is computed only after artifact hashes and all manifest fields are final.
 - Semantic pre/post fingerprints are computed from disposable fixture databases and independently reproduced by an oracle that does not import production canonicalization, migration or fingerprint code.
-- Fingerprints exclude their own value, all fingerprint fields, all nondeterministic timestamps, and the manifest digest fields in lineage/ledger rows. This exclusion is mandatory to break the manifest-digest/post-fingerprint cycle: the manifest contains the post-fingerprint, while the database stores the digest of that manifest. All other lineage identity, baseline, artifact identity/checksum, source disposition, schema and inventory fields remain included and ordered by the versioned descriptor.
+- Fingerprints use the exact per-table stable projections frozen in §15 of [the semantic fingerprint v1 byte grammar](WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md). Self-referential fingerprint/Manifest fields, random operation IDs and nondeterministic timestamps are excluded from the hashed projection but independently validated against the exact Manifest and operation record. This breaks the Manifest-digest/post-fingerprint cycle without ignoring any physical predicate.
 - The canonical fresh-empty fixture is immutable, with raw file SHA-256 recorded.
 - Exact SQLite 3.37.0 runtime evidence is mandatory; record `sqlite_version()`, `sqlite_source_id()`, compile options, encoding, journal mode, foreign_keys and relevant PRAGMAs.
 - CI on a newer SQLite version is useful but does not substitute for 3.37.0.
