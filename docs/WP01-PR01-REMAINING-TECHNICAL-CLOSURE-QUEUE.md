@@ -669,3 +669,8 @@ Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FI
 ## 37. C1 ordinal-2 ledger self-reference correction — 2026-12-16
 
 A dependency review identified a circularity risk if S078 embedded the SQL artifact's own checksum or Manifest digest as SQL literals, or if the post-fingerprint hashed its own ledger fingerprint fields. The design is corrected: S078 is a fixed prepared INSERT with eleven positional parameters; values are bound, never interpolated. The post-fingerprint includes the ledger's seven stable identity/predecessor fields and excludes exactly `pre_fingerprint_sha256`, `post_fingerprint_sha256`, `manifest_digest_sha256` and `applied_at_utc`; all four are independently validated. The SQL artifact checksum and Manifest digest are therefore computable without self-reference. No SQL was generated or executed.
+
+
+## 38. C1 ordinal-2 semantic fingerprint v1 byte grammar — 2026-12-16
+
+The exact design-level fingerprint profile is now frozen in `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md`: profile/envelope identifiers, U64BE/FRAME/COUNTED framing, storage-class-aware SQLite value codec, RECORD/ROW codec, inventory composition and sorting, hierarchical SHA-256 domains, exact 15-key RFC 8785 envelope, ordinal scope predicates, and golden-vector obligations. The parent fixture contract binds this specification. Closed: design-level envelope schema and byte-framing constants. Still open: executable SQLite 3.37.0 PRAGMA mapping and implementation, reproduced golden vectors, canonical fixture/checksum, actual pre/post digests, failure injection, backup/restore and Windows evidence. No SQL or migration was generated or executed; `execution_enabled=false`.
