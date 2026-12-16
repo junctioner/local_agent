@@ -129,7 +129,7 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
 
         app_tables = sorted(
             (name for kind, name, _parent, _sql in schema_rows
-             if kind == "table" and not name.startswith("sqlite_")),
+             if kind in ("table", "view") and not name.startswith("sqlite_")),
             key=lambda name: name.encode("utf-8"),
         )
         table_list = connection.execute("PRAGMA main.table_list").fetchall()
