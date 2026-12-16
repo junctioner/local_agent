@@ -163,6 +163,67 @@ class IndependentInventoryProjectionTests(unittest.TestCase):
 
 
 
+class IndependentRuntimeMetadataProjectionTests(unittest.TestCase):
+    def _metadata_db(self, installation_id, created_at):
+        db = sqlite3.connect(":memory:")
+        db.execute(
+            "CREATE TABLE installation_metadata (key TEXT, value TEXT, updated_at_utc TEXT)"
+        )
+        rows = [
+            ("installation_id", installation_id, created_at),
+            ("database_created_at_utc", created_at, created_at),
+            ("last_event_sequence", "0", created_at),
+            ("last_event_hash", "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8", created_at),
+            ("genesis_version", "clea-audit-genesis-v1", created_at),
+            ("canonicalization_version", "clea-event-jcs-v1", created_at),
+            ("hash_algorithm_version", "clea-event-hash-v1", created_at),
+            ("audit_hash_profile_range:0000000000000000001",
+             '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}',
+             created_at),
+            ("schema_format_version", "c1/clea-c1-lineage-v1/2", created_at),
+        ]
+        db.executemany("INSERT INTO installation_metadata VALUES (?,?,?)", rows)
+        return db
+
+    def test_runtime_id_and_creation_time_are_validated_but_normalized(self):
+        from scripts.migrations.c1_independent_oracle import _normalized_installation_metadata_rows
+        first = self._metadata_db(
+            "00000000-0000-4000-8000-000000000001",
+            "2026-12-16T00:00:00.000Z",
+        )
+        second = self._metadata_db(
+            "00000000-0000-4000-8000-000000000002",
+            "2026-12-17T01:02:03.004Z",
+        )
+        try:
+            first_rows, first_runtime = _normalized_installation_metadata_rows(first)
+            second_rows, second_runtime = _normalized_installation_metadata_rows(second)
+            self.assertEqual(first_rows, second_rows)
+            self.assertNotEqual(first_runtime["installation_id"], second_runtime["installation_id"])
+            self.assertNotEqual(
+                first_runtime["database_created_at_utc"],
+                second_runtime["database_created_at_utc"],
+            )
+        finally:
+            first.close()
+            second.close()
+
+    def test_fixed_genesis_metadata_remains_strictly_admitted(self):
+        from scripts.migrations.c1_independent_oracle import _normalized_installation_metadata_rows
+        db = self._metadata_db(
+            "00000000-0000-4000-8000-000000000001",
+            "2026-12-16T00:00:00.000Z",
+        )
+        try:
+            db.execute(
+                "UPDATE installation_metadata SET value='1' WHERE key='last_event_sequence'"
+            )
+            with self.assertRaisesRegex(ValueError, "fixed seed value mismatch"):
+                _normalized_installation_metadata_rows(db)
+        finally:
+            db.close()
+
+
 class OrdinalSchemaBoundaryTests(unittest.TestCase):
     def test_ordinal2_admission_requires_physical_user_version_two(self):
         with tempfile.TemporaryDirectory() as directory:
