@@ -12,6 +12,10 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     _counted,
     _record_rows,
     GROUP_COLUMNS,
+    build_ordinal2_pending_ledger_projection,
+    ORDINAL_2_PENDING_PROJECTION_FIELDS,
+    ORDINAL_2_ARTIFACT_ID,
+    ORDINAL_2_ARTIFACT_SHA256,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
 
@@ -30,6 +34,73 @@ class C1ColumnInventoryDigestTests(unittest.TestCase):
         changed = list(columns)
         changed[1] = (1, "label", "BLOB", 0, None, 0, 0)
         self.assertNotEqual(_column_inventory_sha256(changed), baseline)
+
+
+
+class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
+    def _connection(self):
+        connection, _ = C1Ordinal1FingerprintCollectorTests()._database()
+        return connection
+
+    def _pending(self):
+        return {
+            "lineage_id": "clea-c1-lineage-v1",
+            "ordinal": 2,
+            "artifact_id": ORDINAL_2_ARTIFACT_ID,
+            "artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+            "predecessor_ordinal": 1,
+            "predecessor_artifact_id": "c1_0001_lineage_bootstrap_v1",
+            "predecessor_artifact_sha256": "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
+        }
+
+    def test_explicit_pending_projection_is_appended_to_actual_ordinal1_row(self):
+        connection = self._connection()
+        try:
+            result = build_ordinal2_pending_ledger_projection(
+                connection, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            self.assertEqual(len(result["ledger_rows"]), 2)
+            self.assertEqual(result["ledger_rows"][1], [
+                self._pending()[name] for name in ORDINAL_2_PENDING_PROJECTION_FIELDS
+            ])
+            self.assertEqual(result["physical_user_version"], "1")
+            self.assertEqual(result["expected_final_user_version"], "2")
+        finally:
+            connection.close()
+
+    def test_each_pending_identity_field_is_binding(self):
+        for field in ORDINAL_2_PENDING_PROJECTION_FIELDS:
+            with self.subTest(field=field):
+                connection = self._connection()
+                pending = self._pending()
+                pending[field] = "tampered" if field not in {"ordinal", "predecessor_ordinal"} else 9
+                try:
+                    with self.assertRaises(FingerprintRejected):
+                        build_ordinal2_pending_ledger_projection(
+                            connection, pending_ledger_projection=pending,
+                            expected_final_user_version=2,
+                        )
+                finally:
+                    connection.close()
+
+    def test_rejects_missing_projection_field_and_wrong_final_user_version(self):
+        connection = self._connection()
+        try:
+            pending = self._pending()
+            del pending["artifact_sha256"]
+            with self.assertRaises(FingerprintRejected):
+                build_ordinal2_pending_ledger_projection(
+                    connection, pending_ledger_projection=pending,
+                    expected_final_user_version=2,
+                )
+            with self.assertRaises(FingerprintRejected):
+                build_ordinal2_pending_ledger_projection(
+                    connection, pending_ledger_projection=self._pending(),
+                    expected_final_user_version=1,
+                )
+        finally:
+            connection.close()
 
 
 class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):

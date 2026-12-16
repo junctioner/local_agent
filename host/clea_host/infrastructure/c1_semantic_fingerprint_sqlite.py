@@ -249,6 +249,70 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
         raise FingerprintRejected("Disposition history identity/digest/timestamp mismatch")
 
 
+
+ORDINAL_2_PENDING_PROJECTION_FIELDS = PROJECTIONS["c1_migration_ledger"]
+ORDINAL_2_ARTIFACT_ID = "c1_0002_core_schema_baseline_v1"
+ORDINAL_2_ARTIFACT_SHA256 = "26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a"
+ORDINAL_1_ARTIFACT_ID = "c1_0001_lineage_bootstrap_v1"
+ORDINAL_1_ARTIFACT_SHA256 = "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f"
+
+
+def build_ordinal2_pending_ledger_projection(
+    connection: sqlite3.Connection,
+    *,
+    pending_ledger_projection: dict[str, Any],
+    expected_final_user_version: int,
+) -> dict[str, Any]:
+    """Build the explicit two-row stable ledger stream for Phase A.
+
+    The pending ordinal-2 row is caller-supplied candidate data, never represented
+    as a row read from SQLite. Only its seven stable projection fields are accepted.
+    The physical connection must still be at the ordinal-1 pre-state.
+    """
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    if expected_final_user_version != 2:
+        raise FingerprintRejected("ORDINAL_2_POST requires declared final user_version=2")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 1:
+        raise FingerprintRejected("Phase A candidate must be built from physical user_version=1")
+    if connection.execute("PRAGMA query_only").fetchone()[0] != 0:
+        # The collector can read a query-only transaction too; this check is not
+        # a security boundary and is intentionally not used to infer write access.
+        pass
+    required = set(ORDINAL_2_PENDING_PROJECTION_FIELDS)
+    if type(pending_ledger_projection) is not dict or set(pending_ledger_projection) != required:
+        raise FingerprintRejected("Pending ordinal-2 ledger projection key set mismatch")
+    expected = {
+        "lineage_id": LINEAGE_ID,
+        "ordinal": 2,
+        "artifact_id": ORDINAL_2_ARTIFACT_ID,
+        "artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+        "predecessor_ordinal": 1,
+        "predecessor_artifact_id": ORDINAL_1_ARTIFACT_ID,
+        "predecessor_artifact_sha256": ORDINAL_1_ARTIFACT_SHA256,
+    }
+    if pending_ledger_projection != expected:
+        raise FingerprintRejected("Pending ordinal-2 ledger identity/chain mismatch")
+    actual = _fetch_rows(
+        connection,
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256 "
+        "FROM c1_migration_ledger ORDER BY ordinal",
+    )
+    ordinal1 = (
+        LINEAGE_ID, 1, ORDINAL_1_ARTIFACT_ID, ORDINAL_1_ARTIFACT_SHA256,
+        None, None, None,
+    )
+    if actual != [ordinal1]:
+        raise FingerprintRejected("Phase A requires exactly the admitted ordinal-1 ledger projection")
+    return {
+        "ledger_rows": [list(ordinal1), [pending_ledger_projection[name] for name in ORDINAL_2_PENDING_PROJECTION_FIELDS]],
+        "pending_ledger_projection": dict(pending_ledger_projection),
+        "expected_final_user_version": "2",
+        "physical_user_version": "1",
+    }
+
+
 def fingerprint_ordinal1_pre(
     connection: sqlite3.Connection,
     *,
