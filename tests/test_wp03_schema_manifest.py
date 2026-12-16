@@ -8,6 +8,7 @@ from host.clea_host.infrastructure.audit.event_schema_registry import (
     CURRENT_WRITE_VERSIONS, HISTORICAL_READ_ONLY_VERSIONS,
 )
 from host.clea_host.infrastructure.audit.packaged_schema_loader import PackagedEventSchemaLoader
+from host.clea_host.infrastructure.audit.registry_factory import create_packaged_event_schema_registry
 from host.clea_host.infrastructure.audit.schema_manifest import (
     expected_schema_keys, parse_schema_manifest, verify_schema_manifest,
 )
@@ -44,6 +45,26 @@ class SchemaManifestTests(unittest.TestCase):
         loader = PackagedEventSchemaLoader()
         entries = verify_schema_manifest(loader.load_manifest(), loader.load)
         self.assertEqual(len(entries), 77)
+
+    def test_registry_factory_verifies_manifest_before_exposing_registry(self):
+        registry = create_packaged_event_schema_registry()
+        self.assertEqual(registry.event_type_count, 70)
+        self.assertEqual(registry.total_entry_count, 77)
+
+        class TamperedLoader:
+            def __init__(self):
+                self.delegate = PackagedEventSchemaLoader()
+
+            def load_manifest(self):
+                manifest = self.delegate.load_manifest()
+                manifest["schemas"][0]["schema_digest"] = "0" * 64
+                return manifest
+
+            def load(self, event_type, schema_version):
+                return self.delegate.load(event_type, schema_version)
+
+        with self.assertRaisesRegex(ValueError, "digest mismatch"):
+            create_packaged_event_schema_registry(TamperedLoader())
 
     def test_inventory_is_exactly_77_entries(self):
         self.assertEqual(len(CURRENT_WRITE_VERSIONS), 70)
