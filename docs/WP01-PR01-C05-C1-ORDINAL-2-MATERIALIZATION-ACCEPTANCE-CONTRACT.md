@@ -203,3 +203,10 @@ Still open: executable SQL bytes, manifest/checksum/fingerprints, implementation
 ## 11. Baseline fixture and fingerprint binding
 
 The normative fixture and fingerprint contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`. It separates raw artifact/fixture SHA-256 from semantic database fingerprints; requires the canonical positive fixture to originate from an accepted ordinal-1 `NO_LEGACY_SOURCE` database; defines pre/post inventory scopes and exact SQLite storage-class preservation; and requires isolated backup/restore verification. The acceptance contract consumes the exact fixture identity, pre-fingerprint, artifact checksum, Manifest digest and post-fingerprint. Concrete values and runtime evidence remain open until materialization/implementation.
+
+
+## 12. S078 parameter and fingerprint cycle binding
+
+S078 is one immutable prepared INSERT with eleven fixed positional parameters in exact C1 ledger column order: lineage_id; ordinal 2; artifact ID; raw SQL artifact SHA-256; predecessor ordinal 1; predecessor artifact ID; predecessor artifact SHA-256; pre-fingerprint SHA-256; post-fingerprint SHA-256; canonical UTC application timestamp; Manifest digest SHA-256. The SQL artifact contains fixed placeholders only; values are bound, never interpolated. The SQL checksum therefore does not depend on itself.
+
+The ordinal-2 post-fingerprint ledger projection includes lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, predecessor_artifact_id and predecessor_artifact_sha256. It excludes exactly pre_fingerprint_sha256, post_fingerprint_sha256, manifest_digest_sha256 and applied_at_utc to prevent self-reference. Those four values remain mandatory independent predicates and must exactly match the admitted pre-fingerprint, computed post-fingerprint, source-controlled Manifest digest and run timestamp. No other ledger field is excluded. This rule is normative with the statement specification and fingerprint contract.
