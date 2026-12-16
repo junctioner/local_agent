@@ -1024,7 +1024,7 @@ def build_semantic_envelope(
         "lineage_id": lineage_id,
         "metadata_inventory_sha256": metadata_digest.hex(),
         "ordinal_decimal": str(ordinal),
-        "profile_id": "clea-sqlite-semantic-fingerprint/1",
+        "profile_id": "clea-sqlite-semantic-fingerprint/2",
         "schema_inventory_sha256": schema_digest.hex(),
         "scope": scope,
         "source_disposition": source_disposition,

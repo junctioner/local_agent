@@ -156,6 +156,7 @@ class IndependentInventoryProjectionTests(unittest.TestCase):
         )
         envelope = json.loads(raw)
         self.assertEqual(len(envelope), 15)
+        self.assertEqual(envelope["profile_id"], "clea-sqlite-semantic-fingerprint/2")
         self.assertEqual(raw, json.dumps(envelope, ensure_ascii=False, sort_keys=True,
                                          separators=(",", ":")).encode("utf-8"))
         self.assertEqual(len(fingerprint), 32)
