@@ -85,6 +85,22 @@ class C1Ordinal1RunnerTests(unittest.TestCase):
                     )
             self.assertEqual(path.read_bytes(), b"do-not-touch")
 
+    def test_wrong_sql_artifact_is_rejected_before_database_creation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "new.sqlite"
+            with patch(
+                "host.clea_host.infrastructure.c1_ordinal1_runner._require_exact_sqlite_runtime",
+                return_value={"sqlite_version": "3.37.0", "sqlite_source_id": "test", "compile_options": []},
+            ):
+                with self.assertRaisesRegex(Ordinal1Rejected, "frozen ordinal-1 artifact"):
+                    apply_ordinal1(
+                        path,
+                        manifest_bytes=b"invalid",
+                        sql_artifact_bytes=b"not-the-artifact",
+                        disposable_acceptance=True,
+                    )
+            self.assertFalse(path.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
