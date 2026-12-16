@@ -704,3 +704,8 @@ The semantic fingerprint profile now defines source and active inventory payload
 ## 44. Semantic Fingerprint v1 implementation conformance contract — 2026-12-16
 
 Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CONFORMANCE-ACCEPTANCE-CONTRACT.md`. It freezes admission/runtime gates, primitive byte-codec tests, SQLite schema/introspection tests, row/inventory tests, C1 metadata/ledger projection tests, envelope tests, metamorphic invariance tests, ordinal scope matrices, failure classifications, independent golden-vector package and required execution evidence. A review against the ordinal-1 and ordinal-2 physical designs corrected the combined table scope: five STRICT C1 tables from ordinal 1 plus 21 STRICT tables created by ordinal 2 (26 total); ordinal-2's 13 explicit indexes and 34 triggers are additions, not totals for the combined database. The profile also binds each PRAGMA result group to its parent object and supports the exact four source-object types in the C1 source inventory. No implementation, fixture, SQL or runtime test was produced.
+
+
+## 45. Fingerprint conformance matrix final synchronization — 2026-12-16
+
+The conformance contract's final gate now explicitly covers all extended cases: schema S-001–S-025, data/source D-001–D-022 and metamorphic I-001–I-010. The fingerprint profile additionally freezes the seven-field ordinal-2 ledger projection's local ROW ordinals (0–6), distinct from underlying table_xinfo cids, and binds the full PRAGMA result groups to parent identities. These are design-level corrections; no tests were executed.
