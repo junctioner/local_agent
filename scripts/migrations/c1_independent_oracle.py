@@ -95,8 +95,10 @@ def _quote(identifier: str) -> str:
 
 
 def _records(columns: Sequence[str], rows: Sequence[Sequence[object]]) -> list[bytes]:
-    encoded = [record(tuple(zip(columns, values, strict=True))) for values in rows]
-    return sorted(encoded)
+    # Preserve the source ordering. Schema objects are explicitly pre-sorted by
+    # (type, name, tbl_name); SQLite 3.37 PRAGMA rows retain their documented
+    # seq/cid/id order. Row-multiset sorting is performed only by ROW callers.
+    return [record(tuple(zip(columns, values, strict=True))) for values in rows]
 
 
 ORDINAL2_ACTIVE_TABLES = {
