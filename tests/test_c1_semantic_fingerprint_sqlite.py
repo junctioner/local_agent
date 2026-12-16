@@ -12,13 +12,13 @@ from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTI
 
 
 class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
-    def _database(self) -> tuple[sqlite3.Connection, dict[str, str]]:
+    def _database(self, post_digest: str | None = None) -> tuple[sqlite3.Connection, dict[str, str]]:
         connection = sqlite3.connect(":memory:")
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("BEGIN IMMEDIATE")
         timestamp = "2026-12-16T00:00:00.000Z"
         pre = "8238ae3fe9a93fdc835775a54f2a10a3246cd07848358a531eed253cbd93e2db"
-        post = "2" * 64
+        post = post_digest or ("2" * 64)
         manifest = "1" * 64
         inventory = "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"
         params = {
@@ -62,7 +62,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                 connection.execute(statement, params)
             else:
                 connection.execute(statement)
-        return connection, {
+        expected = {
             "manifest_digest_sha256": manifest,
             "pre_fingerprint_sha256": pre,
             "post_fingerprint_sha256": post,
@@ -71,6 +71,15 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             "transition_id": "00000000-0000-4000-8000-000000000001",
             "operation_id": "00000000-0000-4000-8000-000000000002",
         }
+        if post_digest is None:
+            try:
+                computed = fingerprint_ordinal1_pre(
+                    connection, expected_operational_fields=expected
+                )["fingerprint_sha256"]
+            finally:
+                connection.close()
+            return self._database(computed)
+        return connection, expected
 
     def test_collects_canonical_ordinal1_envelope(self) -> None:
         connection, expected = self._database()
@@ -157,7 +166,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                 finally:
                     connection.close()
 
-    def test_schema_ddl_mutation_changes_schema_and_semantic_digests(self) -> None:
+    def test_rejects_schema_ddl_mutation_without_matching_post_fingerprint(self) -> None:
         baseline_connection, baseline_expected = self._database()
         try:
             baseline = fingerprint_ordinal1_pre(
@@ -179,16 +188,10 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
                     SELECT RAISE(ABORT, 'C1_SOURCE_INVENTORY_UPDATE_FORBIDDEN');
                 END
             """)
-            mutated = fingerprint_ordinal1_pre(
-                mutated_connection, expected_operational_fields=mutated_expected
-            )
-            self.assertNotEqual(
-                baseline["component_digests"]["schema_inventory_sha256"],
-                mutated["component_digests"]["schema_inventory_sha256"],
-            )
-            self.assertNotEqual(
-                baseline["fingerprint_sha256"], mutated["fingerprint_sha256"]
-            )
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal1_pre(
+                    mutated_connection, expected_operational_fields=mutated_expected
+                )
         finally:
             mutated_connection.close()
 
