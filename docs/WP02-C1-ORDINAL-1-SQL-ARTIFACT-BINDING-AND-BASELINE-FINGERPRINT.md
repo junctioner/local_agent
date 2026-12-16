@@ -105,3 +105,21 @@ Not yet completed:
 - Run positive, negative, interruption and postflight acceptance tests.
 
 No user database was opened, modified, backed up, migrated or replaced. No production executor or credential issuer was enabled.
+
+
+## 6. Exact empty source-inventory envelope
+
+For the only admitted baseline, the source inventory is the canonical empty inventory. Its exact JCS payload is:
+
+```json
+{"format_version":"clea-legacy-source-inventory-jcs/1","source_objects":[]}
+```
+
+- UTF-8 byte length: 75.
+- Domain prefix: ASCII `CLEA-LEGACY-SOURCE-INVENTORY`, NUL, ASCII `v1`, NUL.
+- Digest input: domain prefix concatenated directly with the 75 canonical payload bytes (this source-inventory format does not use the semantic-fingerprint U64BE payload-length frame).
+- Exact SHA-256: `bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce`.
+
+The `source_objects` array is empty only after the runtime proves the exact fresh-empty baseline. Any recognized object, unknown object, SQLite internal object outside the explicitly accepted SQLite baseline, or inability to complete the inventory rejects the baseline; it must not be represented as an empty list. The database stores zero rows in `c1_source_inventory`, while `c1_source_disposition` and its initial history row bind the digest above.
+
+This fixes the empty-inventory envelope shape and digest for C1 v1. A non-empty source inventory is outside the admitted baseline of this first release and requires a separately versioned baseline/manifest addition with its own exact object envelope and tests.
