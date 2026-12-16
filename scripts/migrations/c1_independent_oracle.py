@@ -1321,3 +1321,43 @@ def admit_ordinal3_scope(connection: sqlite3.Connection, expected: dict) -> dict
         "excluded_physical_fields_validated": True,
         "schema": schema, "sequence_state": [1, 0],
     }
+
+
+def fingerprint_ordinal3_independent(
+    connection: sqlite3.Connection, expected: dict
+) -> dict:
+    """Produce the independent 15-key Ordinal-3 fingerprint from a committed snapshot."""
+    if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
+        raise RuntimeError("Ordinal-3 oracle requires query_only read-only connection")
+    if not connection.in_transaction:
+        raise RuntimeError("Ordinal-3 oracle requires an active read transaction")
+    admission = admit_ordinal3_scope(connection, expected)
+    components = build_ordinal3_inventory_components(connection)
+    canonical, fingerprint = build_semantic_envelope(
+        scope="ORDINAL_3_POST",
+        lineage_id=admission["lineage_id"],
+        ordinal=3,
+        user_version=3,
+        source_disposition="NO_LEGACY_SOURCE",
+        schema_digest=components["schema_inventory"]["digest"],
+        source_digest=components["source_inventory"]["digest"],
+        active_digest=components["active_inventory"]["digest"],
+        metadata_digest=components["metadata_inventory"]["digest"],
+        ledger_digest=components["ledger_projection"]["digest"],
+        active_business_table_count=components["active_inventory"]["pair_count"],
+    )
+    envelope = json.loads(canonical.decode("utf-8", "strict"))
+    if envelope.get("profile_id") != "clea-sqlite-semantic-fingerprint/3":
+        raise RuntimeError("Ordinal-3 oracle emitted an incorrect profile id")
+    if envelope.get("ledger_projection_sha256") != components["metadata_inventory"]["ledger_projection_digest"].hex():
+        raise RuntimeError("Ordinal-3 oracle ledger projection child digest mismatch")
+    return {
+        "scope": "ORDINAL_3_POST",
+        "profile_id": "clea-sqlite-semantic-fingerprint/3",
+        "envelope": envelope,
+        "canonical_envelope_bytes": canonical,
+        "fingerprint_sha256": fingerprint.hex(),
+        "components": components,
+        "admission": admission,
+        "complete_c1_fingerprint": True,
+    }
