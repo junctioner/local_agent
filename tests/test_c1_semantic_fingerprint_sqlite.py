@@ -149,8 +149,14 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
         connection = self._ordinal2_phase_a_connection()
         try:
             connection.execute(
-                "INSERT INTO tasks (task_id, created_at_utc, updated_at_utc) "
-                "VALUES ('task-1', '2026-12-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z')"
+                "INSERT INTO tasks (task_id, current_revision, created_at_utc, updated_at_utc) "
+                "VALUES ('task-1', 1, '2026-12-16T00:00:00.000Z', '2026-12-16T00:00:00.000Z')"
+            )
+            connection.execute(
+                "INSERT INTO task_revisions "
+                "(task_id, request_revision, task_digest, canonical_payload_json, schema_version, source_type, created_at_utc) "
+                "VALUES ('task-1', 1, ?, '{}', 'test/1', 'extension_request', '2026-12-16T00:00:00.000Z')",
+                ("a" * 64,),
             )
             with self.assertRaises(FingerprintRejected):
                 ordinal2_candidate_schema_and_active_inventory(connection)
