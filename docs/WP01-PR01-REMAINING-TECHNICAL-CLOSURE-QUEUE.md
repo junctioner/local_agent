@@ -499,3 +499,11 @@ Date: 2026-12-16
 Retain the composite primary key, task-scoped digest uniqueness and append-only revision rows. Duplicate identity requires exact payload bytes and complete ContractVersion/descriptor agreement, not digest equality alone. Classify duplicates inside a `BEGIN IMMEDIATE` business UoW before writes; exact duplicate is a no-op with no revision/event/projection/TaskConflict mutation. New content or a different registered contract allocates the next revision atomically. A digest mismatch is an integrity failure; unrelated SQLite constraint errors are not duplicate success.
 
 F02 design is closed. Concurrency, rollback, adapter and exact SQLite-version tests remain implementation acceptance evidence. F05 and F08/F20 remain open.
+
+
+## 19. C05-F05 — UTF-8 database encoding and TEXT byte-roundtrip design closure
+Date: 2026-12-16
+
+**Status: POLICY/CONTRACT CLOSED — DESIGN; ADAPTER EVIDENCE OPEN.** Normative decision: `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`.
+
+New databases must be UTF-8, set before schema creation. Startup/migration/restore preflight blocks non-UTF-8 databases; no in-place conversion. Application-level strict UTF-8 byte equality remains mandatory; `CAST(... AS BLOB)` is diagnostic only. Close/reopen, read-only, rollback, backup/restore and exact SQLite 3.37.0 TaskRevision adapter tests remain unexecuted acceptance evidence. F08/F20 remain open.
