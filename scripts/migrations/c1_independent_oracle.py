@@ -8,11 +8,14 @@ the normative 15-key JCS envelope are deliberately not claimed here.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import math
+import re
 import sqlite3
 import struct
+import uuid
 from pathlib import Path
 from typing import Iterable, Sequence
 
@@ -795,6 +798,77 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
         "digest_preimage": digest_preimage("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
     }
+
+
+ORACLE_RUNTIME_INSTALLATION_ID = "$CLEA_RUNTIME_INSTALLATION_ID_V2$"
+ORACLE_RUNTIME_DATABASE_CREATED_AT = "$CLEA_RUNTIME_DATABASE_CREATED_AT_UTC_V2$"
+ORACLE_RUNTIME_UPDATED_AT = "$CLEA_RUNTIME_UPDATED_AT_UTC_V2$"
+ORACLE_INSTALLATION_METADATA_KEYS = {
+    "installation_id", "database_created_at_utc", "last_event_sequence",
+    "last_event_hash", "genesis_version", "canonicalization_version",
+    "hash_algorithm_version",
+    "audit_hash_profile_range:0000000000000000001",
+    "schema_format_version",
+}
+
+
+def _normalized_installation_metadata_rows(connection: sqlite3.Connection) -> tuple[list[tuple], dict]:
+    """Independently validate runtime metadata and emit normalized profile-v2 rows."""
+    rows = connection.execute(
+        "SELECT key, value, updated_at_utc FROM main.installation_metadata ORDER BY key"
+    ).fetchall()
+    if len(rows) != 9 or {item[0] for item in rows} != ORACLE_INSTALLATION_METADATA_KEYS:
+        raise ValueError("ORDINAL_2_POST requires the exact nine installation metadata keys")
+    metadata = {key: (value, updated_at) for key, value, updated_at in rows}
+    installation_id = metadata["installation_id"][0]
+    if type(installation_id) is not str:
+        raise ValueError("installation_id must be canonical UUIDv4 text")
+    try:
+        parsed_id = uuid.UUID(installation_id)
+    except (ValueError, AttributeError) as exc:
+        raise ValueError("installation_id must be canonical UUIDv4 text") from exc
+    if parsed_id.version != 4 or str(parsed_id) != installation_id:
+        raise ValueError("installation_id must be canonical UUIDv4 text")
+    created_at = metadata["database_created_at_utc"][0]
+    if type(created_at) is not str or re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z",
+        created_at,
+    ) is None:
+        raise ValueError("database_created_at_utc must be canonical UTC millisecond text")
+    try:
+        dt.datetime.fromisoformat(created_at[:-1] + "+00:00")
+    except ValueError as exc:
+        raise ValueError("database_created_at_utc must be a valid UTC timestamp") from exc
+    if any(updated_at != created_at for _key, _value, updated_at in rows):
+        raise ValueError("installation_metadata updated_at_utc values must equal database creation time")
+    fixed_values = {
+        "last_event_sequence": "0",
+        "last_event_hash": "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8",
+        "genesis_version": "clea-audit-genesis-v1",
+        "canonicalization_version": "clea-event-jcs-v1",
+        "hash_algorithm_version": "clea-event-hash-v1",
+        "audit_hash_profile_range:0000000000000000001": (
+            '{"canonicalization_version":"clea-event-jcs-v1",'
+            '"hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}'
+        ),
+        "schema_format_version": "c1/clea-c1-lineage-v1/2",
+    }
+    for key, expected in fixed_values.items():
+        if metadata[key][0] != expected:
+            raise ValueError("installation_metadata fixed seed value mismatch: " + key)
+    normalized = []
+    for key, value, _updated_at in rows:
+        if key == "installation_id":
+            value = ORACLE_RUNTIME_INSTALLATION_ID
+        elif key == "database_created_at_utc":
+            value = ORACLE_RUNTIME_DATABASE_CREATED_AT
+        normalized.append((key, value, ORACLE_RUNTIME_UPDATED_AT))
+    runtime = {
+        "installation_id": installation_id,
+        "database_created_at_utc": created_at,
+        "updated_at_utc": created_at,
+    }
+    return normalized, runtime
 
 
 def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict:
