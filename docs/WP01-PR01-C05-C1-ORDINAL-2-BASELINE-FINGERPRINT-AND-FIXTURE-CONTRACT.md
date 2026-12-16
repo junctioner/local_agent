@@ -215,6 +215,7 @@ The exact profile is frozen in `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERP
 - U64BE, FRAME, COUNTED, typed SQLite value, RECORD and ROW encodings;
 - exact UTF-8-only admission and lossless storage-class handling;
 - exact SQLite 3.37.0 PRAGMA result-column mappings including `table_list` for STRICT status, and the sole `sqlite_schema.rootpage` physical-field exclusion; application autoindexes remain included and unexpected `sqlite_%` objects are rejected;
+- complete six-table C1 control/metadata inventory (lineage state, ledger, source inventory/disposition/history, installation metadata), with only the ordinal-2 ledger row using its bounded seven-field projection;
 - schema/source/active/metadata inventory composition and deterministic ordering;
 - hierarchical SHA-256 domains and raw-digest-byte composition;
 - the exact 15-key RFC 8785 envelope, with all potentially wide integers represented as canonical decimal strings;
