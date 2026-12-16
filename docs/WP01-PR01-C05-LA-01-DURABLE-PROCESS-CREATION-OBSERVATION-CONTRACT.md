@@ -164,3 +164,156 @@ The exact first-version error eligibility matrix is now closed and normative in 
 Explicit exclusions are 5, 65, 740, 577, 786, 1259, 1260, 1275, 1277, 1278, 1314, 191, 192, 225 and 226, representing access/network denial, elevation/privilege, policy, signature, malware or related enforcement blocks. All other codes are not event-eligible in version 1. Preserve the exact raw DWORD; no message-text mapping or generic nonzero fallback.
 
 This closes the policy decision, not implementation evidence. The adapter, physical schema/migration, golden vectors, tests and runtime acceptance remain open. No process operation is authorized.
+
+## 12. Physical SQLite schema — adopted design
+
+This section closes the logical-to-physical mapping for LA-01. It is subordinate to the adopted C1 lineage/bootstrap contract and M2.9.2 SQLite rules. It defines the target schema, not an executable migration artifact. No migration ordinal, baseline fingerprint, DDL file checksum or accepted runtime database fingerprint is asserted here.
+
+### 12.1 Table and canonical record
+
+Add the dedicated STRICT table `process_creation_observations`, keyed by a new random `observation_id`, with exactly one row permitted per `execution_attempt_id`. The table is authoritative for the captured API observation; it is not an Audit Event, Evidence row, projection or RecoveryObservation.
+
+The canonical observation envelope is RFC 8785 JCS UTF-8 without BOM, with exact schema identifier `clea-process-creation-observation/1`. Its digest is lowercase SHA-256 over:
+
+```text
+b"CLEA-PROCESS-CREATION-OBSERVATION\\x00v1\\x00" || canonical_observation_utf8
+```
+
+The digest field itself is excluded from the canonical envelope. No Unicode normalization, payload repair, alternate serialization, digest alias or re-hashing of reconstructed non-canonical JSON is allowed. `canonical_observation_json` stores the exact canonical envelope text. Indexed relational columns are a query projection of that envelope; the verifier must parse strictly, reconstruct the expected relational values and reject any mismatch. Neither representation silently overrides the other.
+
+### 12.2 Normative table shape
+
+The following is the adopted column/constraint contract. The eventual C1 migration must express it in SQLite 3.37.0-compatible STRICT DDL and install the listed triggers. The SQL is a schema specification, not an instruction to execute now.
+
+```sql
+CREATE TABLE process_creation_observation_state (
+    singleton       INTEGER PRIMARY KEY CHECK (singleton = 1),
+    last_sequence   INTEGER NOT NULL CHECK (last_sequence >= 0)
+) STRICT;
+
+-- The C1 migration seeds exactly (1, 0) and validates that singleton.
+CREATE TABLE process_creation_observations (
+    observation_id              TEXT PRIMARY KEY,
+    observation_sequence        INTEGER NOT NULL UNIQUE CHECK (observation_sequence > 0),
+    task_id                     TEXT NOT NULL,
+    execution_attempt_id        TEXT NOT NULL UNIQUE,
+    host_installation_id        TEXT NOT NULL,
+    host_session_id             TEXT NOT NULL,
+    api_family                  TEXT NOT NULL CHECK (api_family = 'WIN32_CREATE_PROCESS_W'),
+    adapter_id                  TEXT NOT NULL,
+    adapter_version             TEXT NOT NULL,
+    call_started_at_utc         TEXT NOT NULL,
+    call_returned_at_utc        TEXT,
+    api_returned_success        INTEGER CHECK (api_returned_success IN (0, 1)),
+    native_error_domain         TEXT,
+    native_error_code           INTEGER CHECK (
+        native_error_code BETWEEN 0 AND 4294967295
+    ),
+    process_id                  INTEGER CHECK (process_id BETWEEN 0 AND 4294967295),
+    thread_id                   INTEGER CHECK (thread_id BETWEEN 0 AND 4294967295),
+    outcome                     TEXT NOT NULL CHECK (
+        outcome IN ('CREATED', 'DEFINITE_NOT_CREATED', 'INDETERMINATE')
+    ),
+    record_format_version       TEXT NOT NULL CHECK (
+        record_format_version = 'clea-process-creation-observation/1'
+    ),
+    canonical_observation_json  TEXT NOT NULL,
+    digest_sha256               TEXT NOT NULL CHECK (
+        length(digest_sha256) = 64
+        AND digest_sha256 NOT GLOB '*[^0-9a-f]*'
+    ),
+    recorded_at_utc             TEXT NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE RESTRICT,
+    FOREIGN KEY (execution_attempt_id)
+        REFERENCES execution_attempts(execution_attempt_id) ON DELETE RESTRICT,
+    CHECK (
+        (call_returned_at_utc IS NULL AND api_returned_success IS NULL)
+        OR
+        (call_returned_at_utc IS NOT NULL AND api_returned_success IS NOT NULL)
+    ),
+    CHECK (
+        (
+            api_returned_success = 1
+            AND outcome = 'CREATED'
+            AND native_error_domain IS NULL
+            AND native_error_code IS NULL
+            AND process_id IS NOT NULL
+            AND thread_id IS NOT NULL
+        )
+        OR
+        (
+            api_returned_success = 0
+            AND outcome = 'DEFINITE_NOT_CREATED'
+            AND native_error_domain = 'WIN32'
+            AND native_error_code IS NOT NULL
+            AND process_id IS NULL
+            AND thread_id IS NULL
+        )
+        OR
+        (
+            outcome = 'INDETERMINATE'
+            AND process_id IS NULL
+            AND thread_id IS NULL
+            AND (
+                (api_returned_success = 0 AND native_error_domain IS NULL
+                    AND native_error_code IS NULL)
+                OR
+                (api_returned_success IS NULL AND call_returned_at_utc IS NULL
+                    AND native_error_domain IS NULL AND native_error_code IS NULL)
+            )
+        )
+    )
+) STRICT;
+
+CREATE INDEX idx_process_creation_observations_task_attempt
+    ON process_creation_observations(task_id, execution_attempt_id);
+```
+
+The exact `execution_attempt_id` uniqueness is the database-level one-call/one-observation fence. Both task and attempt foreign keys are RESTRICT; no cascade is permitted. The repository must additionally verify that the referenced attempt's `task_id` equals the observation's `task_id`; the two independent FKs alone do not prove this composite association.
+
+### 12.3 Typed result and indeterminate boundary
+
+For the selected `CreateProcessW` adapter:
+
+- BOOL TRUE requires `CREATED`, null error fields, and the returned process/thread IDs. Process and thread handles are transient adapter resources and are never persisted.
+- BOOL FALSE requires immediate same-thread GetLastError capture. A captured DWORD (including zero or an unlisted value) is stored exactly as `WIN32` and yields `DEFINITE_NOT_CREATED`; event eligibility remains a separate policy decision under §11.
+- BOOL FALSE with unavailable/incomplete error capture may be stored as `INDETERMINATE` with the exact observed FALSE return and null error fields. It can never authorize `execution.start_failed`.
+- If the adapter cannot establish whether the API returned, it may persist an `INDETERMINATE` row only if it can safely establish the attempt binding and commit that row. A crash before any durable observation leaves no row; absence is not an observation and the attempt remains UNKNOWN/RECOVERY_REQUIRED.
+- No fabricated row is created after restart from PID absence, logs, exceptions or process enumeration.
+
+The adapter registry is immutable and versioned outside mutable observation rows. The verifier accepts only exact registered `adapter_id + adapter_version + api_family + record_format_version` tuples. Unknown tuples fail closed.
+
+### 12.4 Commit-order proof
+
+A timestamp is not accepted as proof of SQLite commit order. Use a durable per-database observation sequence:
+
+1. In the observation's independent `BEGIN IMMEDIATE` transaction, increment `process_creation_observation_state.last_sequence`, read the resulting value, insert the observation with that `observation_sequence`, and commit both atomically.
+2. Add nullable `process_creation_observation_sequence INTEGER REFERENCES process_creation_observations(observation_sequence)` to the C1 physical form of `audit_transactions`. Existing non-LA-01 transaction rows use NULL.
+3. The separate business transaction for an eligible `execution.start_failed` event must set that field to the exact observation sequence. The foreign key requires the observation to have committed and be visible before the event transaction can commit.
+4. The verifier checks that the event transaction's sequence identifies the unique observation for the same task/attempt/session and that the event group contains the expected event type. It also verifies that the observation sequence is no greater than the durable state counter.
+
+The sequence is physical transaction-order evidence, not an event payload field and not a substitute for exact task/attempt/session matching. The existing event payload, Evidence manifest, Evidence association, ReasonCode and F03 read-set exclusions remain unchanged. The observation insert and event transaction remain separate commits.
+
+### 12.5 Append-only triggers, indexes and repository boundaries
+
+Install `BEFORE UPDATE` and `BEFORE DELETE` triggers on `process_creation_observations`, each raising ABORT. The mutable singleton sequence row is updated only inside the observation repository's write transaction; it is not itself an observation record. No ordinary application API may update/delete an observation.
+
+Write-side interface: `ProcessCreationObservationRepository.add_and_commit(observation)` owns the dedicated observation transaction boundary; it must not be callable from the event UoW and must return success only after COMMIT is confirmed. A commit exception/uncertain outcome is treated as unverified durability, not retried and not followed by an event.
+
+Read-side interface: `ProcessCreationObservationRepository.get_by_attempt(execution_attempt_id)` is read-only and participates in the caller-owned Launch RO-UoW. It never opens/commits a separate connection or snapshot. A missing row for an event claiming a qualifying failure is a failed predicate, not normal absence.
+
+The observation repository is separate from `AuditEventRepository`, `EvidenceRepository`, `RecoveryRepository` and the ordinary business write UoW. The table is retained with task/attempt/audit history; no automatic TTL or deletion is allowed. Online Backup/restore must include the table, sequence singleton, foreign-key relationships, triggers and relevant audit transaction sequence references. Missing or mismatched components block admission and verification.
+
+### 12.6 C1 migration and recovery constraints
+
+The C1 lineage creates the table, singleton, index, immutability triggers and the `audit_transactions` sequence reference as one immutable migration artifact with an exact manifest checksum and postconditions. It must run only after C1 bootstrap has established an admitted baseline and the WP11 old-runner compatibility fence is implemented and accepted. It must not alter original v1–v6 artifacts or their ledger.
+
+Migration postflight must verify: exact sqlite_schema object inventory; exact STRICT table columns/checks/FKs/indexes/triggers; singleton row count/value; zero duplicate attempt associations; canonical envelope/digest validation for every row; `PRAGMA foreign_key_check`; `PRAGMA quick_check`; audit transaction references; and the expected C1 lineage ledger/checksum/user_version state. Until a concrete artifact and fixture produce a frozen fingerprint, the baseline remains unmaterialized and blocked.
+
+Recovery never synthesizes observations or events. A missing singleton, sequence regression, duplicate attempt, invalid digest, foreign-key failure, unrecognized adapter, missing observation referenced by an audit transaction, or uncertain commit state is fail-closed (`RECOVERY_BLOCKED` / Launch unverifiable as applicable). Do not rebuild a missing observation from logs or infer it from process state.
+
+## 13. Physical design closure and remaining evidence
+
+**Physical schema design: CLOSED.** The table shape, typed CreateProcessW result, uniqueness, FK policy, canonical envelope/digest, append-only enforcement, commit-order proof, repository/UoW boundaries, C1 migration placement and recovery behavior are now selected.
+
+Still open: concrete C1 migration artifact/checksum/fingerprint, adapter and repository implementation, immutable adapter registry materialization, golden vectors, exact-runtime SQLite 3.37.0 acceptance, positive/negative/boundary tests, crash/fault injection, backup/restore evidence and cross-document implementation verification. No DDL was executed, no runtime code or test was generated or run, and no process operation is authorized.
