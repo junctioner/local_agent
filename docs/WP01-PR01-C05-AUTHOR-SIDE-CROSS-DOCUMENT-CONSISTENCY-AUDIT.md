@@ -621,3 +621,9 @@ Cross-document invariants verified:
 The audit also reconciled stale ordinal-2 LA-01 wording in the materialization and Host-layering documents and corrected the LA-01 post-commit `user_version` to 3. Readback verification confirms no remaining `c1_0002_process_creation_observation_v1` identity or LA-01-as-ordinal-2 statement in the audited document set.
 
 No SQL, DDL, migration, runtime code or tests were generated or executed. Remaining work is exact SQL artifact materialization, raw-byte checksum/manifest digest, fixture fingerprints, SQLite 3.37.0 acceptance, failure-injection and Windows runner/backup evidence.
+
+
+
+## 27. C1 ordinal-2 statement-level materialization audit — 2026-12-16
+
+The statement-level catalog `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md` is now bound to the C1 core schema, M2.9.2, M2.9.3, M2.10.7 and M2.10.8. It fixes 21 STRICT tables, 13 explicit indexes, 31 triggers, nine installation/genesis metadata seed rows, FK dependency order and atomic ledger/user_version finalization. It contains no executable SQL. The C1 ordinal order, no-legacy admission, empty active graph, TaskRevision/F02, Launch/F03, EventStore genesis and LA-01 ordinal-3 boundary remain consistent. Exact artifact bytes and engineering evidence remain open.
