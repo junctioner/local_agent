@@ -312,3 +312,21 @@ The user explicitly clarified that `bjw` and GitHub login `junctioner` refer to 
 This clarification resolves the username/person distinction for this workflow. It does not assert that GitHub or an independent third party has verified civil identity. The existing project-owner acceptance of the comment as role-acceptance evidence remains valid; no duplicate role-acceptance submission is required for that gate.
 
 No technical clause decision is thereby approved. F16-TRD, F16-SCH and F16-READ decisions remain open pending explicit clause-scoped dispositions tied to exact revisions. The independent reviewer must be a different person from `bjw`/`junctioner` and from the author of the material under review. Reviewer appointment, independent review, formal technical approval and implementation authorization remain separate unmet gates.
+
+## 10. Superseding workflow disposition — single-developer project
+Date: 2026-12-16
+
+The project owner has superseded the multi-role technical-approval and independent-review workflow. This register remains as historical evidence of the earlier intake process, but its approval and reviewer gates are no longer current implementation prerequisites.
+
+Current workflow:
+- The assistant acts as the single technical design decision-maker for recommendations and records the rationale, assumptions, risks and acceptance criteria.
+- No separate clause-scoped role-holder approval is required.
+- No independent reviewer appointment or independent-review report is required.
+- No separate implementation authorization is required after design closure.
+- Implementation may begin when the design closure checklist is complete and the project owner has already directed the assistant to proceed under this single-developer model.
+
+The prior F16/F17 approval IDs may still be used as traceability labels for issues, but their OPEN status must not be interpreted as requiring external role-holder responses. Convert each item into an engineering decision/evidence task, then close it with a documented recommendation and appropriate verification.
+
+This does not waive engineering evidence. Automated tests, exact-version compatibility checks, migration/rollback/recovery validation, data integrity and cross-document consistency remain required. Missing external facts must remain explicit blockers.
+
+Current governance status: SINGLE-DEVELOPER / ASSISTANT-LED DESIGN; NO INDEPENDENT REVIEW GATE; NO SEPARATE IMPLEMENTATION AUTHORIZATION GATE.
