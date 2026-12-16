@@ -660,3 +660,8 @@ The exact canonical byte grammar and envelope are authoritative in `docs/WP01-PR
 ## 33. Semantic fingerprint SQLite schema inventory precision — 2026-12-16
 
 The fingerprint profile and parent contract agree on the SQLite 3.37.0 PRAGMA result-column mappings and schema inventory boundary. The `sqlite_schema.rootpage` physical locator alone is excluded; autoindexes remain part of the application schema inventory, while unexpected SQLite internal objects are rejected. This avoids treating physical page allocation as semantic schema while preventing broad internal-object exclusions from hiding drift. Implementation and runtime evidence remain open.
+
+
+## 34. Semantic fingerprint descriptor and row-node consistency — 2026-12-16
+
+The fingerprint profile now defines exact table, source-object and active-table descriptor RECORD fields and connects the Row digest node to table-data hashing: sort by canonical ROW bytes, hash each row with the row domain, then COUNTED-frame the ordered raw row digests. Duplicate multiplicity remains significant. This is consistent with the parent fixture contract's multiset semantics; runtime reproduction remains open.
