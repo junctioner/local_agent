@@ -408,3 +408,12 @@ The exact-key absence case remains `None` only after a complete successful read 
 **Updated C-02 disposition:** CLOSED — DESIGN. Runtime mapping, internal exception classes, adapter integration and tests remain implementation acceptance work. F01 ContractVersion registry compatibility remains OPEN / NOT DEMONSTRATED; this C-02 closure does not resolve F01.
 
 No runtime code, DDL, migration, adapter, test, credential or Executor state was changed. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 12. C-03 / F01 ContractVersion registry consistency closure — 2026-12-16
+
+**Design status: CLOSED.** The controlling decision is `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`.
+
+Cross-document invariant: M2.9.2 retains seven TaskRevision fields; `schema_version` stores the one exact v1 opaque selector; the Application registry descriptor maps it to the three C-01 envelope identifiers; M2.10.6's shared ContractVersion remains a lexical-only controlled string; M2.9.3's earlier two-part example is illustrative and unsupported as a TaskRevision registry entry. No loose split parsing, alias, fallback, inferred historical mapping or additional digest-profile column is allowed.
+
+C-02 error mapping remains `TASK_REVISION_READ_CONTRACT_UNSUPPORTED` for unsupported persisted selectors. Runtime compatibility remains NOT DEMONSTRATED until implementation tests and exact-version evidence exist. F02, F05 and F08/F20 remain separate open design/evidence items.
