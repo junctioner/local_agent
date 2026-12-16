@@ -261,3 +261,12 @@ These are technical design dependencies, not approval or independent-review gate
 This document is a project-owner technical design baseline only. It does not modify M2.9.2 DDL, migration files, runtime code, Host services, repositories, UoW adapters, or user databases. It does not run tests, migrations, backups or restores; does not authorize TaskRevision implementation; does not activate Executors or process execution; and does not merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 10. Superseding C1 source-disposition and Host-admission decision — 2026-12-16
+
+The adopted project decision is `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`.
+
+Path C1 is selected: unproven historical TaskStore rows remain immutable non-authoritative snapshots. They do not create active tasks, TaskRevisions, conflicts, task events or projections. A deferred database blocks all business writes, fresh intake, ordinary business UoWs, TaskRevision exact reads and predicate verification. `NO_LEGACY_SOURCE`, `LEGACY_IMPORT_DEFERRED` and `LEGACY_IMPORT_COMPLETED` remain distinct source dispositions; Host admission remains a separately derived state.
+
+Unknown/mixed/partial population is P7 and blocked. A later import requires a separate versioned all-or-nothing forward contract. These are adopted design decisions; the physical relations, DDL, adapter and admission tests remain unimplemented.
