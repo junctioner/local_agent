@@ -464,6 +464,7 @@ class Ordinal3IndependentOracleBoundaryTests(unittest.TestCase):
                 connection.close()
 
     def test_ordinal3_envelope_has_profile_three_and_exact_scope(self):
+        import json
         from scripts.migrations.c1_independent_oracle import build_semantic_envelope
         raw, fingerprint = build_semantic_envelope(
             scope="ORDINAL_3_POST", lineage_id="clea-c1-lineage-v1",
