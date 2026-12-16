@@ -139,12 +139,20 @@ class C1ManifestVerificationTests(unittest.TestCase):
                 ordinal3_artifact_bytes=SQL3 + b"tampered",
             )
 
-    def test_rejects_missing_ordinal2_or_ordinal3_artifact_bytes(self):
+    def test_rejects_missing_ordinal2_artifact_bytes(self):
         with self.assertRaisesRegex(ManifestRejected, "Ordinal 2 raw SQL artifact bytes are required"):
             verify_c1_manifest(
                 rfc8785.dumps(manifest_object()),
                 ordinal1_artifact_bytes=SQL,
                 ordinal3_artifact_bytes=SQL3,
+            )
+
+    def test_rejects_missing_ordinal3_artifact_bytes(self):
+        with self.assertRaisesRegex(ManifestRejected, "Ordinal 3 raw SQL artifact bytes are required"):
+            verify_c1_manifest(
+                rfc8785.dumps(manifest_object()),
+                ordinal1_artifact_bytes=SQL,
+                ordinal2_artifact_bytes=SQL2,
             )
 
     def test_rejects_observed_post_fingerprint_mismatch(self):

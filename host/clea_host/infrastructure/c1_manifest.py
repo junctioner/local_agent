@@ -67,10 +67,12 @@ def verify_c1_manifest(
     observed_pre_fingerprint_sha256: str | None = None,
     observed_post_fingerprint_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Verify canonical bytes, fixed identities, artifact chain and ordinal-1 binding.
+    """Verify canonical bytes, the complete artifact chain and all raw SQL bindings.
 
     The manifest digest is SHA-256(domain || canonical JCS bytes). The digest
-    field is external and is never read from the manifest itself.
+    field is external and is never read from the manifest itself. All three
+    immutable SQL artifacts are required and checked against their manifest
+    SHA-256 values; predecessor links alone do not authenticate artifact bytes.
     """
     if type(manifest_bytes) is not bytes or not manifest_bytes:
         raise ManifestRejected("Manifest must be non-empty bytes")
@@ -205,7 +207,6 @@ def verify_c1_manifest(
         if artifact["artifact_sha256"] != actual_sha256:
             raise ManifestRejected(f"Ordinal {ordinal} SQL artifact checksum mismatch")
         actual_artifact_sha256s.append(actual_sha256)
-    actual_artifact_sha256 = actual_artifact_sha256s[0]
     if observed_pre_fingerprint_sha256 is not None:
         if observed_pre_fingerprint_sha256 != artifacts[0]["pre_fingerprint_sha256"]:
             raise ManifestRejected("Observed ordinal 1 pre-fingerprint mismatch")

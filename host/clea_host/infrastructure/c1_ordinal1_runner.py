@@ -207,7 +207,12 @@ def apply_ordinal1(
     ordinal3_artifact_bytes: bytes | None = None,
     disposable_acceptance: bool = False,
 ):
-    """Bootstrap a new disposable acceptance database; production use is disabled."""
+    """Bootstrap a disposable acceptance database after binding all three SQL artifacts.
+
+    Production use remains disabled. Ordinal-2 and ordinal-3 bytes are required
+    even for ordinal-1 replay so the supplied Manifest authenticates the entire
+    immutable migration chain before any database is created.
+    """
     if disposable_acceptance is not True:
         raise Ordinal1Rejected("Production bootstrap is disabled; disposable_acceptance=True is required")
     path = Path(database_path)
