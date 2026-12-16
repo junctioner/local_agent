@@ -571,9 +571,9 @@ The LA-01 table specification now declares `call_returned_at_utc` and `api_retur
 Normative materialization source: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`. It binds F08/F20 C1 lineage, LA-01 §§12–18, M2.9.2 and Host/runner/installer contracts.
 
 Consistency invariants:
-- C1 ordinal 1 establishes the lineage/baseline/source disposition; LA-01 is ordinal 2, stable ID `c1_0002_process_creation_observation_v1`.
-- Ordinal 2 is eligible only for exact `NO_LEGACY_SOURCE`; `LEGACY_IMPORT_DEFERRED` remains maintenance-only and cannot acquire the active LA-01 business schema.
-- The ordinal-2 object inventory is exactly the LA-01 STRICT observation table, sequence singleton, nullable audit transaction sequence FK, and required append-only indexes/triggers. No event payload, Evidence, ReasonCode, TaskRevision or projection schema changes.
+- C1 ordinal 1 establishes metadata-only lineage/baseline/source disposition; ordinal 2 is the separate C1 core application-schema baseline; LA-01 is ordinal 3, stable ID `c1_0003_process_creation_observation_v1`.
+- Ordinal 3 is eligible only after ordinal 2 and for exact `NO_LEGACY_SOURCE`; `LEGACY_IMPORT_DEFERRED` remains maintenance-only and cannot acquire the active LA-01 business schema.
+- The ordinal-3 object inventory is exactly the LA-01 STRICT observation table, sequence singleton, nullable audit transaction sequence FK, and required append-only indexes/triggers. No event payload, Evidence, ReasonCode, TaskRevision or projection schema changes.
 - Manifest freezes raw artifact bytes/checksum, predecessor, runtime compatibility, pre/post fingerprints and postflight predicate set. No placeholder digest or inferred fingerprint is allowed.
 - DDL, singleton, postconditions, C1 ledger and `user_version=2` share one controlled transaction; fresh read-only connection postflight is required.
 - WP11 old-runner fence and verified Online Backup precede migration. No down-migration, blind retry, old Host fallback or automatic DB downgrade.
