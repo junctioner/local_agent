@@ -205,3 +205,14 @@ The F20 addendum further establishes that a second lineage ledger cannot, by its
 The author-side decision package and its cross-document reconciliation are complete for the currently available design evidence. F08 is **NOT technically closed and NOT implementation-ready** because the designated technical-owner dispositions, lineage/bootstrap physical contract, older-runner deployment fence, baseline fingerprints, recovery protocol and external artifact/deployment evidence remain unavailable.
 
 No M2.9.2 normative text, DDL, migration artifact, migration runner, runtime code or test was modified or executed. No technical-owner approval or independent review is inferred. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 12. Superseding project decision — F08 closed at design level (2026-12-16)
+
+The former owner-approval, independent-review and separate implementation-authorization gates in this historical package are superseded by the project's single-developer workflow. The project-level Path C1 decision is now adopted. Normative controlling document: `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`.
+
+**F08 DESIGN DECISIONS CLOSED:** Path C1 snapshot-only deferral; preserve all active TaskRevision invariants; no active task/revision/conflict/event/projection graph for deferred rows; all business writes and ordinary business UoWs blocked while deferred; later import only as a separate all-or-nothing forward contract; unknown populations remain blocked.
+
+The old v1–v6 artifacts are preserved as original lineage. A separate C1 lineage is selected. WP11's per-user immutable release directories and single HKCU Native Messaging Registry pointer define the supported old-runner fence contract, with Firefox/Host quiescence, exact process-path verification, atomic Registry switch, and DB-compatible rollback only.
+
+This closes the design decisions, **not** runtime implementation or external deployment facts. F12's repository-surface evidence does not prove non-publication. Unknown external histories and unclassified databases remain P7/BLOCKED. Installer fence, manifest, baseline fingerprints, bootstrap/recovery, adapter and migration tests remain unimplemented evidence. No M2.9.2 DDL/migration or runtime change is claimed.
