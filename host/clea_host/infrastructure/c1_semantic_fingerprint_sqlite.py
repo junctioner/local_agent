@@ -503,6 +503,8 @@ def fingerprint_ordinal2_post_committed(
     phase_a_candidate: dict[str, Any],
     ordinal1_operational_fields: dict[str, str],
     ordinal2_operational_fields: dict[str, str],
+    admitted_ordinal1_manifest_digest_sha256: str,
+    admitted_ordinal1_operation_timestamp_utc: str,
     admitted_final_manifest_digest_sha256: str,
     admitted_operation_timestamp_utc: str,
 ) -> dict[str, Any]:
@@ -511,7 +513,9 @@ def fingerprint_ordinal2_post_committed(
     admitted_final_manifest_digest_sha256 must come from the separately validated
     final ordinal-2 Manifest, not from the ledger row or operational-fields map.
     admitted_operation_timestamp_utc must come from the single ordinal-2 operation
-    context, not from the ledger row or operational-fields map.
+    context, not from the ledger row or operational-fields map. The ordinal-1
+    Manifest digest and operation timestamp are likewise separately admitted from
+    the successful ordinal-1 runner result.
     """
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
@@ -536,7 +540,18 @@ def fingerprint_ordinal2_post_committed(
         or HEX64.fullmatch(admitted_final_manifest_digest_sha256) is None
     ):
         raise FingerprintRejected("Invalid separately admitted final Manifest digest")
+    for value, label in (
+        (admitted_ordinal1_manifest_digest_sha256, "ordinal-1 Manifest"),
+        (admitted_final_manifest_digest_sha256, "ordinal-2 Manifest"),
+    ):
+        if type(value) is not str or HEX64.fullmatch(value) is None:
+            raise FingerprintRejected(f"Invalid separately admitted {label} digest")
+    _validate_utc_timestamp(admitted_ordinal1_operation_timestamp_utc)
     _validate_utc_timestamp(admitted_operation_timestamp_utc)
+    if ordinal1_operational_fields.get("manifest_digest_sha256") != admitted_ordinal1_manifest_digest_sha256:
+        raise FingerprintRejected("Ordinal-1 evidence does not match the separately admitted Manifest digest")
+    if ordinal1_operational_fields.get("operation_timestamp_utc") != admitted_ordinal1_operation_timestamp_utc:
+        raise FingerprintRejected("Ordinal-1 evidence does not match the separately admitted operation timestamp")
     ordinal2_required = {
         "pre_fingerprint_sha256", "post_fingerprint_sha256",
         "manifest_digest_sha256", "operation_timestamp_utc",

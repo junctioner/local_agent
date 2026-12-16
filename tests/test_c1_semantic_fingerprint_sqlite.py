@@ -310,6 +310,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1_evidence,
                     ordinal2_operational_fields=ordinal2_evidence,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
@@ -473,7 +475,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             connection, phase_a_candidate=candidate,
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=tampered,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                         )
         finally:
@@ -488,6 +492,8 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     connection, phase_a_candidate=candidate,
                     ordinal1_operational_fields=dict(ordinal1),
                     ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
@@ -503,8 +509,44 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     connection, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
+                )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_mismatched_ordinal1_manifest_admission(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    connection, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="9" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_mismatched_ordinal1_operation_timestamp_admission(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    connection, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             connection.close()
@@ -519,6 +561,8 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="4" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
@@ -535,7 +579,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     writable, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
@@ -566,7 +612,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
@@ -600,6 +648,8 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
+                    admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
@@ -624,7 +674,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
@@ -665,7 +717,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             altered, phase_a_candidate=candidate,
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=ordinal2,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                         )
                 finally:
@@ -704,7 +758,9 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     altered, phase_a_candidate=candidate,
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
-                            admitted_final_manifest_digest_sha256="3" * 64,
+                            admitted_ordinal1_manifest_digest_sha256="1" * 64,
+                    admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
+                    admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
