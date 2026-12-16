@@ -317,3 +317,122 @@ Recovery never synthesizes observations or events. A missing singleton, sequence
 **Physical schema design: CLOSED.** The table shape, typed CreateProcessW result, uniqueness, FK policy, canonical envelope/digest, append-only enforcement, commit-order proof, repository/UoW boundaries, C1 migration placement and recovery behavior are now selected.
 
 Still open: concrete C1 migration artifact/checksum/fingerprint, adapter and repository implementation, immutable adapter registry materialization, golden vectors, exact-runtime SQLite 3.37.0 acceptance, positive/negative/boundary tests, crash/fault injection, backup/restore evidence and cross-document implementation verification. No DDL was executed, no runtime code or test was generated or run, and no process operation is authorized.
+
+## 14. Repository, Unit-of-Work and failure-consumption contract
+
+This section closes the application/port/infrastructure boundary for the LA-01 observation lifecycle. It is normative together with §§10–13. It does not add public Native Messaging operations or reuse the F04 TaskRevision read-error codes.
+
+### 14.1 Write-side operation and ownership
+
+The process-creation orchestration owns the irreversible API-call lifecycle. The adapter performs exactly one direct CreateProcessW call for the bound ExecutionAttempt. It captures the BOOL result and, after FALSE, GetLastError immediately on the same thread before any other API call, logging, formatting, callback, await or context switch.
+
+The write port is:
+
+```text
+ProcessCreationObservationWriter.add_and_commit(
+    observation: ProcessCreationObservation
+) -> CommittedObservation
+```
+
+Contract:
+
+1. The caller supplies a fully validated immutable observation envelope. Its canonical JSON, digest, attempt/task/session binding, adapter registry tuple and captured native result are fixed before the write transaction begins.
+2. The writer owns one dedicated SQLite connection/transaction boundary and executes `BEGIN IMMEDIATE`; it must not accept a caller-owned business-event UoW.
+3. Under that write lock it verifies the exact Attempt-to-Task association, verifies that no observation already exists for the attempt, increments the singleton sequence, inserts the row and commits the sequence plus row atomically.
+4. It returns `CommittedObservation(sequence, observation_id, digest)` only after the SQLite COMMIT call returns successfully and post-commit checks on the same durable database establish the expected row identity.
+5. It never retries the insert, sequence allocation, API call or transaction internally. A uniqueness conflict is not an idempotent success, even if a row exists: the caller must stop and invoke the explicit recovery/read-only verification path.
+6. It does not write Audit Events, Evidence, projections or recovery classifications. The subsequent event UoW is a distinct transaction and is invoked only after a confirmed `CommittedObservation`.
+
+The API call must not be made while holding a SQLite write transaction. The process adapter captures the result first; the independent observation writer then persists it. This avoids holding the single-writer lock across an OS process-creation call.
+
+### 14.2 Read-side operation and caller-owned snapshot
+
+The read port is:
+
+```text
+ProcessCreationObservationReadRepository.get_by_attempt(
+    execution_attempt_id: str
+) -> ProcessCreationObservation | None
+```
+
+It is bound to the caller-owned Launch predicate RO-UoW. It must use the same connection and same read snapshot as the existing Launch predicate inputs; it may not open a second connection, begin/commit/rollback the UoW, or refresh the snapshot.
+
+A returned row is accepted only after all of the following validate within that snapshot: exact attempt key; Task and Attempt association; exact host session and installation binding; API family; immutable adapter registry tuple; record format; strict canonical JSON parse and byte-for-byte JCS canonical re-encoding; domain-separated SHA-256; relational-column/envelope equality; native return/outcome consistency; and referenced observation sequence.
+
+The reader distinguishes:
+- valid exact absence: `None`, but only after a complete successful exact-key query in the active valid snapshot;
+- one fully validated observation: immutable value;
+- duplicate rows, identity mismatch, malformed/corrupt envelope, unsupported registry tuple, digest mismatch, invalid sequence/reference or inconsistent result: typed integrity/contract failure;
+- interrupted query, invalid snapshot, unavailable connection or closed UoW: typed operational/lifecycle failure.
+
+A Launch predicate that requires a qualifying process-creation observation must treat valid absence as predicate failure/unverifiable, never as proof of a failed process creation. A query error is never absence. No fallback to logs, PID enumeration, process observation, Evidence, event payload, cache or another snapshot is allowed.
+
+### 14.3 Failure taxonomy and Application consumption
+
+The Infrastructure adapter raises typed internal failures. The Application orchestrator maps them to the following stable internal operation outcomes; these are not Domain ReasonCodes, audit event types, or F04 TaskRevision read-error identifiers.
+
+| Internal outcome | Meaning | Caller disposition |
+|---|---|---|
+| `PROCESS_CREATION_OBSERVATION_INVALID_INPUT` | Envelope, attempt binding, native result or adapter tuple failed validation before persistence. | Do not emit event; preserve the original API observation in restricted diagnostics; no automatic retry. |
+| `PROCESS_CREATION_OBSERVATION_ALREADY_EXISTS` | Unique attempt constraint or pre-insert exact lookup found an existing row. | Stop; do not overwrite or treat as idempotent success; enter read-only reconciliation. |
+| `PROCESS_CREATION_OBSERVATION_COMMIT_UNCONFIRMED` | COMMIT raised, connection failed during commit, or post-commit confirmation could not establish the exact durable row. | Do not emit event, do not retry insert or process API; mark attempt UNKNOWN/RECOVERY_REQUIRED and block further process operations. |
+| `PROCESS_CREATION_OBSERVATION_STORAGE_UNAVAILABLE` | Connection/lock/storage unavailable before transaction commit was attempted. | Do not emit event; no API re-invocation; any storage retry is permitted only as a separately authorized recovery operation after proving no API re-call will occur. |
+| `PROCESS_CREATION_OBSERVATION_INTEGRITY_FAILURE` | Digest, canonical representation, FK, sequence, identity, immutability or row/envelope consistency failed. | Fail closed; no repair, fallback, retry or event. |
+| `PROCESS_CREATION_OBSERVATION_CONTRACT_UNSUPPORTED` | Unknown schema/adapter/API registry tuple or unsupported persisted representation. | Fail closed; no default adapter, alias, reinterpretation or event. |
+| `PROCESS_CREATION_OBSERVATION_UOW_INVALID` | Read attempted outside active caller UoW or its snapshot is invalid/closed. | Abort Launch predicate; discard all values from that UoW; never return absence. |
+| `PROCESS_CREATION_OBSERVATION_READ_INCOMPLETE` | Exact read did not complete and no valid absence/result can be established. | Abort predicate; discard partial values; retry only by the owning use case creating a wholly new RO-UoW and repeating its complete read set, if that use case explicitly permits it. |
+
+No raw SQLite code/message, Python exception, Win32 message text, SQL, filesystem path, canonical payload or stack trace crosses the Application boundary. Restricted diagnostics may preserve raw native DWORD, low-level exception metadata and correlation identifiers under the existing local diagnostic controls. The user-facing Application envelope uses a fixed safe message and does not expose these internal identifiers unless a separate public error contract explicitly adopts them.
+
+### 14.4 Commit uncertainty and recovery fence
+
+The process-creation call and observation persistence are not one atomic transaction. If COMMIT outcome is uncertain, the system cannot infer rollback from a raised exception or a closed connection. It must not repeat CreateProcessW, retry the same insert, allocate another sequence for the same attempt, or emit `execution.start_failed`.
+
+A dedicated recovery operation may open a fresh read-only connection only after the writer connection is closed/drained and the database has passed the applicable C1 admission/integrity preflight. It may classify the exact attempt as:
+- **CONFIRMED_COMMITTED** only when exactly one row exists and every identity, canonical envelope, digest, sequence and registry check succeeds;
+- **CONFIRMED_ABSENT** only when the database is admitted, the exact query completes, the sequence singleton and ledger are valid, and no row exists;
+- **UNRESOLVED** for any unavailable, corrupt, partial, mixed-lineage, lock-uncertain or contradictory state.
+
+This classification is diagnostic/recovery evidence only. Under this v1 contract, neither CONFIRMED_COMMITTED nor CONFIRMED_ABSENT authorizes automatic event synthesis, process retry or re-execution of the attempt. CONFIRMED_COMMITTED proves the observation exists, but does not prove that the business event committed. CONFIRMED_ABSENT does not prove that CreateProcessW was never called or that the process was not created. UNRESOLVED is `RECOVERY_BLOCKED`. All three outcomes retain the original attempt as non-replayable pending an explicit future recovery policy; no automatic transition to a fresh attempt is permitted by this contract.
+
+If the observation commit is confirmed and the subsequent event UoW fails, the same rule applies: preserve the committed observation, classify the event transaction independently, and do not synthesize the missing event during recovery. The audit transaction's FK sequence reference and event/observation semantic checks remain mandatory.
+
+### 14.5 Required ordering state machine
+
+```text
+ATTEMPT_BOUND
+  -> CALL_CREATEPROCESSW_ONCE
+  -> CAPTURE_BOOL_AND_IMMEDIATE_LAST_ERROR_IF_FALSE
+  -> BUILD_IMMUTABLE_CANONICAL_OBSERVATION
+  -> OBSERVATION_BEGIN_IMMEDIATE
+  -> INSERT_OBSERVATION_AND_ADVANCE_SEQUENCE
+  -> OBSERVATION_COMMIT_CONFIRMED
+  -> BUSINESS_EVENT_UOW
+  -> EVENT_COMMIT_CONFIRMED
+```
+
+Any failure before `OBSERVATION_COMMIT_CONFIRMED` prohibits the business event. Any failure after API invocation prohibits another process-creation call for that attempt. Any uncertain observation or event commit enters UNKNOWN/RECOVERY_REQUIRED; recovery observes and classifies, never replays or manufactures facts.
+
+### 14.6 Acceptance matrix
+
+Implementation acceptance must include at least:
+- API call count remains exactly one for every failure point after call entry;
+- immediate GetLastError capture is proven by adapter-level instrumentation and boundary tests;
+- sequence increment and row insert are atomic under rollback, lock conflict and process termination;
+- duplicate attempt is rejected without update/upsert/replace and without a second API call;
+- COMMIT success returns only after exact durable-row confirmation;
+- COMMIT exception, connection loss during COMMIT and post-commit verification failure never emit the event or re-call the API;
+- fresh-connection recovery distinguishes confirmed committed, confirmed absent and unresolved states without synthesis;
+- event transaction cannot commit with a nonexistent observation sequence and cannot pass semantic verification with mismatched task/attempt/session;
+- read repository demonstrably uses the caller's exact RO-UoW connection/snapshot and does not close it;
+- every read failure category remains distinct from valid absence;
+- canonical bytes, digest, registry tuple, relational projection and sequence corruption fail closed;
+- no raw infrastructure/native details escape the Application boundary.
+
+These are acceptance criteria only. No runtime behavior or test execution is claimed.
+
+## 15. Repository/UoW design closure and remaining evidence
+
+**Repository/UoW and failure-consumption design: CLOSED.** The write/read signatures, transaction ownership, exact snapshot reuse, error taxonomy, Application disposition, commit uncertainty and no-replay recovery fence are selected.
+
+Still open: concrete Protocol and SQLite adapter, C1 migration artifact/checksum/fingerprint, immutable adapter registry, canonical golden vectors, exact SQLite 3.37.0 acceptance, implementation tests and fault injection, backup/restore, old-runner fence and cross-document implementation evidence. No DDL, migration, runtime code or tests were created or executed. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
