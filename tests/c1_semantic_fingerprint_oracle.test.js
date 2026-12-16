@@ -7,7 +7,13 @@ import path from "node:path";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
-const canonicalize = require("canonicalize");
+const canonicalizeModule = require("canonicalize");
+const canonicalize = typeof canonicalizeModule === "function"
+  ? canonicalizeModule
+  : canonicalizeModule.default ?? canonicalizeModule.canonicalize;
+if (typeof canonicalize !== "function") {
+  throw new TypeError("canonicalize package did not expose a callable canonicalizer");
+}
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function u64(value) {
