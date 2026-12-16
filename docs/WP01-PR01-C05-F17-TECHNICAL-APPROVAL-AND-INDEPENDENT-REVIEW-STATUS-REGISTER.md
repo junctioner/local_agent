@@ -448,3 +448,6 @@ Design closure is complete for ordinal 2. Exact SQL bytes, raw checksum, manifes
 ## 27. C1 ordinal-2 statement-level specification status — 2026-12-16
 
 **Statement-level materialization design: CLOSED.** The exact ordered inventory is in `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`: 21 STRICT tables, 13 explicit indexes, 34 triggers, nine installation/genesis metadata seed rows, validation sequence, FK dependency map and ledger/user_version finalization. SQL bytes, checksums, fingerprints and runtime evidence remain open. No executable SQL or migration has been generated or run.
+
+
+The statement catalog additionally fixes exactly 79 mutating statements (S001–S079); read-only validation queries are a separately versioned runner postcondition set.
