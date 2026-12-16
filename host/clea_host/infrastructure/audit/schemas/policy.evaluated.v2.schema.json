@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/policy.evaluated.v2.schema.json",
+  "title": "CLEA policy.evaluated payload v2",
+  "type": "object",
+  "event_type": "policy.evaluated",
+  "event_schema_version": 2,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "evaluation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^host\\.[a-z0-9_.-]+$"
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "request_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": [
+            "R0",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5"
+          ]
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "deny",
+            "allow_candidate"
+          ]
+        },
+        "confirmation_level": {
+          "type": "string",
+          "enum": [
+            "none",
+            "single",
+            "double"
+          ]
+        },
+        "execution_blockers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "GLOBAL_EXECUTION_DISABLED",
+              "EXECUTOR_DISABLED",
+              "EXECUTION_PHASE_NOT_APPROVED"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "policy_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "effective_parameters_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "resource_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "resource_summary": {
+          "type": "object",
+          "properties": {
+            "root_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[!-~]+$"
+            },
+            "resource_type": {
+              "type": "string",
+              "enum": [
+                "git_repository",
+                "data_file_root"
+              ]
+            },
+            "object_kind": {
+              "type": "string",
+              "enum": [
+                "directory",
+                "regular_file"
+              ]
+            },
+            "resolver_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9._-]+$"
+            }
+          },
+          "required": [
+            "root_id",
+            "resource_type",
+            "object_kind",
+            "resolver_version"
+          ],
+          "additionalProperties": false
+        },
+        "policy_binding_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "evaluation_id",
+        "policy_id",
+        "reason_code",
+        "request_digest",
+        "policy_version",
+        "risk_level",
+        "decision",
+        "confirmation_level",
+        "execution_blockers"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "POLICY_UNAVAILABLE"
+              }
+            },
+            "required": [
+              "reason_code"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "policy_digest",
+                "policy_binding_digest"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "resource_digest"
+            ]
+          },
+          "then": {
+            "required": [
+              "resource_summary"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "resource_summary"
+            ]
+          },
+          "then": {
+            "required": [
+              "resource_digest"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "policy_binding_digest"
+            ]
+          },
+          "then": {
+            "required": [
+              "policy_digest",
+              "resource_digest",
+              "resource_summary",
+              "effective_parameters_digest"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "policy_digest",
+              "resource_digest",
+              "effective_parameters_digest"
+            ]
+          },
+          "then": {
+            "required": [
+              "policy_binding_digest"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}
