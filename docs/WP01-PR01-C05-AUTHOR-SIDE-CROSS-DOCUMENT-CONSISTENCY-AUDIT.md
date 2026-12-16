@@ -424,3 +424,10 @@ C-02 error mapping remains `TASK_REVISION_READ_CONTRACT_UNSUPPORTED` for unsuppo
 **F02 DESIGN: CLOSED.** The authoritative decision is `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`. M2.9.2's composite primary key, task-scoped digest UNIQUE constraint and append-only rule are retained. M2.9.3's duplicate branch is refined to a no-op return of the existing revision. Exact duplicate matching compares payload bytes and complete contract descriptor, not digest alone. Classification occurs within `BEGIN IMMEDIATE` before any writes; new revision, aggregate pointer, event and projection commit atomically. Integrity mismatch is not treated as a normal duplicate or fabricated TaskConflict reason code.
 
 Implementation concurrency/rollback tests remain pending; no runtime evidence is claimed. C05-F05 and F08/F20 remain separate.
+
+
+## 14. C05-F05 encoding-policy consistency closure — 2026-12-16
+
+**F05 POLICY/DESIGN: CLOSED; RUNTIME EVIDENCE: OPEN.** The controlling decision is `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`. M2.9.2 admission requires UTF-8 database encoding; new DB creation sets it before schema creation; existing non-UTF-8 DBs are blocked and never converted in place. The application-level strict UTF-8 byte-roundtrip assertion remains independently mandatory. BLOB casts are diagnostic only.
+
+The remaining gap is concrete implementation evidence: exact TaskRevision adapter tests, close/reopen, read-only, rollback, backup/restore and exact SQLite 3.37.0 execution. No such evidence is asserted by this audit.
