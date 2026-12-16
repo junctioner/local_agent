@@ -781,6 +781,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             finally:
                 connection.close()
             return self._database(computed)
+        connection.commit()
         admitted_connection = sqlite3.connect(":memory:")
         try:
             connection.backup(admitted_connection)
@@ -801,6 +802,9 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             self.assertEqual(result["envelope"]["ordinal_decimal"], "1")
             self.assertEqual(result["envelope"]["active_business_table_count_decimal"], "0")
             self.assertEqual(len(result["fingerprint_sha256"]), 64)
+            self.assertEqual(result["admission"].fingerprint_sha256, result["fingerprint_sha256"])
+            with self.assertRaises(TypeError):
+                result["admission"]["post_fingerprint_sha256"] = "f" * 64
             self.assertTrue(result["canonical_envelope_bytes"].startswith(b"{"))
             self.assertEqual(result["inventory_manifest"]["source_object_count"], "0")
             self.assertGreaterEqual(len(result["inventory_manifest"]["introspection_groups"]), 20)
