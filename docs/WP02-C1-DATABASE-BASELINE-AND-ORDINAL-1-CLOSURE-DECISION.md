@@ -64,7 +64,7 @@ Only one baseline is admitted by this first C1 release:
 
 No existing or previously used user database is admitted by this baseline. No v1-only, v2-, v5-, v6-applied, partially migrated, unknown, mixed or legacy-present database is admitted. Such databases remain blocked pending a separately versioned and evidenced baseline addition; they are never treated as fresh by fallback.
 
-The fresh-empty fixture is a test input, not permission to replace or initialize a user's database. The production installer must create a new database at a new path and must not silently overwrite an existing file.
+The fresh-empty fixture is a test input, not permission to replace or initialize a user's database. The production installer must create a new database at a new path and must not silently overwrite an existing file. The ordinal-1 pre-bootstrap fingerprint uses the separate exact profile and digest frozen in [WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md](WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md); it must not be confused with the `ORDINAL_1_PRE` scope of the ordinal-2 semantic fingerprint profile, which represents the already bootstrapped C1 state.
 
 ## 4. Ordinal-1 exact physical schema
 
@@ -284,7 +284,7 @@ No ordinal 2 or 3 SQL is allowed to be guessed from summaries. The existing norm
 
 ## 8. Fingerprint and release evidence rules
 
-- Raw artifact SHA-256 is computed over exact UTF-8 SQL artifact bytes, including the declared final newline policy.
+- Raw artifact SHA-256 is computed over exact UTF-8 SQL artifact bytes, including the declared final newline policy. The first ordinal-1 SQL artifact and its bound parameters are frozen in [WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md](WP02-C1-ORDINAL-1-SQL-ARTIFACT-BINDING-AND-BASELINE-FINGERPRINT.md).
 - Manifest digest is computed only after artifact hashes and all manifest fields are final.
 - Semantic pre/post fingerprints are computed from disposable fixture databases and independently reproduced by an oracle that does not import production canonicalization, migration or fingerprint code.
 - Fingerprints exclude their own value, all fingerprint fields, all nondeterministic timestamps, and the manifest digest fields in lineage/ledger rows. This exclusion is mandatory to break the manifest-digest/post-fingerprint cycle: the manifest contains the post-fingerprint, while the database stores the digest of that manifest. All other lineage identity, baseline, artifact identity/checksum, source disposition, schema and inventory fields remain included and ordered by the versioned descriptor.
