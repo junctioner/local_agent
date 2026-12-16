@@ -146,3 +146,56 @@ TR-DIGEST owner must confirm the canonicalization/profile inputs and byte source
 This record does not claim `bjw` personal approval; does not modify M2.9.2, M2.10.7, schema, DDL, migration, SQLite files, adapters, repositories, UoW, ports, digest profile, or runtime; does not run a SQLite test or claim a passing result; does not authorize golden-vector generation, TaskRevision implementation, migration, production database access, backup/restore against user data, Executor activation, credential issuance, or process execution; and does not change PR #102 state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled. PR #102 remains Open / Draft / Unmerged.
+
+## 10. Addendum — database-encoding policy recommendation and gate separation
+
+Date: 2026-12-16
+
+### 10.1 Evidence reconciliation
+
+M2.9.2 §§3.1–3.2 fixes SQLite >= 3.37.0 and the connection PRAGMAs, but does not specify an allowed database-encoding set. Its WAL, synchronous, foreign-key and migration rules do not imply a database-encoding policy. F05 §3 correctly distinguishes the database's internal TEXT representation from the application's strict UTF-8 byte contract.
+
+The present design therefore has two independent requirements:
+- **Application representation invariant:** for every supported database encoding, the adapter must return TEXT whose strict UTF-8 encoding is byte-identical to the canonical UTF-8 bytes originally bound.
+- **Database compatibility policy:** the product owner and M2.9.2 technical owner must explicitly state which SQLite database encodings are admitted. Passing the first invariant in one encoding does not prove it in another.
+
+### 10.2 Recommended policy for owner disposition
+
+Recommended conservative product policy: **new CLEA databases are created and admitted only with SQLite database encoding UTF-8**. Startup/migration preflight must read and verify `PRAGMA encoding`; an unexpected encoding must fail closed before business service/UoW admission. Do not attempt to change the encoding of an existing database in place. Any conversion or support for an existing UTF-16 database requires a separately specified, backup-protected migration/rebuild path and byte-preservation evidence.
+
+Rationale:
+1. The product controls creation of its own database files; a single declared encoding keeps the supported runtime/test matrix deterministic.
+2. The canonical TaskRevision persistence boundary is already explicitly UTF-8.
+3. The recommendation does not confuse SQLite's on-disk encoding with application bytes: the strict read-back byte comparison remains mandatory even when `PRAGMA encoding=UTF-8`.
+4. Supporting UTF-16 variants is technically possible in principle but expands the compatibility and backup/restore evidence matrix without a currently identified product requirement.
+
+This is a **recommendation for M2.9.2 technical-owner disposition**, not a claim that the policy has been approved. If the owner selects a broader encoding set, every selected encoding must be created as a separate test database and pass the complete F05 vector, close/reopen, read-only and backup/restore protocol. Existing databases must never be relabeled by changing `PRAGMA encoding`.
+
+### 10.3 Exact preflight and test obligations
+
+Subject to owner approval, the future contract must require:
+- read `PRAGMA encoding` on the opened database and compare against the approved allowlist before exposing any business service or UoW;
+- record the observed encoding in diagnostic/acceptance evidence;
+- reject unsupported encodings without auto-conversion, schema mutation or fallback;
+- independently assert `typeof(canonical_payload_json)='text'`;
+- compare the canonicalizer's original UTF-8 bytes against strict UTF-8 encoding of the adapter-returned text;
+- test with the exact supported SQLite 3.37.0 runtime baseline as well as any separately approved supported runtime versions; identify the actual SQLite and Python versions in every report;
+- exercise new-database creation, close/reopen, read-only reads, SQLite Online Backup API restore, and failed-write rollback.
+
+The `CAST(... AS BLOB)` value remains diagnostic only and is not the application-byte oracle.
+
+### 10.4 Updated gate disposition
+
+| Gate | Status |
+|---|---|
+| Application UTF-8 byte invariant | PROJECT-OWNER ACCEPTANCE CRITERIA ADOPTED |
+| Database encoding allowlist | UTF-8-only recommended; M2.9.2 technical-owner approval OPEN |
+| Existing non-UTF-8 database handling | No in-place conversion; migration/rebuild policy requires separate owner approval |
+| SQLite >= 3.37.0 baseline | Existing M2.9.2 design requirement; exact 3.37.0 adapter evidence NOT AVAILABLE |
+| TaskRevision adapter and byte-round-trip evidence | NOT AVAILABLE |
+| Backup/restore and read-only proof | NOT AVAILABLE |
+| TR-DIGEST byte-source alignment | OPEN |
+| Independent review | NOT PERFORMED |
+| Implementation authorization | NOT GRANTED |
+
+No SQLite database was created or opened, no PRAGMA was executed, and no test or runtime operation was performed by this addendum. The recommendation does not amend M2.9.2 or authorize implementation.
