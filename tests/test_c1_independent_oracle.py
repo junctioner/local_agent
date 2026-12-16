@@ -279,3 +279,30 @@ class JcsEnvelopeCanonicalizationTests(unittest.TestCase):
         )
         self.assertTrue(raw.startswith(b'{"active_business_table_count_decimal":'))
         self.assertIn(b'"integrity_results":{"foreign_key_check":"PASS","quick_check":"ok"}', raw)
+
+
+class IndependentJcsStringVectorTests(unittest.TestCase):
+    def test_rfc8785_escaped_string_vector_without_production_imports(self):
+        from scripts.migrations.c1_independent_oracle import _jcs_quote_string
+        value = "\\b\\t\\n\\f\\r\\x00\\"\\\\/"
+        self.assertEqual(
+            _jcs_quote_string(value),
+            r'"\\b\\t\\n\\f\\r\\u0000\\"\\\\/"',
+        )
+
+    def test_rfc8785_unicode_scalar_string_vector(self):
+        from scripts.migrations.c1_independent_oracle import _jcs_quote_string
+        self.assertEqual(_jcs_quote_string("€😀"), '"€😀"')
+        with self.assertRaisesRegex(ValueError, "Unicode scalar"):
+            _jcs_quote_string(chr(0xD800))
+
+    def test_jcs_string_object_requires_ascii_keys_and_string_values(self):
+        from scripts.migrations.c1_independent_oracle import _jcs_serialize_string_object
+        self.assertEqual(
+            _jcs_serialize_string_object({"z": "last", "a": "first"}),
+            '{"a":"first","z":"last"}',
+        )
+        with self.assertRaisesRegex(ValueError, "ASCII"):
+            _jcs_serialize_string_object({"é": "value"})
+        with self.assertRaisesRegex(ValueError, "string"):
+            _jcs_serialize_string_object({"a": 1})

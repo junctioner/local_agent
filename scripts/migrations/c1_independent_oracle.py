@@ -837,6 +837,45 @@ def build_schema_inventory_digest(schema_object_stream: bytes,
     )
 
 
+
+# This envelope has a deliberately narrower JCS data model than
+# general JSON: fixed ASCII property names and string values only.
+# Serialize strings using RFC 8785 escaping rules, then sort property
+# names by their ASCII/UTF-16 order (identical for this fixed key set).
+def _jcs_quote_string(value: str) -> str:
+    if type(value) is not str or any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
+        raise ValueError("JCS strings must contain Unicode scalar values")
+    out = ['"']
+    short_escapes = {8: r"\b", 9: r"\t", 10: r"\n",
+                     12: r"\f", 13: r"\r"}
+    for ch in value:
+        codepoint = ord(ch)
+        if ch == '"':
+            out.append(r'\"')
+        elif ch == "\\":
+            out.append(r"\\")
+        elif codepoint in short_escapes:
+            out.append(short_escapes[codepoint])
+        elif codepoint < 0x20:
+            out.append("\\u%04x" % codepoint)
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+def _jcs_serialize_string_object(obj: dict) -> str:
+    if type(obj) is not dict or any(type(k) is not str for k in obj):
+        raise ValueError("JCS envelope objects must be string-keyed objects")
+    if any(not key.isascii() for key in obj):
+        raise ValueError("envelope property names must be ASCII")
+    if any(type(value) is not str for value in obj.values()):
+        raise ValueError("JCS envelope values must be strings")
+    return "{" + ",".join(
+        _jcs_quote_string(key) + ":" + quote_jcs_string(obj[key])
+        for key in sorted(obj)
+    ) + "}"
+
+
 def build_semantic_envelope(
     *, scope: str, lineage_id: str, ordinal: int, user_version: int,
     source_disposition: str, schema_digest: bytes, source_digest: bytes,
@@ -883,49 +922,12 @@ def build_semantic_envelope(
     if len(values) != 15 or any(not isinstance(value, str) for key, value in values.items()
                                 if key != "integrity_results"):
         raise RuntimeError("semantic envelope shape/type violation")
-    # This envelope has a deliberately narrower JCS data model than
-    # general JSON: fixed ASCII property names and string values only.
-    # Serialize strings using RFC 8785 escaping rules, then sort property
-    # names by their ASCII/UTF-16 order (identical for this fixed key set).
-    def quote_jcs_string(value: str) -> str:
-        if type(value) is not str or any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
-            raise ValueError("JCS strings must contain Unicode scalar values")
-        out = ['"']
-        short_escapes = {8: r"\b", 9: r"\t", 10: r"\n",
-                         12: r"\f", 13: r"\r"}
-        for ch in value:
-            codepoint = ord(ch)
-            if ch == '"':
-                out.append(r'\"')
-            elif ch == "\\":
-                out.append(r"\\")
-            elif codepoint in short_escapes:
-                out.append(short_escapes[codepoint])
-            elif codepoint < 0x20:
-                out.append("\\u%04x" % codepoint)
-            else:
-                out.append(ch)
-        out.append('"')
-        return "".join(out)
-
-    def serialize_string_object(obj: dict) -> str:
-        if type(obj) is not dict or any(type(k) is not str for k in obj):
-            raise ValueError("JCS envelope objects must be string-keyed objects")
-        if any(not key.isascii() for key in obj):
-            raise ValueError("envelope property names must be ASCII")
-        if any(type(value) is not str for value in obj.values()):
-            raise ValueError("JCS envelope values must be strings")
-        return "{" + ",".join(
-            quote_jcs_string(key) + ":" + quote_jcs_string(obj[key])
-            for key in sorted(obj)
-        ) + "}"
-
     outer = dict(values)
-    outer["integrity_results"] = serialize_string_object(values["integrity_results"])
+    outer["integrity_results"] = _jcs_serialize_string_object(values["integrity_results"])
     canonical_text = "{" + ",".join(
-        quote_jcs_string(key) + ":" + (
+        _jcs_quote_string(key) + ":" + (
             outer[key] if key == "integrity_results"
-            else quote_jcs_string(outer[key])
+            else _jcs_quote_string(outer[key])
         )
         for key in sorted(outer)
     ) + "}"
