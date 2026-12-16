@@ -41,6 +41,61 @@ class SQLite337RuntimeTests(unittest.TestCase):
         finally:
             connection.close()
 
+
+    def test_nullable_fk_column_can_be_added_to_strict_ledger_table(self):
+        connection = sqlite3.connect(":memory:", isolation_level=None)
+        try:
+            connection.execute("PRAGMA foreign_keys=ON")
+            self.assertEqual(connection.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+            connection.execute("""
+                CREATE TABLE process_creation_observations (
+                    observation_sequence INTEGER NOT NULL UNIQUE CHECK (observation_sequence > 0)
+                ) STRICT
+            """)
+            connection.execute("""
+                CREATE TABLE audit_transactions (
+                    transaction_id TEXT PRIMARY KEY
+                ) STRICT
+            """)
+            connection.execute(
+                "INSERT INTO audit_transactions(transaction_id) VALUES ('existing')"
+            )
+            connection.execute("""
+                ALTER TABLE audit_transactions
+                ADD COLUMN process_creation_observation_sequence INTEGER
+                REFERENCES process_creation_observations(observation_sequence)
+            """)
+            self.assertEqual(
+                connection.execute(
+                    "SELECT process_creation_observation_sequence "
+                    "FROM audit_transactions WHERE transaction_id='existing'"
+                ).fetchone(),
+                (None,),
+            )
+            self.assertEqual(
+                connection.execute("PRAGMA table_list('audit_transactions')").fetchone()[5],
+                1,
+            )
+            connection.execute(
+                "INSERT INTO audit_transactions(transaction_id, process_creation_observation_sequence) "
+                "VALUES ('bound', NULL)"
+            )
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(
+                    "INSERT INTO audit_transactions(transaction_id, process_creation_observation_sequence) "
+                    "VALUES ('invalid', 99)"
+                )
+            connection.execute(
+                "INSERT INTO process_creation_observations(observation_sequence) VALUES (7)"
+            )
+            connection.execute(
+                "INSERT INTO audit_transactions(transaction_id, process_creation_observation_sequence) "
+                "VALUES ('valid', 7)"
+            )
+            self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(), [])
+        finally:
+            connection.close()
+
     def test_read_only_uri_and_query_only_are_compatible(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "readonly.sqlite"
