@@ -599,3 +599,12 @@ Normative document: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIG
 LA-01 is C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It is allowed only for an exact `NO_LEGACY_SOURCE` baseline; deferred legacy populations cannot advance. The new object inventory, manifest/checksum/fingerprint contract, admission predicates, single-transaction protocol, postflight, failure/recovery classification and rollback rules are closed as design.
 
 Remaining work is materialization and engineering evidence: exact SQL artifact bytes and SHA-256; C1 manifest digest; ordinal-1/ordinal-2 fixture fingerprints; exact SQLite 3.37.0 validation of nullable FK addition or rebuild; WP02 runner and WP11 fence implementation/acceptance; crash/fault injection; backup/restore and compatibility tests. No code, DDL, migration or tests have been run. `execution_enabled=false`.
+
+
+## 30. C1 ordinal-1 bootstrap closure and next dependency — 2026-12-16
+
+**Closed design:** C1 ordinal-1 metadata-only bootstrap physical schema, source inventory, source disposition, lineage state, initial C1 ledger, atomic commit, postflight and recovery are specified in `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`.
+
+**Sequence correction:** C1 ordinal 1 is `c1_0001_lineage_bootstrap_v1`; ordinal 2 is `c1_0002_core_schema_baseline_v1`; ordinal 3 is `c1_0003_process_creation_observation_v1` (LA-01). LA-01 cannot remain ordinal 2 because its required parent application schema is not created by metadata-only ordinal 1. This supersedes the earlier sequence in the LA-01 materialization design.
+
+**Next design item:** close C1 ordinal-2 core schema baseline (all required active application tables/constraints/triggers, empty active graph for deferred legacy populations, source snapshots retained, no v2-style import). Only after that design and exact artifact are materialized can ordinal-3 LA-01 proceed. No DDL/runtime/test execution is claimed; `execution_enabled=false`.
