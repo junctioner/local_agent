@@ -139,3 +139,21 @@ No new status, ReasonCode or Audit Event is introduced by this contract.
 The Windows failure eligibility matrix must be derived from the exact selected API's documented return/error contract. This document does not invent a Win32 error allowlist. Until that matrix is defined and implemented, no concrete failure result may be treated as eligible merely because it is nonzero or commonly associated with a failed launch.
 
 No runtime code, DDL, migration, process operation, database access, test or CI run is performed or claimed by this decision.
+## 10. Windows API baseline clarification — 2026-12-16
+
+For the first Windows adapter implementation, select the Unicode Win32 CreateProcessW API as the normative process-creation boundary. Do not treat a high-level wrapper exception, ShellExecute result, later PID lookup or process enumeration as equivalent API evidence.
+
+Microsoft's CreateProcessW contract states:
+- nonzero return means the function succeeded;
+- zero return means the function failed;
+- GetLastError supplies extended failure information;
+- on success, PROCESS_INFORMATION receives the process and primary-thread identities;
+- the function returns before process initialization completes, so successful creation does not prove application initialization or continued execution.
+
+Normative source: https://learn.microsoft.com/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw
+
+Accordingly, for a completed CreateProcessW call, capture the BOOL return value and, only on FALSE, capture GetLastError immediately on the same calling thread before any other OS call. A completed FALSE return is the direct API failure observation; the exact error value is retained without reinterpretation. A TRUE return is CREATED, not proof of initialization. A Host/thread crash before the call result is captured is INDETERMINATE and cannot be converted into DEFINITE_NOT_CREATED.
+
+The exact error-code eligibility policy for execution.start_failed remains a separate bounded rule: all permission/access/privilege-denial classes excluded by M2.7.3 remain ineligible, and no error allowlist is invented here. Before implementation, define the exact supported Windows error classification from the documented API and existing event policy. If an error cannot be classified unambiguously, do not emit execution.start_failed.
+
+This baseline does not authorize process creation. execution_enabled remains false.
