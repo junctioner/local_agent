@@ -1,7 +1,7 @@
 # WP02 C1 Ordinal 1–3 Materialization Dependency and Next Execution
 
 - Date: 2026-12-16
-- Status: EXECUTION ORDER DECIDED; ORDINAL 1 RELEASE ACCEPTANCE BLOCKED
+- Status: ORDINAL 1/2 ARTIFACTS MATERIALIZED; FINAL MANIFEST AND END-TO-END ACCEPTANCE BLOCKED
 - Branch: `impl/wp02-c1-migration-materialization`
 - Current code baseline: `6747c5bf1d7775711d8b2f6273c2fc5eb44e02d2`
 - Latest CLEA CI run: `49762650303` — success.
@@ -51,13 +51,14 @@ Do not label this existing test as complete independent fixture reproduction.
 
 ## 4. Required execution sequence
 
-Proceed in this order without reopening the frozen schema design:
+Proceed in this order without reopening the frozen schema design.
 
 ### A. Complete the independent database oracle and canonical fixtures
 
 - Independently open immutable SQLite fixtures using exact SQLite 3.37.0.
 - Derive schema, introspection, typed-row, inventory, ledger, envelope and digest streams without importing the production collector.
-- Freeze ordinal-1-pre and ordinal-2-post fixture hashes and intermediate outputs.
+- Emit every intermediate stream as hex plus exact byte length.
+- Freeze ordinal-1-pre and ordinal-2-post fixture hashes and expected outputs; verify raw fixture hashes are unchanged after every oracle run.
 
 ### B. Materialize ordinal 3
 
@@ -68,17 +69,11 @@ Proceed in this order without reopening the frozen schema design:
 
 ### C. Instantiate the final three-artifact Manifest
 
-- Use a separately authored implementation and dependency graph.
-- Read immutable fixture bytes using an independent read-only SQLite 3.37.0 connection.
-- Independently derive all schema-object, introspection, typed-row, inventory, ledger, envelope and digest byte streams.
-- Emit every intermediate stream as hex plus exact byte length.
-- Freeze canonical ordinal-1-pre and ordinal-2-post fixtures and expected outputs; verify raw fixture hashes are unchanged after every oracle run.
-
 - Populate exact artifact checksums, predecessor links, schema-object catalogues and fixture-derived pre/post fingerprints for all three ordinals.
 - Canonicalize to RFC 8785 JCS and compute the external domain-separated Manifest digest.
 - Do not change any SQL artifact after the Manifest is frozen.
 
-### D. Implement and replay the Ordinal-2 runner
+### D. Implement the Ordinal-2 runner
 
 - Admit the final Manifest and exact ordinal-2 artifact bytes/checksum.
 - Execute S001–S079 individually in the required single transaction with all required connection PRAGMAs and in-transaction postconditions.
@@ -92,7 +87,7 @@ Proceed in this order without reopening the frozen schema design:
 - Verify in-transaction postconditions, commit outcome, fresh read-only postflight and independent oracle equality.
 - Preserve the complete run record, runtime source ID, compile options, fixture hashes, artifact hashes, logs and intermediate fingerprint streams.
 
-Only after E passes may ordinal 1 be described as accepted. Production initialization remains disabled until the separate release/installation gates are satisfied.
+Only after E passes may ordinal 1 and ordinal 2 be described as accepted. Production initialization remains disabled until the separate release/installation gates are satisfied.
 
 ## 5. Explicit stop conditions
 
