@@ -6,10 +6,10 @@ import re
 
 
 HASH_ALGORITHM_VERSION = "clea-event-hash-v1"
-HASH_DOMAIN_SEPARATOR = b"CLEA-AUDIT-EVENT-HASH-V1\\x00"
+HASH_DOMAIN_SEPARATOR = b"CLEA-AUDIT-EVENT-HASH-V1\x00"
 GENESIS_VERSION = "clea-audit-genesis-v1"
 GENESIS_HASH = "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8"
-_HEX_256 = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX_256 = re.compile(r"[0-9a-f]{64}\Z")
 _U64_MAX = (1 << 64) - 1
 
 
