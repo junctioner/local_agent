@@ -179,3 +179,8 @@ Materialization acceptance must prove exact statement count/order, exact DDL inv
 Any mismatch, unsupported SQLite behavior, unknown object, unexpected row, wrong predecessor, wrong checksum, source inventory drift, failed PRAGMA or uncertain commit blocks. No statement may be omitted to obtain a passing migration. No auto-repair, synthetic ledger, retry after uncertain commit, downgrade or fresh-database fallback.
 
 This specification closes the statement-level design only. It does not generate executable SQL or authorize running the migration. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 7. Acceptance-contract binding
+
+The normative acceptance and evidence contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZATION-ACCEPTANCE-CONTRACT.md`. This statement specification supplies the immutable S001–S079 catalog and DDL/seed/ledger semantics; the acceptance contract supplies admission, connection setup, transaction execution, in-transaction postconditions, fresh read-only postflight, per-statement failure injection, uncertain-COMMIT reconciliation, backup/restore and evidence requirements. Neither document authorizes execution in the current design-only phase.
