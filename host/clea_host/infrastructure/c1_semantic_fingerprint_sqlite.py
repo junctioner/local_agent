@@ -313,6 +313,83 @@ def build_ordinal2_pending_ledger_projection(
     }
 
 
+
+ORDINAL_2_METADATA_TABLES = (
+    "c1_lineage_state",
+    "c1_migration_ledger",
+    "c1_source_disposition",
+    "c1_source_disposition_history",
+    "c1_source_inventory",
+    "installation_metadata",
+)
+
+
+def ordinal2_candidate_metadata_inventory(
+    connection: sqlite3.Connection,
+    *,
+    pending_ledger_projection: dict[str, Any],
+    expected_final_user_version: int,
+) -> dict[str, Any]:
+    """Compute the six-table ORDINAL_2_POST metadata candidate for Phase A.
+
+    The ordinal-2 ledger row is supplied explicitly and is never fetched from
+    SQLite. All other rows, including complete installation_metadata rows, are
+    read from the live pre-S078 transaction connection.
+    """
+    candidate = build_ordinal2_pending_ledger_projection(
+        connection,
+        pending_ledger_projection=pending_ledger_projection,
+        expected_final_user_version=expected_final_user_version,
+    )
+    if connection.execute(
+        "SELECT count(*) FROM main.installation_metadata"
+    ).fetchone()[0] != 9:
+        raise FingerprintRejected("ORDINAL_2_POST requires exactly nine installation metadata rows")
+
+    pairs: list[tuple[bytes, bytes]] = []
+    component_digests: dict[str, str] = {}
+    row_counts: dict[str, str] = {}
+    for table_name in ORDINAL_2_METADATA_TABLES:
+        if table_name == "c1_migration_ledger":
+            projected_rows = candidate["ledger_rows"]
+        else:
+            projected_names = (
+                ("key", "value", "updated_at_utc")
+                if table_name == "installation_metadata"
+                else PROJECTIONS[table_name]
+            )
+            physical_names = tuple(item[1] for item in _table_columns(connection, table_name))
+            if any(name not in physical_names for name in projected_names):
+                raise FingerprintRejected(f"Projection columns missing from {table_name}")
+            projected_rows = _fetch_rows(
+                connection,
+                "SELECT " + ", ".join(_quote(name) for name in projected_names)
+                + " FROM main." + _quote(table_name),
+            )
+        encoded_rows = [row(values) for values in projected_rows]
+        row_count, table_digest = _table_data_digest(encoded_rows)
+        name_bytes = table_name.encode("utf-8")
+        pairs.append((name_bytes, frame(name_bytes) + u64be(row_count) + table_digest))
+        component_digests[table_name] = table_digest.hex()
+        row_counts[table_name] = str(row_count)
+
+    pairs.sort(key=lambda item: item[0])
+    metadata_digest = _digest(
+        "CLEA-SQLITE-METADATA-INVENTORY",
+        _counted(item[1] for item in pairs),
+    )
+    return {
+        "metadata_inventory_sha256": metadata_digest.hex(),
+        "ledger_projection_sha256": component_digests["c1_migration_ledger"],
+        "component_table_digests": component_digests,
+        "row_counts": row_counts,
+        "metadata_tables": list(ORDINAL_2_METADATA_TABLES),
+        "candidate_ledger_rows": candidate["ledger_rows"],
+        "expected_final_user_version": candidate["expected_final_user_version"],
+        "physical_user_version": candidate["physical_user_version"],
+    }
+
+
 def fingerprint_ordinal1_pre(
     connection: sqlite3.Connection,
     *,
