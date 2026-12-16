@@ -30,5 +30,18 @@ jobs:
           channel-priority: strict
           auto-activate-base: false
 
-      - name: Confirm Conda environment
-        run: conda info --envs
+      - name: Install exact SQLite runtime
+        run: conda install --name c1-sqlite-337 --yes sqlite=3.37.0
+
+      - name: Verify exact Python SQLite binding and runtime
+        run: |
+          conda run --name c1-sqlite-337 python -c "import sqlite3; assert sqlite3.sqlite_version_info == (3, 37, 0), sqlite3.sqlite_version; print(sqlite3.sqlite_version); print(sqlite3.connect(':memory:').execute('select sqlite_source_id()').fetchone()[0])"
+
+      - name: Install hash-pinned Python canonicalizer
+        run: conda run --name c1-sqlite-337 python -m pip install --require-hashes --only-binary=:all: -r requirements-canonicalization.txt
+
+      - name: Test exact SQLite 3.37.0 transaction semantics
+        run: conda run --name c1-sqlite-337 python -m unittest tests.test_c1_sqlite_337_runtime -v
+
+      - name: Test C1 Ordinal 1 runner
+        run: conda run --name c1-sqlite-337 python -m unittest tests.test_c1_ordinal1_runner -v
