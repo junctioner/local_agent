@@ -353,3 +353,33 @@ The following boundaries were consistent across the inspected current documents:
 This addendum authorizes documentation-only audit recording. It does not approve technical clauses, appoint a reviewer, change governance authority, amend M2.9.2/M2.9.3, alter immutable migration artifacts, add schema/DDL/API/error identifiers, modify runtime code/adapters/tests, execute migrations or database operations, activate Executors, issue production credentials, enable process execution, merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 9. Governance conflict disposition — queue wording reconciled
+
+Date: 2026-12-16
+
+### 9.1 Resolution basis
+
+The governance conflict identified in §8.3 is resolved at the document-authority level. The project-owner adoption record expressly makes adopted design positions subject to independent review, and the project-owner governance decision explicitly requires clause-scoped approvals and independent review. F17 operationalizes those same gates. The Remaining Technical Closure Queue is a tracking artifact and cannot override these controlling project-owner decisions.
+
+The queue's earlier statements that separate role approvals were not prerequisites and independent review was optional are therefore superseded by its §14 addendum, committed as `afd7608dcb7aa238b88886ca94fbb5f22f83979c`.
+
+### 9.2 Corrected determination
+
+**Governance authority conflict: CLOSED — controlling project-owner decisions identified and the subordinate tracking queue reconciled.**
+
+This closure is limited to the document hierarchy and workflow rule. It does not close any technical clause, create a reviewer appointment, or establish that review has occurred.
+
+Current implementation gates remain:
+- designated module-owner clause approvals: OPEN;
+- independent reviewer appointment and acceptance: NOT APPOINTED;
+- independent review against exact frozen revisions: NOT PERFORMED;
+- separate implementation authorization: NOT GRANTED.
+
+Documentation-only design analysis may continue. Implementation remains prohibited until the above gates and all technical closure requirements are satisfied.
+
+### 9.3 Evidence and non-authorization
+
+The queue addendum was fetched again after commit to verify the superseding rule. No other governance document was rewritten because the existing project-owner adoption and governance decision already state the controlling rule.
+
+No runtime code, DDL, migration, adapter, test, credential or Executor state was changed. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
