@@ -488,3 +488,16 @@ No runtime code, DDL, migration artifact, installer, Registry/ACL/process state,
 **C05-F03 DESIGN: CLOSED for the current admitted Launch predicate.** The controlling decision is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`, based on AUTH-31.2.10 XCR-01/XCR-02.
 
 TaskRevision, revision-specific binding, Policy/Authorization binding and Projection cursor reads are explicitly excluded. The required Launch read set is Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group metadata/membership and one same-snapshot RO-UoW. The exact TaskRevision reader remains available for unrelated use cases. This closure does not change AUTH-31.2 Launch verification readiness: LA-01, LV-01/LV-02, VS-01 and concrete adapter evidence remain blocked.
+## 18. LA-01 durable observation contract consistency — 2026-12-16
+
+The new authoritative LA-01 contract selects a separate append-only ProcessCreationObservation, captured at the process-creation API boundary and committed before the existing business event transaction. The current Launch predicate reads that observation in the same stable RO-UoW snapshot as Task, Attempt, Evidence and authoritative event/transaction metadata. F03 and AUTH-31.2.9/.10 have been amended to reflect this additional reader.
+
+Consistency boundaries:
+- execution.start_failed remains a business assertion and is not accepted as its own independent corroboration.
+- Evidence remains metadata-only; storage_ref remains NULL; no Evidence manifest or event payload fields and no ReasonCode were added.
+- Existing M2.7.3 event eligibility restrictions remain; ambiguous and permission-denied-only outcomes do not emit execution.start_failed.
+- M2.9.7 ProcessObservation remains distinct from the new call-boundary ProcessCreationObservation.
+- F03 exclusions for TaskRevision/revision binding, Policy/Authorization binding and Projection cursors remain unchanged.
+- The logical contract does not yet choose physical DDL or migration. C1 lineage compatibility and immutable historical migration artifacts remain controlling.
+
+LA-01 logical design is closed; physical schema, migration, adapter, read-side implementation and engineering evidence remain open. No code, DDL, database, process operation or test was executed by these documentation changes.
