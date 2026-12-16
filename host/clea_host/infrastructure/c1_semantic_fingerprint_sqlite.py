@@ -1,0 +1,387 @@
+"""SQLite 3.37-compatible C1 semantic fingerprint collector (ordinal-1 scope).
+
+The collector is intentionally fail-closed. It accepts an already-open SQLite
+connection, validates the exact ordinal-1 C1 object set and integrity predicates,
+then builds the v1 canonical inventory/envelope. It never mutates the database.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sqlite3
+import uuid
+from collections.abc import Iterable, Sequence
+from typing import Any
+
+import rfc8785
+
+from .c1_semantic_fingerprint import (
+    domain_digest,
+    frame,
+    record,
+    row,
+    sqlite_value,
+    u64be,
+)
+
+PROFILE_ID = "clea-sqlite-semantic-fingerprint/1"
+ENVELOPE_VERSION = "clea-sqlite-semantic-fingerprint-envelope/1"
+LINEAGE_ID = "clea-c1-lineage-v1"
+SCOPE_ORDINAL_1_PRE = "ORDINAL_1_PRE"
+
+CONTROL_TABLES = (
+    "c1_lineage_state",
+    "c1_migration_ledger",
+    "c1_source_disposition",
+    "c1_source_disposition_history",
+    "c1_source_inventory",
+)
+EXPECTED_TABLES = set(CONTROL_TABLES)
+EXPECTED_TRIGGERS = {
+    "c1_lineage_state_immutable_fields",
+    "c1_lineage_state_status_monotonic",
+    "c1_lineage_state_no_delete",
+    "c1_migration_ledger_no_update",
+    "c1_migration_ledger_no_delete",
+    "c1_source_inventory_no_update",
+    "c1_source_inventory_no_delete",
+    "c1_source_disposition_no_update",
+    "c1_source_disposition_no_delete",
+    "c1_source_disposition_history_no_update",
+    "c1_source_disposition_history_no_delete",
+}
+PROJECTIONS: dict[str, tuple[str, ...]] = {
+    "c1_lineage_state": (
+        "state_id", "lineage_id", "lineage_contract_version",
+        "manifest_format_version", "bootstrap_artifact_id", "baseline_id",
+        "status",
+    ),
+    "c1_migration_ledger": (
+        "lineage_id", "ordinal", "artifact_id", "artifact_sha256",
+        "predecessor_ordinal", "predecessor_artifact_id",
+        "predecessor_artifact_sha256",
+    ),
+    "c1_source_inventory": (
+        "inventory_id", "source_object_name", "source_object_type",
+        "source_schema_sql_sha256", "row_count",
+        "typed_content_digest_sha256", "inventory_format_version",
+    ),
+    "c1_source_disposition": (
+        "state_id", "disposition", "inventory_digest_sha256", "baseline_id",
+        "contract_version",
+    ),
+    "c1_source_disposition_history": (
+        "from_disposition", "to_disposition", "inventory_digest_sha256",
+        "contract_id",
+    ),
+}
+GROUP_COLUMNS = {
+    "table_list": ("schema", "name", "type", "ncol", "wr", "strict"),
+    "table_xinfo": ("cid", "name", "type", "notnull", "dflt_value", "pk", "hidden"),
+    "index_list": ("seq", "name", "unique", "origin", "partial"),
+    "index_xinfo": ("seqno", "cid", "name", "desc", "coll", "key"),
+    "foreign_key_list": (
+        "id", "seq", "table", "from", "to", "on_update", "on_delete", "match",
+    ),
+}
+GROUP_ORDER = ("table_list", "table_xinfo", "index_list", "index_xinfo", "foreign_key_list")
+HEX64 = re.compile(r"[0-9a-f]{64}\Z")
+
+
+class FingerprintRejected(ValueError):
+    """The database does not satisfy the exact v1 ordinal-1 admission contract."""
+
+
+def _digest(domain: str, payload: bytes) -> bytes:
+    return domain_digest(domain, payload)
+
+
+def _counted(items: Iterable[bytes]) -> bytes:
+    values = tuple(items)
+    return u64be(len(values)) + b"".join(frame(item) for item in values)
+
+
+def _quote(identifier: str) -> str:
+    if type(identifier) is not str or "\x00" in identifier:
+        raise FingerprintRejected("Invalid SQLite identifier")
+    return '"' + identifier.replace('"', '""') + '"'
+
+
+def _fetch_rows(connection: sqlite3.Connection, sql: str, params: Sequence[Any] = ()) -> list[tuple[Any, ...]]:
+    return [tuple(item) for item in connection.execute(sql, params).fetchall()]
+
+
+def _record_rows(columns: Sequence[str], values: Iterable[Sequence[Any]]) -> list[bytes]:
+    result = []
+    for values_row in values:
+        if len(values_row) != len(columns):
+            raise FingerprintRejected("SQLite introspection result width mismatch")
+        result.append(record(list(zip(columns, values_row, strict=True))))
+    return result
+
+
+def _table_data_digest(rows: Iterable[bytes]) -> tuple[int, bytes]:
+    ordered = sorted(rows)
+    row_digests = [_digest("CLEA-SQLITE-ROW", item) for item in ordered]
+    return len(ordered), _digest("CLEA-SQLITE-TABLE-DATA", _counted(row_digests))
+
+
+def _table_columns(connection: sqlite3.Connection, table: str) -> list[tuple[Any, ...]]:
+    return _fetch_rows(connection, f"PRAGMA main.table_xinfo({_quote(table)})")
+
+
+def _table_rows(connection: sqlite3.Connection, table: str) -> list[tuple[Any, ...]]:
+    return _fetch_rows(connection, f"SELECT * FROM main.{_quote(table)}")
+
+
+def _validate_utc_timestamp(value: Any) -> None:
+    if type(value) is not str or not re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z", value
+    ):
+        raise FingerprintRejected("Operation timestamp is not canonical UTC millisecond form")
+
+
+def _validate_uuid4(value: Any) -> None:
+    if type(value) is not str:
+        raise FingerprintRejected("UUID field is not TEXT")
+    try:
+        parsed = uuid.UUID(value)
+    except (ValueError, AttributeError) as exc:
+        raise FingerprintRejected("Invalid operation UUID") from exc
+    if parsed.version != 4 or str(parsed) != value:
+        raise FingerprintRejected("UUID is not canonical lowercase UUIDv4")
+
+
+def _validate_operational_exclusions(connection: sqlite3.Connection, expected: dict[str, str] | None) -> None:
+    """Validate every excluded physical field; caller supplies trusted operation values."""
+    if expected is None:
+        raise FingerprintRejected("Expected operation/Manifest predicates are required")
+    required = {
+        "manifest_digest_sha256", "pre_fingerprint_sha256",
+        "post_fingerprint_sha256", "operation_timestamp_utc",
+        "inventory_digest_sha256",
+    }
+    if set(expected) != required:
+        raise FingerprintRejected("Operational predicate key set mismatch")
+    for key in ("manifest_digest_sha256", "pre_fingerprint_sha256", "post_fingerprint_sha256", "inventory_digest_sha256"):
+        if type(expected[key]) is not str or HEX64.fullmatch(expected[key]) is None:
+            raise FingerprintRejected(f"Invalid expected digest: {key}")
+    timestamp = expected["operation_timestamp_utc"]
+    _validate_utc_timestamp(timestamp)
+
+    lineage = _fetch_rows(connection, "SELECT manifest_digest_sha256, pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, created_at_utc FROM c1_lineage_state")
+    if len(lineage) != 1 or lineage[0] != (
+        expected["manifest_digest_sha256"], expected["pre_fingerprint_sha256"],
+        expected["post_fingerprint_sha256"], timestamp,
+    ):
+        raise FingerprintRejected("Excluded lineage-state fields do not match operation evidence")
+
+    ledger = _fetch_rows(connection, "SELECT pre_fingerprint_sha256, post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 FROM c1_migration_ledger")
+    if len(ledger) != 1 or ledger[0] != (
+        expected["pre_fingerprint_sha256"], expected["post_fingerprint_sha256"],
+        timestamp, expected["manifest_digest_sha256"],
+    ):
+        raise FingerprintRejected("Excluded ledger fields do not match operation evidence")
+
+    inventory = _fetch_rows(connection, "SELECT DISTINCT inventory_digest_sha256 FROM c1_source_inventory")
+    if inventory and (len(inventory) != 1 or inventory[0][0] != expected["inventory_digest_sha256"]):
+        raise FingerprintRejected("Source inventory aggregate digest mismatch")
+    disposition = _fetch_rows(connection, "SELECT classified_at_utc FROM c1_source_disposition")
+    if len(disposition) != 1 or disposition[0][0] != timestamp:
+        raise FingerprintRejected("Disposition timestamp mismatch")
+    history = _fetch_rows(connection, "SELECT transition_id, operation_id, occurred_at_utc FROM c1_source_disposition_history")
+    if len(history) != 1:
+        raise FingerprintRejected("Expected exactly one source disposition history row")
+    _validate_uuid4(history[0][0])
+    _validate_uuid4(history[0][1])
+    if history[0][2] != timestamp:
+        raise FingerprintRejected("Disposition history timestamp mismatch")
+
+
+def fingerprint_ordinal1_pre(
+    connection: sqlite3.Connection,
+    *,
+    expected_operational_fields: dict[str, str],
+) -> dict[str, Any]:
+    """Return envelope, canonical bytes and fingerprint digest for ordinal-1 state."""
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    connection.execute("PRAGMA query_only=ON")
+    encoding = connection.execute("PRAGMA encoding").fetchone()[0]
+    if encoding != "UTF-8":
+        raise FingerprintRejected("Database encoding must be exact UTF-8")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 1:
+        raise FingerprintRejected("ORDINAL_1_PRE requires user_version=1")
+    fk = connection.execute("PRAGMA foreign_key_check").fetchall()
+    quick = connection.execute("PRAGMA quick_check").fetchall()
+    if fk or quick != [("ok",)]:
+        raise FingerprintRejected("SQLite integrity predicates failed")
+
+    schema_rows = _fetch_rows(
+        connection,
+        "SELECT type, name, tbl_name, sql FROM main.sqlite_schema "
+        "ORDER BY CAST(type AS BLOB), CAST(name AS BLOB), CAST(tbl_name AS BLOB)",
+    )
+    for object_type, name, tbl_name, sql in schema_rows:
+        if type(name) is not str or type(tbl_name) is not str:
+            raise FingerprintRejected("Non-text schema object identity")
+        if name.startswith("sqlite_") and not name.startswith("sqlite_autoindex_"):
+            raise FingerprintRejected("Unexpected SQLite internal schema object")
+        if object_type not in {"table", "index", "trigger", "view"}:
+            raise FingerprintRejected("Unexpected schema object type")
+        if object_type != "index" and sql is None:
+            raise FingerprintRejected("Unexpected NULL SQL for non-index schema object")
+        if object_type == "index" and sql is None and not name.startswith("sqlite_autoindex_"):
+            raise FingerprintRejected("Unexpected NULL SQL for explicit index")
+    tables = {name for typ, name, _tbl, _sql in schema_rows if typ == "table"}
+    triggers = {name for typ, name, _tbl, _sql in schema_rows if typ == "trigger"}
+    if tables != EXPECTED_TABLES or triggers != EXPECTED_TRIGGERS:
+        raise FingerprintRejected("Ordinal-1 schema object inventory mismatch")
+    if any(typ in {"view"} for typ, *_ in schema_rows):
+        raise FingerprintRejected("Views are not admitted in ordinal-1 state")
+    if any(typ == "index" and not name.startswith("sqlite_autoindex_") for typ, name, *_ in schema_rows):
+        raise FingerprintRejected("Unexpected explicit index in ordinal-1 state")
+
+    table_list_all = _fetch_rows(connection, "PRAGMA main.table_list")
+    table_list = [r for r in table_list_all if r[0] == "main" and r[1] in EXPECTED_TABLES]
+    if len(table_list) != len(EXPECTED_TABLES):
+        raise FingerprintRejected("table_list does not pair exactly with C1 tables")
+    if any(r[2] != "table" or r[5] != 1 for r in table_list):
+        raise FingerprintRejected("All C1 application tables must be STRICT tables")
+    if any(r[0] not in {"main", "temp"} for r in table_list_all):
+        raise FingerprintRejected("Unexpected table_list schema")
+    if any(r[0] == "temp" and r[2] != "shadow" for r in table_list_all):
+        raise FingerprintRejected("Temporary schema object is not admitted")
+
+    schema_object_records = _record_rows(
+        ("type", "name", "tbl_name", "sql"), schema_rows
+    )
+    groups: list[tuple[bytes, str, str, int]] = []
+    table_list_by_name = {r[1]: r for r in table_list}
+    for table_name in sorted(EXPECTED_TABLES, key=lambda s: s.encode("utf-8")):
+        table_info = table_list_by_name[table_name]
+        group_values: dict[str, list[tuple[Any, ...]]] = {
+            "table_list": [table_info],
+            "table_xinfo": _fetch_rows(connection, f"PRAGMA main.table_xinfo({_quote(table_name)})"),
+            "index_list": _fetch_rows(connection, f"PRAGMA main.index_list({_quote(table_name)})"),
+            "foreign_key_list": _fetch_rows(connection, f"PRAGMA main.foreign_key_list({_quote(table_name)})"),
+        }
+        if len(group_values["table_xinfo"]) != table_info[3]:
+            raise FingerprintRejected("table_xinfo column count mismatch")
+        for group_kind in GROUP_ORDER:
+            if group_kind == "index_xinfo":
+                indexes = group_values["index_list"]
+                for index_row in indexes:
+                    index_name = index_row[1]
+                    ix = _fetch_rows(connection, f"PRAGMA main.index_xinfo({_quote(index_name)})")
+                    recs = _record_rows(GROUP_COLUMNS[group_kind], ix)
+                    payload = (
+                        frame(group_kind.encode("ascii")) + frame(b"main")
+                        + frame(index_name.encode("utf-8")) + _counted(recs)
+                    )
+                    groups.append((table_name.encode("utf-8"), group_kind + "\\x00" + index_name, payload, len(recs)))
+                continue
+            values = group_values[group_kind]
+            recs = _record_rows(GROUP_COLUMNS[group_kind], values)
+            payload = (
+                frame(group_kind.encode("ascii")) + frame(b"main")
+                + frame(table_name.encode("utf-8")) + _counted(recs)
+            )
+            groups.append((table_name.encode("utf-8"), group_kind, payload, len(recs)))
+
+    groups.sort(key=lambda item: (item[0], GROUP_ORDER.index(item[1].split("\\x00", 1)[0]), item[1].encode("utf-8")))
+    introspection_manifest = []
+    for ordinal, (parent, kind, _payload, count) in enumerate(groups):
+        introspection_manifest.append({
+            "group_kind": kind.split("\\x00", 1)[0],
+            "parent_object_name": kind.split("\\x00", 1)[1] if "\\x00" in kind else parent.decode("utf-8"),
+            "stream_ordinal": str(ordinal),
+            "record_count": str(count),
+        })
+    schema_object_stream = _counted(schema_object_records)
+    introspection_group_stream = _counted(item[2] for item in groups)
+    schema_payload = _counted((schema_object_stream, introspection_group_stream))
+    schema_digest = _digest("CLEA-SQLITE-SCHEMA-INVENTORY", schema_payload)
+
+    metadata_pairs: list[bytes] = []
+    metadata_digests: dict[str, bytes] = {}
+    for table_name in CONTROL_TABLES:
+        physical_columns = _table_columns(connection, table_name)
+        physical_names = tuple(item[1] for item in physical_columns)
+        if table_name == "c1_source_inventory":
+            projected_names = PROJECTIONS[table_name]
+        else:
+            projected_names = PROJECTIONS[table_name]
+        if any(name not in physical_names for name in projected_names):
+            raise FingerprintRejected(f"Projection columns missing from {table_name}")
+        selected_rows = _fetch_rows(
+            connection,
+            "SELECT " + ", ".join(_quote(name) for name in projected_names)
+            + " FROM main." + _quote(table_name),
+        )
+        encoded_rows = [row(values) for values in selected_rows]
+        row_count, table_digest = _table_data_digest(encoded_rows)
+        metadata_digests[table_name] = table_digest
+        metadata_pairs.append(
+            frame(table_name.encode("utf-8")) + u64be(row_count) + table_digest
+        )
+    metadata_pairs.sort(key=lambda item: item[:8 + int.from_bytes(item[:8], "big")])
+    metadata_digest = _digest("CLEA-SQLITE-METADATA-INVENTORY", _counted(metadata_pairs))
+    ledger_digest = metadata_digests["c1_migration_ledger"]
+
+    source_payload = _counted([])
+    source_digest = _digest("CLEA-SQLITE-SOURCE-INVENTORY", source_payload)
+    active_payload = _counted([])
+    active_digest = _digest("CLEA-SQLITE-ACTIVE-INVENTORY", active_payload)
+
+    disposition_rows = _fetch_rows(connection, "SELECT disposition FROM c1_source_disposition")
+    if len(disposition_rows) != 1 or disposition_rows[0][0] not in {
+        "NO_LEGACY_SOURCE", "LEGACY_IMPORT_DEFERRED",
+    }:
+        raise FingerprintRejected("Source disposition row invalid")
+    disposition = disposition_rows[0][0]
+    if disposition != "NO_LEGACY_SOURCE":
+        raise FingerprintRejected("Fresh-empty ordinal-1 scope requires NO_LEGACY_SOURCE")
+    _validate_operational_exclusions(connection, expected_operational_fields)
+
+    envelope = {
+        "active_inventory_sha256": active_digest.hex(),
+        "active_business_table_count_decimal": "0",
+        "database_encoding": "UTF-8",
+        "envelope_version": ENVELOPE_VERSION,
+        "integrity_results": {"foreign_key_check": "PASS", "quick_check": "ok"},
+        "ledger_projection_sha256": ledger_digest.hex(),
+        "lineage_id": LINEAGE_ID,
+        "metadata_inventory_sha256": metadata_digest.hex(),
+        "ordinal_decimal": "1",
+        "profile_id": PROFILE_ID,
+        "schema_inventory_sha256": schema_digest.hex(),
+        "scope": SCOPE_ORDINAL_1_PRE,
+        "source_disposition": disposition,
+        "source_inventory_sha256": source_digest.hex(),
+        "user_version_decimal": "1",
+    }
+    canonical = rfc8785.dumps(envelope)
+    if not isinstance(canonical, bytes) or canonical.endswith(b"\n") or canonical.startswith(b"\xef\xbb\xbf"):
+        raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
+    fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
+    return {
+        "envelope": envelope,
+        "canonical_envelope_bytes": canonical,
+        "fingerprint_sha256": fingerprint.hex(),
+        "inventory_manifest": {
+            "schema_object_count": str(len(schema_object_records)),
+            "introspection_groups": introspection_manifest,
+            "metadata_tables": list(CONTROL_TABLES),
+            "source_object_count": "0",
+            "active_business_table_count": "0",
+        },
+        "component_digests": {
+            "active_inventory_sha256": active_digest.hex(),
+            "ledger_projection_sha256": ledger_digest.hex(),
+            "metadata_inventory_sha256": metadata_digest.hex(),
+            "schema_inventory_sha256": schema_digest.hex(),
+            "source_inventory_sha256": source_digest.hex(),
+        },
+    }
