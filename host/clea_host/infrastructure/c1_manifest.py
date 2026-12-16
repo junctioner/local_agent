@@ -71,7 +71,19 @@ def verify_c1_manifest(
         raise ManifestRejected("Manifest must have no BOM or trailing newline")
     try:
         import json
-        manifest = json.loads(manifest_bytes.decode("utf-8", errors="strict"))
+
+        def reject_duplicate_keys(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ManifestRejected(f"Duplicate JSON key: {key}")
+                result[key] = value
+            return result
+
+        manifest = json.loads(
+            manifest_bytes.decode("utf-8", errors="strict"),
+            object_pairs_hook=reject_duplicate_keys,
+        )
     except (UnicodeDecodeError, ValueError) as exc:
         raise ManifestRejected("Manifest is not valid UTF-8 JSON") from exc
     if type(manifest) is not dict or set(manifest) != TOP_LEVEL_KEYS:
@@ -133,11 +145,11 @@ def verify_c1_manifest(
                 raise ManifestRejected("Ordinal 1 pre-fingerprint does not match the frozen baseline")
         else:
             previous = artifacts[index - 1]
-            if artifact["predecessor_ordinal"] != ordinal - 1:
+            if type(artifact["predecessor_ordinal"]) is not int or artifact["predecessor_ordinal"] != ordinal - 1:
                 raise ManifestRejected(f"Artifact {ordinal} predecessor ordinal mismatch")
-            if artifact["predecessor_artifact_id"] != previous["artifact_id"]:
+            if type(artifact["predecessor_artifact_id"]) is not str or artifact["predecessor_artifact_id"] != previous["artifact_id"]:
                 raise ManifestRejected(f"Artifact {ordinal} predecessor ID mismatch")
-            if artifact["predecessor_artifact_sha256"] != previous["artifact_sha256"]:
+            if type(artifact["predecessor_artifact_sha256"]) is not str or artifact["predecessor_artifact_sha256"] != previous["artifact_sha256"]:
                 raise ManifestRejected(f"Artifact {ordinal} predecessor checksum mismatch")
 
     actual_artifact_sha256 = hashlib.sha256(ordinal1_artifact_bytes).hexdigest()
