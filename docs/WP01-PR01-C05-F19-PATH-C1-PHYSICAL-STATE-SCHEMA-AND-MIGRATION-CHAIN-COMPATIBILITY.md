@@ -236,3 +236,14 @@ No SQL, DDL, migration, database access, test, backup or restore was executed.
 ## 8. Explicit non-authorization
 
 This proposal does not modify M2.9.2, migration files, runtime code, Host lifecycle, database contents, or PR merge state. It does not authorize migration implementation, TaskRevision implementation, executor activation or production credential issuance. All Executors remain disabled; execution_enabled=false.
+
+
+## 5. Superseding F08/F20 project decision — 2026-12-16
+
+The project decision is now recorded in `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`.
+
+Adopt C1 snapshot-only deferral and a separate C1 lineage; preserve original v1–v6 artifacts and applied checksums as historical evidence. The C1 manifest uses RFC 8785 JCS UTF-8 and SHA-256 domain separation. Baseline fingerprints bind schema objects/PRAGMAs, migration history, source inventory and database encoding. The active lineage ledger is separate from the frozen original ledger; `user_version` mirrors the active lineage ordinal only and never selects a lineage.
+
+The supported old-runner fence is WP11's immutable release directory + single HKCU Native Messaging Registry pointer, with Firefox/Host process quiescence, exact executable-path verification, verified backup and atomic Registry switch. This remains an implementation acceptance gate, not demonstrated evidence. Unknown external artifact/deployment history and any unclassified database remain P7/BLOCKED.
+
+This supersedes the proposal/open-owner wording for design choices. Physical DDL, concrete fingerprints, runner/installer implementation, crash recovery and tests remain implementation work. No migration artifact or DDL is changed.
