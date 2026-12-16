@@ -27,7 +27,6 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     fingerprint_ordinal3_post_candidate,
     fingerprint_ordinal3_post_committed,
     ORDINAL_3_ARTIFACT_ID,
-    ORDINAL_3_ARTIFACT_SHA256,
 )
 from host.clea_host.infrastructure.c1_sql_artifact import parse_statement_artifact
 from test_c1_manifest import manifest_object
@@ -42,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SQL1 = (ROOT / "migrations" / "c1" / "0001_lineage_bootstrap_v1.sql").read_bytes()
 SQL2 = (ROOT / "migrations" / "c1" / "0002_core_schema_baseline_v1.sql").read_bytes()
 SQL3 = (ROOT / "migrations" / "c1" / "0003_process_creation_observation_v1.sql").read_bytes()
+ORDINAL_3_ARTIFACT_SHA256 = hashlib.sha256(SQL3).hexdigest()
 
 
 @unittest.skipUnless(
