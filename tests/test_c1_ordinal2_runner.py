@@ -386,8 +386,23 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
                     ],
                 }
                 oracle = fingerprint_ordinal3_independent(readonly, expected)
+                oracle_component_digests = {
+                    "schema_inventory_sha256": oracle["components"]["schema_inventory"]["digest"].hex(),
+                    "source_inventory_sha256": oracle["components"]["source_inventory"]["digest"].hex(),
+                    "active_inventory_sha256": oracle["components"]["active_inventory"]["digest"].hex(),
+                    "metadata_inventory_sha256": oracle["components"]["metadata_inventory"]["digest"].hex(),
+                    "ledger_projection_sha256": oracle["components"]["ledger_projection"]["digest"].hex(),
+                }
+                for component_name, oracle_digest in oracle_component_digests.items():
+                    self.assertEqual(
+                        oracle_digest,
+                        phase_a["component_digests"][component_name],
+                        msg=f"Independent Oracle component mismatch: {component_name}",
+                    )
                 self.assertEqual(
-                    oracle["fingerprint_sha256"], phase_a["fingerprint_sha256"]
+                    oracle["canonical_envelope_bytes"],
+                    phase_a["canonical_envelope_bytes"],
+                    msg="Independent Oracle canonical envelope mismatch",
                 )
                 self.assertEqual(
                     oracle["fingerprint_sha256"], phase_b["fingerprint_sha256"]
