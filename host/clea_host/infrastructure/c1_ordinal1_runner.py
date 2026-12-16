@@ -299,6 +299,7 @@ def apply_ordinal1(
         "artifact_sha256": manifest_result["ordinal1_artifact_sha256"],
         "pre_fingerprint_sha256": artifact["pre_fingerprint_sha256"],
         "post_fingerprint_sha256": post_result["fingerprint_sha256"],
+        "ordinal1_admission": post_result["admission"],
         "sqlite_runtime": runtime,
         "transition_id": transition_id,
         "operation_id": operation_id,

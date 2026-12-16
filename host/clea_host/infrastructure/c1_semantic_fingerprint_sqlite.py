@@ -95,6 +95,46 @@ class FingerprintRejected(ValueError):
     """The database does not satisfy the exact v1 ordinal-1 admission contract."""
 
 
+_ORDINAL1_ADMISSION_SEAL = object()
+
+
+class Ordinal1Admission(dict):
+    """Immutable in-process evidence emitted only by a successful strict Ordinal-1 collector."""
+
+    __slots__ = ("_seal", "fingerprint_sha256")
+
+    def __init__(self, fields: dict[str, str], fingerprint_sha256: str, *, _seal: object):
+        if _seal is not _ORDINAL1_ADMISSION_SEAL:
+            raise FingerprintRejected("Ordinal-1 admission evidence must come from the strict collector")
+        dict.__init__(self, fields)
+        object.__setattr__(self, "_seal", _seal)
+        object.__setattr__(self, "fingerprint_sha256", fingerprint_sha256)
+
+    def __setattr__(self, name, value):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def __setitem__(self, key, value):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def __delitem__(self, key):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def clear(self):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def pop(self, key, default=None):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def popitem(self):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def setdefault(self, key, default=None):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+    def update(self, *args, **kwargs):
+        raise TypeError("Ordinal-1 admission evidence is immutable")
+
+
 def _digest(domain: str, payload: bytes) -> bytes:
     return domain_digest(domain, payload)
 
@@ -464,11 +504,14 @@ def fingerprint_ordinal2_post_committed(
     ordinal1_operational_fields: dict[str, str],
     ordinal2_operational_fields: dict[str, str],
     admitted_final_manifest_digest_sha256: str,
+    admitted_operation_timestamp_utc: str,
 ) -> dict[str, Any]:
     """Independently reproduce ORDINAL_2_POST from a fresh committed read-only DB.
 
     admitted_final_manifest_digest_sha256 must come from the separately validated
     final ordinal-2 Manifest, not from the ledger row or operational-fields map.
+    admitted_operation_timestamp_utc must come from the single ordinal-2 operation
+    context, not from the ledger row or operational-fields map.
     """
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
@@ -493,18 +536,28 @@ def fingerprint_ordinal2_post_committed(
         or HEX64.fullmatch(admitted_final_manifest_digest_sha256) is None
     ):
         raise FingerprintRejected("Invalid separately admitted final Manifest digest")
+    _validate_utc_timestamp(admitted_operation_timestamp_utc)
     ordinal2_required = {
         "pre_fingerprint_sha256", "post_fingerprint_sha256",
         "manifest_digest_sha256", "operation_timestamp_utc",
     }
     if type(ordinal2_operational_fields) is not dict or set(ordinal2_operational_fields) != ordinal2_required:
         raise FingerprintRejected("Ordinal-2 operational evidence key set mismatch")
+    if (
+        type(ordinal1_operational_fields) is not Ordinal1Admission
+        or ordinal1_operational_fields._seal is not _ORDINAL1_ADMISSION_SEAL
+        or ordinal1_operational_fields.fingerprint_sha256
+        != ordinal1_operational_fields.get("post_fingerprint_sha256")
+    ):
+        raise FingerprintRejected("Ordinal-1 evidence was not emitted by a successful strict postflight collector")
     for key in ("pre_fingerprint_sha256", "post_fingerprint_sha256", "manifest_digest_sha256"):
         value = ordinal2_operational_fields[key]
         if type(value) is not str or HEX64.fullmatch(value) is None:
             raise FingerprintRejected(f"Invalid ordinal-2 operational digest: {key}")
     if ordinal2_operational_fields["manifest_digest_sha256"] != admitted_final_manifest_digest_sha256:
         raise FingerprintRejected("Ordinal-2 ledger evidence does not match the separately admitted final Manifest digest")
+    if ordinal2_operational_fields["operation_timestamp_utc"] != admitted_operation_timestamp_utc:
+        raise FingerprintRejected("Ordinal-2 timestamp differs from the separately admitted operation timestamp")
     _validate_utc_timestamp(ordinal2_operational_fields["operation_timestamp_utc"])
     try:
         dt.datetime.fromisoformat(ordinal2_operational_fields["operation_timestamp_utc"][:-1] + "+00:00")
@@ -923,7 +976,7 @@ def fingerprint_ordinal2_post_candidate(
     if not isinstance(canonical, bytes) or canonical.endswith(b"\n") or canonical.startswith(b"\xef\xbb\xbf"):
         raise FingerprintRejected("JCS canonicalizer returned invalid envelope bytes")
     fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
-    return {
+    result = {
         "envelope": envelope,
         "canonical_envelope_bytes": canonical,
         "fingerprint_sha256": fingerprint.hex(),
@@ -1176,3 +1229,9 @@ def fingerprint_ordinal1_pre(
             "source_inventory_sha256": source_digest.hex(),
         },
     }
+    if _verify_post_fingerprint:
+        result["admission"] = Ordinal1Admission(
+            expected_operational_fields, fingerprint.hex(),
+            _seal=_ORDINAL1_ADMISSION_SEAL,
+        )
+    return result

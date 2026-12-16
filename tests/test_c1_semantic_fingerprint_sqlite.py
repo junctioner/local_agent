@@ -311,6 +311,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1_evidence,
                     ordinal2_operational_fields=ordinal2_evidence,
                     admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
                 self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
                 self.assertEqual(reproduced["physical_user_version"], "2")
@@ -473,7 +474,38 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=tampered,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                         )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_caller_constructed_ordinal1_evidence(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    connection, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=dict(ordinal1),
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                )
+        finally:
+            connection.close()
+            temporary.cleanup()
+
+    def test_phase_b_requires_separately_admitted_operation_timestamp(self):
+        temporary, _path, connection, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    connection, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                    admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
+                )
         finally:
             connection.close()
             temporary.cleanup()
@@ -488,6 +520,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                     admitted_final_manifest_digest_sha256="4" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             connection.close()
@@ -503,6 +536,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             writable.close()
@@ -533,6 +567,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             altered.close()
@@ -566,6 +601,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                     admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             altered.close()
@@ -589,6 +625,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             altered.close()
@@ -629,6 +666,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                             ordinal1_operational_fields=ordinal1,
                             ordinal2_operational_fields=ordinal2,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                         )
                 finally:
                     altered.close()
@@ -667,6 +705,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     ordinal1_operational_fields=ordinal1,
                     ordinal2_operational_fields=ordinal2,
                             admitted_final_manifest_digest_sha256="3" * 64,
+                    admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
                 )
         finally:
             altered.close()
@@ -742,7 +781,15 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             finally:
                 connection.close()
             return self._database(computed)
-        return connection, expected
+        admitted_connection = sqlite3.connect(":memory:")
+        try:
+            connection.backup(admitted_connection)
+            admission = fingerprint_ordinal1_pre(
+                admitted_connection, expected_operational_fields=expected
+            )["admission"]
+        finally:
+            admitted_connection.close()
+        return connection, admission
 
     def test_collects_canonical_ordinal1_envelope(self) -> None:
         connection, expected = self._database()
