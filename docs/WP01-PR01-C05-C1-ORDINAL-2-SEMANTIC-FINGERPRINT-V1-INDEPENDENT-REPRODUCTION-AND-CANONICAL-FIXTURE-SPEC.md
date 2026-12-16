@@ -1,6 +1,6 @@
 # C1 Semantic Fingerprint v1 — Independent Reproduction and Canonical Fixture Definition
 
-- Status: DESIGN CONTRACT CLOSED; CANONICAL FIXTURE INPUTS AND INDEPENDENT OUTPUTS OPEN
+- Status: PROTOCOL CLOSED; ORDINAL 1/2 SQL AND PHASE A/B COLLECTORS MATERIALIZED; INDEPENDENT ORACLE AND CANONICAL FIXTURES OPEN
 - Date: 2026-12-16
 - Profile: `C1-SEMANTIC-FINGERPRINT-V1`
 - Scope: ordinal-1 pre-state and ordinal-2 post-state only
@@ -15,7 +15,7 @@ Normative authorities, in precedence order:
 1. `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-BYTE-GRAMMAR.md` — byte grammar, inventory and digest semantics.
 2. `WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md` — ordinal-1 physical objects, source disposition and initial ledger.
 3. `WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md` — ordinal-2 object inventory and amendments.
-4. `WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md` — S001–S079 ordering and seed/ledger semantics; it is a statement catalog, not executable SQL.
+4. `WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md` — S001–S079 ordering and seed/ledger semantics; the corresponding immutable SQL artifact is materialized and byte-tested.
 5. `WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md` — fixture custody, pre/post scope and evidence.
 6. Primitive, component, schema, data/inventory and composite-envelope vector catalogues — codec references only.
 7. This document — independent reproduction and fixture package protocol.
@@ -127,7 +127,7 @@ The canonical pre-state MUST be produced from a successful ordinal-1 bootstrap r
 
 Mark that file immutable. Create the post-state only by copying the pre-state and applying the exact ordinal-2 artifact to the copy. Preserve the pre-state image. Record raw hashes independently of semantic fingerprints.
 
-The actual ordinal-1 and ordinal-2 SQL artifacts, manifest bytes, checksums, and fixture-specific expected digests are not currently frozen in this design package. Until those artifacts exist and pass their own acceptance gates, fixture construction and fixture-specific vector generation are blocked. Do not synthesize substitute DDL or placeholder hashes.
+The actual ordinal-1 and ordinal-2 SQL artifacts are now materialized and frozen. Ordinal 1 is `migrations/c1/0001_lineage_bootstrap_v1.sql`; ordinal 2 is `migrations/c1/0002_core_schema_baseline_v1.sql` with SHA-256 `26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a`. The final three-entry Manifest and fixture-specific accepted digests remain unavailable because ordinal 3 is not yet materialized and the independent database oracle/canonical fixture package is still open. Do not synthesize substitute DDL, fixture values or placeholder hashes.
 
 ## 7. Expected output catalogue
 
@@ -192,21 +192,21 @@ Only complete success across runtime, fixture, snapshot, scope, inventory, integ
 
 ## 10. Current blockers — explicit, not guessed
 
-1. Exact ordinal-1 and ordinal-2 executable SQL bytes do not yet exist as accepted immutable artifacts. The ordinal-2 S001–S079 document is a statement catalog, not SQL text.
-2. Exact C1 manifest bytes and frozen artifact checksums are absent; fixture lineage IDs and artifact checksums cannot be invented.
-3. The complete ordinal-1 source-controlled baseline fixture identity and its actual schema/source inventory are not instantiated as an accepted database.
-4. Exact ordinal-1 and ordinal-2 timestamps/installation ID are run-specific seed values. Their canonical formats and invariants are specified, but accepted fixture values do not yet exist.
-5. The 21 ordinal-2 table definitions depend on M2.9.2 target column definitions plus C1 amendments. The physical schema design and statement catalog do not by themselves provide a complete executable artifact.
-6. No independent oracle source, dependency lock, fixture-derived component outputs or final pre/post digest package exists.
-7. No exact SQLite 3.37.0 fixture run or raw-file/semantic-fingerprint evidence exists.
+1. Ordinal-1 and ordinal-2 immutable SQL artifacts are materialized. The ordinal-3 artifact is not yet present.
+2. The final three-entry C1 Manifest is not yet instantiated; it must bind the exact three artifact checksums, predecessor links, schema-object catalogues and fixture-derived pre/post fingerprints.
+3. The canonical ordinal-1-pre database fixture has not yet completed the final-Manifest replay and independent admission process.
+4. Ordinal-2 Phase A/B semantic fingerprint collectors and exact SQLite 3.37.0 contract tests are implemented and passing, but a complete Ordinal-2 runtime runner and end-to-end disposable migration are not yet implemented/accepted.
+5. The independent database oracle, dependency lock, fixture-derived component outputs and final pre/post digest package remain open.
+6. Exact SQLite 3.37.0 runtime/transaction tests have passed, but no canonical fixture backup/restore equivalence or independent oracle run is claimed.
 
 These are materialization/evidence blockers, not open architecture choices. The independent reproduction protocol and fixture admission rules are closed.
 
 ## 11. Acceptance checklist
 
-- [ ] Canonical ordinal-1 artifact and manifest bytes frozen and independently hashed.
+- [ ] Canonical ordinal-1 artifact and final Manifest bytes frozen and independently hashed.
 - [ ] Canonical `NO_LEGACY_SOURCE` ordinal-1 fixture created and admitted.
-- [ ] Exact ordinal-2 SQL artifact frozen; S001–S079 mapping proven.
+- [x] Ordinal-2 SQL artifact frozen; S001–S079 mapping and exact raw SHA-256 proven by artifact tests.
+- [ ] Ordinal-3 SQL artifact frozen with parser, byte-level, atomicity and postflight tests.
 - [ ] Ordinal-2 disposable copy materialized and postflight accepted.
 - [ ] Independent oracle and dependency lock frozen.
 - [ ] P/S/D/I/ENV/CENV and ORA vectors reproduced.
@@ -217,4 +217,4 @@ These are materialization/evidence blockers, not open architecture choices. The 
 
 ## 12. Execution boundary
 
-This document closes design of the oracle protocol, fixture identity, expected-output package and failure matrix. It does not create SQL, manifests, fixtures, databases, code, tests, checksums, or fingerprints. No SQLite 3.37.0 runtime was invoked; no migration, test, backup/restore, or Windows execution was performed.
+This document closes the oracle protocol, fixture identity, expected-output package and failure matrix. Ordinal-1 and ordinal-2 SQL artifacts, the production Phase A/B fingerprint collectors and exact SQLite 3.37.0 contract tests are now materialized; the latest complete C1 acceptance suite passed. The independent database oracle, canonical fixture package, ordinal-3 artifact, final Manifest, complete Ordinal-2 runner and end-to-end migration acceptance remain open. Production execution remains disabled; no user database is opened or initialized.
