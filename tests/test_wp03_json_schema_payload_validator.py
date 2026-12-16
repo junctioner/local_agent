@@ -141,5 +141,100 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
             self.validator.validate("task.unknown", 1, self.envelope, {})
 
 
+    def test_policy_evaluated_v2_enforces_conditional_digest_and_resource_contract(self):
+        base = {
+            "evaluation_id": "eval_00000001",
+            "policy_id": "host.git.status.r1.v1",
+            "reason_code": "CANDIDATE_POLICY_MATCH",
+            "request_digest": "a" * 64,
+            "policy_version": "1.0",
+            "risk_level": "R1",
+            "decision": "allow_candidate",
+            "confirmation_level": "single",
+            "execution_blockers": [
+                "EXECUTION_PHASE_NOT_APPROVED",
+                "EXECUTOR_DISABLED",
+                "GLOBAL_EXECUTION_DISABLED",
+            ],
+            "policy_digest": "b" * 64,
+            "effective_parameters_digest": "c" * 64,
+            "resource_digest": "d" * 64,
+            "resource_summary": {
+                "root_id": "root_00000001",
+                "resource_type": "git_repository",
+                "object_kind": "directory",
+                "resolver_version": "win-resource-v1",
+            },
+            "policy_binding_digest": "e" * 64,
+        }
+        self.assertIsNone(self.validator.validate(
+            "policy.evaluated", 2, self.envelope, base
+        ))
+        unavailable = {
+            **{k: v for k, v in base.items() if k not in {
+                "policy_digest", "effective_parameters_digest", "resource_digest",
+                "resource_summary", "policy_binding_digest",
+            }},
+            "policy_id": "host.system.policy_unavailable.v1",
+            "reason_code": "POLICY_UNAVAILABLE",
+            "risk_level": "R5",
+            "decision": "deny",
+            "confirmation_level": "none",
+            "execution_blockers": [],
+        }
+        self.assertIsNone(self.validator.validate(
+            "policy.evaluated", 2, self.envelope, unavailable
+        ))
+        invalid_payloads = (
+            {**base, "resource_summary": None},
+            {**base, "policy_binding_digest": "f" * 64, "effective_parameters_digest": "c" * 64},
+            {**base, "extra": "must reject"},
+            {**unavailable, "policy_digest": "b" * 64},
+        )
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("policy.evaluated", 2, self.envelope, payload)
+
+    def test_policy_denied_v2_accepts_optional_binding_digest_only(self):
+        valid = {
+            "evaluation_id": "eval_00000002",
+            "policy_id": "host.policy.default_deny.v1",
+            "reason_code": "ACTION_NOT_ALLOWED",
+            "risk_level": "R5",
+            "policy_binding_digest": "a" * 64,
+        }
+        self.assertIsNone(self.validator.validate(
+            "policy.denied", 2, self.envelope, valid
+        ))
+        invalid = {**valid, "policy_binding_digest": "A" * 64, "unexpected": True}
+        with self.assertRaises(EventPayloadSchemaError):
+            self.validator.validate("policy.denied", 2, self.envelope, invalid)
+
+    def test_policy_candidate_eligible_v2_requires_full_blockers_and_binding(self):
+        valid = {
+            "evaluation_id": "eval_00000003",
+            "policy_id": "host.git.status.r1.v1",
+            "reason_code": "CANDIDATE_POLICY_MATCH",
+            "risk_level": "R1",
+            "allow_candidate": True,
+            "policy_binding_digest": "a" * 64,
+            "execution_blockers": [
+                "EXECUTION_PHASE_NOT_APPROVED",
+                "EXECUTOR_DISABLED",
+                "GLOBAL_EXECUTION_DISABLED",
+            ],
+        }
+        self.assertIsNone(self.validator.validate(
+            "policy.candidate_eligible", 2, self.envelope, valid
+        ))
+        for payload in (
+            {**valid, "allow_candidate": False},
+            {**valid, "execution_blockers": ["GLOBAL_EXECUTION_DISABLED"]},
+            {**valid, "policy_binding_digest": None},
+        ):
+            with self.subTest(payload=payload), self.assertRaises(EventPayloadSchemaError):
+                self.validator.validate("policy.candidate_eligible", 2, self.envelope, payload)
+
+
 if __name__ == "__main__":
     unittest.main()
