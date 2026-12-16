@@ -812,16 +812,16 @@ def ordinal2_candidate_schema_and_active_inventory(
     *,
     expected_physical_user_version: int = 1,
 ) -> dict[str, Any]:
-    """Collect live Ordinal-2 schema and active-table inventories for Phase A.
+    """Collect live Ordinal-3 schema and active-table inventories.
 
-    The connection is expected to contain S001-S077 effects and still have
-    physical user_version=1. Only immutable schema/object inventories and empty
-    active business tables are admitted by this first-release profile.
+    Phase A runs after S001-S008 and before S009, while physical user_version
+    remains 2. Phase B runs after commit with physical user_version=3.
+    All 21 active business tables must remain empty for this baseline profile.
     """
     if not isinstance(connection, sqlite3.Connection):
         raise TypeError("connection must be sqlite3.Connection")
     if expected_physical_user_version not in {1, 2}:
-        raise FingerprintRejected("Schema inventory accepts only physical user_version 1 or 2")
+        raise FingerprintRejected("ORDINAL_3_POST accepts only physical user_version 2 or 3")
     if connection.execute("PRAGMA user_version").fetchone()[0] != expected_physical_user_version:
         raise FingerprintRejected("Schema inventory physical user_version mismatch")
     if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":

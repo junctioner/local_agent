@@ -26,6 +26,12 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ORDINAL_2_PENDING_PROJECTION_FIELDS,
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
+    ordinal3_candidate_schema_and_active_inventory,
+    ORDINAL_3_APPLICATION_TABLES,
+    ORDINAL_3_ACTIVE_TABLES,
+    ORDINAL_3_EXPLICIT_INDEXES,
+    ORDINAL_3_TRIGGERS,
+    ORDINAL_3_METADATA_TABLES,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
 from test_c1_ordinal2_sql_artifact import parse_ordinal2_statements, ORDINAL2_SQL
@@ -1058,3 +1064,33 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class C1Ordinal3SchemaInventoryAdmissionTests(unittest.TestCase):
+    def test_ordinal3_scope_inventory_constants_are_exact_extensions(self):
+        self.assertEqual(len(ORDINAL_3_APPLICATION_TABLES), 28)
+        self.assertEqual(len(ORDINAL_3_ACTIVE_TABLES), 21)
+        self.assertEqual(len(set(ORDINAL_3_ACTIVE_TABLES)), 21)
+        self.assertEqual(len(ORDINAL_3_EXPLICIT_INDEXES), 14)
+        self.assertEqual(len(ORDINAL_3_TRIGGERS), 47)
+        self.assertEqual(len(ORDINAL_3_METADATA_TABLES), 7)
+        self.assertIn("process_creation_observation_state", ORDINAL_3_METADATA_TABLES)
+        self.assertIn("process_creation_observations", ORDINAL_3_ACTIVE_TABLES)
+
+    def test_candidate_schema_collector_rejects_non_ordinal2_database_before_inventory(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            with self.assertRaisesRegex(FingerprintRejected, "physical user_version mismatch"):
+                ordinal3_candidate_schema_and_active_inventory(connection)
+        finally:
+            connection.close()
+
+    def test_candidate_schema_collector_rejects_wrong_declared_physical_version(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            with self.assertRaisesRegex(FingerprintRejected, "only physical user_version 2 or 3"):
+                ordinal3_candidate_schema_and_active_inventory(
+                    connection, expected_physical_user_version=1,
+                )
+        finally:
+            connection.close()
