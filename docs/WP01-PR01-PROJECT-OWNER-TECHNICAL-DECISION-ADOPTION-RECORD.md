@@ -285,3 +285,19 @@ F16 intake package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-R
 F16 consolidates the evidence required for clause-scoped approvals by the designated role holder, cross-domain co-approvals, independent reviewer appointment/acceptance/conflict disclosure, exact-revision review and separate implementation authorization. It preserves the existing role-acceptance evidence rule and its authorship limitation: the project owner accepted the identified PR comment as workflow evidence, while its author is `junctioner`, not `bjw`; F16 does not claim fresh direct bjw confirmation.
 
 No new role-holder technical decision or independent review evidence was received. All technical clause approvals remain OPEN; reviewer remains NOT APPOINTED; TaskRevision implementation remains NOT AUTHORIZED.
+
+## 6. Superseding project-owner direction — assistant-led technical decisions
+Date: 2026-12-16
+
+The project owner directs that this project use a single-developer workflow and that the assistant determine the recommended technical solutions. This supersedes the earlier workflow requirements for separate module-owner clause approvals, independent review and a separate implementation authorization.
+
+The assistant is expected to:
+1. choose and document a recommended solution for each technical issue;
+2. record rationale, alternatives rejected, assumptions, risks and acceptance criteria;
+3. maintain one internally consistent normative design;
+4. identify genuine product/business decisions or missing external facts that cannot responsibly be inferred;
+5. proceed to modular implementation once the design closure checklist is satisfied, without requesting a second implementation authorization.
+
+This direction does not convert unresolved technical questions into approved facts. It authorizes the assistant to resolve engineering choices using the best-supported recommendation and to record any remaining blocker explicitly. Quality controls remain required, including automated tests, migration safety, rollback/recovery evidence, data integrity and cross-document consistency.
+
+No runtime code or schema is changed by this governance addendum.
