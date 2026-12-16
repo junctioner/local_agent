@@ -74,7 +74,7 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
 
     def test_artifact_raw_sha256_is_stable_for_review(self):
         digest = hashlib.sha256(self.raw).hexdigest()
-        self.assertRegex(digest, r"^[0-9a-f]{64}$")
+        self.assertEqual(digest, "0b737f94c6064d59ae2c9816b71c60a48eaba1a2b34a06ae42c013373a17648b")
 
     def test_full_ddl_and_seed_sequence_executes_on_sqlite_runtime(self):
         connection = sqlite3.connect(":memory:", isolation_level=None)
