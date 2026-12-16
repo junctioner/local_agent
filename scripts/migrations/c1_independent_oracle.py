@@ -716,6 +716,20 @@ def build_source_inventory(connection: sqlite3.Connection) -> dict:
     }
 
 
+def build_table_digest_nodes(table_descriptor: bytes, table_data_digest: bytes) -> dict:
+    if type(table_descriptor) is not bytes or not table_descriptor:
+        raise TypeError("table descriptor must be non-empty bytes")
+    if type(table_data_digest) is not bytes or len(table_data_digest) != 32:
+        raise ValueError("table data digest must be a raw 32-byte SHA-256 digest")
+    descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", table_descriptor)
+    table_payload = counted((table_descriptor, table_data_digest))
+    return {
+        "descriptor_digest": descriptor_digest,
+        "table_payload": table_payload,
+        "table_digest": digest("CLEA-SQLITE-TABLE", table_payload),
+    }
+
+
 def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
     if scope == "ORDINAL_1_PRE":
         payload = counted([])
@@ -737,9 +751,10 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
             ("row_count_decimal", str(count)),
         ))
         table_descriptor = _table_descriptor(connection, name)
-        descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", table_descriptor)
-        table_payload = counted((table_descriptor, table_digest))
-        table_node_digest = digest("CLEA-SQLITE-TABLE", table_payload)
+        table_nodes = build_table_digest_nodes(table_descriptor, table_digest)
+        descriptor_digest = table_nodes["descriptor_digest"]
+        table_payload = table_nodes["table_payload"]
+        table_node_digest = table_nodes["table_digest"]
         pair = frame(active_descriptor) + table_digest
         pairs.append((pair, name, descriptor, table_digest, count, stream,
                       active_descriptor, table_descriptor, descriptor_digest,
@@ -802,11 +817,16 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
 
 
 def build_ledger_projection(connection: sqlite3.Connection) -> dict:
-    count, table_digest, rows = _projected_row_stream(
+    stream = _projected_row_stream_evidence(
         connection, "c1_migration_ledger", CONTROL_PROJECTIONS["c1_migration_ledger"]
     )
-    return {"row_count": count, "row_hex": [item.hex() for item in rows],
-            "digest": table_digest}
+    return {
+        "row_count": stream["row_count"],
+        "row_hex": [item.hex() for item in stream["rows"]],
+        "row_digest_hex": [item.hex() for item in stream["row_digests"]],
+        "table_data_payload_hex": stream["table_data_payload"].hex(),
+        "digest": stream["table_data_digest"],
+    }
 
 
 def build_schema_inventory_digest(schema_object_stream: bytes,

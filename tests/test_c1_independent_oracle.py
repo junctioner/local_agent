@@ -234,3 +234,22 @@ class IndependentFailClosedProfileTests(unittest.TestCase):
                 source_digest=b"b"*32, active_digest=b"c"*32, metadata_digest=b"d"*32,
                 ledger_digest=b"e"*32, active_business_table_count=0,
             )
+
+
+class HierarchicalDigestNodeTests(unittest.TestCase):
+    def test_table_descriptor_and_table_nodes_use_normative_domains(self):
+        from scripts.migrations.c1_independent_oracle import build_table_digest_nodes
+        descriptor = record((("table_name", "sample"), ("column_count", 1)))
+        data_digest = b"z" * 32
+        nodes = build_table_digest_nodes(descriptor, data_digest)
+        self.assertEqual(nodes["descriptor_digest"], digest(
+            "CLEA-SQLITE-TABLE-DESCRIPTOR", descriptor
+        ))
+        expected_payload = counted((descriptor, data_digest))
+        self.assertEqual(nodes["table_payload"], expected_payload)
+        self.assertEqual(nodes["table_digest"], digest("CLEA-SQLITE-TABLE", expected_payload))
+
+    def test_table_node_rejects_non_sha256_child(self):
+        from scripts.migrations.c1_independent_oracle import build_table_digest_nodes
+        with self.assertRaisesRegex(ValueError, "raw 32-byte SHA-256"):
+            build_table_digest_nodes(b"descriptor", b"short")
