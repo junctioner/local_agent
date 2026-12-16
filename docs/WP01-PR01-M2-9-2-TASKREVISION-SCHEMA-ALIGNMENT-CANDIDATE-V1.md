@@ -148,3 +148,12 @@ Design alignment is complete at the project-owner level for the existing seven f
 This document records the adopted logical design baseline but does not amend M2.9.2 physical DDL, alter constraints, create migrations, modify runtime code or adapters, generate golden vectors, execute tests/CI, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 12. Superseding C-03 / F01 ContractVersion closure — 2026-12-16
+
+The authoritative decision is `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`.
+
+The seven-field M2.9.2 row remains unchanged. `schema_version` stores the exact opaque selector `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`; no additional digest-profile column is introduced. Its registry descriptor explicitly maps to `task-schema/1.0`, `rfc8785/1`, and `clea-task-revision-jcs-sha256-v1`. The key is resolved by exact lookup, never split, normalized, aliased or defaulted. The shared ContractVersion type is lexical-only; the TaskRevision registry is an immutable Application mapping.
+
+**C-03/F01 design status: CLOSED.** Runtime ContractVersion implementation, registry integrity tests, C-01 golden vectors and adapter evidence remain unimplemented acceptance work. Historical and two-part values remain unmapped; no historical rewrite is authorized or implied.
