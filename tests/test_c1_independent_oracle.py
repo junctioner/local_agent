@@ -314,6 +314,10 @@ class DigestPreimageEvidenceTests(unittest.TestCase):
         from scripts.migrations.c1_independent_oracle import digest, digest_preimage, u64
         payload = b"abc"
         expected = b"TEST-DOMAIN\x00v1\x00" + u64(3) + payload
+        self.assertEqual(
+            expected.hex(),
+            "544553542d444f4d41494e0076310000000000000003616263",
+        )
         self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
         self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())
 
