@@ -45,7 +45,7 @@ def parse_ordinal2_statements(raw: bytes) -> list[tuple[int, str, str]]:
         end = END.fullmatch(lines[index])
         if int(end.group(1)) != number:
             raise ValueError("ordinal-2 statement end marker mismatch")
-        statement = "\\n".join(statement_lines).strip()
+        statement = "\n".join(statement_lines).strip()
         if not statement.endswith(";"):
             raise ValueError(f"statement {number} lacks a final semicolon")
         sections.append((number, label, statement))
