@@ -253,3 +253,29 @@ class HierarchicalDigestNodeTests(unittest.TestCase):
         from scripts.migrations.c1_independent_oracle import build_table_digest_nodes
         with self.assertRaisesRegex(ValueError, "raw 32-byte SHA-256"):
             build_table_digest_nodes(b"descriptor", b"short")
+
+
+
+class JcsEnvelopeCanonicalizationTests(unittest.TestCase):
+    def test_envelope_string_escaping_matches_rfc8785_scalar_rules(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        raw, _ = build_semantic_envelope(
+            scope="ORDINAL_1_PRE", lineage_id='A"\\\\\n\t\x01€😀', ordinal=1,
+            user_version=1, source_disposition="NO_LEGACY_SOURCE",
+            schema_digest=b"a"*32, source_digest=b"b"*32, active_digest=b"c"*32,
+            metadata_digest=b"d"*32, ledger_digest=b"e"*32,
+            active_business_table_count=0,
+        )
+        self.assertIn(b'"lineage_id":"A\\\"\\\\\\n\\t\\u0001\xe2\x82\xac\xf0\x9f\x98\x80"', raw)
+        self.assertEqual(raw, raw.decode("utf-8").encode("utf-8"))
+
+    def test_envelope_properties_are_sorted_and_integrity_object_is_canonical(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        raw, _ = build_semantic_envelope(
+            scope="ORDINAL_1_PRE", lineage_id="L", ordinal=1, user_version=1,
+            source_disposition="NO_LEGACY_SOURCE", schema_digest=b"a"*32,
+            source_digest=b"b"*32, active_digest=b"c"*32, metadata_digest=b"d"*32,
+            ledger_digest=b"e"*32, active_business_table_count=0,
+        )
+        self.assertTrue(raw.startswith(b'{"active_business_table_count_decimal":'))
+        self.assertIn(b'"integrity_results":{"foreign_key_check":"PASS","quick_check":"ok"}', raw)
