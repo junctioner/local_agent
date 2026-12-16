@@ -87,7 +87,7 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             self.assertGreaterEqual(len(result["inventory_manifest"]["introspection_groups"]), 20)
             self.assertEqual(
                 sum(g["group_kind"] == "index_xinfo" for g in result["inventory_manifest"]["introspection_groups"]),
-                2,
+                5,
             )
         finally:
             connection.close()
