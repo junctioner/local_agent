@@ -23,7 +23,7 @@ Before `BEGIN IMMEDIATE`, the runner must configure and verify the accepted SQLi
 One and only one ordinal-2 write transaction contains:
 - all 21 table-creation statements;
 - all 13 explicit index-creation statements;
-- all 31 trigger-creation statements;
+- all 34 trigger-creation statements;
 - the exact installation/genesis metadata seed rows;
 - post-DDL structural and empty-active-graph checks;
 - C1 ordinal-2 ledger insertion;
@@ -174,7 +174,7 @@ The fingerprint includes exact `sqlite_schema` SQL, `table_xinfo`, `index_list`,
 
 ## 6. Acceptance and stop conditions
 
-Materialization acceptance must prove exact statement count/order, exact DDL inventory, 21 STRICT tables, 13 explicit indexes, 31 triggers, 9 metadata rows, zero business rows, FK and CHECK enforcement, EventStore golden vector compatibility, append-only trigger behavior, token transition guards, TaskRevision F02 duplicate semantics, SQLite 3.37.0 behavior, transaction rollback at every statement boundary, uncertain-COMMIT reconciliation, fresh read-only postflight and verified Online Backup/restore.
+Materialization acceptance must prove exact statement count/order, exact DDL inventory, 21 STRICT tables, 13 explicit indexes, 34 triggers, 9 metadata rows, zero business rows, FK and CHECK enforcement, EventStore golden vector compatibility, append-only trigger behavior, token transition guards, TaskRevision F02 duplicate semantics, SQLite 3.37.0 behavior, transaction rollback at every statement boundary, uncertain-COMMIT reconciliation, fresh read-only postflight and verified Online Backup/restore.
 
 Any mismatch, unsupported SQLite behavior, unknown object, unexpected row, wrong predecessor, wrong checksum, source inventory drift, failed PRAGMA or uncertain commit blocks. No statement may be omitted to obtain a passing migration. No auto-repair, synthetic ledger, retry after uncertain commit, downgrade or fresh-database fallback.
 
