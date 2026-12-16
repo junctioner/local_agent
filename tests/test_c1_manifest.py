@@ -73,6 +73,11 @@ class C1ManifestVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestRejected, "top-level key set"):
             verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
 
+    def test_rejects_duplicate_json_keys(self):
+        raw = b'{"format_version":"a","format_version":"b"}'
+        with self.assertRaisesRegex(ManifestRejected, "Duplicate JSON key"):
+            verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL)
+
     def test_rejects_artifact_predecessor_checksum_substitution(self):
         value = manifest_object()
         value["artifacts"][1]["predecessor_artifact_sha256"] = "f" * 64
