@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable
 
+from ...domain.immutable_json import ImmutableJsonObject
 from ..jcs_canonicalizer import Rfc8785Canonicalizer
 
 PROFILE_KEY_PREFIX = "audit_hash_profile_range:"
@@ -60,10 +61,7 @@ def parse_profile_row(key: str, value: str) -> HashProfile:
     if type(parsed["start_sequence"]) is not int or parsed["start_sequence"] != start:
         raise ValueError("hash profile key/value sequence mismatch")
     # Require canonical JCS bytes, not merely semantically equivalent JSON.
-    canonical = Rfc8785Canonicalizer().canonicalize(
-        __import__("host.clea_host.domain.immutable_json", fromlist=["ImmutableJsonObject"])
-        .ImmutableJsonObject(parsed)
-    )
+    canonical = Rfc8785Canonicalizer().canonicalize(ImmutableJsonObject(parsed))
     if canonical.decode("utf-8") != value:
         raise ValueError("hash profile value is not canonical JCS")
     return HashProfile(
