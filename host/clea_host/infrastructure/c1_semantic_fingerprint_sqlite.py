@@ -455,8 +455,6 @@ def ordinal2_candidate_metadata_inventory(
         connection,
         pending_ledger_projection=pending_ledger_projection,
         expected_final_user_version=expected_final_user_version,
-        expected_installation_id=expected_installation_id,
-        expected_operation_timestamp_utc=expected_operation_timestamp_utc,
     )
     if connection.execute(
         "SELECT count(*) FROM main.installation_metadata"
