@@ -507,3 +507,13 @@ Date: 2026-12-16
 **Status: POLICY/CONTRACT CLOSED — DESIGN; ADAPTER EVIDENCE OPEN.** Normative decision: `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`.
 
 New databases must be UTF-8, set before schema creation. Startup/migration/restore preflight blocks non-UTF-8 databases; no in-place conversion. Application-level strict UTF-8 byte equality remains mandatory; `CAST(... AS BLOB)` is diagnostic only. Close/reopen, read-only, rollback, backup/restore and exact SQLite 3.37.0 TaskRevision adapter tests remain unexecuted acceptance evidence. F08/F20 remain open.
+
+
+## 20. C05-F08/F20 — Path C1 lineage and old-runner fence design closure
+Date: 2026-12-16
+
+**F08/F20 DESIGN DECISIONS: CLOSED. IMPLEMENTATION/DEPLOYMENT EVIDENCE: OPEN.** Normative decision: `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`.
+
+Adopt Path C1 snapshot-only deferral and a separate C1 lineage. Original v1–v6 artifacts/checksums remain immutable. Manifest bytes use RFC 8785 JCS UTF-8 and SHA-256 domain separation. The per-lineage ledger controls active migration progress; `user_version` mirrors the active lineage ordinal but does not select the lineage. Unknown external release/deployment history and unclassified databases remain P7/BLOCKED.
+
+WP11's immutable release directories and single HKCU Native Messaging Registry pointer define the supported old-runner fence contract: Firefox/Host quiescence, exact process-path verification, verified backup, atomic Registry switch and compatibility-gated rollback. This fence is not implemented or demonstrated. Concrete fingerprints, DDL, migration runner, installer, crash/recovery, backup/restore and exact-version tests remain open implementation acceptance work. F02/F05/F01/C-02 design closures are not reopened by this item.
