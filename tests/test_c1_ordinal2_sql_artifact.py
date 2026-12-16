@@ -105,6 +105,18 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
                 connection.execute(statement, values[number])
 
             connection.execute(
+                "INSERT INTO c1_lineage_state (state_id, lineage_id, lineage_contract_version, "
+                "manifest_format_version, manifest_digest_sha256, bootstrap_artifact_id, "
+                "baseline_id, pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, "
+                "status, created_at_utc) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
+                (
+                    "clea-c1-lineage-v1", "clea-migration-lineage/1",
+                    "clea-migration-manifest-jcs/1", "e" * 64,
+                    "c1_0001_lineage_bootstrap_v1", "c1-fresh-empty-sqlite-utf8-v1",
+                    "f" * 64, "0" * 64, timestamp,
+                ),
+            )
+            connection.execute(
                 self.sections[77][2],
                 (
                     "clea-c1-lineage-v1", 2, "c1_0002_core_schema_baseline_v1",
