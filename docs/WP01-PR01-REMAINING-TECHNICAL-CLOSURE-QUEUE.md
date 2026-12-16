@@ -466,3 +466,16 @@ Execution rules:
 The prior F16/F17 IDs remain useful as traceability references only. Reclassify their outstanding entries as design decisions, evidence tasks, or genuine external blockers rather than approval requests.
 
 This superseding workflow does not mean the design is already complete. C-02, C-03/F01, F02, F05, F08/F20 and other open technical items must still be resolved before implementation.
+
+## 16. C-02 / C05-F04 — Application read-error taxonomy closure
+Date: 2026-12-16
+
+**Status: CLOSED — PROJECT DESIGN.**
+
+The selected design is recorded in `docs/WP01-PR01-C05-F04-APPLICATION-READ-ERROR-CATALOGUE-AND-CONSUMER-SEMANTICS.md`. It defines seven stable Application identifiers for identity contradiction, unsupported persisted contract, corrupt payload, incomplete read, unavailable reader/connection, invalid snapshot and closed-UoW misuse.
+
+The exact-key absence case is not an error: return `None` only after a complete successful read in a valid active snapshot. The Application layer maps typed internal failures through the existing ApplicationError envelope. Only incomplete, unavailable and invalid-snapshot categories carry a retryable hint; retry, if a consumer permits it, starts a new RO-UoW and repeats the complete read set.
+
+The current Launch Evidence predicate remains unchanged and does not require TaskRevision/binding reads. Runtime exception mapping, safe-message tests, retryability tests and adapter evidence are implementation acceptance work, not unresolved design decisions.
+
+This closes the C-02/C05-F04 design item. It does not close C-03/F01, F02, F05 or F08/F20.
