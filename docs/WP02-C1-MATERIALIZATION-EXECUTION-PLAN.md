@@ -44,6 +44,8 @@
 
 ## 5. Current blockers and honest status
 
+- A pre-acceptance contradiction was resolved by versioning the Ordinal-2 fingerprint profile to v2: physical installation ID and database-creation time remain random/actual, but are independently validated and represented by fixed sentinels in the semantic fingerprint. See `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V2-RUNTIME-METADATA-NORMALIZATION.md`.
+
 - Ordinal-1 SQL artifact and runner are present; a final accepted three-artifact Manifest and clean-fixture replay are not yet established.
 - Ordinal-2 SQL artifact is materialized at SHA-256 `26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a`; its Phase A/B fingerprint collectors and exact SQLite 3.37.0 contract tests pass.
 - Ordinal-3 SQL artifact, final C1 Manifest, independently authored database oracle and immutable canonical fixture pair remain open.
