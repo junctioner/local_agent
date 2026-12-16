@@ -1,0 +1,175 @@
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+import rfc8785
+
+from host.clea_host.infrastructure.c1_manifest import (
+    BASELINE_FINGERPRINT_SHA256,
+    LINEAGE_ID,
+)
+from host.clea_host.infrastructure.c1_ordinal1_runner import apply_ordinal1
+from host.clea_host.infrastructure.c1_ordinal2_runner import (
+    Ordinal2Rejected,
+    apply_ordinal2,
+)
+from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
+    ORDINAL_1_ARTIFACT_ID,
+    ORDINAL_1_ARTIFACT_SHA256,
+    ORDINAL_2_ARTIFACT_ID,
+    ORDINAL_2_ARTIFACT_SHA256,
+    fingerprint_ordinal2_post_candidate,
+)
+from host.clea_host.infrastructure.c1_sql_artifact import parse_statement_artifact
+from test_c1_manifest import manifest_object
+from test_c1_semantic_fingerprint_sqlite import (
+    C1Ordinal1FingerprintCollectorTests,
+    FIXTURE_INSTALLATION_ID,
+    FIXTURE_OPERATION_TIMESTAMP_UTC,
+)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SQL1 = (ROOT / "migrations" / "c1" / "0001_lineage_bootstrap_v1.sql").read_bytes()
+SQL2 = (ROOT / "migrations" / "c1" / "0002_core_schema_baseline_v1.sql").read_bytes()
+SQL3 = (ROOT / "migrations" / "c1" / "0003_process_creation_observation_v1.sql").read_bytes()
+
+
+@unittest.skipUnless(
+    sqlite3.sqlite_version_info == (3, 37, 0),
+    "End-to-end ordinal-2 runner acceptance requires exact SQLite 3.37.0",
+)
+class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
+    def _build_manifest(self) -> bytes:
+        scratch, ordinal1_admission = C1Ordinal1FingerprintCollectorTests()._database()
+        installation_id = FIXTURE_INSTALLATION_ID
+        database_created_at_utc = FIXTURE_OPERATION_TIMESTAMP_UTC
+        sections = parse_statement_artifact(
+            SQL2, expected_count=79, marker_width=3, artifact_label="ordinal-2-test-fixture"
+        )
+        bindings = {
+            69: (installation_id, database_created_at_utc),
+            70: (database_created_at_utc, database_created_at_utc),
+            71: (database_created_at_utc,),
+            72: (database_created_at_utc,),
+            73: (database_created_at_utc,),
+            74: (database_created_at_utc,),
+            75: (database_created_at_utc,),
+            76: (database_created_at_utc,),
+            77: (f"c1/{LINEAGE_ID}/2", database_created_at_utc),
+        }
+        pending = {
+            "lineage_id": LINEAGE_ID,
+            "ordinal": 2,
+            "artifact_id": ORDINAL_2_ARTIFACT_ID,
+            "artifact_sha256": ORDINAL_2_ARTIFACT_SHA256,
+            "predecessor_ordinal": 1,
+            "predecessor_artifact_id": ORDINAL_1_ARTIFACT_ID,
+            "predecessor_artifact_sha256": ORDINAL_1_ARTIFACT_SHA256,
+        }
+        try:
+            scratch.execute("BEGIN IMMEDIATE")
+            for number, _label, statement in sections:
+                if number > 77:
+                    break
+                scratch.execute(statement, bindings[number]) if number in bindings else scratch.execute(statement)
+            candidate = fingerprint_ordinal2_post_candidate(
+                scratch,
+                pending_ledger_projection=pending,
+                expected_final_user_version=2,
+                expected_installation_id=installation_id,
+                expected_database_created_at_utc=database_created_at_utc,
+            )
+        finally:
+            try:
+                scratch.rollback()
+            except sqlite3.Error:
+                pass
+            scratch.close()
+
+        value = manifest_object()
+        artifacts = value["artifacts"]
+        hashes = [
+            hashlib.sha256(SQL1).hexdigest(),
+            hashlib.sha256(SQL2).hexdigest(),
+            hashlib.sha256(SQL3).hexdigest(),
+        ]
+        for index, artifact in enumerate(artifacts):
+            artifact["artifact_sha256"] = hashes[index]
+        ordinal1_post = ordinal1_admission.fingerprint_sha256
+        ordinal2_post = candidate["fingerprint_sha256"]
+        artifacts[0]["pre_fingerprint_sha256"] = BASELINE_FINGERPRINT_SHA256
+        artifacts[0]["post_fingerprint_sha256"] = ordinal1_post
+        artifacts[1]["predecessor_artifact_sha256"] = hashes[0]
+        artifacts[1]["pre_fingerprint_sha256"] = ordinal1_post
+        artifacts[1]["post_fingerprint_sha256"] = ordinal2_post
+        artifacts[2]["predecessor_artifact_sha256"] = hashes[1]
+        artifacts[2]["pre_fingerprint_sha256"] = ordinal2_post
+        return rfc8785.dumps(value)
+
+    def test_executes_ordinal1_then_ordinal2_and_reconciles_phase_b(self):
+        manifest_bytes = self._build_manifest()
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "clea.sqlite"
+            ordinal1_result = apply_ordinal1(
+                database_path,
+                manifest_bytes=manifest_bytes,
+                sql_artifact_bytes=SQL1,
+                ordinal2_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+                disposable_acceptance=True,
+            )
+            result = apply_ordinal2(
+                database_path,
+                ordinal1_result=ordinal1_result,
+                manifest_bytes=manifest_bytes,
+                ordinal1_artifact_bytes=SQL1,
+                sql_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+                disposable_acceptance=True,
+            )
+            self.assertEqual(result["status"], "accepted")
+            self.assertEqual(
+                result["post_fingerprint_sha256"],
+                result["phase_a_candidate"]["fingerprint_sha256"],
+            )
+            self.assertEqual(result["commit_outcome"], "positive_acknowledgement")
+            self.assertEqual(len(result["installation_id"]), 36)
+            self.assertEqual(result["phase_b_result"]["envelope"]["scope"], "ORDINAL_2_POST")
+            connection = sqlite3.connect(database_path)
+            try:
+                self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 2)
+                self.assertEqual(
+                    connection.execute("SELECT count(*) FROM c1_migration_ledger").fetchone()[0],
+                    2,
+                )
+                metadata = dict(connection.execute(
+                    "SELECT key, value FROM installation_metadata"
+                ).fetchall())
+                self.assertEqual(metadata["installation_id"], result["installation_id"])
+                self.assertEqual(
+                    metadata["database_created_at_utc"],
+                    result["database_created_at_utc"],
+                )
+            finally:
+                connection.close()
+
+    def test_production_migration_remains_disabled(self):
+        with self.assertRaisesRegex(Ordinal2Rejected, "Production migration is disabled"):
+            apply_ordinal2(
+                "not-created.sqlite",
+                ordinal1_result={},
+                manifest_bytes=b"",
+                ordinal1_artifact_bytes=SQL1,
+                sql_artifact_bytes=SQL2,
+                ordinal3_artifact_bytes=SQL3,
+                disposable_acceptance=False,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
