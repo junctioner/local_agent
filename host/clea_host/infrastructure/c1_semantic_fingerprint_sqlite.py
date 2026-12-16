@@ -187,16 +187,25 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
     inventory = _fetch_rows(connection, "SELECT DISTINCT inventory_digest_sha256 FROM c1_source_inventory")
     if inventory and (len(inventory) != 1 or inventory[0][0] != expected["inventory_digest_sha256"]):
         raise FingerprintRejected("Source inventory aggregate digest mismatch")
-    disposition = _fetch_rows(connection, "SELECT classified_at_utc FROM c1_source_disposition")
-    if len(disposition) != 1 or disposition[0][0] != timestamp:
-        raise FingerprintRejected("Disposition timestamp mismatch")
-    history = _fetch_rows(connection, "SELECT transition_id, operation_id, occurred_at_utc FROM c1_source_disposition_history")
+    disposition = _fetch_rows(
+        connection,
+        "SELECT inventory_digest_sha256, classified_at_utc FROM c1_source_disposition",
+    )
+    if len(disposition) != 1 or disposition[0] != (
+        expected["inventory_digest_sha256"], timestamp,
+    ):
+        raise FingerprintRejected("Disposition digest/timestamp mismatch")
+    history = _fetch_rows(
+        connection,
+        "SELECT transition_id, operation_id, inventory_digest_sha256, occurred_at_utc "
+        "FROM c1_source_disposition_history",
+    )
     if len(history) != 1:
         raise FingerprintRejected("Expected exactly one source disposition history row")
     _validate_uuid4(history[0][0])
     _validate_uuid4(history[0][1])
-    if history[0][2] != timestamp:
-        raise FingerprintRejected("Disposition history timestamp mismatch")
+    if history[0][2:] != (expected["inventory_digest_sha256"], timestamp):
+        raise FingerprintRejected("Disposition history digest/timestamp mismatch")
 
 
 def fingerprint_ordinal1_pre(
@@ -244,15 +253,21 @@ def fingerprint_ordinal1_pre(
         raise FingerprintRejected("Unexpected explicit index in ordinal-1 state")
 
     table_list_all = _fetch_rows(connection, "PRAGMA main.table_list")
-    table_list = [r for r in table_list_all if r[0] == "main" and r[1] in EXPECTED_TABLES]
+    application_table_list = []
+    for item in table_list_all:
+        schema_name, object_name = item[0], item[1]
+        if schema_name == "main" and object_name == "sqlite_schema":
+            continue
+        if schema_name == "temp" and object_name in {"sqlite_schema", "sqlite_temp_schema"}:
+            continue
+        if schema_name != "main" or object_name not in EXPECTED_TABLES:
+            raise FingerprintRejected("Unexpected table_list application object")
+        application_table_list.append(item)
+    table_list = application_table_list
     if len(table_list) != len(EXPECTED_TABLES):
         raise FingerprintRejected("table_list does not pair exactly with C1 tables")
     if any(r[2] != "table" or r[5] != 1 for r in table_list):
         raise FingerprintRejected("All C1 application tables must be STRICT tables")
-    if any(r[0] not in {"main", "temp"} for r in table_list_all):
-        raise FingerprintRejected("Unexpected table_list schema")
-    if any(r[0] == "temp" and r[2] != "shadow" for r in table_list_all):
-        raise FingerprintRejected("Temporary schema object is not admitted")
 
     schema_object_records = _record_rows(
         ("type", "name", "tbl_name", "sql"), schema_rows
@@ -304,7 +319,7 @@ def fingerprint_ordinal1_pre(
     schema_payload = _counted((schema_object_stream, introspection_group_stream))
     schema_digest = _digest("CLEA-SQLITE-SCHEMA-INVENTORY", schema_payload)
 
-    metadata_pairs: list[bytes] = []
+    metadata_pairs: list[tuple[bytes, bytes]] = []
     metadata_digests: dict[str, bytes] = {}
     for table_name in CONTROL_TABLES:
         physical_columns = _table_columns(connection, table_name)
@@ -323,11 +338,16 @@ def fingerprint_ordinal1_pre(
         encoded_rows = [row(values) for values in selected_rows]
         row_count, table_digest = _table_data_digest(encoded_rows)
         metadata_digests[table_name] = table_digest
-        metadata_pairs.append(
-            frame(table_name.encode("utf-8")) + u64be(row_count) + table_digest
-        )
-    metadata_pairs.sort(key=lambda item: item[:8 + int.from_bytes(item[:8], "big")])
-    metadata_digest = _digest("CLEA-SQLITE-METADATA-INVENTORY", _counted(metadata_pairs))
+        name_bytes = table_name.encode("utf-8")
+        metadata_pairs.append((
+            name_bytes,
+            frame(name_bytes) + u64be(row_count) + table_digest,
+        ))
+    metadata_pairs.sort(key=lambda item: item[0])
+    metadata_digest = _digest(
+        "CLEA-SQLITE-METADATA-INVENTORY",
+        _counted(item[1] for item in metadata_pairs),
+    )
     ledger_digest = metadata_digests["c1_migration_ledger"]
 
     source_payload = _counted([])
