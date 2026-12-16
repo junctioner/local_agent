@@ -383,3 +383,17 @@ Documentation-only design analysis may continue. Implementation remains prohibit
 The queue addendum was fetched again after commit to verify the superseding rule. No other governance document was rewritten because the existing project-owner adoption and governance decision already state the controlling rule.
 
 No runtime code, DDL, migration, adapter, test, credential or Executor state was changed. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 10. Updated governance baseline — single-developer direction
+Date: 2026-12-16
+
+The project owner has now explicitly directed a single-developer workflow and authorized the assistant to determine recommended technical solutions. This supersedes the earlier governance baseline requiring separate module-owner clause approvals, independent review and a separate implementation authorization.
+
+Accordingly:
+- the multi-role approval gate is CLOSED / NOT REQUIRED under the superseding project-owner direction;
+- independent reviewer appointment and independent review are NOT REQUIRED;
+- a separate implementation authorization is NOT REQUIRED after design closure;
+- the assistant is responsible for selecting and documenting recommended technical decisions;
+- engineering assurance remains required and must be evidenced through tests, compatibility checks, migration/rollback/recovery validation, data-integrity verification and cross-document consistency review.
+
+This change resolves governance-process blockers only. It does not close the technical design findings or claim that tests/evidence already exist. Implementation remains deferred until the design closure checklist is satisfied. The previous governance conflict resolution in §9 is superseded only to the extent it retained mandatory independent review and separate authorization.
