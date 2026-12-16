@@ -317,7 +317,7 @@ def admit_ordinal_scope(
     if tuple(disposition_row) != tuple(expected["source_disposition_row"]):
         raise RuntimeError("source disposition identity or excluded timestamp mismatch")
     disposition = tuple(disposition_row)
-    if disposition[1] != "NO_LEGACY_SOURCE":
+    if disposition[0] != 1 or disposition[1] != "NO_LEGACY_SOURCE":
         raise RuntimeError("only the admitted NO_LEGACY_SOURCE baseline is supported")
     history_row = connection.execute(
         "SELECT transition_id, from_disposition, to_disposition, inventory_digest_sha256, "
@@ -334,6 +334,16 @@ def admit_ordinal_scope(
         raise RuntimeError("source disposition transition_id is not UUIDv4")
     if history[1] is not None or history[2] != "NO_LEGACY_SOURCE":
         raise RuntimeError("source disposition history transition is invalid")
+    if history[3] != disposition[2] or history[4] != disposition[5] or history[6] != disposition[4]:
+        raise RuntimeError("source disposition history does not bind disposition evidence")
+    lineage_row = tuple(lineage)
+    if lineage_row[0] != 1 or lineage_row[9] != "ACTIVE":
+        raise RuntimeError("lineage state is not the single active bootstrap lineage")
+    if disposition[3] != lineage_row[6]:
+        raise RuntimeError("source disposition baseline does not match lineage baseline")
+    for value in (lineage_row[4], lineage_row[7], lineage_row[8], disposition[2]):
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
+            raise RuntimeError("lineage or source disposition digest is not lowercase SHA-256")
     ledger_rows = connection.execute(
         "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
         "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
@@ -350,15 +360,49 @@ def admit_ordinal_scope(
         raise RuntimeError("migration ledger lineage identity mismatch")
     if ledger_rows[0][4:7] != (None, None, None):
         raise RuntimeError("ordinal-1 predecessor identity must be NULL")
+    if ledger_rows[0][2] != lineage_row[5] or ledger_rows[0][10] != lineage_row[4]:
+        raise RuntimeError("ordinal-1 ledger does not bind bootstrap artifact or Manifest")
+    if ledger_rows[0][7] != lineage_row[7] or ledger_rows[0][8] != lineage_row[8]:
+        raise RuntimeError("ordinal-1 ledger does not bind bootstrap fingerprints")
+    if not re.fullmatch(r"[0-9a-f]{64}", ledger_rows[0][3]):
+        raise RuntimeError("ordinal-1 artifact checksum is not lowercase SHA-256")
     if scope == "ORDINAL_2_POST":
+        if ledger_rows[1][2] != "c1_0002_core_schema_baseline_v1":
+            raise RuntimeError("ordinal-2 artifact identity mismatch")
+        if ledger_rows[1][3] != "26c09f7377a4a45c214ccc9a16af6e865e24b87149adcf35c12af47b3c17fd8a":
+            raise RuntimeError("ordinal-2 artifact checksum mismatch")
         if ledger_rows[1][4:7] != (1, ledger_rows[0][2], ledger_rows[0][3]):
             raise RuntimeError("ordinal-2 predecessor does not bind ordinal-1 artifact")
+        if ledger_rows[1][7] != ledger_rows[0][8]:
+            raise RuntimeError("ordinal-2 pre-fingerprint does not bind ordinal-1 post-fingerprint")
+        if not re.fullmatch(r"[0-9a-f]{64}", ledger_rows[1][8]) or not re.fullmatch(r"[0-9a-f]{64}", ledger_rows[1][10]):
+            raise RuntimeError("ordinal-2 fingerprint or Manifest digest is not lowercase SHA-256")
         metadata_rows = connection.execute(
             "SELECT key, value, updated_at_utc FROM main.installation_metadata ORDER BY key"
         ).fetchall()
         expected_metadata = [tuple(item) for item in expected["installation_metadata_rows"]]
         if len(metadata_rows) != 9 or metadata_rows != expected_metadata:
             raise RuntimeError("installation metadata seed rows mismatch")
+        metadata_by_key = {item[0]: item[1] for item in metadata_rows}
+        expected_metadata_keys = {
+            "installation_id", "database_created_at_utc", "last_event_sequence",
+            "last_event_hash", "genesis_version", "canonicalization_version",
+            "hash_algorithm_version", "audit_hash_profile_range:0000000000000000001",
+            "schema_format_version",
+        }
+        if set(metadata_by_key) != expected_metadata_keys:
+            raise RuntimeError("installation metadata key inventory mismatch")
+        fixed_metadata = {
+            "last_event_sequence": "0",
+            "last_event_hash": "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8",
+            "genesis_version": "clea-audit-genesis-v1",
+            "canonicalization_version": "clea-event-jcs-v1",
+            "hash_algorithm_version": "clea-event-hash-v1",
+            "audit_hash_profile_range:0000000000000000001":
+                '{"canonicalization_version":"clea-event-jcs-v1","hash_algorithm_version":"clea-event-hash-v1","start_sequence":1}',
+        }
+        if any(metadata_by_key[key] != value for key, value in fixed_metadata.items()):
+            raise RuntimeError("installation metadata fixed genesis values mismatch")
     return {
         "scope": scope, "ordinal": expected_ordinal,
         "lineage_id": lineage_id, "source_disposition": disposition[1],
