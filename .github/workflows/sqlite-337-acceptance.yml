@@ -46,7 +46,7 @@ jobs:
         run: |
           conda run --name c1-sqlite-337 python -m unittest tests.test_c1_sqlite_337_runtime -v
 
-      - name: Test C1 Ordinal 1 runner
+      - name: Run complete C1 migration contract test suite
         shell: bash
         run: |
-          conda run --name c1-sqlite-337 python -m unittest tests.test_c1_ordinal1_runner -v
+          conda run --name c1-sqlite-337 python -m unittest discover -s tests -p "test_c1_*.py" -v
