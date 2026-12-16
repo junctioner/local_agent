@@ -188,7 +188,7 @@ class C1Ordinal2SqlArtifactTests(unittest.TestCase):
             for number, _label, statement in self.sections[68:77]:
                 value = {
                     69: ("fixture-installation-id", timestamp),
-                    70: (timestamp,), 71: (timestamp,), 72: (timestamp,),
+                    70: ("2026-12-16T00:00:00.000Z", timestamp), 71: (timestamp,), 72: (timestamp,),
                     73: (timestamp,), 74: (timestamp,), 75: (timestamp,),
                     76: (timestamp,), 77: ("c1/clea-c1-lineage-v1/2", timestamp),
                 }[number]
