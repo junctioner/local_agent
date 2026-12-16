@@ -6,8 +6,7 @@ then builds the v1 canonical inventory/envelope. It never mutates the database.
 """
 from __future__ import annotations
 
-import hashlib
-import json
+import datetime as dt
 import re
 import sqlite3
 import uuid
@@ -29,6 +28,8 @@ PROFILE_ID = "clea-sqlite-semantic-fingerprint/1"
 ENVELOPE_VERSION = "clea-sqlite-semantic-fingerprint-envelope/1"
 LINEAGE_ID = "clea-c1-lineage-v1"
 SCOPE_ORDINAL_1_PRE = "ORDINAL_1_PRE"
+EXPECTED_EMPTY_BASELINE_FINGERPRINT = "8238ae3fe9a93fdc835775a54f2a10a3246cd07848358a531eed253cbd93e2db"
+EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST = "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"
 
 CONTROL_TABLES = (
     "c1_lineage_state",
@@ -169,43 +170,73 @@ def _validate_operational_exclusions(connection: sqlite3.Connection, expected: d
             raise FingerprintRejected(f"Invalid expected digest: {key}")
     timestamp = expected["operation_timestamp_utc"]
     _validate_utc_timestamp(timestamp)
+    try:
+        dt.datetime.fromisoformat(timestamp[:-1] + "+00:00")
+    except ValueError as exc:
+        raise FingerprintRejected("Operation timestamp is not a valid UTC date-time") from exc
+    if expected["pre_fingerprint_sha256"] != EXPECTED_EMPTY_BASELINE_FINGERPRINT:
+        raise FingerprintRejected("Ordinal-1 pre-fingerprint does not match the frozen empty baseline")
+    if expected["inventory_digest_sha256"] != EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST:
+        raise FingerprintRejected("Empty source inventory digest does not match the frozen contract")
 
-    lineage = _fetch_rows(connection, "SELECT manifest_digest_sha256, pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, created_at_utc FROM c1_lineage_state")
+    lineage = _fetch_rows(
+        connection,
+        "SELECT state_id, lineage_id, lineage_contract_version, manifest_format_version, "
+        "bootstrap_artifact_id, baseline_id, status, manifest_digest_sha256, "
+        "pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, created_at_utc "
+        "FROM c1_lineage_state",
+    )
     if len(lineage) != 1 or lineage[0] != (
+        1, LINEAGE_ID, "clea-migration-lineage/1", "clea-migration-manifest-jcs/1",
+        "c1_0001_lineage_bootstrap_v1", "c1-fresh-empty-sqlite-utf8-v1", "ACTIVE",
         expected["manifest_digest_sha256"], expected["pre_fingerprint_sha256"],
         expected["post_fingerprint_sha256"], timestamp,
     ):
-        raise FingerprintRejected("Excluded lineage-state fields do not match operation evidence")
+        raise FingerprintRejected("Lineage identity or excluded fields do not match operation evidence")
 
-    ledger = _fetch_rows(connection, "SELECT pre_fingerprint_sha256, post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 FROM c1_migration_ledger")
+    ledger = _fetch_rows(
+        connection,
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
+        "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 "
+        "FROM c1_migration_ledger",
+    )
     if len(ledger) != 1 or ledger[0] != (
-        expected["pre_fingerprint_sha256"], expected["post_fingerprint_sha256"],
-        timestamp, expected["manifest_digest_sha256"],
+        LINEAGE_ID, 1, "c1_0001_lineage_bootstrap_v1",
+        "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
+        None, None, None, expected["pre_fingerprint_sha256"],
+        expected["post_fingerprint_sha256"], timestamp,
+        expected["manifest_digest_sha256"],
     ):
-        raise FingerprintRejected("Excluded ledger fields do not match operation evidence")
+        raise FingerprintRejected("Ledger identity or excluded fields do not match operation evidence")
 
     inventory = _fetch_rows(connection, "SELECT DISTINCT inventory_digest_sha256 FROM c1_source_inventory")
     if inventory and (len(inventory) != 1 or inventory[0][0] != expected["inventory_digest_sha256"]):
         raise FingerprintRejected("Source inventory aggregate digest mismatch")
     disposition = _fetch_rows(
         connection,
-        "SELECT inventory_digest_sha256, classified_at_utc FROM c1_source_disposition",
+        "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
+        "classified_at_utc, contract_version FROM c1_source_disposition",
     )
     if len(disposition) != 1 or disposition[0] != (
-        expected["inventory_digest_sha256"], timestamp,
+        1, "NO_LEGACY_SOURCE", expected["inventory_digest_sha256"],
+        "c1-fresh-empty-sqlite-utf8-v1", timestamp, "clea-source-disposition/1",
     ):
-        raise FingerprintRejected("Disposition digest/timestamp mismatch")
+        raise FingerprintRejected("Disposition identity/digest/timestamp mismatch")
     history = _fetch_rows(
         connection,
-        "SELECT transition_id, operation_id, inventory_digest_sha256, occurred_at_utc "
-        "FROM c1_source_disposition_history",
+        "SELECT transition_id, from_disposition, to_disposition, inventory_digest_sha256, "
+        "contract_id, operation_id, occurred_at_utc FROM c1_source_disposition_history",
     )
     if len(history) != 1:
         raise FingerprintRejected("Expected exactly one source disposition history row")
     _validate_uuid4(history[0][0])
-    _validate_uuid4(history[0][1])
-    if history[0][2:] != (expected["inventory_digest_sha256"], timestamp):
-        raise FingerprintRejected("Disposition history digest/timestamp mismatch")
+    _validate_uuid4(history[0][5])
+    if history[0][1:] != (
+        None, "NO_LEGACY_SOURCE", expected["inventory_digest_sha256"],
+        "clea-source-disposition/1", history[0][5], timestamp,
+    ):
+        raise FingerprintRejected("Disposition history identity/digest/timestamp mismatch")
 
 
 def fingerprint_ordinal1_pre(
