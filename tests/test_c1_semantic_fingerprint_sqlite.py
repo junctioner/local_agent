@@ -163,7 +163,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             connection.execute(statement)
         values = {
             69: (installation_id, timestamp),
-            70: ("2026-12-16T00:00:00.000Z", timestamp),
+            70: (timestamp, timestamp),
             71: (timestamp,), 72: (timestamp,), 73: (timestamp,),
             74: (timestamp,), 75: (timestamp,), 76: (timestamp,),
             77: ("c1/clea-c1-lineage-v1/2", timestamp),
@@ -408,33 +408,25 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_candidate_metadata_inventory_binds_stable_installation_metadata_rows(self):
-        first = self._ordinal2_phase_a_connection()
-        second = self._ordinal2_phase_a_connection()
+    def test_candidate_metadata_inventory_rejects_tampered_fixed_seed_value(self):
+        connection = self._ordinal2_phase_a_connection()
         try:
-            first_result = ordinal2_candidate_metadata_inventory(
-                first, pending_ledger_projection=self._pending(),
-                expected_final_user_version=2,
-                expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-            )
-            second.execute(
+            connection.execute(
                 "UPDATE installation_metadata SET value='2' "
                 "WHERE key='last_event_sequence'"
             )
-            second_result = ordinal2_candidate_metadata_inventory(
-                second, pending_ledger_projection=self._pending(),
-                expected_final_user_version=2,
-                expected_installation_id=FIXTURE_INSTALLATION_ID,
-                expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
-            )
-            self.assertNotEqual(
-                first_result["metadata_inventory_sha256"],
-                second_result["metadata_inventory_sha256"],
-            )
+            with self.assertRaisesRegex(
+                FingerprintRejected,
+                "fixed seed value mismatch: last_event_sequence",
+            ):
+                ordinal2_candidate_metadata_inventory(
+                    connection, pending_ledger_projection=self._pending(),
+                    expected_final_user_version=2,
+                    expected_installation_id=FIXTURE_INSTALLATION_ID,
+                    expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                )
         finally:
-            first.close()
-            second.close()
+            connection.close()
 
     def test_rejects_missing_projection_field_and_wrong_final_user_version(self):
         connection = self._connection()
