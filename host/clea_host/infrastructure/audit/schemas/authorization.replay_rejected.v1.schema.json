@@ -11,14 +11,9 @@
       "properties": {
         "replay_type": {
           "type": "string",
-          "enum": [
-            "token_reuse",
-            "challenge_reuse",
-            "expired_challenge",
-            "expired_token",
-            "invalid_credential",
-            "host_restart"
-          ]
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]*$"
         },
         "reason_code": {
           "type": "string",
