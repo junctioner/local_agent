@@ -360,3 +360,10 @@ Remaining work is implementation acceptance evidence: ContractVersion value-obje
 **F05 DESIGN POLICY: COMPLETE.** The project adopts UTF-8-only database encoding for new CLEA databases and admission. Set UTF-8 before schema creation; reject non-UTF-8 existing databases before business admission; never convert in place. The strict application-level byte-roundtrip invariant remains mandatory. The controlling decision is `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`.
 
 Historical owner/reviewer approval entries are non-gating. TaskRevision adapter, close/reopen, read-only, backup/restore and exact SQLite 3.37.0 tests remain implementation evidence and are not represented as completed.
+
+
+## 15. F08/F20 project design disposition — 2026-12-16
+
+**F08/F20 DESIGN DECISIONS: COMPLETE.** The controlling decision is `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`. Path C1 and separate C1 lineage are adopted; original v1–v6 artifacts remain immutable; unknown external/deployed populations remain blocked; WP11 installer/Registry/process-quiescence fence is the selected supported deployment contract.
+
+Historical owner-approval and independent-review signatures are non-gating under the single-developer workflow. This does not assert that external deployment facts are known or that the fence/runner/DDL/tests exist. Those are implementation/evidence gates, not approval gates.
