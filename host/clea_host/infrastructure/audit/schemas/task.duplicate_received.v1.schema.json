@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/task.duplicate_received.v1.schema.json",
+  "title": "CLEA task.duplicate_received payload v1",
+  "type": "object",
+  "event_type": "task.duplicate_received",
+  "event_schema_version": 1,
+  "properties": {"payload": {
+    "type": "object",
+    "properties": {
+      "request_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[!-~]+$"},
+      "existing_event_id": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[!-~]+$"},
+      "digest_match": {"type": "boolean"}
+    },
+    "required": ["request_id", "existing_event_id", "digest_match"],
+    "additionalProperties": false
+  }},
+  "required": ["payload"],
+  "additionalProperties": false
+}
