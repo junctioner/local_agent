@@ -595,3 +595,29 @@ The authoritative C1 ordinal-2 physical design is `docs/WP01-PR01-C05-C1-ORDINAL
 The only eligible source disposition is `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` remains metadata-only and cannot advance to ordinal 2 or ordinal 3. The reconciled sequence is ordinal 1 bootstrap, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 `c1_0003_process_creation_observation_v1` (LA-01). Ordinal 3 requires the exact ordinal-2 manifest/checksum/fingerprint and `user_version=2`.
 
 No original v1-v6 ledger is modified; C1 has its own ledger. No legacy row import, DDL execution, test run or SQLite acceptance is claimed. Remaining open evidence is exact SQL/checksum/fingerprints, runtime, fault injection, backup/restore and Windows runner acceptance.
+
+
+
+## 26. C1 ordinal-2 core-schema consistency audit — 2026-12-16
+
+**Result: DESIGN CONSISTENT; MATERIALIZATION EVIDENCE OPEN.**
+
+The C1 ordinal sequence was reconciled across the authoritative bootstrap, core-schema, LA-01, F08/F20, M2.9.2, M2.9.3, M2.10.7, M2.10.8, F17 and technical queue documents:
+
+1. Ordinal 1 `c1_0001_lineage_bootstrap_v1`: metadata-only lineage, source inventory/disposition and initial ledger.
+2. Ordinal 2 `c1_0002_core_schema_baseline_v1`: 21 STRICT active application tables, exact indexes/triggers and EventStore genesis/profile metadata; eligible only for `NO_LEGACY_SOURCE`; all business tables empty.
+3. Ordinal 3 `c1_0003_process_creation_observation_v1`: LA-01 ProcessCreationObservation schema and audit transaction observation-sequence binding; requires ordinal 1+2 and `user_version=2`; after commit `user_version=3`.
+
+Cross-document invariants verified:
+- C1 uses its independent `c1_migration_ledger`; no original `schema_migrations` or original v1-v6 artifact is created, appended, rewritten or executed.
+- `LEGACY_IMPORT_DEFERRED` remains on ordinal-1 metadata-only maintenance admission and cannot advance to ordinal 2 or 3.
+- Ordinal 2 has no legacy import, no legacy table rename and no synthesized active business rows.
+- TaskRevision stores the exact opaque C-03/F01 ContractVersion; F02 duplicate identity and atomic write semantics remain intact.
+- F03 Launch predicate read set is unchanged; no TaskRevision, revision-binding or projection-cursor read was added.
+- EventStore genesis/profile metadata is seeded without a genesis event or fabricated transaction; first real event sequence is 1.
+- `audit_transactions.process_creation_observation_sequence` is absent at ordinal 2 and introduced only by LA-01 ordinal 3.
+- MigrationRunner, Host admission, UoW ownership, recovery, rollback and old-runner fence references agree on the same predecessor and ordinal mapping.
+
+The audit also reconciled stale ordinal-2 LA-01 wording in the materialization and Host-layering documents and corrected the LA-01 post-commit `user_version` to 3. Readback verification confirms no remaining `c1_0002_process_creation_observation_v1` identity or LA-01-as-ordinal-2 statement in the audited document set.
+
+No SQL, DDL, migration, runtime code or tests were generated or executed. Remaining work is exact SQL artifact materialization, raw-byte checksum/manifest digest, fixture fingerprints, SQLite 3.37.0 acceptance, failure-injection and Windows runner/backup evidence.
