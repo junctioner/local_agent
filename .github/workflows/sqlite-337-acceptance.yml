@@ -5,9 +5,19 @@ on:
     branches: ["impl/**"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: clea-sqlite-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   diagnostic:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - name: Confirm SQLite workflow scheduling
-        run: echo "SQLite workflow is scheduled."
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Confirm workflow scheduling
+        run: echo "SQLite workflow parsed and checked out."
