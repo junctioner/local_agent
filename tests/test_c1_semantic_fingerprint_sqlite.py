@@ -30,6 +30,9 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
 from test_c1_ordinal2_sql_artifact import parse_ordinal2_statements, ORDINAL2_SQL
 
+FIXTURE_INSTALLATION_ID = "00000000-0000-4000-8000-000000000001"
+FIXTURE_OPERATION_TIMESTAMP_UTC = "2026-12-16T00:00:00.000Z"
+
 
 class C1ColumnInventoryDigestTests(unittest.TestCase):
     def test_column_inventory_digest_is_raw_sha256_of_counted_ordered_records(self) -> None:
@@ -101,6 +104,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             candidate = fingerprint_ordinal2_post_candidate(
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             baseline_metadata = candidate["metadata_inventory"]
             baseline_rows = baseline_metadata["candidate_ledger_rows"]
@@ -148,14 +153,16 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def _ordinal2_phase_a_connection(self):
+    def _ordinal2_phase_a_connection(
+        self, installation_id=FIXTURE_INSTALLATION_ID,
+        timestamp=FIXTURE_OPERATION_TIMESTAMP_UTC,
+    ):
         connection, _expected = C1Ordinal1FingerprintCollectorTests()._database()
         sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
         for number, _label, statement in sections[:68]:
             connection.execute(statement)
-        timestamp = "2026-12-16T00:00:00.000Z"
         values = {
-            69: ("fixture-installation-id", timestamp),
+            69: (installation_id, timestamp),
             70: ("2026-12-16T00:00:00.000Z", timestamp),
             71: (timestamp,), 72: (timestamp,), 73: (timestamp,),
             74: (timestamp,), 75: (timestamp,), 76: (timestamp,),
@@ -171,6 +178,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             result = ordinal2_candidate_metadata_inventory(
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertEqual(result["physical_user_version"], "1")
             self.assertEqual(result["expected_final_user_version"], "2")
@@ -204,6 +213,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             result = fingerprint_ordinal2_post_candidate(
                 connection, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertEqual(set(result["envelope"]), {
                 "active_inventory_sha256", "database_encoding", "envelope_version",
@@ -285,6 +296,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                 migration,
                 pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
             s078 = next(statement for number, _label, statement in sections if number == 78)
@@ -314,6 +327,7 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
                 self.assertEqual(reproduced["acceptance"], "PHASE_B_REPRODUCED")
                 self.assertEqual(reproduced["physical_user_version"], "2")
@@ -351,13 +365,56 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
         finally:
             connection.close()
 
-    def test_candidate_metadata_inventory_binds_complete_installation_metadata_rows(self):
+    def test_candidate_metadata_inventory_normalizes_runtime_installation_values(self):
+        first_id = FIXTURE_INSTALLATION_ID
+        second_id = "00000000-0000-4000-8000-000000000002"
+        first_time = FIXTURE_OPERATION_TIMESTAMP_UTC
+        second_time = "2026-12-17T01:02:03.004Z"
+        first = self._ordinal2_phase_a_connection(first_id, first_time)
+        second = self._ordinal2_phase_a_connection(second_id, second_time)
+        try:
+            first_result = ordinal2_candidate_metadata_inventory(
+                first, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+                expected_installation_id=first_id,
+                expected_operation_timestamp_utc=first_time,
+            )
+            second_result = ordinal2_candidate_metadata_inventory(
+                second, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+                expected_installation_id=second_id,
+                expected_operation_timestamp_utc=second_time,
+            )
+            self.assertEqual(
+                first_result["metadata_inventory_sha256"],
+                second_result["metadata_inventory_sha256"],
+            )
+        finally:
+            first.close()
+            second.close()
+
+    def test_candidate_metadata_inventory_rejects_unadmitted_runtime_values(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            with self.assertRaisesRegex(FingerprintRejected, "installation_id differs"):
+                ordinal2_candidate_metadata_inventory(
+                    connection, pending_ledger_projection=self._pending(),
+                    expected_final_user_version=2,
+                    expected_installation_id="00000000-0000-4000-8000-000000000002",
+                    expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
+                )
+        finally:
+            connection.close()
+
+    def test_candidate_metadata_inventory_binds_stable_installation_metadata_rows(self):
         first = self._ordinal2_phase_a_connection()
         second = self._ordinal2_phase_a_connection()
         try:
             first_result = ordinal2_candidate_metadata_inventory(
                 first, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             second.execute(
                 "UPDATE installation_metadata SET value='2' "
@@ -366,6 +423,8 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
             second_result = ordinal2_candidate_metadata_inventory(
                 second, pending_ledger_projection=self._pending(),
                 expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
             )
             self.assertNotEqual(
                 first_result["metadata_inventory_sha256"],
@@ -439,6 +498,8 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
         candidate = fingerprint_ordinal2_post_candidate(
             migration, pending_ledger_projection=pending,
             expected_final_user_version=2,
+                expected_installation_id=FIXTURE_INSTALLATION_ID,
+                expected_operation_timestamp_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
         )
         ordinal2_evidence["post_fingerprint_sha256"] = candidate["fingerprint_sha256"]
         statements = {number: statement for number, _label, statement in sections}
@@ -479,6 +540,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                         )
         finally:
             connection.close()
@@ -496,6 +558,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             connection.close()
@@ -513,6 +576,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             connection.close()
@@ -530,6 +594,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             connection.close()
@@ -547,6 +612,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:02:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             connection.close()
@@ -565,6 +631,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="4" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             connection.close()
@@ -583,6 +650,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             writable.close()
@@ -616,6 +684,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             altered.close()
@@ -652,6 +721,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             altered.close()
@@ -678,6 +748,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             altered.close()
@@ -721,6 +792,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                         )
                 finally:
                     altered.close()
@@ -762,6 +834,7 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
                     admitted_ordinal1_operation_timestamp_utc="2026-12-16T00:00:00.000Z",
                     admitted_final_manifest_digest_sha256="3" * 64,
                     admitted_operation_timestamp_utc="2026-12-16T00:01:00.000Z",
+                    admitted_installation_id=FIXTURE_INSTALLATION_ID,
                 )
         finally:
             altered.close()
