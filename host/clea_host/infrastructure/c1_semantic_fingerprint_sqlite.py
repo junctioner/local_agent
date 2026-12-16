@@ -990,6 +990,224 @@ def ordinal2_candidate_schema_and_active_inventory(
 
 
 
+
+ORDINAL_3_APPLICATION_TABLES = set(ORDINAL_2_APPLICATION_TABLES) | {
+    "process_creation_observation_state", "process_creation_observations",
+}
+ORDINAL_3_ACTIVE_TABLES = tuple(ORDINAL_2_ACTIVE_TABLES) + (
+    "process_creation_observations",
+)
+ORDINAL_3_EXPLICIT_INDEXES = set(ORDINAL_2_EXPLICIT_INDEXES) | {
+    "idx_process_creation_observations_task_attempt",
+}
+ORDINAL_3_TRIGGERS = set(ORDINAL_2_TRIGGERS) | {
+    "process_creation_observations_no_update",
+    "process_creation_observations_no_delete",
+}
+ORDINAL_3_METADATA_TABLES = tuple(ORDINAL_2_METADATA_TABLES) + (
+    "process_creation_observation_state",
+)
+
+def ordinal3_candidate_schema_and_active_inventory(
+    connection: sqlite3.Connection,
+    *,
+    expected_physical_user_version: int = 2,
+) -> dict[str, Any]:
+    """Collect live Ordinal-2 schema and active-table inventories for Phase A.
+
+    The connection is expected to contain S001-S077 effects and still have
+    physical user_version=1. Only immutable schema/object inventories and empty
+    active business tables are admitted by this first-release profile.
+    """
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    if expected_physical_user_version not in {2, 3}:
+        raise FingerprintRejected("Schema inventory accepts only physical user_version 1 or 2")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != expected_physical_user_version:
+        raise FingerprintRejected("Schema inventory physical user_version mismatch")
+    if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":
+        raise FingerprintRejected("Database encoding must be exact UTF-8")
+    if connection.execute("PRAGMA application_id").fetchone()[0] != 0:
+        raise FingerprintRejected("ORDINAL_3_POST requires application_id=0")
+    if connection.execute("PRAGMA foreign_key_check").fetchall():
+        raise FingerprintRejected("ORDINAL_3_POST foreign_key_check failed")
+    if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+        raise FingerprintRejected("ORDINAL_3_POST quick_check failed")
+    if _fetch_rows(connection, "SELECT type, name, tbl_name, sql FROM temp.sqlite_schema"):
+        raise FingerprintRejected("Temporary schema objects are not admitted")
+
+    audit_columns = _fetch_rows(connection, "PRAGMA main.table_xinfo('audit_transactions')")
+    if not audit_columns or audit_columns[-1][1:3] != ("process_creation_observation_sequence", "INTEGER"):
+        raise FingerprintRejected("ORDINAL_3_POST audit_transactions observation column shape mismatch")
+    if audit_columns[-1][3] != 0 or audit_columns[-1][5] != 0 or audit_columns[-1][6] != 0:
+        raise FingerprintRejected("ORDINAL_3_POST audit_transactions observation column must be nullable, non-PK and non-hidden")
+    audit_fks = _fetch_rows(connection, "PRAGMA main.foreign_key_list('audit_transactions')")
+    if not any(row[2] == "process_creation_observations" and row[3] == "process_creation_observation_sequence" and row[4] == "observation_sequence" and row[6] == "RESTRICT" for row in audit_fks):
+        raise FingerprintRejected("ORDINAL_3_POST audit observation FK action mismatch")
+    observation_fks = _fetch_rows(connection, "PRAGMA main.foreign_key_list('process_creation_observations')")
+    expected_observation_fks = {
+        ("tasks", "task_id", "task_id", "RESTRICT"),
+        ("execution_attempts", "execution_attempt_id", "execution_attempt_id", "RESTRICT"),
+    }
+    actual_observation_fks = {(row[2], row[3], row[4], row[6]) for row in observation_fks}
+    if actual_observation_fks != expected_observation_fks:
+        raise FingerprintRejected("ORDINAL_3_POST observation foreign-key inventory mismatch")
+
+    schema_rows = _fetch_rows(
+        connection,
+        "SELECT type, name, tbl_name, sql FROM main.sqlite_schema "
+        "ORDER BY CAST(type AS BLOB), CAST(name AS BLOB), CAST(tbl_name AS BLOB)",
+    )
+    for object_type, name, tbl_name, sql in schema_rows:
+        if type(name) is not str or type(tbl_name) is not str:
+            raise FingerprintRejected("Non-text schema object identity")
+        if object_type not in {"table", "index", "trigger", "view"}:
+            raise FingerprintRejected("Unexpected schema object type")
+        if name.startswith("sqlite_") and not name.startswith("sqlite_autoindex_"):
+            raise FingerprintRejected("Unexpected SQLite internal schema object")
+        if object_type != "index" and sql is None:
+            raise FingerprintRejected("Unexpected NULL SQL for non-index schema object")
+        if object_type == "index" and sql is None and not name.startswith("sqlite_autoindex_"):
+            raise FingerprintRejected("Unexpected NULL SQL for explicit index")
+
+    tables = {name for typ, name, _tbl, _sql in schema_rows if typ == "table"}
+    triggers = {name for typ, name, _tbl, _sql in schema_rows if typ == "trigger"}
+    explicit_indexes = {
+        name for typ, name, _tbl, _sql in schema_rows
+        if typ == "index" and not name.startswith("sqlite_autoindex_")
+    }
+    if tables != ORDINAL_3_APPLICATION_TABLES:
+        raise FingerprintRejected("ORDINAL_3_POST application table inventory mismatch")
+    if triggers != EXPECTED_TRIGGERS | ORDINAL_3_TRIGGERS:
+        raise FingerprintRejected("ORDINAL_3_POST trigger inventory mismatch")
+    if explicit_indexes != ORDINAL_3_EXPLICIT_INDEXES:
+        raise FingerprintRejected("ORDINAL_3_POST explicit index inventory mismatch")
+    if any(typ == "view" for typ, *_ in schema_rows):
+        raise FingerprintRejected("Views are not admitted in ORDINAL_3_POST")
+    autoindexes = [
+        (name, tbl_name) for typ, name, tbl_name, _sql in schema_rows
+        if typ == "index" and name.startswith("sqlite_autoindex_")
+    ]
+    if any(tbl_name not in ORDINAL_3_APPLICATION_TABLES for _name, tbl_name in autoindexes):
+        raise FingerprintRejected("Autoindex is attached to an unknown application table")
+
+    table_list_all = _fetch_rows(connection, "PRAGMA main.table_list")
+    table_list = []
+    for item in table_list_all:
+        schema_name, object_name = item[0], item[1]
+        if schema_name == "main" and object_name == "sqlite_schema":
+            continue
+        if schema_name == "temp" and object_name in {"sqlite_schema", "sqlite_temp_schema"}:
+            continue
+        if schema_name != "main" or object_name not in ORDINAL_3_APPLICATION_TABLES:
+            raise FingerprintRejected("Unexpected table_list application object")
+        table_list.append(item)
+    if len(table_list) != len(ORDINAL_3_APPLICATION_TABLES):
+        raise FingerprintRejected("table_list does not pair exactly with application tables")
+    table_list_by_name = {r[1]: r for r in table_list}
+    if set(table_list_by_name) != ORDINAL_3_APPLICATION_TABLES:
+        raise FingerprintRejected("Duplicate or missing table_list object")
+    if any(r[2] != "table" or r[5] != 1 for r in table_list):
+        raise FingerprintRejected("All C1 application tables must be STRICT")
+
+    schema_object_records = _record_rows(
+        ("type", "name", "tbl_name", "sql"), schema_rows
+    )
+    groups: list[tuple[bytes, str, bytes, int]] = []
+    for table_name in sorted(ORDINAL_3_APPLICATION_TABLES, key=lambda s: s.encode("utf-8")):
+        table_info = table_list_by_name[table_name]
+        values_by_kind = {
+            "table_list": [table_info],
+            "table_xinfo": _fetch_rows(connection, f"PRAGMA main.table_xinfo({_quote(table_name)})"),
+            "index_list": _fetch_rows(connection, f"PRAGMA main.index_list({_quote(table_name)})"),
+            "foreign_key_list": _fetch_rows(connection, f"PRAGMA main.foreign_key_list({_quote(table_name)})"),
+        }
+        if len(values_by_kind["table_xinfo"]) != table_info[3]:
+            raise FingerprintRejected("table_xinfo column count mismatch")
+        for group_kind in GROUP_ORDER:
+            if group_kind == "index_xinfo":
+                for index_row in values_by_kind["index_list"]:
+                    index_name = index_row[1]
+                    ix_rows = _fetch_rows(
+                        connection, f"PRAGMA main.index_xinfo({_quote(index_name)})"
+                    )
+                    recs = _record_rows(GROUP_COLUMNS[group_kind], ix_rows)
+                    payload = (
+                        frame(group_kind.encode("ascii")) + frame(b"main")
+                        + frame(index_name.encode("utf-8")) + _counted(recs)
+                    )
+                    groups.append((table_name.encode("utf-8"), group_kind + "\\x00" + index_name, payload, len(recs)))
+                continue
+            recs = _record_rows(GROUP_COLUMNS[group_kind], values_by_kind[group_kind])
+            payload = (
+                frame(group_kind.encode("ascii")) + frame(b"main")
+                + frame(table_name.encode("utf-8")) + _counted(recs)
+            )
+            groups.append((table_name.encode("utf-8"), group_kind, payload, len(recs)))
+    groups.sort(key=lambda item: (
+        item[0], GROUP_ORDER.index(item[1].split("\\x00", 1)[0]),
+        item[1].encode("utf-8"),
+    ))
+    introspection_manifest = []
+    for ordinal, (parent, kind, _payload, count) in enumerate(groups):
+        is_index = "\\x00" in kind
+        introspection_manifest.append({
+            "group_kind": kind.split("\\x00", 1)[0],
+            "parent_object_name": kind.split("\\x00", 1)[1] if is_index else parent.decode("utf-8"),
+            "stream_ordinal": str(ordinal),
+            "record_count": str(count),
+        })
+    schema_payload = _counted((
+        _counted(schema_object_records),
+        _counted(item[2] for item in groups),
+    ))
+    schema_digest = _digest("CLEA-SQLITE-SCHEMA-INVENTORY", schema_payload)
+
+    active_pairs: list[tuple[bytes, bytes]] = []
+    active_counts: dict[str, str] = {}
+    active_table_digests: dict[str, str] = {}
+    for table_name in sorted(ORDINAL_3_ACTIVE_TABLES, key=lambda s: s.encode("utf-8")):
+        table_info = table_list_by_name[table_name]
+        columns = _table_columns(connection, table_name)
+        if len(columns) != table_info[3] or not columns:
+            raise FingerprintRejected(f"Active table column inventory mismatch: {table_name}")
+        column_digest = _column_inventory_sha256(columns)
+        physical_rows = _table_rows(connection, table_name)
+        row_bytes = [row(values) for values in physical_rows]
+        row_count, data_digest = _table_data_digest(row_bytes)
+        if row_count != 0:
+            raise FingerprintRejected(f"First-release active table must be empty: {table_name}")
+        descriptor = record([
+            ("table_name", sqlite_value(table_name)),
+            ("column_count", sqlite_value(len(columns))),
+            ("column_inventory_sha256", sqlite_value(column_digest)),
+            ("row_count_decimal", sqlite_value(str(row_count))),
+        ])
+        active_pairs.append((
+            table_name.encode("utf-8"),
+            frame(descriptor) + data_digest,
+        ))
+        active_counts[table_name] = str(row_count)
+        active_table_digests[table_name] = data_digest.hex()
+    active_digest = _digest(
+        "CLEA-SQLITE-ACTIVE-INVENTORY",
+        _counted(pair for _name, pair in active_pairs),
+    )
+    return {
+        "schema_inventory_sha256": schema_digest.hex(),
+        "active_inventory_sha256": active_digest.hex(),
+        "active_business_table_count_decimal": "21",
+        "schema_object_count": str(len(schema_object_records)),
+        "introspection_groups": introspection_manifest,
+        "active_table_row_counts": active_counts,
+        "active_table_data_digests": active_table_digests,
+        "explicit_index_count": str(len(explicit_indexes)),
+        "trigger_count": str(len(triggers)),
+        "application_table_count": str(len(tables)),
+    }
+
+
+
 SCOPE_ORDINAL_2_POST = "ORDINAL_2_POST"
 
 
