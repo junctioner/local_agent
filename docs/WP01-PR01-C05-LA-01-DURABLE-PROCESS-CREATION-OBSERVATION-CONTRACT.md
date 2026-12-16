@@ -157,3 +157,10 @@ Accordingly, for a completed CreateProcessW call, capture the BOOL return value 
 The exact error-code eligibility policy for execution.start_failed remains a separate bounded rule: all permission/access/privilege-denial classes excluded by M2.7.3 remain ineligible, and no error allowlist is invented here. Before implementation, define the exact supported Windows error classification from the documented API and existing event policy. If an error cannot be classified unambiguously, do not emit execution.start_failed.
 
 This baseline does not authorize process creation. execution_enabled remains false.
+## 11. Closed CreateProcessW error eligibility matrix — 2026-12-16
+
+The exact first-version error eligibility matrix is now closed and normative in M2.7.3 §5.2.5. The allowlist is limited to exact CreateProcessW FALSE/GetLastError values 2 (ERROR_FILE_NOT_FOUND), 3 (ERROR_PATH_NOT_FOUND), 193 (ERROR_BAD_EXE_FORMAT), 206 (ERROR_FILENAME_EXCED_RANGE) and 216 (ERROR_EXE_MACHINE_TYPE_MISMATCH). These are eligible only after complete call-boundary capture, immutable observation persistence and all existing event predicates pass.
+
+Explicit exclusions are 5, 65, 740, 577, 786, 1259, 1260, 1275, 1277, 1278, 1314, 191, 192, 225 and 226, representing access/network denial, elevation/privilege, policy, signature, malware or related enforcement blocks. All other codes are not event-eligible in version 1. Preserve the exact raw DWORD; no message-text mapping or generic nonzero fallback.
+
+This closes the policy decision, not implementation evidence. The adapter, physical schema/migration, golden vectors, tests and runtime acceptance remain open. No process operation is authorized.
