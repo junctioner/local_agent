@@ -99,18 +99,18 @@ class C1ManifestVerificationTests(unittest.TestCase):
     def test_rejects_duplicate_json_keys(self):
         raw = b'{"format_version":"a","format_version":"b"}'
         with self.assertRaisesRegex(ManifestRejected, "Duplicate JSON key"):
-            verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_artifact_predecessor_checksum_substitution(self):
         value = manifest_object()
         value["artifacts"][1]["predecessor_artifact_sha256"] = "f" * 64
         with self.assertRaisesRegex(ManifestRejected, "predecessor checksum"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_noncanonical_whitespace(self):
         raw = b'{ "format_version": "not-canonical" }'
         with self.assertRaises(ManifestRejected):
-            verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_ordinal1_sql_checksum_mismatch(self):
         with self.assertRaisesRegex(ManifestRejected, "artifact checksum"):
@@ -161,55 +161,55 @@ class C1ManifestVerificationTests(unittest.TestCase):
         value = manifest_object()
         value["sqlite_compatibility"]["extra"] = True
         with self.assertRaisesRegex(ManifestRejected, "sqlite_compatibility key set"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_non_exact_sqlite_runtime(self):
         value = manifest_object()
         value["sqlite_compatibility"]["minimum_version"] = "3.37"
         with self.assertRaisesRegex(ManifestRejected, "pin exact version"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_wrong_required_pragma_type_or_value(self):
         value = manifest_object()
         value["sqlite_compatibility"]["required_pragmas"]["foreign_keys"] = True
         with self.assertRaisesRegex(ManifestRejected, "required_pragmas"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_unknown_accepted_baseline_field(self):
         value = manifest_object()
         value["accepted_baselines"][0]["fallback"] = True
         with self.assertRaisesRegex(ManifestRejected, "Accepted baseline key set"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_nonempty_schema_inventory_in_fresh_baseline(self):
         value = manifest_object()
         value["accepted_baselines"][0]["schema_object_names"] = ["tasks"]
         with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_wrong_baseline_fingerprint(self):
         value = manifest_object()
         value["accepted_baselines"][0]["pre_fingerprint_sha256"] = "0" * 64
         with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_wrong_baseline_value_type(self):
         value = manifest_object()
         value["accepted_baselines"][0]["user_version"] = "0"
         with self.assertRaisesRegex(ManifestRejected, "JSON integer"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_boolean_where_sqlite_integer_is_required(self):
         value = manifest_object()
         value["accepted_baselines"][0]["user_version"] = False
         with self.assertRaisesRegex(ManifestRejected, "JSON integer"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
     def test_rejects_boolean_foreign_keys_pragma(self):
         value = manifest_object()
         value["sqlite_compatibility"]["required_pragmas"]["foreign_keys"] = True
         with self.assertRaisesRegex(ManifestRejected, "required_pragmas"):
-            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL, ordinal2_artifact_bytes=SQL2, ordinal3_artifact_bytes=SQL3)
 
 
 if __name__ == "__main__":
