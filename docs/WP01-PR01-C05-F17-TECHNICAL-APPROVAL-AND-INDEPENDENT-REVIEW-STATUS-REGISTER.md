@@ -451,3 +451,8 @@ Design closure is complete for ordinal 2. Exact SQL bytes, raw checksum, manifes
 
 
 The statement catalog additionally fixes exactly 79 mutating statements (S001–S079); read-only validation queries are a separately versioned runner postcondition set.
+
+
+## 28. C1 ordinal-1 parent-key integrity correction — 2026-12-16
+
+The ordinal-1 bootstrap design now explicitly declares `c1_lineage_state.lineage_id` UNIQUE because it is the parent key referenced by `c1_migration_ledger.lineage_id`. This resolves the SQLite foreign-key parent-key requirement at design level. Exact SQLite 3.37.0 execution evidence remains open; no DDL or test was run.
