@@ -120,6 +120,53 @@ class SQLite337RuntimeTests(unittest.TestCase):
             }
             self.assertEqual(strict_tables["process_creation_observations"], 1)
             self.assertEqual(strict_tables["process_creation_observation_state"], 1)
+            observation_columns = [
+                row[1] for row in connection.execute(
+                    "PRAGMA table_xinfo(process_creation_observations)"
+                ).fetchall()
+            ]
+            self.assertEqual(observation_columns, [
+                "observation_id", "observation_sequence", "task_id",
+                "execution_attempt_id", "host_installation_id", "host_session_id",
+                "api_family", "adapter_id", "adapter_version", "call_started_at_utc",
+                "call_returned_at_utc", "api_returned_success", "native_error_domain",
+                "native_error_code", "process_id", "thread_id", "outcome",
+                "record_format_version", "canonical_observation_json", "digest_sha256",
+                "recorded_at_utc",
+            ])
+            observation_fks = connection.execute(
+                "PRAGMA foreign_key_list(process_creation_observations)"
+            ).fetchall()
+            self.assertEqual(len(observation_fks), 2)
+            self.assertTrue(all(row[6] == "RESTRICT" for row in observation_fks))
+            audit_fks = connection.execute(
+                "PRAGMA foreign_key_list(audit_transactions)"
+            ).fetchall()
+            self.assertTrue(any(
+                row[2] == "process_creation_observations"
+                and row[3] == "process_creation_observation_sequence"
+                and row[4] == "observation_sequence"
+                and row[6] == "RESTRICT"
+                for row in audit_fks
+            ))
+            explicit_indexes = {
+                row[1] for row in connection.execute(
+                    "PRAGMA index_list(process_creation_observations)"
+                ).fetchall()
+            }
+            self.assertIn(
+                "idx_process_creation_observations_task_attempt",
+                explicit_indexes,
+            )
+            trigger_names = {
+                row[0] for row in connection.execute(
+                    "SELECT name FROM sqlite_schema WHERE type='trigger'"
+                ).fetchall()
+            }
+            self.assertEqual(trigger_names, {
+                "process_creation_observations_no_update",
+                "process_creation_observations_no_delete",
+            })
             self.assertEqual(
                 connection.execute(
                     "SELECT singleton, last_sequence FROM process_creation_observation_state"
