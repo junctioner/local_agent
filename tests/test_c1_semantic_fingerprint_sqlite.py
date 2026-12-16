@@ -12,6 +12,11 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     _column_inventory_sha256,
     _counted,
     _record_rows,
+    _table_data_digest,
+    _digest,
+    frame,
+    u64be,
+    row,
     GROUP_COLUMNS,
     build_ordinal2_pending_ledger_projection,
     ordinal2_candidate_metadata_inventory,
@@ -89,6 +94,59 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                         )
                 finally:
                     connection.close()
+
+    def test_each_pending_identity_field_changes_metadata_and_final_digest(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            candidate = fingerprint_ordinal2_post_candidate(
+                connection, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            baseline_metadata = candidate["metadata_inventory"]
+            baseline_rows = baseline_metadata["candidate_ledger_rows"]
+
+            def recompute(rows):
+                ledger_count, ledger_digest = _table_data_digest(row(values) for values in rows)
+                pairs = []
+                for table_name in baseline_metadata["metadata_tables"]:
+                    name_bytes = table_name.encode("utf-8")
+                    count = (
+                        ledger_count if table_name == "c1_migration_ledger"
+                        else int(baseline_metadata["row_counts"][table_name])
+                    )
+                    component_digest = (
+                        ledger_digest
+                        if table_name == "c1_migration_ledger"
+                        else bytes.fromhex(baseline_metadata["component_table_digests"][table_name])
+                    )
+                    pairs.append((
+                        name_bytes,
+                        frame(name_bytes) + u64be(count) + component_digest,
+                    ))
+                metadata_digest = _digest(
+                    "CLEA-SQLITE-METADATA-INVENTORY",
+                    _counted(item[1] for item in sorted(pairs, key=lambda item: item[0])),
+                )
+                envelope = dict(candidate["envelope"])
+                envelope["metadata_inventory_sha256"] = metadata_digest.hex()
+                canonical = __import__("rfc8785").dumps(envelope)
+                final_digest = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
+                return ledger_digest.hex(), metadata_digest.hex(), final_digest.hex()
+
+            baseline = recompute(baseline_rows)
+            for index, field in enumerate(ORDINAL_2_PENDING_PROJECTION_FIELDS):
+                with self.subTest(field=field):
+                    changed_rows = [list(values) for values in baseline_rows]
+                    changed = changed_rows[1][index]
+                    changed_rows[1][index] = (
+                        changed + 1 if type(changed) is int else changed + "-changed"
+                    )
+                    changed_digests = recompute(changed_rows)
+                    self.assertNotEqual(changed_digests[0], baseline[0])
+                    self.assertNotEqual(changed_digests[1], baseline[1])
+                    self.assertNotEqual(changed_digests[2], baseline[2])
+        finally:
+            connection.close()
 
     def _ordinal2_phase_a_connection(self):
         connection, _expected = C1Ordinal1FingerprintCollectorTests()._database()
