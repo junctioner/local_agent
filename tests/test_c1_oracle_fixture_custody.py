@@ -189,5 +189,24 @@ class C1OracleFixtureCustodyTests(unittest.TestCase):
             self.assertEqual(frozen_hash, sha256_file(candidate))
 
 
+    def test_process_creation_sequence_state_mutation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            candidate, expected = self._candidate(directory)
+            frozen_hash = sha256_file(candidate)
+            mutated = Path(directory) / "mutated-sequence-state.sqlite"
+            shutil.copyfile(candidate, mutated)
+            connection = sqlite3.connect(mutated)
+            try:
+                connection.execute(
+                    "UPDATE process_creation_observation_state SET last_sequence=1 WHERE singleton=1"
+                )
+                connection.commit()
+            finally:
+                connection.close()
+            with self.assertRaisesRegex(RuntimeError, "sequence state must be exactly singleton"):
+                inspect_ordinal3_database(mutated, expected)
+            self.assertEqual(frozen_hash, sha256_file(candidate))
+
+
 if __name__ == "__main__":
     unittest.main()
