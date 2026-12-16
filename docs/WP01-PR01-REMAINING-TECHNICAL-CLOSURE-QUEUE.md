@@ -628,3 +628,13 @@ Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN
 The C1 ordinal-2 Core Schema Baseline design is closed and the concentrated cross-document audit is complete. The audited documents agree on the ordinal-1/2/3 sequence, `NO_LEGACY_SOURCE` admission, deferred-lineage block, 21-table STRICT inventory, EventStore genesis metadata, TaskRevision ContractVersion/F02 rules, F03 Launch read set, MigrationRunner and LA-01 ordinal-3 predecessor. No stale LA-01 ordinal-2 identifier remains in the audited set.
 
 **Next work:** freeze the exact ordinal-2 SQL statement inventory and DDL semantics as a materialization specification, then—only when the implementation phase is explicitly entered—generate the immutable SQL artifact, calculate raw-byte checksums/fingerprints, and run SQLite 3.37.0/Windows acceptance. Do not execute SQL or migration as part of the current design-only stage. `execution_enabled=false`.
+
+
+
+## 33. C1 ordinal-2 statement-level materialization specification — closed
+
+Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`.
+
+Closed design facts: exact statement order and inventory; 21 STRICT tables; 13 explicit indexes; 31 triggers; nine installation/genesis metadata seed rows; FK dependency map; no legacy source eligibility; empty active graph; atomic C1 ledger and `user_version=2` finalization; no `executescript()`.
+
+Open engineering/materialization work: executable SQL bytes, raw-byte checksum, manifest digest, exact pre/post fixture fingerprints, SQLite 3.37.0 execution, trigger/constraint tests, crash/fault injection, backup/restore and Windows runner acceptance. These are not claimed complete. No SQL is executed in the design-only stage.
