@@ -130,11 +130,12 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown event type"):
             adapter.validate("task.not_registered", 1, self.envelope, {}, for_write=True)
 
-    def test_package_loader_rejects_missing_schema_and_manifest(self):
+    def test_package_loader_rejects_missing_schema_and_loads_manifest(self):
         with self.assertRaisesRegex(ValueError, "schema is missing"):
             _SCHEMA_LOADER.load("task.not_packaged", 1)
-        with self.assertRaisesRegex(ValueError, "manifest is missing"):
-            _SCHEMA_LOADER.load_manifest()
+        manifest = _SCHEMA_LOADER.load_manifest()
+        self.assertEqual(manifest["manifest_version"], 1)
+        self.assertEqual(len(manifest["schemas"]), 77)
 
     def test_unknown_schema_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "schema is missing"):
