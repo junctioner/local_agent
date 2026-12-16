@@ -55,6 +55,11 @@ No canonical expected digest is generated or guessed in this stage. Production m
 
 ## Latest incremental evidence
 
+- Exact SQLite 3.37.0 component acceptance now exercises the LA-01 nullable `audit_transactions` FK-column DDL against STRICT scratch tables with `PRAGMA foreign_keys=ON` and an explicit `BEGIN IMMEDIATE` transaction. It verifies pre-existing transaction rows receive NULL, the ledger table remains STRICT, invalid references are rejected, valid references are accepted, and `foreign_key_check` is clean.
+- This component test passed in the exact SQLite 3.37.0 workflow on 2026-12-16 (run `49772104994`); CLEA CI also passed on Ubuntu and Windows (run `49772104911`), both at HEAD `8a1febff4713372c16493e7827c8d72b89171d82`.
+- The scratch-table result demonstrates that SQLite 3.37.0 supports the nullable `ALTER TABLE ... ADD COLUMN ... REFERENCES ...` path under these conditions. It does not yet freeze the ordinal-3 artifact path: canonical ordinal-2 fixture admission, exact full-schema interaction, final Manifest binding, and end-to-end migration postflight remain outstanding.
+
+
 - The JCS envelope string serializer was extracted into standalone private helpers so its scalar escaping and fixed-object rules can be tested independently of envelope construction.
 - The shared escaped-string vector semantics are now covered directly by tests; lone surrogates, non-ASCII property names and non-string values fail closed.
 - Domain-separated digest preimages are now first-class evidence rather than implicit local variables. Tests assert the exact preimage framing and its SHA-256 result.
