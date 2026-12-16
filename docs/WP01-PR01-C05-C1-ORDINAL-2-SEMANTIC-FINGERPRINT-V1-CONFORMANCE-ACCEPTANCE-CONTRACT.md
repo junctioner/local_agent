@@ -187,6 +187,23 @@ Tests M-009 through M-012 MUST prove both halves: excluded fields do not feed ba
 | E-017 | Feed Manifest digest, raw file checksum, timestamps or runtime strings into envelope | Reject implementation; these are separate evidence |
 | E-018 | Recompute final digest with altered domain string, missing NUL, wrong version framing or text-hex child digests | Reject; byte vector mismatch |
 
+Composite end-to-end vectors CENV-001 through CENV-014 are normative acceptance-vector obligations:
+
+| CENV-001 | Exact ordinal-1 composite JCS envelope, canonical length and final digest | Reproduce exact pre-state bytes and SHA-256 |
+| CENV-002 | Exact ordinal-2 composite JCS envelope, canonical length and final digest | Reproduce exact post-state bytes and SHA-256 |
+| CENV-003 | Envelope ledger digest differs from the ledger metadata pair child | Reject component binding |
+| CENV-004 | Pre-state active count/inventory differs from 0/zero-pair digest | Reject scope predicate |
+| CENV-005 | Post-state active count/inventory differs from exact 20-table inventory | Reject scope predicate |
+| CENV-006 | Metadata inventory has wrong scope cardinality or names | Reject metadata inventory |
+| CENV-007 | Schema digest is not from the exact admitted scope schema/introspection groups | Reject fixture/schema admission |
+| CENV-008 | Source digest is not the exact manifest-recognized source set for the admitted disposition | Reject source admission |
+| CENV-009 | Syntactically valid component digest differs from independently computed component | Reject component binding |
+| CENV-010 | Reorder source JSON properties before JCS | Same canonical bytes and final digest |
+| CENV-011 | Add, omit or duplicate envelope/nested integrity keys | Reject envelope schema |
+| CENV-012 | Change scope, ordinal, user_version, active count or included digest | Reject scope predicate or final digest differs |
+| CENV-013 | Alter digest domain, separator, U64BE length or binary child framing | Reject byte-vector reproduction |
+| CENV-014 | Claim fixture-unbound composite vectors as accepted C1 fingerprints | Reject fixture acceptance |
+
 ## 8. Metamorphic and invariance tests
 
 These tests prove the intended distinction between semantic state and physical file identity.
@@ -262,6 +279,7 @@ The implementation is not accepted until the repository contains:
 2. Primitive vectors P-001 through P-022 with exact input bytes, expected output bytes, length and digest where applicable.
 3. Schema conformance cases S-001 through S-025, plus the deterministic synthetic byte catalogue SI-001 through SI-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-SCHEMA-INVENTORY-GOLDEN-VECTORS.md`, including autoindex, STRICT, WITHOUT ROWID, FK, CHECK, trigger, view, exact parent binding, empty groups, ordering and unexpected-object cases.
 4. Data/inventory vectors D-001 through D-038 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-DATA-INVENTORY-GOLDEN-VECTORS.md`, covering all SQLite storage classes, duplicate multiplicity, empty tables, exact active/metadata scope cardinalities, source object types, and ledger projection binding.
+5. Composite envelope vectors CENV-001 through CENV-014 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPOSITE-ENVELOPE-GOLDEN-VECTORS.md`, covering end-to-end component-field binding, ledger/metadata child equality, exact JCS serialization and final semantic-fingerprint digest. Fixture-unbound component examples MUST be rejected by admission predicates.
 5. Metadata/ledger vectors M-001 through M-016, including paired digest-invariance and independent-predicate failures.
 6. Envelope behavioral cases E-001 through E-018, plus exact synthetic JCS byte/digest vectors ENV-001 and ENV-002 and negative/metamorphic vectors ENV-003 through ENV-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CANONICAL-ENVELOPE-GOLDEN-VECTORS.md`.
 7. Metamorphic vectors I-001 through I-008, with before/after semantic and raw hashes.
@@ -298,6 +316,7 @@ Implementation conformance is accepted only when all of the following are true:
 2. P-001 through P-022 pass.
 3. S-001 through S-025 pass.
 4. D-001 through D-038 pass.
+5. CENV-001 through CENV-014 pass.
 5. M-001 through M-016 pass.
 6. E-001 through E-018 pass.
 7. I-001 through I-010 pass.
