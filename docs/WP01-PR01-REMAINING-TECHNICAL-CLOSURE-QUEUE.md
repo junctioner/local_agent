@@ -679,3 +679,8 @@ The exact design-level fingerprint profile is now frozen in `docs/WP01-PR01-C05-
 ## 39. Semantic fingerprint SQLite schema inventory precision — 2026-12-16
 
 The fingerprint v1 contract now freezes the exact SQLite 3.37.0 result-column mappings for `table_xinfo`, `index_list`, `index_xinfo` and `foreign_key_list`. The `sqlite_schema` record uses `type, name, tbl_name, sql`; only physical `rootpage` is excluded. Application autoindexes remain included; unexpected internal `sqlite_%` objects (other than application autoindexes) are rejected rather than silently excluded. The parent fixture contract and fingerprint profile agree. No implementation or runtime evidence is claimed.
+
+
+## 40. Semantic fingerprint descriptor and row-node closure — 2026-12-16
+
+The fingerprint v1 profile now fixes the exact table/source/active descriptor RECORD field orders and uses a per-row domain-separated digest. Rows are sorted by complete canonical ROW bytes; the table-data digest consumes the corresponding raw row digests in that order, preserving duplicate multiplicity. This resolves the row-node/table-node composition rather than leaving the Row domain unused. The parent contract remains bound to this profile. Implementation and golden-vector reproduction remain open.
