@@ -15,15 +15,15 @@ Add LA-01 as the second ordered artifact in the independent C1 lineage, after th
 | C1 ordinal | Stable artifact ID | Purpose |
 |---:|---|---|
 | 1 | `c1_0001_lineage_bootstrap_v1` | Establish one C1 lineage, exact baseline binding, immutable source inventory, source disposition and initial per-lineage ledger atomically |
-| 2 | `c1_0002_process_creation_observation_v1` | Add the durable ProcessCreationObservation physical schema and event-transaction sequence binding |
+| 2 | `c1_0003_process_creation_observation_v1` | Add the durable ProcessCreationObservation physical schema and event-transaction sequence binding |
 
 The identifiers above are stable design identities, not assertions that artifact files, SQL bytes, checksums or accepted baseline fingerprints already exist. The exact artifact filename, byte content, checksum and fixture-derived fingerprints are frozen only when materialization is performed. Never insert an ordinal gap or fabricate a checksum.
 
-C1 ordinal 2 may run only when ordinal 1 is committed and the database is positively classified as `NO_LEGACY_SOURCE`. A `LEGACY_IMPORT_DEFERRED` database remains maintenance-only and must not advance to LA-01 or any business schema migration. Unknown/mixed/partial populations remain blocked. This avoids creating active business schema on a deferred legacy population.
+C1 ordinal 3 may run only when ordinal 1 is committed and the database is positively classified as `NO_LEGACY_SOURCE`. A `LEGACY_IMPORT_DEFERRED` database remains maintenance-only and must not advance to LA-01 or any business schema migration. Unknown/mixed/partial populations remain blocked. This avoids creating active business schema on a deferred legacy population.
 
 ## 2. Admission and predecessor predicates
 
-Before C1 ordinal 2, the runner MUST prove all predicates in one quiesced migration session:
+Before C1 ordinal 3, the runner MUST prove all predicates in one quiesced migration session:
 
 1. WP11 old-runner fence has been implemented and accepted: Firefox closed; every installed CLEA Host process identified by exact executable path and exited; all UoWs/connections drained; only the intended immutable Host release is addressable through the single HKCU Native Messaging Registry pointer; release manifest and file hashes verified.
 2. A verified SQLite Online Backup exists and passes integrity, foreign-key, encoding, lineage, manifest, baseline and source-inventory checks. A copy of the active database main file alone is not a valid backup.
@@ -40,7 +40,7 @@ Any failed or unknown predicate returns a blocked state before DDL. No attempt i
 
 ## 3. Artifact scope and exact object inventory
 
-C1 ordinal 2 adds only the following objects/changes. No existing event payload, Evidence manifest, ReasonCode, projection, TaskRevision, policy or authorization schema is changed.
+C1 ordinal 3 adds only the following objects/changes. No existing event payload, Evidence manifest, ReasonCode, projection, TaskRevision, policy or authorization schema is changed.
 
 ### 3.1 New table: `process_creation_observations`
 
@@ -75,7 +75,7 @@ Add nullable `process_creation_observation_sequence` to the C1 `audit_transactio
 
 The FK proves referential existence only. The Application/domain verifier must still prove task/attempt/session identity and event-group eligibility. No observation ID or sequence is added to the event payload or Evidence manifest.
 
-The column is nullable to preserve all existing transaction-group rows. Migration preflight must establish that the parent `audit_transactions` table is the exact C1 ordinal-1 baseline version. If SQLite 3.37.0 cannot apply the nullable FK addition with the required enforcement and validation semantics on the accepted baseline, ordinal 2 must use a separately frozen, tested table-rebuild artifact; do not silently omit the FK or disable enforcement. The chosen implementation path is fixed only after the actual fixture proves it.
+The column is nullable to preserve all existing transaction-group rows. Migration preflight must establish that the parent `audit_transactions` table is the exact C1 ordinal-1 baseline version. If SQLite 3.37.0 cannot apply the nullable FK addition with the required enforcement and validation semantics on the accepted baseline, ordinal 3 must use a separately frozen, tested table-rebuild artifact; do not silently omit the FK or disable enforcement. The chosen implementation path is fixed only after the actual fixture proves it.
 
 ### 3.4 Indexes and triggers
 
@@ -90,12 +90,12 @@ Create only the indexes required by LA-01 §12.2/§12.5 and the exact schema inv
 
 The exact object names and SQL bytes are frozen in the materialized migration file and its checksum. This design does not pretend those bytes are already materialized.
 
-## 4. C1 ordinal-2 manifest entry
+## 4. C1 ordinal-3 manifest entry
 
 The immutable C1 manifest entry MUST contain:
 
-- `ordinal=2`;
-- `artifact_id=c1_0002_process_creation_observation_v1`;
+- `ordinal=3`;
+- `artifact_id=c1_0003_process_creation_observation_v1`;
 - exact relative artifact path;
 - exact SHA-256 of raw artifact bytes;
 - `required_predecessor_ordinal=1`;
@@ -124,7 +124,7 @@ Use the F08/F20 schema baseline fingerprint algorithm without narrowing its scop
 - row counts and required singleton values for the new observation table/state;
 - exact expected audit_transactions column/FK metadata.
 
-The post-migration fingerprint is computed only after all schema and data postconditions pass, and is bound into the committed C1 ordinal-2 ledger entry. The fingerprint descriptor is canonical JCS UTF-8 and hashed with `CLEA-SQLITE-SCHEMA-BASELINE\\x00v1\\x00` domain framing. The fingerprint is not embedded into the descriptor being hashed.
+The post-migration fingerprint is computed only after all schema and data postconditions pass, and is bound into the committed C1 ordinal-3 ledger entry. The fingerprint descriptor is canonical JCS UTF-8 and hashed with `CLEA-SQLITE-SCHEMA-BASELINE\\x00v1\\x00` domain framing. The fingerprint is not embedded into the descriptor being hashed.
 
 The pre-migration fingerprint must match one immutable manifest entry exactly. A post-migration fingerprint is accepted only if it matches the exact expected descriptor produced by the frozen artifact and its fixture. No fuzzy schema comparison, SQL whitespace normalization or “compatible enough” admission.
 
@@ -144,7 +144,7 @@ The runner owns the migration connection and performs these phases:
 Within a single `BEGIN IMMEDIATE` transaction:
 
 1. Re-read and lock/verify the C1 active lineage state, source disposition, current ordinal and `user_version`; compare with Phase A.
-2. Apply the exact ordinal-2 DDL artifact statements in declared order.
+2. Apply the exact ordinal-3 DDL artifact statements in declared order.
 3. Insert singleton state `(1,0)`.
 4. Validate all new table, column, CHECK, FK, STRICT, index and trigger definitions against the manifest inventory.
 5. Run `PRAGMA foreign_key_check` and require zero rows.
@@ -152,8 +152,8 @@ Within a single `BEGIN IMMEDIATE` transaction:
 7. Verify no observation rows exist at migration time, singleton count/value is exact, and existing audit transaction rows have NULL observation sequence.
 8. Verify the source inventory and `NO_LEGACY_SOURCE` disposition are unchanged.
 9. Compute and compare the expected post-migration schema fingerprint from the frozen descriptor.
-10. Insert C1 ordinal-2 ledger row with exact artifact identity/checksum, predecessor, applied timestamp, post-fingerprint and migration metadata.
-11. Update `PRAGMA user_version=2` as the active-lineage ordinal mirror.
+10. Insert C1 ordinal-3 ledger row with exact artifact identity/checksum, predecessor, applied timestamp, post-fingerprint and migration metadata.
+11. Update `PRAGMA user_version=3` as the active-lineage ordinal mirror.
 12. Re-read the ledger and `user_version`; require exact agreement before COMMIT.
 
 The runner commits once. It does not split DDL, singleton, ledger or user_version across transactions. It does not call `executescript()`; it executes the frozen statement sequence through the controlled migration executor. No network, process creation, UI wait or external side effect occurs inside the transaction.
@@ -170,8 +170,8 @@ After COMMIT, close the migration connection and reopen a fresh read-only connec
 | Statement/constraint failure before COMMIT, rollback confirmed | `MIGRATION_BLOCKED` | Verify exact ordinal-1 baseline and backup; no automatic retry |
 | Process crash before COMMIT | Reopen and classify | Only exact ordinal-1 baseline is prior state; otherwise `RECOVERY_BLOCKED` |
 | COMMIT result uncertain | `RECOVERY_BLOCKED` | Drain all connections; fresh read-only reconciliation; never rerun blindly |
-| Fresh read shows exact ordinal-2 ledger + user_version 2 + exact post-fingerprint and all postconditions | `CONFIRMED_COMMITTED` | Record diagnostic confirmation; Host still repeats full admission |
-| Fresh read shows exact ordinal-1 state + user_version 1 + exact pre-fingerprint + no ordinal-2 objects | `CONFIRMED_NOT_COMMITTED` | Retain blocked state; retry only through a new explicit migration invocation after full preflight |
+| Fresh read shows exact ordinal-3 ledger + user_version 2 + exact post-fingerprint and all postconditions | `CONFIRMED_COMMITTED` | Record diagnostic confirmation; Host still repeats full admission |
+| Fresh read shows exact ordinal-1 state + user_version 1 + exact pre-fingerprint + no ordinal-3 objects | `CONFIRMED_NOT_COMMITTED` | Retain blocked state; retry only through a new explicit migration invocation after full preflight |
 | Ledger/user_version/schema/fingerprint disagree, partial objects, unexpected rows or unknown lineage | `RECOVERY_BLOCKED` | No repair, no synthetic ledger row, no ordinal rewrite, no fresh DB fallback |
 
 No automatic retry occurs after uncertain commit. A diagnostic `CONFIRMED_COMMITTED` does not authorize process execution or bypass Host admission. A `CONFIRMED_NOT_COMMITTED` result does not waive the backup/fence/preflight requirements.
@@ -179,8 +179,8 @@ No automatic retry occurs after uncertain commit. A diagnostic `CONFIRMED_COMMIT
 ## 8. Rollback and restore
 
 - No down-migration exists. Do not drop LA-01 tables, remove the FK, decrement user_version or rewrite C1 ledger.
-- Application rollback is allowed only to a Host release whose signed compatibility manifest explicitly supports C1 ordinal 2 and this schema fingerprint.
-- An original-lineage Host or C1 ordinal-1-only Host cannot start against ordinal 2.
+- Application rollback is allowed only to a Host release whose signed compatibility manifest explicitly supports C1 ordinal 3 and this schema fingerprint.
+- An original-lineage Host or C1 ordinal-1-only Host cannot start against ordinal 3.
 - Database rollback requires a separately authorized recovery operation using a verified pre-migration Online Backup, performed while all Hosts are quiesced. It is not an automatic consequence of application rollback.
 - Restored database is isolated until complete lineage, source inventory, schema fingerprint, ledger, user_version, integrity and compatibility checks pass.
 - If the backup's lineage or provenance is uncertain, remain `RECOVERY_BLOCKED`.
@@ -203,7 +203,7 @@ Before enabling this migration, implementation tests must cover:
 12. Ledger/checksum/user_version/fingerprint mismatch and tampering.
 13. Foreign-key and quick_check failure.
 14. Backup/restore and Host rollback compatibility matrix.
-15. Prove no active Task/TaskRevision/conflict/event/projection graph is created by C1 deferred populations; deferred populations cannot reach ordinal 2.
+15. Prove no active Task/TaskRevision/conflict/event/projection graph is created by C1 deferred populations; deferred populations cannot reach ordinal 3.
 16. Full cross-document check against LA-01, M2.9.2, M2.9.3, F08/F20, WP02 runner and WP11 installer.
 
 No item is considered passed until executed against the frozen artifact and supported SQLite runtime.
@@ -216,7 +216,7 @@ Still open and deliberately not fabricated:
 
 - materialized migration SQL bytes and exact statement list;
 - artifact raw-byte SHA-256 and manifest digest;
-- concrete C1 ordinal-1 and ordinal-2 fixture fingerprints;
+- concrete C1 ordinal-1 and ordinal-3 fixture fingerprints;
 - exact SQLite 3.37.0 DDL execution evidence, especially nullable FK alteration behavior;
 - WP02 runner implementation and WP11 old-runner fence acceptance;
 - crash/fault injection, backup/restore and rollback test evidence.
@@ -224,3 +224,8 @@ Still open and deliberately not fabricated:
 No DDL, migration artifact, runtime code, database, backup, installer or test was created or executed by this design document. This is not permission to migrate an existing database. Unknown external release/deployment populations remain P7/BLOCKED.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 10. C1 ordinal-3 sequence correction — 2026-12-16
+
+The controlling ordinal-1 physical design is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. The metadata-only ordinal-1 bootstrap does not create the parent application schema required by LA-01. Therefore the previous two-artifact sequence is superseded: ordinal 1 `c1_0001_lineage_bootstrap_v1`; ordinal 2 `c1_0002_core_schema_baseline_v1`; ordinal 3 `c1_0003_process_creation_observation_v1`. All LA-01 requirements in this document remain unchanged and now apply to ordinal 3. Ordinal 2 must establish the exact `tasks`, `execution_attempts` and `audit_transactions` baseline and other C1 core schema objects required by its manifest, without importing legacy source rows. Until ordinal 2 is designed/materialized and accepted, LA-01 cannot run. No actual SQL/checksum/fingerprint/runtime evidence is claimed.
