@@ -228,3 +228,23 @@ F15 does not amend M2.9.2/M2.9.3/M2.9.6/M2.10.7/M2.10.8, approve C1, select a ph
 F16 intake: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
 
 F16 does not change the C1 design candidate or claim it is approved. It defines the evidence needed for the M2.9.2, M2.9.3/TR-READ, TR-DIGEST, Canonicalization and applicable Event/Projection decisions, plus independent reviewer appointment and exact-revision review. No new approval, reviewer appointment or implementation authorization is recorded.
+## 15. Superseding decision — F08/F20 C1 adoption and governance (2026-12-16)
+
+F08/F20 have now adopted the C1 snapshot-only deferral design as the authoritative project decision. This supersedes F15's status as a merely proposed candidate and supersedes its statements that C1 itself awaits owner approval, multi-owner sign-off or independent review. F15 remains useful as historical design rationale and impact analysis; where it conflicts with the authoritative F08/F20 decision, F08/F20 govern.
+
+The adopted disposition is:
+
+- Legacy rows without provable TaskRevision provenance remain immutable, non-authoritative snapshots. They do not create active Task, TaskRevision, conflict, event or projection records.
+- A positively verified legacy-present installation is classified LEGACY_IMPORT_DEFERRED and is maintenance-only: no business writes, ordinary business UoWs, TaskRevision exact reads or predicate verification.
+- A positively verified fresh installation with no legacy source is NO_LEGACY_SOURCE; absence caused by partial/unknown schema or failed reads is not fresh.
+- Unknown, mixed, partial, contradictory or unverified database state remains MIGRATION_BLOCKED; uncertain restore/recovery remains RECOVERY_BLOCKED. No automatic repair, downgrade, reclassification or fresh-database fallback.
+- Any future import is a separately versioned, all-or-nothing forward operation under a new approved technical contract and immutable artifact. Original v1–v6 artifacts/checksums are immutable; C1 has a separate lineage, manifest, baseline predicates and per-lineage ledger.
+- External release/deployment history remains unknown. Repository-visible absence is not proof that no artifact was distributed or no database applied a migration. Existing unknown populations remain P7/BLOCKED pending per-installation evidence.
+
+The governance model is single-developer and assistant-led. The assistant selects the recommended technical decisions; no independent reviewer, separate owner sign-off or additional implementation-authorization gate is required after design closure. This supersedes F15 §§10 and 12 and all equivalent reviewer/owner approval requirements elsewhere in this candidate. It does not waive technical assurance, source/artifact inventory, exact runtime compatibility, migration/rollback/recovery design, data-integrity proof, cross-document consistency or tests.
+
+F15's “physical representation decision intentionally left open” (§8) is also superseded to the extent that F08/F20 now define the C1 lineage manifest, baseline fingerprint, lineage ledger and user_version relationship. The exact implementation details remain governed by the authoritative F08/F20 contract; F15 must not be used to reopen those decisions or invent alternate persistence semantics.
+
+F14's historical P3/P4 trust conclusion remains applicable: C1 adoption does not retroactively prove or reclassify any existing P3/P4 database. Per-installation evidence is still required, and recomputation under the newly closed TaskRevision digest contract cannot prove what a historical Host actually used.
+
+This addendum changes design status and governance wording only. It does not create DDL, migration SQL, runtime code, tests, or operational authorization. No database was inspected or changed and no tests were run.
