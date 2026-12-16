@@ -18,6 +18,9 @@ The independent implementation has advanced to the inventory/projection slice:
 - It derives the source inventory's zero-pair stream for the currently admitted fresh `NO_LEGACY_SOURCE` baseline. Non-empty source inventories fail closed; their legacy typed-content digest profile is not yet independently reproduced.
 - It derives all 20 active-table descriptors/data digests, the five/six-table metadata inventory, the seven-field ledger projection, and checks ledger/metadata child digest equality.
 - It implements the schema-inventory digest framing and a fixed 15-key compact UTF-8 envelope serializer with a domain-separated semantic digest primitive.
+- It now exposes exact domain-separated digest preimages for row, table-data, table-descriptor, table, schema-inventory, source-inventory, active-inventory and metadata-inventory nodes, alongside the corresponding digest values.
+- Row-level preimages and table-data preimages are emitted in metadata, ledger and active-table evidence; active-table evidence also emits table-descriptor and table-node preimages.
+- The envelope JCS implementation is intentionally limited to the normative fixed ASCII-key/string-value envelope model. Independent tests now cover RFC 8785 string escaping, Unicode scalar handling and ASCII key sorting; this is not yet a claim of complete general-purpose RFC 8785 conformance.
 
 The Python tests now exercise the inventory projections, ledger excluded-field invariance, metadata/ledger digest equality, explicit zero-pair pre-state active inventory, ordinal-specific schema admission rejection, fail-closed non-empty source inventory, envelope scope/digest-width checks, and exact envelope key count in addition to the primitive codec and read-only introspection. The exact SQLite 3.37.0 workflow discovers this test through its existing `test_c1_*.py` suite selector.
 
@@ -39,9 +42,18 @@ The existing `export_c1_fingerprint_oracle_vector.py` and Node cross-runtime tes
 1. Exercise scope admission against real migration-created fixtures with separately admitted Manifest and operation evidence.
 2. Finish the table and digest-node hierarchy, and emit every intermediate byte stream with byte length.
 3. Validate the envelope serializer against independent RFC 8785 vectors and assemble it from admitted live database state.
-4. Implement the recognized non-empty source-inventory profile only if/when an admitted baseline requires it.
-4. Replace the legacy production-backed exporter with a fixture-path invocation of the independent oracle.
-5. Add immutable fixture raw-hash custody and the full negative/metamorphic test matrix.
-6. Only after Ordinal 3 and the final three-artifact Manifest exist, freeze canonical fixture-specific expected outputs.
+5. Implement the recognized non-empty source-inventory profile only if/when an admitted baseline requires it.
+6. Replace the legacy production-backed exporter with a fixture-path invocation of the independent oracle.
+7. Add immutable fixture raw-hash custody and the full negative/metamorphic test matrix.
+8. Only after Ordinal 3 and the final three-artifact Manifest exist, freeze canonical fixture-specific expected outputs.
 
 No canonical expected digest is generated or guessed in this stage. Production migration execution remains disabled.
+
+
+## Latest incremental evidence
+
+- The JCS envelope string serializer was extracted into standalone private helpers so its scalar escaping and fixed-object rules can be tested independently of envelope construction.
+- The shared escaped-string vector semantics are now covered directly by tests; lone surrogates, non-ASCII property names and non-string values fail closed.
+- Domain-separated digest preimages are now first-class evidence rather than implicit local variables. Tests assert the exact preimage framing and its SHA-256 result.
+- Projected row evidence now emits the exact Row preimages as well as Row bytes/digests. Table-data preimages are emitted for active and metadata/control tables. Active-table digest evidence includes table descriptor and table-node preimages.
+- These additions improve reproducibility, but they do not close fixture admission, non-empty source inventory, complete end-to-end oracle execution, or the full negative/mutation matrix.
