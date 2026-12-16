@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.compensation_finished.v1.schema.json",
+  "title": "CLEA execution.compensation_finished payload v1",
+  "type": "object",
+  "event_type": "execution.compensation_finished",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "compensation_result_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "side_effect_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "compensation_result_id",
+        "side_effect_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

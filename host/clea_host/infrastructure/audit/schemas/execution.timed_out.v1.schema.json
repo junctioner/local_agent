@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.timed_out.v1.schema.json",
+  "title": "CLEA execution.timed_out payload v1",
+  "type": "object",
+  "event_type": "execution.timed_out",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "timeout_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deadline_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "stop_evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        }
+      },
+      "required": [
+        "timeout_type",
+        "deadline_id",
+        "stop_evidence_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

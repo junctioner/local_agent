@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.retry_approved.v1.schema.json",
+  "title": "CLEA execution.retry_approved payload v1",
+  "type": "object",
+  "event_type": "execution.retry_approved",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "new_attempt_eligibility": {
+          "type": "boolean"
+        },
+        "policy_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "new_attempt_eligibility",
+        "policy_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

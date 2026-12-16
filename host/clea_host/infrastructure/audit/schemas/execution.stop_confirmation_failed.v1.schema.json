@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.stop_confirmation_failed.v1.schema.json",
+  "title": "CLEA execution.stop_confirmation_failed payload v1",
+  "type": "object",
+  "event_type": "execution.stop_confirmation_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "failure_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "last_observation": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "failure_reason",
+        "last_observation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

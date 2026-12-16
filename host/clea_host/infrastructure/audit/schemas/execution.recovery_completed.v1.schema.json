@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.recovery_completed.v1.schema.json",
+  "title": "CLEA execution.recovery_completed payload v1",
+  "type": "object",
+  "event_type": "execution.recovery_completed",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "scanned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "classified_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved_count": {
+          "type": "integer",
+          "const": 0
+        },
+        "classification_digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "scanned_count",
+        "classified_count",
+        "unresolved_count",
+        "classification_digest"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

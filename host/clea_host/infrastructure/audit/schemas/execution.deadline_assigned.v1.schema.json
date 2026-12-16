@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.deadline_assigned.v1.schema.json",
+  "title": "CLEA execution.deadline_assigned payload v1",
+  "type": "object",
+  "event_type": "execution.deadline_assigned",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "deadline_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "timeout_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "clock_source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "deadline_value": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "required": [
+        "deadline_id",
+        "timeout_type",
+        "clock_source",
+        "deadline_value"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

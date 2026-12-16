@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.start_failed.v1.schema.json",
+  "title": "CLEA execution.start_failed payload v1",
+  "type": "object",
+  "event_type": "execution.start_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "reason_code": {
+          "type": "string",
+          "const": "PROCESS_CREATE_FAILED"
+        },
+        "side_effect_status": {
+          "type": "string",
+          "const": "not_started"
+        },
+        "observed_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "evidence_id",
+        "reason_code",
+        "side_effect_status",
+        "observed_at_utc"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

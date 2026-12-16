@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.state_unknown.v1.schema.json",
+  "title": "CLEA execution.state_unknown payload v1",
+  "type": "object",
+  "event_type": "execution.state_unknown",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "unknown_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "last_verified_event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        }
+      },
+      "required": [
+        "unknown_reason",
+        "last_verified_event_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

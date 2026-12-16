@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.started.v1.schema.json",
+  "title": "CLEA execution.started payload v1",
+  "type": "object",
+  "event_type": "execution.started",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "process_identity_evidence": {
+          "type": "object"
+        },
+        "started_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "process_identity_evidence",
+        "started_at_utc"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}

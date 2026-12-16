@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/execution.stop_confirmed.v1.schema.json",
+  "title": "CLEA execution.stop_confirmed payload v1",
+  "type": "object",
+  "event_type": "execution.stop_confirmed",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "stop_evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[!-~]+$"
+        },
+        "process_identity": {
+          "type": "object"
+        },
+        "observed_at_utc": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "stop_evidence_id",
+        "process_identity",
+        "observed_at_utc"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}
