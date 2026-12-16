@@ -79,7 +79,7 @@ Exactly 21 tables:
 20. `recovery_sessions`
 21. `recovery_observations`
 
-Every table is SQLite `STRICT`. Column definitions, primary/unique keys, CHECK constraints and foreign keys are the M2.9.2 target definitions in §§4.2–4.7, with the explicit amendments in §4 of this document. No `schema_migrations`, `legacy_*` table is created on a genuinely fresh database; legacy snapshot tables exist only when exact source tables were already present and are preserved as described in §6.
+Every table is SQLite `STRICT`. Column definitions, primary/unique keys, CHECK constraints and foreign keys are the M2.9.2 target definitions in §§4.2–4.7, with the explicit amendments in §4 of this document. Ordinal 2 never creates `schema_migrations` or `legacy_*` tables. Any recognized legacy source remains untouched on the ordinal-1 metadata-only lineage and blocks ordinal 2.
 
 ### 3.3 Index inventory
 
@@ -103,8 +103,10 @@ The unique `audit_events(sequence_no)`, transaction ordinal, revision digest, to
 ### 3.4 Trigger inventory
 
 The exact ordinal-2 trigger inventory is:
+- `tasks_identity_immutable`, `tasks_no_delete`;
 - `task_revisions_no_update`, `task_revisions_no_delete`;
 - `task_conflicts_no_update`, `task_conflicts_no_delete`;
+- `authorization_requests_no_update`, `authorization_requests_no_delete`;
 - `risk_notice_snapshots_no_update`, `risk_notice_snapshots_no_delete`;
 - `confirmation_views_no_update`, `confirmation_views_no_delete`;
 - `capability_tokens_identity_immutable`, `capability_tokens_transition_guard`, `capability_tokens_no_delete`;
@@ -117,7 +119,7 @@ The exact ordinal-2 trigger inventory is:
 - `recovery_observations_no_update`, `recovery_observations_no_delete`;
 - `installation_metadata_hash_profile_no_update`, `installation_metadata_hash_profile_no_delete`.
 
-Immutable records are append-only. Capability-token updates are restricted to the allowed state/consumed-time transition; identity, hash, authorization, task/resource digest, policy and issued/expiry facts never change. Projection rows are mutable derived state and are not append-only. `tasks` may update only its current-revision pointer and update timestamp under the Task aggregate UoW; task identity and creation time are immutable. `recovery_sessions` may update only its controlled recovery lifecycle fields. Installation metadata event-head fields are updated only by EventStore within the same event UoW; hash-profile range keys are insert-only.
+Immutable records are append-only. Task rows may update only the current-revision pointer and update timestamp; task identity and creation time are immutable, and task deletion is forbidden. Authorization request identity and creation/expiry facts are immutable; lifecycle state remains event-derived. Capability-token updates are restricted to the allowed state/consumed-time transition; identity, hash, authorization, task/resource digest, policy and issued/expiry facts never change. Projection rows are mutable derived state and are not append-only. `tasks` may update only its current-revision pointer and update timestamp under the Task aggregate UoW; task identity and creation time are immutable. `recovery_sessions` may update only its controlled recovery lifecycle fields. Installation metadata event-head fields are updated only by EventStore within the same event UoW; hash-profile range keys are insert-only.
 
 Trigger SQL text, names, table bindings and exact count are part of the post-schema fingerprint. UPDATE/DELETE protections do not imply protection against a local administrator who can replace the entire database; threat model remains unchanged.
 
