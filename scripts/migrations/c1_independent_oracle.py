@@ -590,11 +590,94 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
         connection.close()
 
 
+def inspect_ordinal3_database(path: str | Path, expected: dict) -> dict:
+    """Run the complete independent Ordinal-3 fingerprint against a read-only snapshot.
+
+    The caller must provide the complete physical evidence rows obtained from
+    independently admitted Manifest and runner operation records. No expected
+    identity or excluded field is trusted from the database itself.
+    """
+    database_path = Path(path).resolve()
+    if sqlite3.sqlite_version_info != (3, 37, 0):
+        raise RuntimeError(
+            "Ordinal-3 oracle requires exact SQLite 3.37.0; found "
+            + sqlite3.sqlite_version
+        )
+    raw_hash_before = hashlib.sha256(database_path.read_bytes()).hexdigest()
+    connection = sqlite3.connect(
+        database_path.as_uri() + "?mode=ro", uri=True, isolation_level=None
+    )
+    result = None
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
+            raise RuntimeError("oracle connection is not query-only")
+        connection.execute("BEGIN")
+        if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":
+            raise RuntimeError("database encoding is not exact UTF-8")
+        if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise RuntimeError("quick_check rejected database")
+        if connection.execute("PRAGMA foreign_key_check").fetchall():
+            raise RuntimeError("foreign_key_check rejected database")
+        result = fingerprint_ordinal3_independent(connection, expected)
+        if result.get("complete_c1_fingerprint") is not True:
+            raise RuntimeError("Ordinal-3 oracle did not produce a complete fingerprint")
+    finally:
+        try:
+            connection.execute("ROLLBACK")
+        except sqlite3.Error:
+            pass
+        connection.close()
+    raw_hash_after = hashlib.sha256(database_path.read_bytes()).hexdigest()
+    if raw_hash_after != raw_hash_before:
+        raise RuntimeError("database fixture bytes changed during ordinal-3 oracle inspection")
+    runtime_connection = sqlite3.connect(":memory:")
+    try:
+        runtime = {
+            "sqlite_version": sqlite3.sqlite_version,
+            "sqlite_source_id": runtime_connection.execute(
+                "SELECT sqlite_source_id()"
+            ).fetchone()[0],
+            "compile_options": sorted(
+                row[0] for row in runtime_connection.execute("PRAGMA compile_options")
+            ),
+        }
+    finally:
+        runtime_connection.close()
+    return {
+        "oracle_stage": "independent-ordinal-3-semantic-fingerprint",
+        "complete_c1_fingerprint": True,
+        "read_only": True,
+        "transaction_snapshot": True,
+        "sqlite_runtime": runtime,
+        "database_file_sha256_before": raw_hash_before,
+        "database_file_sha256_after": raw_hash_after,
+        "fingerprint_evidence": encode_evidence_tree(result),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("database", type=Path)
+    parser.add_argument(
+        "--scope", choices=("schema", "ordinal3-post"), default="schema",
+        help="schema emits the introspection foundation; ordinal3-post emits the full independent fingerprint",
+    )
+    parser.add_argument(
+        "--expected-json", type=Path,
+        help="JSON file containing separately admitted Ordinal-3 physical evidence rows",
+    )
     args = parser.parse_args()
-    print(json.dumps(inspect_database(args.database), separators=(",", ":"), sort_keys=True))
+    if args.scope == "ordinal3-post":
+        if args.expected_json is None:
+            parser.error("--expected-json is required for --scope ordinal3-post")
+        expected = json.loads(args.expected_json.read_text(encoding="utf-8"))
+        output = inspect_ordinal3_database(args.database, expected)
+    else:
+        if args.expected_json is not None:
+            parser.error("--expected-json is only valid with --scope ordinal3-post")
+        output = inspect_database(args.database)
+    print(json.dumps(output, separators=(",", ":"), sort_keys=True))
 
 
 if __name__ == "__main__":
