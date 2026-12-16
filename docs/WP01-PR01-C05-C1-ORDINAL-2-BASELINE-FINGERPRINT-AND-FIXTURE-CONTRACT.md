@@ -66,7 +66,7 @@ The pre-fingerprint MUST be computed from a read-only connection before the migr
 The post-fingerprint describes the complete ordinal-2 logical state and MUST include:
 
 - exact C1 lineage and ordinal-1 predecessor identity/checksum;
-- exact ordinal-2 artifact ID, raw SQL checksum, Manifest digest and committed ledger row;
+- exact ordinal-2 artifact ID, raw SQL checksum and the stable identity/predecessor projection of its committed ledger row; the Manifest digest is independently verified and is not part of the post-fingerprint projection;
 - exact `PRAGMA user_version=2`;
 - exact 21 STRICT table definitions and column metadata;
 - exact 13 explicit index definitions and expected autoindex inventory;
