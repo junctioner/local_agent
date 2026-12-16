@@ -641,3 +641,8 @@ Open engineering/materialization work: executable SQL bytes, raw-byte checksum, 
 
 
 The statement catalog is frozen at exactly 79 mutating statements (S001–S079); only the immutable SQL bytes/checksum and engineering evidence remain open.
+
+
+## 34. C1 ordinal-1 FK parent-key design correction — closed
+
+`c1_lineage_state.lineage_id` is now explicitly UNIQUE, satisfying the SQLite parent-key requirement for the C1 ledger's lineage FK. Design correction is committed; exact SQLite 3.37.0 FK enforcement test remains part of materialization acceptance.
