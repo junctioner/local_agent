@@ -49,3 +49,16 @@ jobs:
         shell: bash
         run: |
           conda run --name c1-sqlite-337 python -m unittest discover -s tests -p "test_c1_*.py" -v
+
+      - name: Generate same-chain C1 fixture candidates
+        shell: bash
+        run: |
+          conda run --name c1-sqlite-337 python scripts/migrations/create_c1_canonical_fixtures.py artifacts/c1-canonical-candidate
+
+      - name: Upload C1 fixture candidate package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: c1-canonical-fixture-candidates
+          path: artifacts/c1-canonical-candidate/
+          if-no-files-found: error
+          retention-days: 30
