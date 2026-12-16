@@ -559,3 +559,8 @@ Consistency invariants:
 - Existing event payload, Evidence manifest, ReasonCode, event grouping and F03 read-set exclusions remain unchanged.
 
 This is a documentation consistency pass, not implementation verification. No adapter, canonicalizer, DDL, migration, database or tests were executed. C1 migration materialization, implementation and engineering acceptance remain open.
+
+
+### 22.1 SQL nullability hardening correction
+
+The LA-01 table specification now declares `call_returned_at_utc` and `api_returned_success` as SQL `NOT NULL`, rather than relying on a nullable paired CHECK expression. This is necessary because SQLite CHECK expressions that evaluate to NULL do not fail; the explicit column constraints make it impossible to persist a row when the API return itself was not captured. The INDETERMINATE branch remains limited to captured BOOL FALSE with missing immediate error capture. The LA-01 §16.5 prose and §12.3 semantics match this physical constraint.
