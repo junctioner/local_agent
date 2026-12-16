@@ -161,3 +161,49 @@ The exact SQLite 3.37.0 runtime and current migration-contract acceptance are
 therefore green at this commit, while canonical fixture custody and full
 independent-oracle acceptance remain open. Production migration execution
 remains disabled.
+
+
+## 2026-12-17 candidate fixture generation — HEAD 247144f
+
+The candidate fixture generator and artifact upload were exercised successfully at
+HEAD `247144f7ff50654c8eaf089974eaa79982ae23a4`.
+
+- Exact SQLite 3.37.0 Acceptance run: `49932635497` — success.
+- CLEA CI run: `49932635491` — Ubuntu and Windows jobs both succeeded.
+- C1 migration contract suite: 154 tests, zero failures/errors, one skip.
+- Candidate artifact: `c1-canonical-fixture-candidates`, artifact ID
+  `17060607371`, 26,408 bytes, expires 2027-01-15.
+- ZIP SHA-256:
+  `fdff8cb1342cc4875eba79d7ce938b3f482ae823a979718334bfa23a2ac7f26f`.
+
+The downloaded candidate package was independently inspected after upload. The
+three database files matched their manifest raw SHA-256 values exactly:
+
+| Fixture | Bytes | user_version | Raw SHA-256 |
+|---|---:|---:|---|
+| ordinal-1-post.sqlite | 53,248 | 1 | `bd9eddeb07613425b4bc896ee0212b7b2de03c98990a2520264980af0484a837` |
+| ordinal-2-post.sqlite | 352,256 | 2 | `e1e8af5cead01f70ddd46e8220651eb1a2e8729a00b6abb34b3ae1584bad6f6c` |
+| ordinal-3-post.sqlite | 380,928 | 3 | `1f8294b580473734dc19de057dfab929582a2812f2aa9835e8ae9a9417af5ea7` |
+
+All three report SQLite source ID
+`2021-11-27 14:13:22 bd41822c7424d393a30e92ff6cb254d25c26769889c1499a18a0b9339f5d6c8a`
+(SQLite 3.37.0). Read-only inspection reported `quick_check=ok`, zero
+foreign-key violations, and unchanged raw SHA-256 before/after inspection.
+The local read-only inspection additionally confirmed the physical user_version
+values; SQLite 3.37.0 runtime identity is established by the producing CI job.
+
+This is candidate-custody evidence only. The package remains
+`CANDIDATE_PENDING_INDEPENDENT_ORACLE_ADMISSION`; it is not yet a committed
+canonical fixture set, and this inspection does not constitute full independent
+Oracle admission or production migration authorization. Production migration
+execution remains disabled.
+
+## Implementation sequencing correction
+
+The WP03 design exit review explicitly blocks WP03 code implementation until
+WP00 E1, WP01 E1, and WP02 E1 are passed. Therefore implementation must proceed
+through the prerequisite WP01 shared contracts and WP02 SQLite infrastructure
+before EventStore/TransactionCoordinator/Hash Chain/Projection integration.
+The recent candidate fixture acceptance does not waive those gates. WP00's
+Windows 11 Enterprise local smoke item also remains separate from hosted
+Windows CI evidence.
