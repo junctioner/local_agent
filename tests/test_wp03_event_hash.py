@@ -20,8 +20,8 @@ class EventHashPrimitiveTests(unittest.TestCase):
         )
 
     def test_frame_uses_unsigned_64_bit_big_endian_length(self):
-        self.assertEqual(frame(b""), b"\\x00" * 8)
-        self.assertEqual(frame(b"abc"), b"\\x00" * 7 + b"\\x03abc")
+        self.assertEqual(frame(b""), b"\x00" * 8)
+        self.assertEqual(frame(b"abc"), b"\x00" * 7 + b"\x03abc")
 
     def test_event_hash_matches_independent_fixed_vector(self):
         self.assertEqual(
