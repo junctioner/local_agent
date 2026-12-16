@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/authorization.replay_rejected.v1.schema.json",
+  "title": "CLEA authorization.replay_rejected payload v1",
+  "type": "object",
+  "event_type": "authorization.replay_rejected",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "replay_type": {
+          "type": "string",
+          "enum": [
+            "token_reuse",
+            "challenge_reuse",
+            "expired_challenge",
+            "expired_token",
+            "invalid_credential",
+            "host_restart"
+          ]
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "replay_type",
+        "reason_code"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}
