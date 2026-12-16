@@ -59,6 +59,37 @@ def load_statement_sections() -> list[tuple[int, str, str]]:
 
 
 class C1Ordinal1SqlArtifactTests(unittest.TestCase):
+    def test_frozen_empty_baseline_and_source_inventory_digests(self) -> None:
+        baseline = (
+            b'{"baseline_id":"c1-fresh-empty-sqlite-utf8-v1",'
+            b'"database_encoding":"UTF-8","foreign_key_check":[],'
+            b'"format_version":"clea-c1-empty-baseline-fingerprint/1",'
+            b'"pragma_application_id":0,"pragma_user_version":0,'
+            b'"quick_check":["ok"],"schema_objects":[]}'
+        )
+        self.assertEqual(len(baseline), 245)
+        baseline_input = (
+            b"CLEA-C1-EMPTY-BASELINE\\x00v1\\x00"
+            + len(baseline).to_bytes(8, "big")
+            + baseline
+        )
+        self.assertEqual(
+            hashlib.sha256(baseline_input).hexdigest(),
+            "8238ae3fe9a93fdc835775a54f2a10a3246cd07848358a531eed253cbd93e2db",
+        )
+
+        empty_inventory = (
+            b'{"format_version":"clea-legacy-source-inventory-jcs/1",'
+            b'"source_objects":[]}'
+        )
+        self.assertEqual(len(empty_inventory), 75)
+        self.assertEqual(
+            hashlib.sha256(
+                b"CLEA-LEGACY-SOURCE-INVENTORY\\x00v1\\x00" + empty_inventory
+            ).hexdigest(),
+            "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce",
+        )
+
     def test_artifact_bytes_and_statement_catalogue_are_frozen(self) -> None:
         raw = SQL_PATH.read_bytes()
         self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
