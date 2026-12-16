@@ -674,12 +674,12 @@ The fingerprint profile now includes `PRAGMA table_list` and binds each table de
 
 ## 36. C1 control-state fingerprint and table-list scope audit — 2026-12-16
 
-The semantic fingerprint profile and parent contract now agree that the metadata digest covers all rows in the six C1 control/metadata tables, applying the bounded projection only to the ordinal-2 ledger row. The profile also pairs main-schema application objects with `table_list` records and rejects unexpected temp/internal objects, while excluding only SQLite pseudo-schema rows. This prevents control-state drift from escaping the semantic fingerprint. Executable reproduction remains open.
+The semantic fingerprint profile and parent contract now agree that the metadata digest covers all rows in five C1 control tables in ordinal-1 pre-state and those five plus `installation_metadata` in ordinal-2 post-state, applying the bounded projection only to the ordinal-2 ledger row. The profile also pairs main-schema application objects with `table_list` records and rejects unexpected temp/internal objects, while excluding only SQLite pseudo-schema rows. This prevents control-state drift from escaping the semantic fingerprint. Executable reproduction remains open.
 
 
 ## 37. Source/active inventory pair framing consistency — 2026-12-16
 
-The semantic fingerprint profile now explicitly defines the source and active inventory digest payloads as ordered COUNTED descriptor/data-digest pairs. The parent contract's requirement to retain empty source objects and all 20 active business table identities is preserved; descriptor and data digest cannot be detached or reordered. Golden-vector reproduction remains open.
+The semantic fingerprint profile now explicitly defines the source and active inventory digest payloads as ordered COUNTED descriptor/data-digest pairs. The parent contract's requirement to retain empty source objects and all 20 active business table identities in ordinal-2 post-state is preserved; ordinal-1 pre-state has no ordinal-2 active tables and therefore an explicit zero-pair active inventory. Descriptor and data digest cannot be detached or reordered. Golden-vector reproduction remains open.
 
 
 ## 38. Semantic Fingerprint v1 conformance and inventory consistency audit — 2026-12-16
