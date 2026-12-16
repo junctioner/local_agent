@@ -147,3 +147,10 @@ This is a documentation-only source reinspection. It does not create or modify s
 ---
 
 Documentation-only current-HEAD Host source reinspection. No owner response, runtime evidence, implementation authorization or gate passage is asserted.
+## 9. Subsequent LA-01 design decision — 2026-12-16
+
+This source reinspection remains an accurate bounded finding for the audited source revision: no production target-process launch adapter or independent durable observation path was identified in that Host source snapshot. It did not inspect external deployments or local machines.
+
+The project has since closed the logical design gap through `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`. The selected future capability is a dedicated ProcessCreationObservation captured at the exact OS process-creation API boundary, committed in its own transaction before the existing business event UoW, and read independently in the same stable Launch predicate snapshot.
+
+This later design decision does not alter the historical source-audit result or claim implementation. The earlier “next meaningful input” of a genuine owner response is superseded as a design prerequisite under the single-developer workflow. O-01..O-07 remain useful factual evidence questions for any existing external capability, but are not approval gates. Physical schema/migration, exact Windows API eligibility, implementation and engineering evidence remain open; LA-01 implementation readiness and Launch verification remain BLOCKED.
