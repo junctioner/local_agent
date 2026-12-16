@@ -229,3 +229,13 @@ No DDL, migration artifact, runtime code, database, backup, installer or test wa
 ## 10. C1 ordinal-3 sequence correction — 2026-12-16
 
 The controlling ordinal-1 physical design is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. The metadata-only ordinal-1 bootstrap does not create the parent application schema required by LA-01. Therefore the previous two-artifact sequence is superseded: ordinal 1 `c1_0001_lineage_bootstrap_v1`; ordinal 2 `c1_0002_core_schema_baseline_v1`; ordinal 3 `c1_0003_process_creation_observation_v1`. All LA-01 requirements in this document remain unchanged and now apply to ordinal 3. Ordinal 2 must establish the exact `tasks`, `execution_attempts` and `audit_transactions` baseline and other C1 core schema objects required by its manifest, without importing legacy source rows. Until ordinal 2 is designed/materialized and accepted, LA-01 cannot run. No actual SQL/checksum/fingerprint/runtime evidence is claimed.
+
+
+
+## 11. Ordinal-3 predecessor correction — 2026-12-16
+
+The authoritative C1 ordinal-2 Core Schema Baseline is now specified in `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md`. This addendum supersedes any earlier wording that treated ordinal 1 as the only predecessor.
+
+LA-01 ordinal 3 requires **both** C1 ordinal 1 and ordinal 2 to be committed and verified. Its exact predecessor is `c1_0002_core_schema_baseline_v1`; its own artifact is `c1_0003_process_creation_observation_v1`. Before ordinal 3, the runner must verify `PRAGMA user_version=2`, the contiguous C1 ledger through ordinal 2, exact ordinal-2 manifest checksum and post-schema fingerprint, the full 21-table STRICT core schema, and source disposition exactly `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` cannot advance to ordinal 2 or ordinal 3 and remains on metadata-only maintenance admission.
+
+Ordinal 3 adds only LA-01's observation table/state, audit transaction sequence FK and its exact indexes/triggers. It does not recreate or alter the ordinal-2 core objects except for the explicitly specified nullable FK addition. After successful ordinal 3, `PRAGMA user_version=3`. All LA-01 commit, recovery, semantic-binding and no-replay rules remain unchanged. Exact SQL/checksum/fingerprint/runtime evidence remains open; no migration is executed.
