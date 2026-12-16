@@ -242,3 +242,15 @@ These are intentionally concrete artifacts/evidence and cannot be filled with pl
 ## 13. Conformance acceptance binding
 
 Executable acceptance is governed by `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CONFORMANCE-ACCEPTANCE-CONTRACT.md`. That contract defines the mandatory primitive, schema, data, metadata/ledger, envelope, metamorphic, scope and evidence tests. The combined C1 schema scope is five STRICT tables from ordinal 1 plus 21 STRICT tables created by ordinal 2; ordinal-2 index/trigger counts are additions to the ordinal-1 inventory. The semantic fingerprint profile binds every introspection group to its parent object and covers source object types table/index/trigger/view.
+
+
+## 14. Fingerprint scope cardinality and ledger digest binding — 2026-12-16
+
+The canonical fingerprint profile resolves the pre/post inventory cardinalities from the physical migration sequence:
+
+- Ordinal-1 pre-state has no ordinal-2 active business tables and therefore has an explicit zero-pair active inventory (`COUNTED([])`) and `active_business_table_count_decimal="0"`.
+- Ordinal-2 post-state has exactly 20 active business table pairs, including every zero-row table, and `active_business_table_count_decimal="20"`.
+- Ordinal-1 metadata inventory has exactly the five ordinal-1 C1-owned control tables. Ordinal-2 metadata inventory has six pairs, adding `installation_metadata`, which ordinal 2 creates.
+- `ledger_projection_sha256` is exactly the `CLEA-SQLITE-TABLE-DATA` digest of the scoped `c1_migration_ledger` canonical ROW stream, and equals the ledger table-data digest used in the metadata inventory. Ordinal-1 row uses all 11 physical columns; ordinal-2 row uses only the seven stable projection fields with local ROW ordinals 0–6. Excluded ordinal-2 fields remain independently validated.
+
+This supersedes any reading that treats the 20 ordinal-2 business tables or `installation_metadata` as present in ordinal-1 pre-state. Synthetic reference vectors are in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-DATA-INVENTORY-GOLDEN-VECTORS.md`; they do not replace canonical fixture evidence.
