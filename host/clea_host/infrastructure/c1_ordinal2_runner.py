@@ -210,7 +210,7 @@ def _assert_in_transaction_postconditions(
         ordinal1_admission["operation_timestamp_utc"],
     ),)
     if lineage != expected_lineage:
-        raise Ordinal2Rejected("Ordinal-1 lineage state changed during ordinal-2 migration")
+        raise Ordinal2Rejected(f"Ordinal-1 lineage state changed during ordinal-2 migration: actual={lineage!r}; expected={expected_lineage!r}")
 
     disposition = connection.execute(
         "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
