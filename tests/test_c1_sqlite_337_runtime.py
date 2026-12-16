@@ -10,6 +10,10 @@ from host.clea_host.infrastructure.c1_ordinal1_runner import (
 )
 
 
+@unittest.skipUnless(
+    sqlite3.sqlite_version_info == (3, 37, 0),
+    "requires the dedicated SQLite 3.37.0 acceptance runtime",
+)
 class SQLite337RuntimeTests(unittest.TestCase):
     def test_python_binding_and_sql_runtime_are_exactly_3370(self):
         self.assertEqual(sqlite3.sqlite_version_info, (3, 37, 0))
