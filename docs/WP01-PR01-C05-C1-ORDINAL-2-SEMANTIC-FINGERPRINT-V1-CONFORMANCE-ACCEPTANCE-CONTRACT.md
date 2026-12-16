@@ -89,7 +89,7 @@ Each test below MUST have an expected hexadecimal byte string and encoded length
 | S-019 | PRAGMA rows differ in a semantically meaningful value | Digest changes or scope rejects |
 | S-020 | Duplicate introspection rows | Multiplicity retained; digest changes if count changes |
 
-The expected schema inventory includes all admitted application objects and every required introspection record. It is not acceptable to compare only a hand-maintained object count.
+The expected schema inventory includes all admitted application objects and every required introspection record. For C1 ordinal 2, the combined C1-owned table set is five STRICT tables established by ordinal 1 plus 21 STRICT active tables created by ordinal 2 (26 C1 application tables total). The 13 explicit indexes and 34 triggers are ordinal-2 additions, not totals for the combined schema; the ordinal-1 trigger inventory also remains present. The full inventory MUST equal the exact union of both immutable ordinal contracts, including all constraint-backed autoindexes. It is not acceptable to compare only a hand-maintained object count.
 
 ## 5. Row, table and inventory tests
 
@@ -202,8 +202,8 @@ Any violation rejects pre-fingerprint admission. Do not infer fresh/no-legacy st
 All must pass:
 - exact ordinal-1 to ordinal-2 contiguous C1 ledger chain;
 - `user_version=2`;
-- exact 21 STRICT application tables;
-- exact 13 explicit indexes and 34 triggers;
+- exact combined C1 table inventory: five STRICT ordinal-1 C1-owned tables plus 21 STRICT ordinal-2 active tables (26 total);
+- exact 13 explicit indexes and 34 triggers created by ordinal 2, plus the unchanged ordinal-1 trigger inventory and all expected constraint-backed autoindexes;
 - exact nine installation/genesis metadata rows;
 - exactly 20 active business tables, all empty;
 - source inventory and source disposition unchanged from admitted pre-state;
