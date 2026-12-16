@@ -208,3 +208,21 @@ The selected interface is an additive internal read-only Port. It does not expos
 This design baseline does not modify runtime code, Domain types, Ports, Repository implementations, SQLite schema, migrations, APIs, UoW adapters, or storage. It does not claim durable TaskRevision persistence exists. It does not run tests/CI, create digest golden vectors, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 13. Superseding addendum — stable Application read-error catalogue
+Date: 2026-12-16
+
+The Application read-error mapping gap identified in §7 and §10 is resolved at design level by `docs/WP01-PR01-C05-F04-APPLICATION-READ-ERROR-CATALOGUE-AND-CONSUMER-SEMANTICS.md`.
+
+The selected catalogue defines seven stable Application identifiers:
+- `TASK_REVISION_READ_IDENTITY_CONFLICT`
+- `TASK_REVISION_READ_CONTRACT_UNSUPPORTED`
+- `TASK_REVISION_READ_PAYLOAD_CORRUPT`
+- `TASK_REVISION_READ_INCOMPLETE`
+- `TASK_REVISION_READ_UNAVAILABLE`
+- `TASK_REVISION_READ_SNAPSHOT_INVALID`
+- `TASK_REVISION_READ_UOW_CLOSED`
+
+Valid absence remains `None`, and only after a complete successful exact-key read in a valid active snapshot. The Application layer maps typed internal failures through the existing `ApplicationError(code, safe_message, retryable=False)` envelope. These identifiers are not event ReasonCodes or Native Messaging message types.
+
+This addendum supersedes the earlier statement that stable identifiers must be sourced from an existing catalogue or separately approved before design closure. No existing catalogue was suitable; the project design now defines the missing read-specific identifiers. Runtime implementation and tests remain outstanding engineering work.
