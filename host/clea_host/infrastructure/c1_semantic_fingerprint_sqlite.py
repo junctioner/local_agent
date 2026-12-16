@@ -1021,6 +1021,8 @@ def fingerprint_ordinal2_post_candidate(
     metadata = ordinal2_candidate_metadata_inventory(
         connection, pending_ledger_projection=pending_ledger_projection,
         expected_final_user_version=expected_final_user_version,
+        expected_installation_id=expected_installation_id,
+        expected_operation_timestamp_utc=expected_operation_timestamp_utc,
     )
     schema_active = ordinal2_candidate_schema_and_active_inventory(connection)
     source_rows = _fetch_rows(

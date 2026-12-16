@@ -1,4 +1,4 @@
-"""Primitive byte codec for CLEA SQLite semantic fingerprint v1.
+"""Primitive byte codec for CLEA SQLite semantic fingerprint v2.
 
 This module intentionally contains no SQLite discovery or policy. It implements
 only the normative byte primitives; admission and inventory construction live in
@@ -11,7 +11,7 @@ import math
 import struct
 from typing import Iterable, Sequence
 
-PROFILE_ID = "clea-sqlite-semantic-fingerprint/1"
+PROFILE_ID = "clea-sqlite-semantic-fingerprint/2"
 ENVELOPE_VERSION = "clea-sqlite-semantic-fingerprint-envelope/1"
 VALUE_CODEC_ID = "clea-sqlite-value-record/1"
 
