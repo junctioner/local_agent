@@ -33,6 +33,10 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     ORDINAL_3_TRIGGERS,
     ORDINAL_3_METADATA_TABLES,
     EXPECTED_TRIGGERS,
+    build_ordinal3_pending_ledger_projection,
+    fingerprint_ordinal3_post_candidate,
+    ORDINAL_3_ARTIFACT_ID,
+    ORDINAL_3_PENDING_PROJECTION_FIELDS,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
 from test_c1_ordinal2_sql_artifact import parse_ordinal2_statements, ORDINAL2_SQL
@@ -1093,6 +1097,49 @@ class C1Ordinal3SchemaInventoryAdmissionTests(unittest.TestCase):
             with self.assertRaisesRegex(FingerprintRejected, "only physical user_version 2 or 3"):
                 ordinal3_candidate_schema_and_active_inventory(
                     connection, expected_physical_user_version=1,
+                )
+        finally:
+            connection.close()
+
+
+class C1Ordinal3PhaseACandidateBoundaryTests(unittest.TestCase):
+    def test_pending_ordinal3_projection_rejects_wrong_physical_version(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            with self.assertRaisesRegex(FingerprintRejected, "physical user_version=2"):
+                build_ordinal3_pending_ledger_projection(
+                    connection,
+                    pending_ledger_projection={},
+                    expected_final_user_version=3,
+                    expected_ordinal3_artifact_sha256="a" * 64,
+                )
+        finally:
+            connection.close()
+
+    def test_pending_ordinal3_projection_rejects_invalid_artifact_digest(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            connection.execute("PRAGMA user_version=2")
+            with self.assertRaisesRegex(FingerprintRejected, "Invalid exact Ordinal-3 artifact SHA-256"):
+                build_ordinal3_pending_ledger_projection(
+                    connection,
+                    pending_ledger_projection={},
+                    expected_final_user_version=3,
+                    expected_ordinal3_artifact_sha256="not-a-digest",
+                )
+        finally:
+            connection.close()
+
+    def test_ordinal3_candidate_requires_ordinal2_pre_state(self):
+        connection = sqlite3.connect(":memory:")
+        try:
+            with self.assertRaisesRegex(FingerprintRejected, "physical user_version=2"):
+                fingerprint_ordinal3_post_candidate(
+                    connection,
+                    pending_ledger_projection={},
+                    expected_ordinal3_artifact_sha256="a" * 64,
+                    expected_installation_id=FIXTURE_INSTALLATION_ID,
+                    expected_database_created_at_utc=FIXTURE_OPERATION_TIMESTAMP_UTC,
                 )
         finally:
             connection.close()
