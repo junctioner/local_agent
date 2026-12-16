@@ -367,3 +367,10 @@ Historical owner/reviewer approval entries are non-gating. TaskRevision adapter,
 **F08/F20 DESIGN DECISIONS: COMPLETE.** The controlling decision is `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`. Path C1 and separate C1 lineage are adopted; original v1–v6 artifacts remain immutable; unknown external/deployed populations remain blocked; WP11 installer/Registry/process-quiescence fence is the selected supported deployment contract.
 
 Historical owner-approval and independent-review signatures are non-gating under the single-developer workflow. This does not assert that external deployment facts are known or that the fence/runner/DDL/tests exist. Those are implementation/evidence gates, not approval gates.
+
+
+## 16. C05-F03 current Launch read-set disposition — 2026-12-16
+
+**C05-F03 DESIGN: CLOSED for the current admitted Launch predicate.** Controlling decision: `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`. AUTH-31.2.10 XCR-01/XCR-02 are adopted: TaskRevision/revision-specific/Policy binding and Projection cursor reads are excluded; Evidence, Attempt, Task, event ledger, ledger head, transaction-group membership and one same-snapshot RO-UoW remain required.
+
+No clause-owner signature or independent reviewer is a gate. LA-01, LV-01/LV-02, VS-01 and adapter implementation/evidence remain separate blockers; Launch verification is not implementation-ready.
