@@ -640,3 +640,8 @@ A final SQLite schema-dependency review identified that `c1_migration_ledger.lin
 ## 29. C1 ordinal-2 materialization acceptance contract — 2026-12-16
 
 The normative acceptance contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZATION-ACCEPTANCE-CONTRACT.md`. It binds the 79-statement S001–S079 specification to exact admission, pre-transaction settings, a single `BEGIN IMMEDIATE` transaction, in-transaction schema/data/fingerprint postconditions, positive COMMIT acknowledgement, fresh read-only postflight, exhaustive statement-boundary fault injection, uncertain-COMMIT reconciliation, isolated backup/restore and immutable evidence requirements. The contract distinguishes `ACCEPTED_COMMITTED`, `ROLLED_BACK_CONFIRMED`, `COMMIT_UNRESOLVED`, `COMMITTED_POSTFLIGHT_FAILED` and blocked outcomes. It does not generate or execute SQL; SQLite 3.37.0 and Windows acceptance remain open.
+
+
+## 30. C1 ordinal-2 baseline fingerprint and fixture contract — 2026-12-16
+
+The normative document is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`. It distinguishes raw file SHA-256 from semantic database fingerprints; defines accepted ordinal-1 fixture provenance, pre/post inventory scope, schema and source row encoding by SQLite storage class, explicit exclusions, and isolated backup/restore comparison. The actual fixture, artifact checksums, pre/post fingerprint values, canonical byte grammar, executable implementation and exact-runtime evidence remain open; no values are guessed.
