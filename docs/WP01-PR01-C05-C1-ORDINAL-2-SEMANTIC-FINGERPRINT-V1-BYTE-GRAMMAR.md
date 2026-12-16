@@ -1,0 +1,172 @@
+# C1 Ordinal-2 Semantic Fingerprint v1 — Exact Byte Grammar
+
+Status: DESIGN CLOSED — IMPLEMENTATION, GOLDEN-VECTOR REPRODUCTION AND RUNTIME EVIDENCE OPEN  
+Date: 2026-12-16  
+Applies to: C1 ordinal 1 pre-state and ordinal 2 post-state  
+Normative parent: `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`
+
+This document freezes the canonical envelope, typed value encoding, inventory hierarchy, sorting, and SHA-256 framing. It defines no SQL, migration, fixture bytes, executable code, or runtime result. It does not authorize implementation or migration execution.
+
+## 1. Immutable profile identifiers
+
+- Fingerprint profile: `clea-sqlite-semantic-fingerprint/1`
+- Envelope schema: `clea-sqlite-semantic-fingerprint-envelope/1`
+- Value/record codec: `clea-sqlite-value-record/1`
+- Digest: SHA-256
+- Integer and length byte order: unsigned/signed big-endian as specified below
+- Database encoding admitted by this profile: exact SQLite encoding name `UTF-8` only
+- JSON canonicalization: RFC 8785 JCS, UTF-8, no BOM, no trailing newline
+
+Profile identifiers are exact, case-sensitive ASCII strings. Unknown identifiers fail closed. No alias, negotiation, normalization, or fallback is permitted.
+
+## 2. Primitive byte functions
+
+All lengths and counts in this profile are unsigned 64-bit big-endian integers (`U64BE`). A value outside `0..2^64-1` is invalid. No varint, platform-native integer, delimiter-only framing, or implicit terminator is allowed.
+
+- `FRAME(x) = U64BE(byte_length(x)) || x`
+- `COUNTED(items) = U64BE(item_count) || FRAME(item_1) || ... || FRAME(item_n)`
+- `ASCII(s)` is the exact ASCII byte sequence of the stated literal.
+- `UTF8(s)` is strict UTF-8 encoding of Unicode scalar values. Invalid scalar sequences are rejected; replacement characters MUST NOT be inserted.
+- Hexadecimal digest strings in the JSON envelope are exactly 64 lowercase ASCII hexadecimal characters.
+
+For each digest node, the input is exactly:
+`ASCII(domain) || 0x00 || ASCII("v1") || 0x00 || U64BE(payload_length) || payload`.
+The SHA-256 output is represented in descriptors as lowercase hexadecimal. Domain strings below are exact and case-sensitive.
+
+## 3. SQLite value codec
+
+Every SQLite value is encoded as:
+`VALUE = one_byte_tag || U64BE(payload_length) || payload`.
+
+| SQLite storage class | Tag | Payload |
+|---|---:|---|
+| NULL | `0x00` | empty |
+| INTEGER | `0x01` | exactly 8-byte signed two's-complement big-endian |
+| REAL | `0x02` | exactly 8-byte IEEE-754 binary64 big-endian bit pattern |
+| TEXT | `0x03` | exact UTF-8 bytes returned for the SQLite TEXT value |
+| BLOB | `0x04` | exact BLOB bytes |
+
+INTEGER values outside signed 64-bit range are invalid. REAL values are not decimal-formatted, rounded, or converted through JSON numbers. Preserve the exact binary64 bit pattern, including signed zero. NaN and infinities are rejected by this profile unless a future profile explicitly defines them; they are not silently normalized. TEXT is accepted only when the UTF-8 database encoding is verified and the API yields exact UTF-8 bytes without replacement. Embedded NUL is preserved as a byte. BLOB is never decoded.
+
+The empty payload still carries its tag and zero length. SQL NULL is never represented as empty TEXT or omitted JSON. A runtime unable to expose these exact representations blocks fingerprinting.
+
+## 4. Record and row codec
+
+A record is an ordered sequence of named fields. Its encoding is:
+
+`RECORD = ASCII("CRD1") || U64BE(field_count) || FIELD_1 || ... || FIELD_n`
+
+Each field is:
+
+`FIELD = FRAME(UTF8(field_name)) || VALUE(sqlite_value)`
+
+Field names are exact ASCII identifiers defined by the inventory mapping. Field order is fixed by the relevant mapping below, not alphabetic order. Duplicate field names, unknown fields, missing fields, and type mismatches are invalid.
+
+A table data row is encoded as:
+
+`ROW = ASCII("ROW1") || U64BE(column_count) || (U64BE(column_ordinal) || VALUE(value))...`
+
+Column ordinals are zero-based and contiguous in the exact `table_xinfo` order. Hidden/generated columns are included exactly as reported; a table descriptor identifies each column's cid, name, declared type, not-null flag, default value, PK ordinal, and hidden code. The value count must equal the complete column inventory count. Rows are sorted by unsigned lexicographic comparison of the complete encoded ROW bytes. Equal rows are retained; multiplicity is significant.
+
+## 5. Inventory construction and ordering
+
+All textual SQLite metadata is obtained from the admitted UTF-8 database using the exact SQLite 3.37.0 target runtime. SQL text is the exact TEXT value returned by SQLite metadata; do not parse, pretty-print, normalize whitespace, rewrite quoting, or reconstruct it from source DDL.
+
+### 5.1 Schema inventory
+
+The schema inventory contains every row returned by `sqlite_schema` for application objects, including tables, indexes, triggers and views. It also includes the complete introspection result sets for:
+- `PRAGMA table_xinfo(<table>)` for every table;
+- `PRAGMA index_list(<table>)` for every table;
+- `PRAGMA index_xinfo(<index>)` for every index reported;
+- `PRAGMA foreign_key_list(<table>)` for every table.
+
+Each result row is encoded as a RECORD using the exact result-column names and order returned by the target SQLite API. The mapping is fixed by the SQLite 3.37.0 API contract; the implementation MUST publish the complete mapping in its executable profile and golden vectors. Every result row is included, including autoindexes and generated/hidden columns. The only excluded `sqlite_schema` rows are SQLite's own internal `sqlite_%` metadata objects that are not application schema objects; the exclusion is by exact name prefix and object role, is recorded in the envelope, and does not exclude autoindex metadata returned by `index_list`/`index_xinfo`. Any non-`sqlite_%` object not in the expected inventory is a hard rejection, not an exclusion.
+
+Schema object ordering is unsigned lexicographic UTF-8 byte order by `type`, then `name`, then `tbl_name`. Within each object, introspection rows retain the documented sequence/ordinal order; where the API does not guarantee a unique order, sort by complete encoded RECORD bytes and retain duplicates. Object SQL NULL is encoded as NULL, not empty text.
+
+### 5.2 Source inventory
+
+Include every recognized source object, including empty objects. Each source object descriptor includes exact object identity, column inventory, row count as a canonical decimal string, and a row-multiset digest. Source objects sort by unsigned lexicographic UTF-8 bytes of exact object name. Source rows use the ROW codec and sort as specified in §4.
+
+### 5.3 Active business inventory
+
+For each of the 20 active business tables, include exact table identity and row count as a canonical decimal string, including zero-row tables. Rows use the same ROW codec and sorting. The 21st table, `installation_metadata`, is represented in the separate metadata inventory, not duplicated here. For ordinal-1 pre-state, the active business inventory is an explicit empty inventory with the profile's fixed empty digest; do not omit it.
+
+### 5.4 Metadata and ledger inventory
+
+Installation/genesis metadata rows are encoded as complete ordered records and sorted by exact UTF-8 key bytes. The C1 ledger projection is encoded in the exact field order:
+`lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, predecessor_artifact_id, predecessor_artifact_sha256`.
+Ordinal numeric values use the INTEGER value codec. The four excluded ordinal-2 ledger fields remain independently checked and are not added to this projection:
+`pre_fingerprint_sha256, post_fingerprint_sha256, manifest_digest_sha256, applied_at_utc`.
+No other ledger field may be excluded.
+
+## 6. Hierarchical digest graph
+
+Each component digest uses the domain framing in §2. Its payload is `COUNTED` over the exact child byte encodings, unless stated otherwise.
+
+| Node | Domain | Child sequence |
+|---|---|---|
+| Row | `CLEA-SQLITE-ROW` | one complete ROW encoding |
+| Table data | `CLEA-SQLITE-TABLE-DATA` | sorted complete ROW encodings |
+| Table descriptor | `CLEA-SQLITE-TABLE-DESCRIPTOR` | one complete table RECORD |
+| Table | `CLEA-SQLITE-TABLE` | table descriptor bytes, table-data digest bytes |
+| Schema inventory | `CLEA-SQLITE-SCHEMA-INVENTORY` | sorted schema-object RECORDs and introspection RECORDs |
+| Source inventory | `CLEA-SQLITE-SOURCE-INVENTORY` | sorted source object descriptors and table-data digests |
+| Active inventory | `CLEA-SQLITE-ACTIVE-INVENTORY` | 20 sorted active table descriptors and table digests |
+| Metadata inventory | `CLEA-SQLITE-METADATA-INVENTORY` | sorted installation metadata records and ledger projection RECORD |
+| Semantic envelope | `CLEA-SQLITE-SEMANTIC-FINGERPRINT` | canonical JCS envelope bytes |
+
+For the Row node, the payload is the complete ROW bytes (not a COUNTED list). For every other row in the table, the table-data digest includes the row count and every sorted row encoding, retaining duplicates. A table digest payload is `COUNTED([table_descriptor_bytes, raw_32_byte_table_data_digest])`. Inventory digests include child digests as raw 32-byte values, not their hexadecimal text, and include explicit zero-child counts. No digest is computed by concatenating variable-length values without FRAME/COUNTED framing.
+
+The schema inventory's ordered child stream is: schema-object records in §5.1 order, then for each table in the same object order its table_xinfo records, index_list records, index_xinfo records (index name order), and foreign_key_list records. Each record is individually FRAMEd by COUNTED. The implementation must emit a machine-readable inventory manifest showing the stream order and record counts; this manifest is evidence, not an input that may override live introspection.
+
+## 7. Exact canonical JSON envelope
+
+The envelope is a JSON object with exactly these 15 keys; no additional or missing key is permitted:
+
+| Key | JSON type | Rule |
+|---|---|---|
+| `active_inventory_sha256` | string | 64 lowercase hex |
+| `database_encoding` | string | exact `UTF-8` |
+| `envelope_version` | string | exact `clea-sqlite-semantic-fingerprint-envelope/1` |
+| `integrity_results` | object | exactly `foreign_key_check` and `quick_check`; values `PASS` and `ok` |
+| `ledger_projection_sha256` | string | 64 lowercase hex |
+| `lineage_id` | string | exact admitted C1 lineage ID |
+| `metadata_inventory_sha256` | string | 64 lowercase hex |
+| `ordinal_decimal` | string | canonical base-10 nonnegative integer; no leading zero except `0` |
+| `profile_id` | string | exact `clea-sqlite-semantic-fingerprint/1` |
+| `schema_inventory_sha256` | string | 64 lowercase hex |
+| `scope` | string | exactly `ORDINAL_1_PRE` or `ORDINAL_2_POST` |
+| `source_disposition` | string | exact registered C1 disposition |
+| `source_inventory_sha256` | string | 64 lowercase hex |
+| `user_version_decimal` | string | canonical base-10 nonnegative integer |
+| `active_business_table_count_decimal` | string | exact canonical decimal count; `0` for pre-state and `20` for ordinal-2 post-state |
+
+The envelope does not contain raw file paths, raw file checksums, timestamps, runtime build strings, Manifest digest, SQL artifact checksum, or the pre/post fingerprint fields themselves. Those are separate evidence/predicate inputs. The ordinal-2 ledger projection digest is included; its four excluded fields are validated independently under the parent contract.
+
+The JSON object is serialized using RFC 8785 JCS. All large or potentially 64-bit integer values are decimal strings; JSON numbers are prohibited in the envelope. No floats, negative zero, duplicate keys, non-finite values, BOM, or trailing newline are allowed. Arrays are not used in the envelope, avoiding an implicit ordering surface. The canonical UTF-8 envelope bytes are hashed as specified in §2.
+
+## 8. Scope predicates
+
+For `ORDINAL_1_PRE`, require exact ordinal 1, `user_version=1`, accepted ordinal-1 ledger/predecessor identity, admitted source inventory/disposition, and absence of all ordinal-2 objects and ordinal-2 ledger row.
+
+For `ORDINAL_2_POST`, require exact ordinal 2, `user_version=2`, exact ordinal-1 and ordinal-2 contiguous ledger chain, exact 21 STRICT application tables, 13 explicit indexes, 34 triggers, nine installation/genesis metadata rows, all 20 active business tables empty, and unchanged source inventory/disposition. All scope predicates are evaluated independently before envelope construction; the envelope is not a substitute for predicate evaluation.
+
+The parent contract's exact 7-field ledger projection and four independently validated exclusions are mandatory. No Manifest digest is fed back into the post-fingerprint.
+
+## 9. Golden-vector obligations
+
+Before implementation acceptance, publish:
+1. primitive vectors for U64BE boundaries, FRAME, NULL/INTEGER/REAL/TEXT/BLOB, RECORD and ROW;
+2. a schema-object vector with table, explicit index, autoindex, trigger, FK, CHECK and STRICT metadata;
+3. a source inventory vector with empty table, duplicate rows, all five SQLite storage classes, embedded NUL TEXT, signed zero REAL, and integer boundaries;
+4. complete ordinal-1 pre-envelope and ordinal-2 post-envelope canonical bytes, lengths and final digests;
+5. negative vectors for changed bytes, changed row multiplicity, row reorder, object reorder, missing/extra field, wrong JSON type, invalid UTF-8, unknown profile, wrong scope, excluded-ledger-field mutation, and a non-UTF-8 database.
+
+Golden vectors are specifications until reproduced by executable tests against exact SQLite 3.37.0 and the selected implementation runtime. Do not invent fixture-specific digests or report unexecuted vectors as verified.
+
+## 10. Closure boundary
+
+This document closes the design-level byte grammar and envelope field set. The executable mapping of every SQLite 3.37.0 PRAGMA result column, code implementation, golden-vector reproduction, canonical fixture/checksum, actual pre/post digests, failure injection, Online Backup/restore, and Windows runner acceptance remain implementation/evidence work.
+
+No SQL/DDL, migration, database fixture, fingerprint implementation, or runtime test is generated or executed by this design. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
