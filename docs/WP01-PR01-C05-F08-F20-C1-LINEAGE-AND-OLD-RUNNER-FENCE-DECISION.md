@@ -257,3 +257,13 @@ This closes design only. No SQL artifact, checksum, fingerprint, runner, migrati
 The authoritative physical contract is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. Ordinal 1 creates the five STRICT C1 metadata/source tables, exact append-only and lineage-state guards, complete typed source inventory, initial source disposition/history, lineage state and ordinal-1 C1 ledger in one `BEGIN IMMEDIATE` transaction. It leaves source rows in place and creates no active Task/TaskRevision/event/projection graph. The original `schema_migrations` ledger remains immutable; C1 uses `c1_migration_ledger`; `PRAGMA user_version` mirrors the active C1 ordinal only.
 
 The previous sequence that placed LA-01 at ordinal 2 is superseded. Correct sequence: ordinal 1 `c1_0001_lineage_bootstrap_v1`; ordinal 2 `c1_0002_core_schema_baseline_v1`; ordinal 3 `c1_0003_process_creation_observation_v1`. This corrects the dependency because metadata-only ordinal 1 does not create the parent application schema required by LA-01. Ordinal-2 core schema design/materialization is a separate prerequisite. Exact SQL bytes/checksums/fingerprints and all runtime evidence remain open; no migration is executed.
+
+
+
+## 16. C1 ordinal-2 Core Schema Baseline binding — 2026-12-16
+
+The authoritative core-schema design is `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md`. Ordinal 2 `c1_0002_core_schema_baseline_v1` creates the exact 21-table STRICT active application schema and its indexes/triggers only when ordinal-1 disposition is exactly `NO_LEGACY_SOURCE`. It creates empty business tables and the EventStore genesis/profile metadata; it creates no task, revision, conflict, authorization, attempt, event, transaction, projection, result, evidence or recovery rows. It does not create `schema_migrations` or modify the original v1-v6 lineage.
+
+`LEGACY_IMPORT_DEFERRED` remains on the metadata-only C1 ordinal-1 lineage. Ordinal 2 is not eligible; no legacy source table is renamed, copied, normalized or mutated. The Host remains maintenance-only. Unknown or mixed baselines remain blocked.
+
+LA-01 is ordinal 3 and requires exact ordinal-1 and ordinal-2 committed predecessors, `user_version=2`, and `NO_LEGACY_SOURCE`. The C1 sequence is therefore: ordinal 1 metadata/bootstrap; ordinal 2 new core schema; ordinal 3 LA-01 observation schema. Exact SQL/checksums/fingerprints/runtime evidence remain open. No DDL or migration is executed.
