@@ -695,3 +695,8 @@ The conformance acceptance gate now matches its expanded test catalogue exactly 
 ## 40. Semantic Fingerprint v1 primitive golden-vector audit — 2026-12-16
 
 The new primitive vector document binds P-001–P-022 to the frozen v1 codec: U64BE, FRAME, COUNTED, storage-class VALUE, RECORD, ROW, and one complete Row digest preimage/output. The catalogue is fixture-independent and does not invent schema, data, ledger, Envelope or final fingerprint values. The printed vectors are a deterministic reference baseline; independent oracle reproduction and target implementation execution remain mandatory and have not been claimed. No SQLite runtime, fixture, SQL, migration or tests were executed.
+
+
+## 41. Semantic Fingerprint v1 component-vector consistency audit — 2026-12-16
+
+The synthetic component-vector document is bound to the normative descriptor field order and digest graph. It explicitly feeds raw 32-byte Row digests (not ROW encodings) into the table-data COUNTED stream, then binds the resulting raw table-data digest to the table node and inventory pair codecs. One-pair source/active/metadata examples are identified as pair-codec vectors only; they do not waive the exact full-inventory cardinalities. Synthetic digest-looking descriptor fields are not represented as live C1 fixture facts. No independent oracle, application test, SQLite 3.37.0 runtime or database fixture execution is claimed.
