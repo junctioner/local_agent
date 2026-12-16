@@ -237,3 +237,8 @@ Still open:
 - statement-level failure-injection, backup/restore, and Windows runner evidence.
 
 These are intentionally concrete artifacts/evidence and cannot be filled with placeholders or guesses. This document does not authorize generating SQL or executing a migration. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
+
+
+## 13. Conformance acceptance binding
+
+Executable acceptance is governed by `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CONFORMANCE-ACCEPTANCE-CONTRACT.md`. That contract defines the mandatory primitive, schema, data, metadata/ledger, envelope, metamorphic, scope and evidence tests. The combined C1 schema scope is five STRICT tables from ordinal 1 plus 21 STRICT tables created by ordinal 2; ordinal-2 index/trigger counts are additions to the ordinal-1 inventory. The semantic fingerprint profile binds every introspection group to its parent object and covers source object types table/index/trigger/view.
