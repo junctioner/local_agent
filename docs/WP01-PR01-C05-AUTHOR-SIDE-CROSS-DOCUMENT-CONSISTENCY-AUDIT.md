@@ -417,3 +417,10 @@ No runtime code, DDL, migration, adapter, test, credential or Executor state was
 Cross-document invariant: M2.9.2 retains seven TaskRevision fields; `schema_version` stores the one exact v1 opaque selector; the Application registry descriptor maps it to the three C-01 envelope identifiers; M2.10.6's shared ContractVersion remains a lexical-only controlled string; M2.9.3's earlier two-part example is illustrative and unsupported as a TaskRevision registry entry. No loose split parsing, alias, fallback, inferred historical mapping or additional digest-profile column is allowed.
 
 C-02 error mapping remains `TASK_REVISION_READ_CONTRACT_UNSUPPORTED` for unsupported persisted selectors. Runtime compatibility remains NOT DEMONSTRATED until implementation tests and exact-version evidence exist. F02, F05 and F08/F20 remain separate open design/evidence items.
+
+
+## 13. C05-F02 duplicate and atomic-write consistency closure — 2026-12-16
+
+**F02 DESIGN: CLOSED.** The authoritative decision is `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`. M2.9.2's composite primary key, task-scoped digest UNIQUE constraint and append-only rule are retained. M2.9.3's duplicate branch is refined to a no-op return of the existing revision. Exact duplicate matching compares payload bytes and complete contract descriptor, not digest alone. Classification occurs within `BEGIN IMMEDIATE` before any writes; new revision, aggregate pointer, event and projection commit atomically. Integrity mismatch is not treated as a normal duplicate or fabricated TaskConflict reason code.
+
+Implementation concurrency/rollback tests remain pending; no runtime evidence is claimed. C05-F05 and F08/F20 remain separate.
