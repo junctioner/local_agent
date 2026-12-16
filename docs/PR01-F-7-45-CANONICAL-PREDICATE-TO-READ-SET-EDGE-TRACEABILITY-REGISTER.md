@@ -200,3 +200,12 @@ Identify the smallest owner evidence package that can close each gap. Do not all
 ---
 
 F7.45 logical edge traceability only. It does not establish concrete adapter implementation, operational readiness or global AUTH-31 completeness.
+
+
+## 8. C05-F03 current Launch conditional-edge disposition — 2026-12-16
+
+The controlling decision is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-READSET-EXCLUSION-AND-CLOSURE.md`.
+
+P-05's TaskRevision/revision-binding edge is conditional in the general traceability model and **EXCLUDED** from the currently admitted Launch predicate under AUTH-31.2.10 XCR-01. No TaskRevision, request_revision, current_revision, request_digest or Policy/Authorization binding reader is part of the mandatory Launch set. Projection cursor edges are likewise excluded from Launch event uniqueness and transaction-group membership proof under XCR-02. Required Evidence, Attempt, Task, event, ledger-head, transaction-group and RO-UoW capabilities remain as already mapped.
+
+This closes the C05-F03 design question only. It does not change the broader predicate graph, resolve LA-01/LV-01/LV-02/VS-01, or prove any concrete adapter edge.
