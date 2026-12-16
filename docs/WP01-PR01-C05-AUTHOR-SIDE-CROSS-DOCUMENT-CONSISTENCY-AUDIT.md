@@ -513,3 +513,17 @@ Consistency checks:
 - No DDL, migration, runtime adapter, tests or process execution is introduced by this policy update.
 
 Policy design is closed; implementation and engineering evidence remain open.
+
+## 20. LA-01 physical schema cross-document consistency — 2026-12-16
+
+LA-01 §12 is the normative physical contract; M2.9.3 §16 binds its repository/UoW interfaces; F17 §20 and Queue §26 record status and remaining evidence. The design is consistent with M2.9.2's SQLite 3.37.0 STRICT tables, explicit foreign keys, BEGIN IMMEDIATE write transactions, append-only triggers, UTC timestamp convention, and immutable migration artifacts under the C1 lineage.
+
+Key invariants checked:
+- Observation row and sequence allocation commit together in an independent transaction before any business event transaction.
+- The business `audit_transactions` row references the committed observation sequence; the FK makes a not-yet-committed observation unavailable to the event transaction.
+- The event verifier still checks task/attempt/session equality; the sequence FK alone does not prove those semantic associations.
+- Event payload, Evidence schema/manifest, ReasonCode, existing event grouping and F03 exclusion set are unchanged.
+- An indeterminate or missing capture cannot produce `execution.start_failed`; no crash-recovery synthesis is permitted.
+- C1 migration must materialize exact artifacts and accepted fingerprints before admission; no original v1–v6 migration is modified.
+
+This is a design consistency pass, not implementation verification. No DDL, migration, runtime code or tests were executed; concrete C1 migration, adapter, tests and acceptance evidence remain open.
