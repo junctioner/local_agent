@@ -297,3 +297,7 @@ The statement specification is not executable SQL and does not materialize artif
 
 
 The linked statement specification now freezes exactly 79 mutating statements with stable IDs S001–S079: 21 table DDL, 13 index DDL, 34 trigger DDL, nine individual metadata INSERTs, one C1 ledger INSERT and one `PRAGMA user_version=2`. Read-only postcondition queries are a separately versioned runner contract.
+
+## 12. Baseline fingerprint and fixture binding — 2026-12-16
+
+The normative fingerprint and fixture contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`. It defines the provenance of the ordinal-1 positive fixture, the pre-migration source/schema fingerprint, the ordinal-2 post-schema/data fingerprint, exact storage-class-aware source inventory, and the separation of raw file checksums from semantic fingerprints. The exact canonical byte profile, fixture/checksum, actual fingerprints, executable implementation and SQLite 3.37.0 evidence remain open. No generated or executed artifact is implied by this binding.
