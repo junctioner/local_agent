@@ -533,9 +533,9 @@ class Ordinal3IndependentMetadataProjectionTests(unittest.TestCase):
             db.execute(
                 "INSERT INTO c1_migration_ledger VALUES "
                 "('L',1,'c1_0001_lineage_bootstrap_v1',?,NULL,NULL,NULL),"
-                "('L',2,'c1_0002_core_schema_baseline_v1',?,1,'c1_0001_lineage_bootstrap_v1'),"
-                "('L',3,'c1_0003_process_creation_observation_v1',?,2,'c1_0002_core_schema_baseline_v1')",
-                ("a" * 64, "b" * 64, "c" * 64),
+                "('L',2,'c1_0002_core_schema_baseline_v1',?,1,'c1_0001_lineage_bootstrap_v1',?),"
+                "('L',3,'c1_0003_process_creation_observation_v1',?,2,'c1_0002_core_schema_baseline_v1',?)",
+                ("a" * 64, "b" * 64, "a" * 64, "c" * 64, "b" * 64),
             )
             metadata = [
                 ("installation_id", "00000000-0000-4000-8000-000000000001", created),
