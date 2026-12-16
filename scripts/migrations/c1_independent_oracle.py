@@ -1,9 +1,10 @@
-"""Independent read-only SQLite introspection oracle (foundation stage).
+"""Independent read-only SQLite oracle for C1 schema and semantic fingerprints.
 
-No CLEA production module is imported. This stage verifies the SQLite input
-boundary and independently emits typed schema/introspection bytes. It is not
-the complete C1 fingerprint oracle: source/active/metadata inventories and
-the normative 15-key JCS envelope are deliberately not claimed here.
+No CLEA production module is imported. The module independently serializes
+SQLite schema/introspection, source/active/metadata inventories, ledger
+projection, and the normative semantic fingerprint envelope. Ordinal-3
+fingerprinting requires separately admitted physical evidence supplied by the
+caller; the legacy schema-only inspector remains available for diagnostics.
 """
 from __future__ import annotations
 
