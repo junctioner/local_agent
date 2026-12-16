@@ -29,7 +29,7 @@ One and only one ordinal-2 write transaction contains:
 - C1 ordinal-2 ledger insertion;
 - `PRAGMA user_version=2`.
 
-The transaction is committed once. Fresh read-only postflight is performed after closing the migration connection. No external operation occurs inside the SQLite transaction.
+The immutable migration artifact contains exactly **79 mutating SQL/PRAGMA statements**: S001–S021 (21 tables), S022–S034 (13 indexes), S035–S068 (34 triggers), S069–S077 (nine separate metadata INSERTs), S078 (one C1 ordinal-2 ledger INSERT), and S079 (`PRAGMA user_version=2`). The statement ID is stable and the statement ordinal is the execution order. Read-only validation queries are a separately versioned MigrationRunner postcondition set; they are not hidden or interleaved artifact statements. The transaction is committed once. Fresh read-only postflight is performed after closing the migration connection. No external operation occurs inside the SQLite transaction.
 
 ## 3. Ordered statement catalog
 
@@ -37,7 +37,7 @@ Each item below is one independently executed statement. The later SQL artifact 
 
 ### Group A — 21 STRICT table definitions
 
-Create in this exact order:
+Create in this exact order. Statement IDs S001–S021 correspond one-to-one with this list:
 
 1. `installation_metadata` — M2.9.2 §4.2; key/value/updated timestamp.
 2. `tasks` — M2.9.2 §4.3; task identity/current revision/timestamps; deferred composite FK to TaskRevision.
@@ -65,7 +65,7 @@ All 21 are STRICT. No table may be omitted, split into a later C1 migration or c
 
 ### Group B — 13 explicit indexes
 
-Create in this exact order:
+Create in this exact order. Statement IDs S022–S034 correspond one-to-one with this list:
 1. `idx_task_revisions_task_revision_desc` — `task_revisions(task_id, request_revision DESC)`.
 2. `idx_authorization_requests_task_created` — `authorization_requests(task_id, created_at_utc)`.
 3. `idx_capability_tokens_state_expiry` — `capability_tokens(token_state, expires_at_utc)`.
@@ -84,7 +84,7 @@ Do not create a duplicate explicit index for a PK/UNIQUE constraint, especially 
 
 ### Group C — 34 trigger definitions
 
-Create in this exact order, each as its own statement:
+Create in this exact order, each as its own statement. Statement IDs S035–S068 correspond one-to-one with the numbered trigger list:
 
 1–2. `tasks_identity_immutable`, `tasks_no_delete`.
 3–4. `task_revisions_no_update`, `task_revisions_no_delete`.
@@ -115,7 +115,7 @@ The exact trigger SQL, WHEN predicates, RAISE behavior and names are frozen only
 
 ### Group D — installation/genesis metadata seed
 
-Insert exactly these nine key/value records into `installation_metadata`, each with the same ordinal-2 UTC initialization timestamp:
+Insert exactly these nine key/value records into `installation_metadata`, each with the same ordinal-2 UTC initialization timestamp. Each row is a separate INSERT statement, in the listed order, with statement IDs S069–S077; no multi-row INSERT is used:
 1. `installation_id` — fresh cryptographically random installation identifier.
 2. `database_created_at_utc` — exact initialization timestamp.
 3. `last_event_sequence` — text value `0`.
@@ -140,7 +140,7 @@ Execute individual read/check statements to verify:
 - `PRAGMA quick_check` returns exactly `ok`;
 - computed post-schema fingerprint matches the frozen manifest descriptor.
 
-Only then insert exactly one C1 ordinal-2 ledger record with exact artifact ID, raw-byte checksum, predecessor identity/checksum, pre-fingerprint, post-fingerprint and manifest digest. Set `PRAGMA user_version=2`; read back both ledger and PRAGMA and require exact agreement before COMMIT.
+Only then execute S078: insert exactly one C1 ordinal-2 ledger record with exact artifact ID, raw-byte checksum, predecessor identity/checksum, pre-fingerprint, post-fingerprint and manifest digest. Execute S079: set `PRAGMA user_version=2`. Read back both ledger and PRAGMA and require exact agreement before COMMIT.
 
 ## 4. Foreign-key dependency map
 
@@ -162,7 +162,7 @@ No ON DELETE CASCADE is allowed on authoritative records. All semantic same-task
 ## 5. Frozen statement and fingerprint requirements
 
 The eventual artifact must include:
-- a manifest-bound exact statement ordinal and stable statement ID for each statement;
+- exactly 79 mutating statements with contiguous ordinals and stable IDs S001–S079 as assigned above;
 - raw-byte artifact SHA-256 (not normalized SQL);
 - exact predecessor artifact/checksum and C1 ordinal;
 - pre/post fingerprint descriptors and algorithm versions;
