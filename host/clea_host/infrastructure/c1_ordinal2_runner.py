@@ -201,28 +201,28 @@ def _assert_in_transaction_postconditions(
         "pre_bootstrap_fingerprint_sha256, post_bootstrap_fingerprint_sha256, created_at_utc "
         "FROM main.c1_lineage_state"
     ).fetchall()
-    expected_lineage = ((
+    expected_lineage = [(
         1, LINEAGE_ID, "clea-migration-lineage/1", "clea-migration-manifest-jcs/1",
         ORDINAL_1_ARTIFACT_ID, "c1-fresh-empty-sqlite-utf8-v1", "ACTIVE",
         ordinal1_admission["manifest_digest_sha256"],
         ordinal1_admission["pre_fingerprint_sha256"],
         ordinal1_admission["post_fingerprint_sha256"],
         ordinal1_admission["operation_timestamp_utc"],
-    ),)
+    )]
     if lineage != expected_lineage:
-        raise Ordinal2Rejected(f"Ordinal-1 lineage state changed during ordinal-2 migration: actual={lineage!r}; expected={expected_lineage!r}")
+        raise Ordinal2Rejected("Ordinal-1 lineage state changed during ordinal-2 migration")
 
     disposition = connection.execute(
         "SELECT state_id, disposition, inventory_digest_sha256, baseline_id, "
         "classified_at_utc, contract_version FROM main.c1_source_disposition"
     ).fetchall()
-    expected_disposition = ((
+    expected_disposition = [(
         1, "NO_LEGACY_SOURCE",
         ordinal1_admission["inventory_digest_sha256"],
         "c1-fresh-empty-sqlite-utf8-v1",
         ordinal1_admission["operation_timestamp_utc"],
         "clea-source-disposition/1",
-    ),)
+    )]
     if disposition != expected_disposition:
         raise Ordinal2Rejected("Ordinal-1 source disposition changed during ordinal-2 migration")
 
@@ -230,11 +230,11 @@ def _assert_in_transaction_postconditions(
         "SELECT transition_id, from_disposition, to_disposition, inventory_digest_sha256, "
         "contract_id, operation_id, occurred_at_utc FROM main.c1_source_disposition_history"
     ).fetchall()
-    expected_history = ((
+    expected_history = [(
         ordinal1_admission["transition_id"], None, "NO_LEGACY_SOURCE",
         ordinal1_admission["inventory_digest_sha256"], "clea-source-disposition/1",
         ordinal1_admission["operation_id"], ordinal1_admission["operation_timestamp_utc"],
-    ),)
+    )]
     if history != expected_history:
         raise Ordinal2Rejected("Ordinal-1 source disposition history changed during ordinal-2 migration")
 
