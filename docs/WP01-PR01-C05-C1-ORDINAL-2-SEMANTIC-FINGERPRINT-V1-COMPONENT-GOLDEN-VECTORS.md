@@ -111,7 +111,7 @@ The active inventory pair is FRAME(descriptor RECORD) || raw 32-byte table-data 
 
 The pair's initial 8-byte descriptor length is \`00000000000000db\`; the final 32 bytes are the raw digest \`53d390ef708d210a412f0dec360b7ced6c54265979ffacabb823ada38180b312\`.
 
-This one-pair example is only a pair-codec vector. It is **not** a valid complete active inventory: the normative active inventory requires exactly 20 named table pairs, including zero-row tables.
+This one-pair example is only a pair-codec vector. It is **not** a valid complete ordinal-2 post-state active inventory, which requires exactly 20 named table pairs including zero-row tables. The ordinal-1 pre-state active inventory has zero pairs because the 20 tables are created only by ordinal 2.
 
 ## 5. Component C-004 — Source-object descriptor and pair framing
 
@@ -145,7 +145,7 @@ For synthetic table name \`installation_metadata\`, row count 1, and the example
 
 \`0000000000000015696e7374616c6c6174696f6e5f6d65746164617461000000000000000153d390ef708d210a412f0dec360b7ced6c54265979ffacabb823ada38180b312\`
 
-This one-pair example tests pair framing only. A valid metadata inventory must contain exactly six table pairs, with the exact six table names and table-data digests specified in the normative profile. The ordinal-2 ledger row uses its seven-field projection and local ROW ordinals 0–6; all other metadata rows use their full table_xinfo cids.
+This one-pair example tests pair framing only. A valid ordinal-1 pre-state metadata inventory contains exactly five C1 control-table pairs; ordinal-2 post-state contains exactly six pairs, adding `installation_metadata`. The ordinal-2 ledger row uses its seven-field projection and local ROW ordinals 0–6; all other metadata rows use their full table_xinfo cids.
 
 ## 7. Required negative and metamorphic checks
 
