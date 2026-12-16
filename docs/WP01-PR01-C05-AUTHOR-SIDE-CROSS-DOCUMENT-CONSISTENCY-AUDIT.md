@@ -580,3 +580,8 @@ Consistency invariants:
 - Artifact/checksum/fingerprints and runtime acceptance remain open; design closure does not imply executable SQL or successful tests.
 
 No migration artifact, DDL, database, installer or test was created or executed.
+
+
+## 24. C1 ordinal-1 physical design and sequence reconciliation — 2026-12-16
+
+The authoritative C1 ordinal-1 design is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. It defines metadata-only bootstrap and does not create the parent application schema required by LA-01. Therefore the prior assignment of LA-01 to ordinal 2 is superseded. The reconciled order is ordinal 1 `c1_0001_lineage_bootstrap_v1`, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 `c1_0003_process_creation_observation_v1`. The LA-01 contract and materialization docs have been updated to ordinal 3; M2.9.2 and M2.10.7 bindings reflect the same order. Remaining open item is ordinal-2 core-schema design/materialization; actual checksums/fingerprints/runtime evidence remain open. No execution is claimed.
