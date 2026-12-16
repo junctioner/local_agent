@@ -1,7 +1,7 @@
 # C1 independent database oracle — implementation status
 
-Date: 2026-12-16
-Branch: `impl/wp02-c1-migration-materialization`
+Date: 2026-12-17
+Branch: `impl/wp02-c1-oracle-ordinal3-cli-tests`
 
 ## Current stage
 
@@ -67,3 +67,52 @@ No canonical expected digest is generated or guessed in this stage. Production m
 - Domain-separated digest preimages are now first-class evidence rather than implicit local variables. Tests assert the exact preimage framing and its SHA-256 result.
 - Projected row evidence now emits the exact Row preimages as well as Row bytes/digests. Table-data preimages are emitted for active and metadata/control tables. Active-table digest evidence includes table descriptor and table-node preimages.
 - These additions improve reproducibility, but they do not close fixture admission, non-empty source inventory, complete end-to-end oracle execution, or the full negative/mutation matrix.
+
+
+## 2026-12-17 status reconciliation — three-stage acceptance
+
+The branch head is now `2a8a857068b3bbe8664f51cc3f3e8b3dd90c441e`
+(`Fix ordinal-3 artifact evidence source`).
+
+The new test `tests/test_c1_three_stage_independent_oracle_acceptance.py`
+replays Ordinal 1, Ordinal 2, and Ordinal 3 in a disposable database and
+compares the independent read-only Oracle result with the Ordinal-3 post-state,
+Phase-A candidate, and Phase-B result. It also verifies that the database file
+SHA-256 is unchanged by Oracle inspection and that tampered external operation
+evidence is rejected.
+
+Exact SQLite 3.37.0 Acceptance passed at run `49802478946`. Its
+`SQLite 3.37.0 runtime gate` completed successfully, including the complete
+C1 migration contract suite. The run log reports **143 tests**, with no
+failures or errors; one host-runtime guard test was skipped because the runner
+already provided the exact required runtime.
+
+CLEA CI passed at run `49802108968`; both `windows-2022` and
+`ubuntu-latest` jobs succeeded, including syntax checks, Python compilation,
+JavaScript tests, Native Host tests, extension build, and package verification.
+A later duplicate CLEA CI run was cancelled; it is not the passing evidence
+record.
+
+This closes the three-stage disposable replay and its current Oracle equality
+checks. It does **not** close canonical fixture custody or the full independent
+oracle contract. In particular, expected evidence in the three-stage test is
+assembled from the runner operation results and immutable artifact identities;
+the canonical fixture-specific expected-output package, complete negative /
+metamorphic mutation matrix, and independent reproduction for non-empty
+recognized source inventories remain outstanding. Production migration
+execution remains disabled.
+
+### Next execution
+
+1. Add immutable fixture custody: create and freeze canonical pre/post fixture
+   images, record raw SHA-256 values, and prove every Oracle invocation leaves
+   each image byte-for-byte unchanged.
+2. Expand the independent Oracle negative and metamorphic matrix across schema
+   objects, PRAGMA evidence, typed rows, inventory framing, ledger lineage,
+   metadata, envelope serialization, and operation-evidence admission.
+3. Replace any remaining production-backed expected-value path with evidence
+   derived from separately admitted Manifest and operation records.
+4. Re-run exact SQLite 3.37.0 Acceptance and both CLEA CI platforms; record the
+   fixture hashes, artifact hashes, runtime source ID, test counts, and run IDs.
+5. Only after those results are stable, freeze canonical fixture-specific
+   expected outputs. Production migration execution remains disabled.
