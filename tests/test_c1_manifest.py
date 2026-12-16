@@ -162,6 +162,18 @@ class C1ManifestVerificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
             verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
 
+    def test_rejects_boolean_where_sqlite_integer_is_required(self):
+        value = manifest_object()
+        value["accepted_baselines"][0]["user_version"] = False
+        with self.assertRaisesRegex(ManifestRejected, "JSON integer"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
+    def test_rejects_boolean_foreign_keys_pragma(self):
+        value = manifest_object()
+        value["sqlite_compatibility"]["required_pragmas"]["foreign_keys"] = True
+        with self.assertRaisesRegex(ManifestRejected, "required_pragmas"):
+            verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
+
 
 if __name__ == "__main__":
     unittest.main()
