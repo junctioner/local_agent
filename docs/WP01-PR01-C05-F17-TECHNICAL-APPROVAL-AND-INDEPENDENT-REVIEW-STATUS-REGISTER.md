@@ -401,3 +401,12 @@ No migration artifact, runtime adapter, test or process execution has been creat
 **REPOSITORY/UoW DESIGN: CLOSED; IMPLEMENTATION/EVIDENCE: OPEN.** Normative source: LA-01 §14. The writer owns an independent transaction; the CreateProcessW call is never repeated after invocation; the reader reuses the caller-owned Launch RO-UoW snapshot. Commit uncertainty is non-retryable and prohibits the business event until observation durability is confirmed. Recovery is read-only classification only and never synthesizes an event, repeats process creation or automatically creates a fresh attempt.
 
 Typed internal outcomes distinguish invalid input, duplicate attempt, unconfirmed commit, pre-commit storage unavailability, integrity failure, unsupported contract, invalid UoW and incomplete read. They are not public ReasonCodes and do not reuse F04 TaskRevision read codes. No runtime code, migration, tests or process execution has been produced or run. execution_enabled=false; all Executors disabled.
+
+
+## 22. LA-01 Adapter Registry and canonical golden vectors — 2026-12-16
+
+**ADAPTER REGISTRY / CANONICALIZATION DESIGN: CLOSED; IMPLEMENTATION / EVIDENCE: OPEN.** Normative source: LA-01 §16–17. The initial exact registry tuple is `WIN32_CREATE_PROCESS_W / clea.win32.create_process_w / 1.0.0 / clea-process-creation-observation/1`. Registry entries are immutable; no alias, default, normalization or fallback is allowed. Adapter behavior changes require a new adapter version; envelope or digest semantics changes require a new record-format version.
+
+The exact 18-key v1 envelope, explicit-null and strict-type rules, DWORD range, timestamp format/order, UTF-8/JCS canonicalization, domain-separated SHA-256 profile and two deterministic golden vectors are now specified. `observation_sequence` is relational metadata and excluded from canonical bytes/digest. The INDETERMINATE boundary is corrected: a durable row requires captured BOOL FALSE and call-return time; if the API return itself is unknown, no row is persisted.
+
+Remaining: implement the immutable registry and canonicalizer; independently reproduce both vectors; add all positive/negative/boundary conformance tests; materialize the C1 migration and fingerprint; complete exact SQLite 3.37.0, crash/fault, backup/restore and old-runner acceptance. These are engineering evidence, not reviewer or separate authorization gates. No runtime code, DDL, migration or tests were run; execution_enabled=false and all Executors remain disabled.
