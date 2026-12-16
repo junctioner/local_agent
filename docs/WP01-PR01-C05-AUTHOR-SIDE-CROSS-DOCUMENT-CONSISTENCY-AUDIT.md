@@ -564,3 +564,19 @@ This is a documentation consistency pass, not implementation verification. No ad
 ### 22.1 SQL nullability hardening correction
 
 The LA-01 table specification now declares `call_returned_at_utc` and `api_returned_success` as SQL `NOT NULL`, rather than relying on a nullable paired CHECK expression. This is necessary because SQLite CHECK expressions that evaluate to NULL do not fail; the explicit column constraints make it impossible to persist a row when the API return itself was not captured. The INDETERMINATE branch remains limited to captured BOOL FALSE with missing immediate error capture. The LA-01 §16.5 prose and §12.3 semantics match this physical constraint.
+
+
+## 23. C1 LA-01 migration materialization consistency — 2026-12-16
+
+Normative materialization source: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`. It binds F08/F20 C1 lineage, LA-01 §§12–18, M2.9.2 and Host/runner/installer contracts.
+
+Consistency invariants:
+- C1 ordinal 1 establishes the lineage/baseline/source disposition; LA-01 is ordinal 2, stable ID `c1_0002_process_creation_observation_v1`.
+- Ordinal 2 is eligible only for exact `NO_LEGACY_SOURCE`; `LEGACY_IMPORT_DEFERRED` remains maintenance-only and cannot acquire the active LA-01 business schema.
+- The ordinal-2 object inventory is exactly the LA-01 STRICT observation table, sequence singleton, nullable audit transaction sequence FK, and required append-only indexes/triggers. No event payload, Evidence, ReasonCode, TaskRevision or projection schema changes.
+- Manifest freezes raw artifact bytes/checksum, predecessor, runtime compatibility, pre/post fingerprints and postflight predicate set. No placeholder digest or inferred fingerprint is allowed.
+- DDL, singleton, postconditions, C1 ledger and `user_version=2` share one controlled transaction; fresh read-only connection postflight is required.
+- WP11 old-runner fence and verified Online Backup precede migration. No down-migration, blind retry, old Host fallback or automatic DB downgrade.
+- Artifact/checksum/fingerprints and runtime acceptance remain open; design closure does not imply executable SQL or successful tests.
+
+No migration artifact, DDL, database, installer or test was created or executed.
