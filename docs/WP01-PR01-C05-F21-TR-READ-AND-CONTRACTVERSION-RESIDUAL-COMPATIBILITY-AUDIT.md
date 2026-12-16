@@ -192,3 +192,23 @@ The branch's checked-in Application and Domain inventories contain no ContractVe
 | Implementation authorization | No change | NOT GRANTED |
 
 No runtime code, DDL, migration, adapter, test, credential, or Executor state was changed by this addendum. `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+## 8. C05-F04 closure addendum — Application read-error identifiers
+Date: 2026-12-16
+
+The earlier F21 determination that C05-F04 stable Application read-error identifiers were OPEN / BLOCKED is superseded by the project design decision in `docs/WP01-PR01-C05-F04-APPLICATION-READ-ERROR-CATALOGUE-AND-CONSUMER-SEMANTICS.md`.
+
+The selected seven-code catalogue is:
+`TASK_REVISION_READ_IDENTITY_CONFLICT`,
+`TASK_REVISION_READ_CONTRACT_UNSUPPORTED`,
+`TASK_REVISION_READ_PAYLOAD_CORRUPT`,
+`TASK_REVISION_READ_INCOMPLETE`,
+`TASK_REVISION_READ_UNAVAILABLE`,
+`TASK_REVISION_READ_SNAPSHOT_INVALID`,
+`TASK_REVISION_READ_UOW_CLOSED`.
+
+It maps typed internal failures through the existing ApplicationError envelope, keeps valid exact-key absence as `None`, and defines safe messages and retryability. Event-scoped ReasonCodes, `JCS_INPUT_INVALID`, generic DomainError and raw SQLite exceptions remain rejected as substitutions.
+
+**Updated status:** C05-F04 Application read-error identifier and consumer-semantics design: CLOSED — DESIGN. Runtime mapping, exception implementation and tests: NOT YET IMPLEMENTED / REQUIRED ENGINEERING EVIDENCE.
+
+F01 three-component ContractVersion registry/grammar compatibility remains OPEN and is not affected by this addendum. No runtime code, DDL, migration, adapter, test, credential or Executor state was changed.
