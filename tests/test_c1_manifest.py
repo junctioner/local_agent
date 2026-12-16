@@ -159,7 +159,7 @@ class C1ManifestVerificationTests(unittest.TestCase):
     def test_rejects_wrong_baseline_value_type(self):
         value = manifest_object()
         value["accepted_baselines"][0]["user_version"] = "0"
-        with self.assertRaisesRegex(ManifestRejected, "exact fresh-empty contract"):
+        with self.assertRaisesRegex(ManifestRejected, "JSON integer"):
             verify_c1_manifest(rfc8785.dumps(value), ordinal1_artifact_bytes=SQL)
 
     def test_rejects_boolean_where_sqlite_integer_is_required(self):
