@@ -138,6 +138,14 @@ class Ordinal2RunnerAcceptanceTests(unittest.TestCase):
                 result["phase_a_candidate"]["fingerprint_sha256"],
             )
             self.assertEqual(result["commit_outcome"], "positive_acknowledgement")
+            self.assertEqual(
+                result["ordinal2_operational_fields"]["post_fingerprint_sha256"],
+                result["post_fingerprint_sha256"],
+            )
+            self.assertEqual(
+                result["ordinal1_admission"]["manifest_digest_sha256"],
+                result["ordinal1_manifest_digest_sha256"],
+            )
             self.assertEqual(len(result["installation_id"]), 36)
             self.assertEqual(result["phase_b_result"]["envelope"]["scope"], "ORDINAL_2_POST")
             connection = sqlite3.connect(database_path)
