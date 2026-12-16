@@ -328,8 +328,12 @@ Implementation conformance is accepted only when all of the following are true:
 
 A single failed, skipped, unexecuted, or unsubstantiated mandatory case blocks acceptance. A test may be marked not applicable only when the profile itself makes the condition impossible and the reason is documented; it may not be skipped for convenience.
 
-## 14. Closure boundary
+## 14. Independent reproduction package binding
 
-This contract closes the design of implementation conformance and evidence acceptance. It does not close implementation, executable tests, golden-vector reproduction, canonical fixture creation, actual pre/post fingerprints, migration execution, backup/restore execution, or Windows runtime acceptance.
+The independent reproduction and canonical fixture protocol is normative in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-INDEPENDENT-REPRODUCTION-AND-CANONICAL-FIXTURE-SPEC.md`. Its machine-readable package, independent-oracle boundary, canonical ordinal-1/ordinal-2 fixture admission, ORA-001–ORA-024 matrix and exact intermediate-byte comparison are mandatory additions to this contract. The existing P/S/D/I/ENV/CENV cases remain mandatory. Fixture-derived expected values cannot be frozen until exact immutable SQL/Manifest artifacts and accepted pre/post fixtures exist.
+
+## 15. Closure boundary
+
+This contract closes the design of implementation conformance and evidence acceptance, including the independent reproduction package binding. It does not close implementation, executable tests, golden-vector reproduction, canonical fixture creation, actual pre/post fingerprints, migration execution, backup/restore execution, or Windows runtime acceptance.
 
 No SQL/DDL, migration, database fixture, fingerprint implementation, or test result is produced by this document. `execution_enabled=false`; all Executors and Production Credential Issuer remain disabled.
