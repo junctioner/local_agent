@@ -1,4 +1,4 @@
-name: CLEA SQLite Acceptance Diagnostic
+name: CLEA SQLite 3.37.0 Acceptance
 
 on:
   push:
@@ -13,11 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  diagnostic:
+  sqlite337:
+    name: SQLite 3.37.0 runtime gate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Confirm workflow scheduling
-        run: echo "SQLite workflow parsed and checked out."
+
+      - name: Create exact SQLite 3.37.0 environment
+        uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167 # v3
+        with:
+          activate-environment: c1-sqlite-337
+          python-version: "3.12"
+          channels: conda-forge
+          channel-priority: strict
+          auto-activate-base: false
+
+      - name: Confirm Conda environment
+        run: conda info --envs
