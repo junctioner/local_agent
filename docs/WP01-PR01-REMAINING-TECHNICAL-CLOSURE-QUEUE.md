@@ -698,7 +698,7 @@ The semantic fingerprint v1 metadata digest now covers complete row inventories 
 
 ## 43. Inventory pair framing made explicit — 2026-12-16
 
-The semantic fingerprint profile now defines source and active inventory payloads as COUNTED ordered descriptor/data-digest pairs. Every source object (including empty objects) appears once; the active inventory contains exactly 20 table pairs, including zero-row tables in ordinal-1 pre-state. Each pair frames the descriptor RECORD and appends the raw 32-byte table-data digest. This removes any ambiguity in the component digest child stream. Implementation remains open.
+The semantic fingerprint profile now defines source and active inventory payloads as COUNTED ordered descriptor/data-digest pairs. Every source object (including empty objects) appears once; the active inventory is zero pairs in ordinal-1 pre-state and exactly 20 table pairs in ordinal-2 post-state, including zero-row tables. Each pair frames the descriptor RECORD and appends the raw 32-byte table-data digest. This removes any ambiguity in the component digest child stream. Implementation remains open.
 
 
 ## 44. Semantic Fingerprint v1 implementation conformance contract — 2026-12-16
@@ -733,3 +733,12 @@ The examples are hand-authored codec inputs, not SQLite 3.37.0 output, not a com
 Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-CANONICAL-ENVELOPE-GOLDEN-VECTORS.md`. It supplies two exact synthetic 15-key RFC 8785 envelope strings: ENV-001 for ORDINAL_1_PRE (876 canonical UTF-8 bytes; final SHA-256 `6f38dc06847f79159bd163d3346f2a299ce9abf843d93c34b3f598aed9170b64`) and ENV-002 for ORDINAL_2_POST (878 bytes; final SHA-256 `cbe4ed2b7a2dabf5fa462417184f49e8159d93477f51bc948767afdf21883717`). Both use the exact semantic-fingerprint domain, NUL separators, v1 tag and U64BE payload length. ENV-003–ENV-025 enumerate malformed-key/type/digest/decimal/JCS/scope/integrity/domain and component-binding rejection cases.
 
 The lineage ID and component digests are explicitly synthetic; repeated hex strings are syntax sentinels, not real component outputs. The vectors prove deterministic serialization/hash preimages only, not accepted C1 state, fixture values, or independent oracle agreement. No implementation, SQLite runtime, SQL, migration, fixture or test execution is claimed; `execution_enabled=false`.
+
+
+## 50. Data/inventory vectors and ordinal-scope cardinality correction — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-DATA-INVENTORY-GOLDEN-VECTORS.md`. It includes a five-storage-class three-row multiset with duplicate retention and canonical sorting, empty-table digest, exact 20-name ordinal-2 active inventory vector, four-type source inventory codec vector, five-pair pre-state/six-pair post-state metadata vectors, and full ordinal-1 / projected ordinal-2 ledger row vectors.
+
+A cross-check against the physical ordinal-2 design exposed and corrected a scope inconsistency: the 20 active business tables and `installation_metadata` are created by ordinal 2 and cannot be present in ordinal-1 pre-state. The active inventory is therefore zero pairs pre-state and exactly 20 pairs post-state; metadata inventory is five C1 control tables pre-state and six tables post-state. The conformance matrix and byte grammar are synchronized. `ledger_projection_sha256` is explicitly bound to the scoped `c1_migration_ledger` Table Data digest, which is also its metadata-inventory child; no new digest domain is introduced.
+
+All values remain synthetic codec vectors, not SQLite 3.37.0 output or canonical fixture evidence. No SQL, migration, database, implementation or tests were executed.
