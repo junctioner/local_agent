@@ -17,9 +17,16 @@
         },
         "policy_id": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^host\\.[a-z0-9_.-]+$"
+          "enum": [
+            "host.git.status.r1.v1",
+            "host.git.diff.r1.v1",
+            "host.git.log.r1.v1",
+            "host.git.branch_list.r1.v1",
+            "host.data.json_validate.r1.v1",
+            "host.data.csv_inspect.r1.v1",
+            "host.policy.default_deny.v1",
+            "host.system.policy_unavailable.v1"
+          ]
         },
         "reason_code": {
           "type": "string",
@@ -242,6 +249,73 @@
             "required": [
               "policy_binding_digest"
             ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "allow_candidate"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "policy_id": {
+                "enum": [
+                  "host.git.status.r1.v1",
+                  "host.git.diff.r1.v1",
+                  "host.git.log.r1.v1",
+                  "host.git.branch_list.r1.v1",
+                  "host.data.json_validate.r1.v1",
+                  "host.data.csv_inspect.r1.v1"
+                ]
+              },
+              "risk_level": {
+                "const": "R1"
+              },
+              "confirmation_level": {
+                "const": "single"
+              },
+              "execution_blockers": {
+                "const": [
+                  "EXECUTION_PHASE_NOT_APPROVED",
+                  "EXECUTOR_DISABLED",
+                  "GLOBAL_EXECUTION_DISABLED"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "reason_code": {
+                "const": "POLICY_UNAVAILABLE"
+              }
+            },
+            "required": [
+              "reason_code"
+            ]
+          },
+          "then": {
+            "properties": {
+              "policy_id": {
+                "const": "host.system.policy_unavailable.v1"
+              },
+              "decision": {
+                "const": "deny"
+              },
+              "risk_level": {
+                "const": "R5"
+              },
+              "confirmation_level": {
+                "const": "none"
+              }
+            }
           }
         }
       ]
