@@ -447,3 +447,37 @@ Cross-document invariants:
 - Unknown external release/deployment history and unclassified databases remain P7/BLOCKED.
 
 No actual old-runner exclusion, external deployment inventory, physical fingerprint, DDL, migration, installer or runtime evidence is claimed. No M2.9.2 migration artifact is modified.
+
+
+## 16. Superseding consolidated consistency disposition — 2026-12-16
+
+This addendum supersedes earlier audit status tables and conclusions that still report F01/F02/F04/F05/F08/F20 or governance as open solely because designated-owner signatures, independent review, or separate implementation authorization were not collected. The authoritative workflow is the single-developer model previously adopted in the governance decision and F17 status register.
+
+### 16.1 Current design status
+
+| Area | Current disposition |
+|---|---|
+| C-02 / F04 stable Application read-error catalogue | CLOSED — DESIGN; runtime mapping/tests pending |
+| C-03 / F01 exact ContractVersion registry | CLOSED — DESIGN; runtime registry/golden vectors pending |
+| F02 duplicate and atomic revision write | CLOSED — DESIGN; concurrency/rollback tests pending |
+| F05 UTF-8 encoding and byte-roundtrip policy | POLICY/CONTRACT CLOSED — DESIGN; adapter evidence pending |
+| F08 Path C1 snapshot-only deferral | CLOSED — DESIGN; physical implementation and per-DB admission evidence pending |
+| F20 separate lineage and old-runner fence contract | CLOSED — DESIGN; installer/runner/fence implementation evidence pending |
+| F03 predicate-to-authoritative-reader map | OPEN — DESIGN |
+| F06 future historical import | DEFERRED under C1; requires separate Path A proof or Path B contract |
+| F12 external artifact/deployment history | UNKNOWN; unclassified existing databases remain P7/BLOCKED |
+| F14 source inventory format | DESIGN CONTRACT CLOSED; implementation vectors pending |
+
+### 16.2 Corrected interpretation of F08/F20 and F12
+
+The F08/F20 design decisions are closed by `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`. This does not claim that external publication history is known or that a particular database is safe to migrate. F12's repository-visible evidence remains limited to the inspected branch/release/artifact surfaces. External distribution and deployed populations remain unknown and must be treated as P7/BLOCKED until individually inventoried.
+
+The WP11 installer/Registry/process-quiescence fence is a selected design contract, not a demonstrated implementation. The same-user manual execution limitation is explicit; the supported deployment path must pass the specified process, Registry, backup, restart and rollback acceptance tests before bootstrap is enabled.
+
+### 16.3 Governance correction
+
+The historical audit's governance-conflict finding is superseded. The user has explicitly selected a single-developer workflow and authorized the assistant to choose technical recommendations. No independent reviewer or separate implementation authorization is required. Engineering acceptance tests, exact-runtime compatibility, data-integrity checks, migration/rollback/recovery evidence and fail-closed admission remain mandatory.
+
+### 16.4 No false implementation claims
+
+No runtime code, DDL, migration artifact, installer, Registry/ACL/process state, database, backup or restore operation was changed or executed in these design updates. No test or CI pass is claimed. Design closure is not implementation completion.
