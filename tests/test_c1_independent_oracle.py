@@ -443,3 +443,62 @@ class JsonEvidenceEncodingTests(unittest.TestCase):
             encode_evidence_tree(object())
         with self.assertRaisesRegex(TypeError, "mapping keys must be strings"):
             encode_evidence_tree({1: "not a JSON object key"})
+
+
+
+class Ordinal3IndependentOracleBoundaryTests(unittest.TestCase):
+    def test_ordinal3_schema_admission_rejects_wrong_physical_version(self):
+        from scripts.migrations.c1_independent_oracle import admit_ordinal3_schema
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "not_ordinal3.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("PRAGMA user_version=2")
+            db.commit()
+            db.close()
+            connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                connection.execute("PRAGMA query_only=ON")
+                with self.assertRaisesRegex(RuntimeError, "physical user_version mismatch"):
+                    admit_ordinal3_schema(connection)
+            finally:
+                connection.close()
+
+    def test_ordinal3_envelope_has_profile_three_and_exact_scope(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        raw, fingerprint = build_semantic_envelope(
+            scope="ORDINAL_3_POST", lineage_id="clea-c1-lineage-v1",
+            ordinal=3, user_version=3, source_disposition="NO_LEGACY_SOURCE",
+            schema_digest=b"a" * 32, source_digest=b"b" * 32,
+            active_digest=b"c" * 32, metadata_digest=b"d" * 32,
+            ledger_digest=b"e" * 32, active_business_table_count=21,
+        )
+        envelope = json.loads(raw)
+        self.assertEqual(len(envelope), 15)
+        self.assertEqual(envelope["profile_id"], "clea-sqlite-semantic-fingerprint/3")
+        self.assertEqual(envelope["scope"], "ORDINAL_3_POST")
+        self.assertEqual(envelope["ordinal_decimal"], "3")
+        self.assertEqual(envelope["user_version_decimal"], "3")
+        self.assertEqual(envelope["active_business_table_count_decimal"], "21")
+        self.assertEqual(len(fingerprint), 32)
+
+    def test_ordinal3_envelope_rejects_wrong_active_table_count(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        with self.assertRaisesRegex(ValueError, "active business table count"):
+            build_semantic_envelope(
+                scope="ORDINAL_3_POST", lineage_id="clea-c1-lineage-v1",
+                ordinal=3, user_version=3, source_disposition="NO_LEGACY_SOURCE",
+                schema_digest=b"a" * 32, source_digest=b"b" * 32,
+                active_digest=b"c" * 32, metadata_digest=b"d" * 32,
+                ledger_digest=b"e" * 32, active_business_table_count=20,
+            )
+
+    def test_ordinal3_scope_rejects_wrong_ordinal_and_user_version(self):
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        with self.assertRaisesRegex(ValueError, "ordinal and user_version"):
+            build_semantic_envelope(
+                scope="ORDINAL_3_POST", lineage_id="clea-c1-lineage-v1",
+                ordinal=2, user_version=3, source_disposition="NO_LEGACY_SOURCE",
+                schema_digest=b"a" * 32, source_digest=b"b" * 32,
+                active_digest=b"c" * 32, metadata_digest=b"d" * 32,
+                ledger_digest=b"e" * 32, active_business_table_count=21,
+            )
