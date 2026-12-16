@@ -525,11 +525,10 @@ class Ordinal3IndependentMetadataProjectionTests(unittest.TestCase):
                 "CREATE TABLE installation_metadata (key TEXT, value TEXT, updated_at_utc TEXT)"
             )
             db.execute(
-                "CREATE TABLE process_creation_observation_state "
-                "(singleton INTEGER, last_sequence INTEGER)"
+                "ALTER TABLE process_creation_observation_state ADD COLUMN last_sequence INTEGER"
             )
             db.execute(
-                "INSERT INTO process_creation_observation_state VALUES (1, 0)"
+                "INSERT INTO process_creation_observation_state (singleton, last_sequence) VALUES (1, 0)"
             )
             db.execute(
                 "INSERT INTO c1_migration_ledger VALUES "
