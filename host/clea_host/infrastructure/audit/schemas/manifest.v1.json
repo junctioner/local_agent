@@ -1,0 +1,390 @@
+{
+  "manifest_version": 1,
+  "schemas": [
+    {
+      "event_type": "audit.anchor_created",
+      "event_schema_version": 1,
+      "schema_digest": "3ebb45bf0b2899abe0eac209b209ebe7a6ce52f86fe66734451b550b46819562"
+    },
+    {
+      "event_type": "audit.correction_recorded",
+      "event_schema_version": 1,
+      "schema_digest": "d46c3880ac064c43f0dc92368312bd92de327a999b1ddfa1d1ff089f317ad452"
+    },
+    {
+      "event_type": "audit.export_created",
+      "event_schema_version": 1,
+      "schema_digest": "cf6e80a6cdc8e0d891a11a1e0c5e3e00e7c9d24fa22fd3ad5b10b33adfd8875c"
+    },
+    {
+      "event_type": "audit.integrity_check_failed",
+      "event_schema_version": 1,
+      "schema_digest": "bc287e144e173c351b9d1b1154e080370e24576be981ad84887888b528435ada"
+    },
+    {
+      "event_type": "audit.integrity_check_passed",
+      "event_schema_version": 1,
+      "schema_digest": "de3e8fee669f7f9f6627f79b3b8478fe4b3b06b05fc2f01993e8367b3cb6f36b"
+    },
+    {
+      "event_type": "audit.integrity_check_started",
+      "event_schema_version": 1,
+      "schema_digest": "f4b85129a8f0745e31f5a78289013dfd020e8e11918d2e242171e8c88c6e9f7c"
+    },
+    {
+      "event_type": "audit.sequence_gap_detected",
+      "event_schema_version": 1,
+      "schema_digest": "0441b2130dd41f356788ed6c0cace85ce9dbcaa449f1b542ce44aab74bb55eb6"
+    },
+    {
+      "event_type": "authorization.cancelled",
+      "event_schema_version": 1,
+      "schema_digest": "ae90a2e9286f20dfabebc12f016f2aefd2e8b7f1bca16fdf5eac9e9814e73b89"
+    },
+    {
+      "event_type": "authorization.confirmed",
+      "event_schema_version": 1,
+      "schema_digest": "90e2fb86352a583b90f32be43b7de5ee80b8e0797d59ac7d0a61e4484bbbe1e5"
+    },
+    {
+      "event_type": "authorization.consumed",
+      "event_schema_version": 1,
+      "schema_digest": "92af8084ab0143ab4fd8d078ffffd99b91c913261a144a9edc86c6b9e46b28b5"
+    },
+    {
+      "event_type": "authorization.denied",
+      "event_schema_version": 1,
+      "schema_digest": "aa7c0adea65cdb9de389b5448bf6bf501cd2af6e1c1d57f5e4075f92e3afbcdf"
+    },
+    {
+      "event_type": "authorization.expired",
+      "event_schema_version": 1,
+      "schema_digest": "bed9051c1cb34c69c78f69645ad0b2965cc9875414a9e7b57ec6913306b1e997"
+    },
+    {
+      "event_type": "authorization.issued",
+      "event_schema_version": 1,
+      "schema_digest": "695a7cc9c2ddde91553428fa7433bb992d3dbdbe7f6cf641b9c0397bc713053e"
+    },
+    {
+      "event_type": "authorization.prompted",
+      "event_schema_version": 1,
+      "schema_digest": "79670e496d82e947399c60b38569f6a07a9d541dc63d5ef8a8beb3606c87f9aa"
+    },
+    {
+      "event_type": "authorization.replay_rejected",
+      "event_schema_version": 1,
+      "schema_digest": "2c9fc4f97fe80c942b251b5e67df63517b3047277cfcbdb998b454fe259052c7"
+    },
+    {
+      "event_type": "authorization.requested",
+      "event_schema_version": 1,
+      "schema_digest": "c62893f06cc95af38addc3a671991e7a8dac67ff5539bc64da78ea16d83928b7"
+    },
+    {
+      "event_type": "authorization.revoked",
+      "event_schema_version": 1,
+      "schema_digest": "dee383484a8e2a9b6e97a3ce157cbe1f6625d52e2db19928d5e774ba1218baaf"
+    },
+    {
+      "event_type": "authorization.risk_acknowledged",
+      "event_schema_version": 1,
+      "schema_digest": "c29e89583ec738741fe0101aabadc19cdc7021e5f8b5ee1231b089e7e025b378"
+    },
+    {
+      "event_type": "evidence.conflict_detected",
+      "event_schema_version": 1,
+      "schema_digest": "2273cf8ce2a2ecaec9bd1d4031677e79d2254c60fd3b30eeaf76f81c44aab575"
+    },
+    {
+      "event_type": "evidence.digest_verified",
+      "event_schema_version": 1,
+      "schema_digest": "3b7afba9a6ba873230244ac4c55262ca55a237f21267305ae2089cb2b5038b07"
+    },
+    {
+      "event_type": "evidence.registered",
+      "event_schema_version": 1,
+      "schema_digest": "384ce5d4f47bebf28d61f08e215d7324d62ed1a707c41d858d8c55040bde0310"
+    },
+    {
+      "event_type": "evidence.source_untrusted",
+      "event_schema_version": 1,
+      "schema_digest": "ba5327627a2d2e28a7b3506c6d59192462f3a44076613fbb1da7ffbd83522c04"
+    },
+    {
+      "event_type": "execution.attempt_created",
+      "event_schema_version": 1,
+      "schema_digest": "b250cbbc6f8fa81093e4c2759ee4589377d592bb06637f492b7d6e1fb22f7889"
+    },
+    {
+      "event_type": "execution.cancel_requested",
+      "event_schema_version": 1,
+      "schema_digest": "f99a053fc725b2ad78645c9608e92b09fb7916ec7ac22d9f2f66e06f2b88ec4c"
+    },
+    {
+      "event_type": "execution.cancel_signal_sent",
+      "event_schema_version": 1,
+      "schema_digest": "88254d244581c6e39a514e03c392ef4ecb3ec4969d9da70c211b3c7686bab274"
+    },
+    {
+      "event_type": "execution.compensation_failed",
+      "event_schema_version": 1,
+      "schema_digest": "db2fff08f2ce8c0ae7e3f8f235b3a820fcffb50417642ab4e967af49bf0936d0"
+    },
+    {
+      "event_type": "execution.compensation_finished",
+      "event_schema_version": 1,
+      "schema_digest": "2427745b3007da5de20a16e975ac9d28710322d37a489374fbf18881d6430524"
+    },
+    {
+      "event_type": "execution.compensation_planned",
+      "event_schema_version": 1,
+      "schema_digest": "f133550c3171ca21441a282d599ebc7af6a09db0fdef1049f125f394017237e8"
+    },
+    {
+      "event_type": "execution.compensation_started",
+      "event_schema_version": 1,
+      "schema_digest": "02aadeeea5019bd92300203ba2af6c87e96b45e889c02aa47943aaac974b8269"
+    },
+    {
+      "event_type": "execution.deadline_assigned",
+      "event_schema_version": 1,
+      "schema_digest": "1c15393c6c63484863d7ebafde5ec61fa63d90f0e5d4c92f1c7456d9c006e7d9"
+    },
+    {
+      "event_type": "execution.duplicate_dispatch_blocked",
+      "event_schema_version": 1,
+      "schema_digest": "3e9d821cf0c915bf5749fe2a76e1674d97b1aa7de7c76cc51abb3be77240f68c"
+    },
+    {
+      "event_type": "execution.finished",
+      "event_schema_version": 1,
+      "schema_digest": "5be8f88fba5d009ae884cdfcb7519069173b6dd2d058a0bc084f70be43e724ec"
+    },
+    {
+      "event_type": "execution.idempotency_conflict_detected",
+      "event_schema_version": 1,
+      "schema_digest": "4b586f1645aa70b41b19556989263c7825409360d115bd0c736ccb9a2277b2a6"
+    },
+    {
+      "event_type": "execution.idempotency_key_assigned",
+      "event_schema_version": 1,
+      "schema_digest": "18eb2ad538b16ed0213152f96218b07937c420c7376c3a8d56cff162024cc032"
+    },
+    {
+      "event_type": "execution.interrupted",
+      "event_schema_version": 1,
+      "schema_digest": "762544d5b6ac63e19434cdb7616f1502175d77d3d94ed039dca006e90728fd64"
+    },
+    {
+      "event_type": "execution.precheck_failed",
+      "event_schema_version": 1,
+      "schema_digest": "7038b94e5571d2ca71b2870fa52e826ca3b861392973187c81231ede8e0563a7"
+    },
+    {
+      "event_type": "execution.precheck_passed",
+      "event_schema_version": 1,
+      "schema_digest": "496874828d068578a290d66b8bd9f6b615dca72e85c6759880b053eb5273ceac"
+    },
+    {
+      "event_type": "execution.precheck_started",
+      "event_schema_version": 1,
+      "schema_digest": "5d96c73f3279de2c16c309fd2330a19a9105350446888f133c3293a01c8e79a2"
+    },
+    {
+      "event_type": "execution.progress_observed",
+      "event_schema_version": 1,
+      "schema_digest": "811957e9e743efb8705ca809095d4798ef2577ca361853dd1587e00daa0fe71b"
+    },
+    {
+      "event_type": "execution.recovery_blocked",
+      "event_schema_version": 1,
+      "schema_digest": "2968e5c62e29df161cca052eaf030065cf51473325a3b38d1cc1558e6656d29e"
+    },
+    {
+      "event_type": "execution.recovery_completed",
+      "event_schema_version": 1,
+      "schema_digest": "ddc43746bb034790a64ca0840d2e4221e523e2970d28f7b63ceaed0c4f424a1d"
+    },
+    {
+      "event_type": "execution.recovery_observation_recorded",
+      "event_schema_version": 1,
+      "schema_digest": "d65ab4e484b1d1cfa1c36d32cb1e330f3fbf047fe6351286d26ac90f52298431"
+    },
+    {
+      "event_type": "execution.recovery_started",
+      "event_schema_version": 1,
+      "schema_digest": "6fd4baa2d9e7d3f5b814a37fcf8ee9528c529836164d9784334ada093db87df6"
+    },
+    {
+      "event_type": "execution.retry_approved",
+      "event_schema_version": 1,
+      "schema_digest": "fc5c1767bc2ad9d5e2f86b1597d876f6da28290ff77f723b1f85939d6df5fcb7"
+    },
+    {
+      "event_type": "execution.retry_requested",
+      "event_schema_version": 1,
+      "schema_digest": "afb60ba8eba304634dfcb5d1d7d212e2ed8a24767e1ddf545f3e431cded48964"
+    },
+    {
+      "event_type": "execution.rollback_rejected",
+      "event_schema_version": 1,
+      "schema_digest": "47803b46591d65d80422e73901ac86d3f8dd236db10cc25d96b5e9cbd1d461f3"
+    },
+    {
+      "event_type": "execution.rollback_verified",
+      "event_schema_version": 1,
+      "schema_digest": "0a33299113a6a6b7510c82f254cd64e8c6002eaad12d20168eba06fd035d0ac5"
+    },
+    {
+      "event_type": "execution.start_failed",
+      "event_schema_version": 1,
+      "schema_digest": "12a7d34f14f24d7452b68d88914c06f8985eaed453b63a1f67824e9ea4c14b6a"
+    },
+    {
+      "event_type": "execution.start_requested",
+      "event_schema_version": 1,
+      "schema_digest": "132b151890aa1b74c965e652ff53b626a37e56362b72ffd3db6e68a7ba500bea"
+    },
+    {
+      "event_type": "execution.started",
+      "event_schema_version": 1,
+      "schema_digest": "a7305edf395c6f91512ee728e370f7c5a0196e6fddb7b94f980cb7ce2daed0b2"
+    },
+    {
+      "event_type": "execution.state_unknown",
+      "event_schema_version": 1,
+      "schema_digest": "34d823c8f6d73f3620608210e62b285fdc7c901b8693f7e4357a5bbe5fd5588f"
+    },
+    {
+      "event_type": "execution.stop_confirmation_failed",
+      "event_schema_version": 1,
+      "schema_digest": "609bde49f099b2ded2b6352e8a60469f7ecde63f8ed29aa4d65e5951da4b0e58"
+    },
+    {
+      "event_type": "execution.stop_confirmed",
+      "event_schema_version": 1,
+      "schema_digest": "939a7ba2c18522ea65a1fd458005fc505b890981e757c3f80173b35adf32f01c"
+    },
+    {
+      "event_type": "execution.timed_out",
+      "event_schema_version": 1,
+      "schema_digest": "784ae3b9e3cf67ca9a10851acee4d7a9b2345b73451e58373b9bbc1e0d2a9d0a"
+    },
+    {
+      "event_type": "execution.timeout_detected",
+      "event_schema_version": 1,
+      "schema_digest": "006dc5a23a55005775c8e04af3d1e0b20ad5a6b79a50d7439160b2d43398e88e"
+    },
+    {
+      "event_type": "host.session_ended",
+      "event_schema_version": 1,
+      "schema_digest": "f38fd3df80dd88d7f0d06e409ec02550456d909b29391dfbc42cb7c618b103c6"
+    },
+    {
+      "event_type": "host.session_started",
+      "event_schema_version": 1,
+      "schema_digest": "33c4bad7c2f9bf1f2461fa5e56c35b1f00272c64a04a83a3cb29ab0e0cdf1930"
+    },
+    {
+      "event_type": "policy.candidate_eligible",
+      "event_schema_version": 1,
+      "schema_digest": "03b763cbef0a6d2ff910ce30aed91a28f8c229c1256d4dc1eb689a6f8d078e2b"
+    },
+    {
+      "event_type": "policy.candidate_eligible",
+      "event_schema_version": 2,
+      "schema_digest": "02ec6f786f4e051dc884b052a696371877a1dd3c5bb5c5b9a69009e0293cb182"
+    },
+    {
+      "event_type": "policy.denied",
+      "event_schema_version": 1,
+      "schema_digest": "fe6f8e99db9ce05f7f058dd49be9631ffebebf0012f6c9ace494ddb204b9c6e4"
+    },
+    {
+      "event_type": "policy.denied",
+      "event_schema_version": 2,
+      "schema_digest": "850153a867a91d07bab5f631e4ef29132d6902e4aa1fb8512e51494492354f69"
+    },
+    {
+      "event_type": "policy.evaluated",
+      "event_schema_version": 1,
+      "schema_digest": "6e363858c6316badfa88c69211052728ccb64d9a30cf837e9bf6f99db3d917c5"
+    },
+    {
+      "event_type": "policy.evaluated",
+      "event_schema_version": 2,
+      "schema_digest": "03d6013e5f6efa7e206a6e26dc367bb1303fca5a00f233334cd30922d1fd359f"
+    },
+    {
+      "event_type": "result.normalized",
+      "event_schema_version": 1,
+      "schema_digest": "ba37f3315b1e8210602c3ec7422be80f761ec5c1bc707c3ec7b9a50c3a4fe066"
+    },
+    {
+      "event_type": "result.normalized",
+      "event_schema_version": 2,
+      "schema_digest": "250781b6809cf0510e2fd9b8af149a912428dda1beafa5cc8ce2844a4600a569"
+    },
+    {
+      "event_type": "result.received",
+      "event_schema_version": 1,
+      "schema_digest": "bfd5cdda59a83204fa3cd6b50f21c1c848198f5026c1ceb7aa237fc0a1af3d04"
+    },
+    {
+      "event_type": "result.received",
+      "event_schema_version": 2,
+      "schema_digest": "d919d4078b0c008e14e3075db4c77ea7e6624917386bf02ab76d2d90ced04fee"
+    },
+    {
+      "event_type": "result.verification_failed",
+      "event_schema_version": 1,
+      "schema_digest": "17927c08f0008d9c181c1b0931538b0dc3de0a9aaf82c48915a96f4570cdbdd1"
+    },
+    {
+      "event_type": "result.verification_failed",
+      "event_schema_version": 2,
+      "schema_digest": "f879372e2e792a8d9c2e66d3b071ef1fd5d0d628f81999e8fbf33d9fb31daa9d"
+    },
+    {
+      "event_type": "result.verification_passed",
+      "event_schema_version": 1,
+      "schema_digest": "c7290bc32183b3b552f2a198e70966e5876f53cccfb92302d679f64f950c1359"
+    },
+    {
+      "event_type": "result.verification_passed",
+      "event_schema_version": 2,
+      "schema_digest": "dab137c2cccb3f0d6a82feb006cdfd0db4fbcdcca71db5422b7184d02f98672d"
+    },
+    {
+      "event_type": "task.duplicate_received",
+      "event_schema_version": 1,
+      "schema_digest": "8b6ec21d1396504cf2ce0c5de73516fa175fd24eace08fe74c0adbd79827b55f"
+    },
+    {
+      "event_type": "task.received",
+      "event_schema_version": 1,
+      "schema_digest": "5fddf0f6aaa471b4d7c259afe03c8f84f84fe44a1ff7ae16c671c11523abb50e"
+    },
+    {
+      "event_type": "task.revision_created",
+      "event_schema_version": 1,
+      "schema_digest": "3eb8e355a63bedb267fe37eff4f9feeb42a2c7f054abd26fddcd664184e4b80f"
+    },
+    {
+      "event_type": "task.schema_validated",
+      "event_schema_version": 1,
+      "schema_digest": "1d0138c8d3eb22cb11c430add8b9fc9900f904b58e7c88191c562353ff11f763"
+    },
+    {
+      "event_type": "task.state_changed",
+      "event_schema_version": 1,
+      "schema_digest": "0d1e876234484e24bf4c4bc61df799446c4d0c3ed803817f9c3973dd5ea5e76d"
+    },
+    {
+      "event_type": "task.validation_failed",
+      "event_schema_version": 1,
+      "schema_digest": "70daf92052bc3aee5cd80a4c3fc7047ae8870fc86d40adfa8775b720046f03d0"
+    }
+  ]
+}
