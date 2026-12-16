@@ -871,7 +871,7 @@ def _jcs_serialize_string_object(obj: dict) -> str:
     if any(type(value) is not str for value in obj.values()):
         raise ValueError("JCS envelope values must be strings")
     return "{" + ",".join(
-        _jcs_quote_string(key) + ":" + quote_jcs_string(obj[key])
+        _jcs_quote_string(key) + ":" + _jcs_quote_string(obj[key])
         for key in sorted(obj)
     ) + "}"
 
