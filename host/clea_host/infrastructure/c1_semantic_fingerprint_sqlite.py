@@ -7,6 +7,7 @@ then builds the v1 canonical inventory/envelope. It never mutates the database.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import re
 import sqlite3
 import uuid
@@ -126,6 +127,12 @@ def _table_data_digest(rows: Iterable[bytes]) -> tuple[int, bytes]:
     ordered = sorted(rows)
     row_digests = [_digest("CLEA-SQLITE-ROW", item) for item in ordered]
     return len(ordered), _digest("CLEA-SQLITE-TABLE-DATA", _counted(row_digests))
+
+
+def _column_inventory_sha256(columns: Iterable[Sequence[Any]]) -> str:
+    """Return the v1 raw SHA-256 of COUNTED ordered table_xinfo RECORDs."""
+    records = _record_rows(GROUP_COLUMNS["table_xinfo"], columns)
+    return hashlib.sha256(_counted(records)).hexdigest()
 
 
 def _table_columns(connection: sqlite3.Connection, table: str) -> list[tuple[Any, ...]]:

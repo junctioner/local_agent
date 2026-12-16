@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 import unittest
 from pathlib import Path
@@ -7,8 +8,28 @@ from pathlib import Path
 from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     FingerprintRejected,
     fingerprint_ordinal1_pre,
+    _column_inventory_sha256,
+    _counted,
+    _record_rows,
+    GROUP_COLUMNS,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
+
+
+class C1ColumnInventoryDigestTests(unittest.TestCase):
+    def test_column_inventory_digest_is_raw_sha256_of_counted_ordered_records(self) -> None:
+        columns = [(0, "id", "INTEGER", 1, None, 1, 0), (1, "label", "TEXT", 0, "'x'", 0, 0)]
+        records = _record_rows(GROUP_COLUMNS["table_xinfo"], columns)
+        expected = hashlib.sha256(_counted(records)).hexdigest()
+        self.assertEqual(_column_inventory_sha256(columns), expected)
+
+    def test_column_inventory_digest_binds_order_and_metadata(self) -> None:
+        columns = [(0, "id", "INTEGER", 1, None, 1, 0), (1, "label", "TEXT", 0, None, 0, 0)]
+        baseline = _column_inventory_sha256(columns)
+        self.assertNotEqual(_column_inventory_sha256(list(reversed(columns))), baseline)
+        changed = list(columns)
+        changed[1] = (1, "label", "BLOB", 0, None, 0, 0)
+        self.assertNotEqual(_column_inventory_sha256(changed), baseline)
 
 
 class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
