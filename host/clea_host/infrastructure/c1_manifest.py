@@ -1,9 +1,6 @@
 """Strict verification of the frozen C1 lineage-manifest contract.
 
-This module validates fields whose exact shape is defined by the current
-normative closure decision. Nested sqlite_compatibility and accepted_baselines
-members are intentionally not over-specified here; their complete member
-schemas remain a documented contract gap.
+Nested manifest schemas are frozen by the normative WP02 addendum.
 """
 from __future__ import annotations
 
@@ -39,6 +36,14 @@ ARTIFACT_KEYS = {
     "pre_fingerprint_sha256", "post_fingerprint_sha256",
     "schema_object_names",
 }
+SQLITE_COMPATIBILITY_KEYS = {"minimum_version", "maximum_version", "required_pragmas"}
+ACCEPTED_BASELINE_KEYS = {
+    "baseline_id", "database_encoding", "user_version", "application_id",
+    "required_foreign_keys", "schema_object_names", "quick_check",
+    "foreign_key_check", "pre_fingerprint_sha256", "source_inventory_sha256",
+    "source_disposition",
+}
+EMPTY_SOURCE_INVENTORY_SHA256 = "bb578787d292cc9e7fc6a5f0c6127273e11102997a8b0ec9edd74519bada7cce"
 _HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 _DOMAIN = b"CLEA-MIGRATION-LINEAGE-MANIFEST\x00v1\x00"
 
@@ -110,13 +115,35 @@ def verify_c1_manifest(
         if manifest[key] != expected:
             raise ManifestRejected(f"Manifest {key} mismatch")
 
-    if type(manifest["sqlite_compatibility"]) is not dict:
-        raise ManifestRejected("sqlite_compatibility must be an object")
+    compatibility = manifest["sqlite_compatibility"]
+    if type(compatibility) is not dict or set(compatibility) != SQLITE_COMPATIBILITY_KEYS:
+        raise ManifestRejected("sqlite_compatibility key set mismatch")
+    if compatibility["minimum_version"] != "3.37.0" or compatibility["maximum_version"] != "3.37.0":
+        raise ManifestRejected("SQLite compatibility must pin exact version 3.37.0")
+    if type(compatibility["required_pragmas"]) is not dict or compatibility["required_pragmas"] != {"foreign_keys": 1}:
+        raise ManifestRejected("sqlite_compatibility required_pragmas mismatch")
+
     baselines = manifest["accepted_baselines"]
     if type(baselines) is not list or len(baselines) != 1:
         raise ManifestRejected("Exactly one accepted baseline is required")
-    if type(baselines[0]) is not dict or baselines[0].get("baseline_id") != BASELINE_ID:
-        raise ManifestRejected("Accepted baseline identity mismatch")
+    baseline = baselines[0]
+    if type(baseline) is not dict or set(baseline) != ACCEPTED_BASELINE_KEYS:
+        raise ManifestRejected("Accepted baseline key set mismatch")
+    expected_baseline = {
+        "baseline_id": BASELINE_ID,
+        "database_encoding": "UTF-8",
+        "user_version": 0,
+        "application_id": 0,
+        "required_foreign_keys": 1,
+        "schema_object_names": [],
+        "quick_check": ["ok"],
+        "foreign_key_check": [],
+        "pre_fingerprint_sha256": BASELINE_FINGERPRINT_SHA256,
+        "source_inventory_sha256": EMPTY_SOURCE_INVENTORY_SHA256,
+        "source_disposition": "NO_LEGACY_SOURCE",
+    }
+    if baseline != expected_baseline:
+        raise ManifestRejected("Accepted baseline does not match the exact fresh-empty contract")
 
     artifacts = manifest["artifacts"]
     if type(artifacts) is not list or len(artifacts) != 3:
