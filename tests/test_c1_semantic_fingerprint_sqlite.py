@@ -13,11 +13,13 @@ from host.clea_host.infrastructure.c1_semantic_fingerprint_sqlite import (
     _record_rows,
     GROUP_COLUMNS,
     build_ordinal2_pending_ledger_projection,
+    ordinal2_candidate_metadata_inventory,
     ORDINAL_2_PENDING_PROJECTION_FIELDS,
     ORDINAL_2_ARTIFACT_ID,
     ORDINAL_2_ARTIFACT_SHA256,
 )
 from test_c1_ordinal1_sql_artifact import load_statement_sections, EXPECTED_ARTIFACT_SHA256
+from test_c1_ordinal2_sql_artifact import parse_ordinal2_statements, ORDINAL2_SQL
 
 
 class C1ColumnInventoryDigestTests(unittest.TestCase):
@@ -83,6 +85,65 @@ class C1Ordinal2PendingLedgerProjectionTests(unittest.TestCase):
                         )
                 finally:
                     connection.close()
+
+    def _ordinal2_phase_a_connection(self):
+        connection, _expected = C1Ordinal1FingerprintCollectorTests()._database()
+        sections = parse_ordinal2_statements(ORDINAL2_SQL.read_bytes())
+        for number, _label, statement in sections[:68]:
+            connection.execute(statement)
+        timestamp = "2026-12-16T00:00:00.000Z"
+        values = {
+            69: ("fixture-installation-id", timestamp),
+            70: ("2026-12-16T00:00:00.000Z", timestamp),
+            71: (timestamp,), 72: (timestamp,), 73: (timestamp,),
+            74: (timestamp,), 75: (timestamp,), 76: (timestamp,),
+            77: ("c1/clea-c1-lineage-v1/2", timestamp),
+        }
+        for number, _label, statement in sections[68:77]:
+            connection.execute(statement, values[number])
+        return connection
+
+    def test_candidate_metadata_inventory_uses_pending_ordinal2_row_and_six_tables(self):
+        connection = self._ordinal2_phase_a_connection()
+        try:
+            result = ordinal2_candidate_metadata_inventory(
+                connection, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            self.assertEqual(result["physical_user_version"], "1")
+            self.assertEqual(result["expected_final_user_version"], "2")
+            self.assertEqual(result["row_counts"]["c1_migration_ledger"], "2")
+            self.assertEqual(result["row_counts"]["installation_metadata"], "9")
+            self.assertEqual(len(result["metadata_tables"]), 6)
+            self.assertEqual(len(result["metadata_inventory_sha256"]), 64)
+            self.assertEqual(result["ledger_projection_sha256"],
+                             result["component_table_digests"]["c1_migration_ledger"])
+        finally:
+            connection.close()
+
+    def test_candidate_metadata_inventory_binds_complete_installation_metadata_rows(self):
+        first = self._ordinal2_phase_a_connection()
+        second = self._ordinal2_phase_a_connection()
+        try:
+            first_result = ordinal2_candidate_metadata_inventory(
+                first, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            second.execute(
+                "UPDATE installation_metadata SET value='2' "
+                "WHERE key='last_event_sequence'"
+            )
+            second_result = ordinal2_candidate_metadata_inventory(
+                second, pending_ledger_projection=self._pending(),
+                expected_final_user_version=2,
+            )
+            self.assertNotEqual(
+                first_result["metadata_inventory_sha256"],
+                second_result["metadata_inventory_sha256"],
+            )
+        finally:
+            first.close()
+            second.close()
 
     def test_rejects_missing_projection_field_and_wrong_final_user_version(self):
         connection = self._connection()
