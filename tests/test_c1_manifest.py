@@ -21,7 +21,7 @@ from host.clea_host.infrastructure.c1_manifest import (
     verify_c1_manifest,
 )
 
-SQL = b"-- exact ordinal-1 artifact bytes\\n"
+SQL = b"-- exact ordinal-1 artifact bytes\n"
 
 
 def manifest_object():
@@ -62,7 +62,7 @@ class C1ManifestVerificationTests(unittest.TestCase):
         raw = rfc8785.dumps(manifest_object())
         result = verify_c1_manifest(raw, ordinal1_artifact_bytes=SQL)
         expected = hashlib.sha256(
-            b"CLEA-MIGRATION-LINEAGE-MANIFEST\\x00v1\\x00" + raw
+            b"CLEA-MIGRATION-LINEAGE-MANIFEST\x00v1\x00" + raw
         ).hexdigest()
         self.assertEqual(result["manifest_digest_sha256"], expected)
         self.assertEqual(result["ordinal1_artifact_sha256"], hashlib.sha256(SQL).hexdigest())
