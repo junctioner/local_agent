@@ -645,3 +645,8 @@ The normative acceptance contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZ
 ## 30. C1 ordinal-2 baseline fingerprint and fixture contract — 2026-12-16
 
 The normative document is `docs/WP01-PR01-C05-C1-ORDINAL-2-BASELINE-FINGERPRINT-AND-FIXTURE-CONTRACT.md`. It distinguishes raw file SHA-256 from semantic database fingerprints; defines accepted ordinal-1 fixture provenance, pre/post inventory scope, schema and source row encoding by SQLite storage class, explicit exclusions, and isolated backup/restore comparison. The actual fixture, artifact checksums, pre/post fingerprint values, canonical byte grammar, executable implementation and exact-runtime evidence remain open; no values are guessed.
+
+
+## 31. C1 ordinal-2 S078 and fingerprint self-reference audit — 2026-12-16
+
+The statement specification and fingerprint contract now explicitly eliminate circular dependencies: S078 uses eleven fixed positional bind parameters and never interpolates its own SQL checksum or Manifest digest. The ordinal-2 post-fingerprint includes the ledger's stable identity/predecessor fields and excludes only the four self-referential/volatile ledger fields (pre-fingerprint, post-fingerprint, Manifest digest and applied timestamp), which remain independently checked. The acceptance contract records the same rule. No SQL or runtime test has been generated or executed.
