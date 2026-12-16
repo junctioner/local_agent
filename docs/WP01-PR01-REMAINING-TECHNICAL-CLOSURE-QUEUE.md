@@ -620,3 +620,11 @@ Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN
 **Open:** exact SQL bytes, raw-byte SHA-256, manifest digest, ordinal-1/2 fixture fingerprints, exact trigger SQL, supported SQLite 3.37.0 execution evidence, failure-injection tests, backup/restore evidence and WP11 runner evidence. None is guessed or represented by a placeholder.
 
 **Next:** conduct one concentrated cross-document consistency and schema dependency audit, then close the exact ordinal-2 SQL artifact design boundary (not execute it). LA-01 remains ordinal 3 and cannot proceed until ordinal 2 is materialized and accepted. `LEGACY_IMPORT_DEFERRED` remains on metadata-only maintenance admission. `execution_enabled=false`.
+
+
+
+## 32. C1 ordinal-2 cross-document consistency audit — complete
+
+The C1 ordinal-2 Core Schema Baseline design is closed and the concentrated cross-document audit is complete. The audited documents agree on the ordinal-1/2/3 sequence, `NO_LEGACY_SOURCE` admission, deferred-lineage block, 21-table STRICT inventory, EventStore genesis metadata, TaskRevision ContractVersion/F02 rules, F03 Launch read set, MigrationRunner and LA-01 ordinal-3 predecessor. No stale LA-01 ordinal-2 identifier remains in the audited set.
+
+**Next work:** freeze the exact ordinal-2 SQL statement inventory and DDL semantics as a materialization specification, then—only when the implementation phase is explicitly entered—generate the immutable SQL artifact, calculate raw-byte checksums/fingerprints, and run SQLite 3.37.0/Windows acceptance. Do not execute SQL or migration as part of the current design-only stage. `execution_enabled=false`.
