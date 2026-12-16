@@ -690,3 +690,8 @@ The new implementation conformance contract enumerates required positive, negati
 ## 39. Fingerprint conformance matrix final synchronization — 2026-12-16
 
 The conformance acceptance gate now matches its expanded test catalogue exactly (S-001–S-025, D-001–D-022, I-001–I-010). The fingerprint byte grammar also specifies projected ROW ordinals 0–6 for the ordinal-2 seven-field ledger projection, while full ledger rows retain actual table_xinfo cids. This closes a potential encoder interpretation gap. Implementation/golden-vector evidence remains open.
+
+
+## 40. Semantic Fingerprint v1 primitive golden-vector audit — 2026-12-16
+
+The new primitive vector document binds P-001–P-022 to the frozen v1 codec: U64BE, FRAME, COUNTED, storage-class VALUE, RECORD, ROW, and one complete Row digest preimage/output. The catalogue is fixture-independent and does not invent schema, data, ledger, Envelope or final fingerprint values. The printed vectors are a deterministic reference baseline; independent oracle reproduction and target implementation execution remain mandatory and have not been claimed. No SQLite runtime, fixture, SQL, migration or tests were executed.
