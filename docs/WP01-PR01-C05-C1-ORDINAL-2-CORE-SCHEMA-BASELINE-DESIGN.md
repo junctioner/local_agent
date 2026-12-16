@@ -294,3 +294,6 @@ Design closure does not materialize SQL bytes, checksums, manifest digest, pre/p
 The ordered statement catalog is frozen in `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`. It fixes the order and count of 21 STRICT table definitions, 13 explicit indexes, 34 triggers, nine installation/genesis metadata seed rows, in-transaction validation and C1 ordinal-2 ledger/user_version finalization. It also fixes the FK dependency map and the no-legacy/no-business-row boundary.
 
 The statement specification is not executable SQL and does not materialize artifact bytes or checksums. Exact DDL SQL, raw checksum, manifest digest, fixture fingerprints and SQLite 3.37.0 execution evidence remain open.
+
+
+The linked statement specification now freezes exactly 79 mutating statements with stable IDs S001–S079: 21 table DDL, 13 index DDL, 34 trigger DDL, nine individual metadata INSERTs, one C1 ledger INSERT and one `PRAGMA user_version=2`. Read-only postcondition queries are a separately versioned runner contract.
