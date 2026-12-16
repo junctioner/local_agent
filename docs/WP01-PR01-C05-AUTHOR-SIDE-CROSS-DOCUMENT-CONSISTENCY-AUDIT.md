@@ -280,3 +280,76 @@ No physical schema, DDL, SQL or migration ID is proposed. This is not an owner-a
 F16 package: `docs/WP01-PR01-C05-F16-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-EVIDENCE-INTAKE.md`.
 
 F16 provides a traceable intake schema for clause-specific role-holder decisions, cross-domain co-approvals, reviewer appointment/acceptance/conflict disclosure, exact-revision review and separate implementation authorization. It records no new role-holder response, no technical approval, no reviewer appointment or review. Existing role acceptance remains recorded only under the project owner's accepted workflow evidence rule with its author/source limitation.
+
+## 8. Current-head addendum — C05 closure-set reconciliation and governance conflict
+
+Date: 2026-12-16
+Audited branch: `design/wp01-pr01-e-auth-08-authorization-schema-closure`
+Prior audit baseline: `c8095d227d5114e4b5d9496c79cd758d79ffcdca` (historical; this addendum is a later source reconciliation)
+
+### 8.1 Scope and method
+
+This addendum rechecks the C05 closure set against the current design branch, including C05-F01 through F21, the M2.9.2 and M2.9.3 contracts, M2.10.6 shared-version design, AUTH-16, the project-owner adoption record, the technical clause approval package, the governance decision, F17 status register and the remaining technical closure queue. The PR #102 changed-file inventory was also enumerated to confirm the relevant records are part of the same Draft design package.
+
+This is a project-preparation author-side consistency audit, not an independent review, technical-owner approval, implementation-readiness determination or implementation authorization. It does not claim that every unrelated PR #102 document has received a line-by-line review.
+
+### 8.2 Reconciled C05 findings
+
+| Finding | Current project-level position | Cross-document / technical gate |
+|---|---|---|
+| C05-F01 persisted ContractVersion selector | Three-part exact opaque selector adopted as project design baseline in F01/C-03 | Runtime validator/registry compatibility not demonstrated; AUTH-16/M2.10.6 do not yet supply the same TaskRevision three-part registry contract; OPEN |
+| C05-F02 digest uniqueness/revision semantics | Retain `UNIQUE(task_id, task_digest)`; same payload+same complete ContractVersion is an idempotent duplicate; mismatched facts fail closed | M2.9.2/M2.9.3 clause disposition remains open in F17; no implementation |
+| C05-F03 binding read-set | No invented BindingRepository/field/relationship; only predicate-required authoritative reads in same RO-UoW | Complete owner-defined predicate-to-reader map remains open; current Launch predicate does not require TaskRevision/binding under AUTH-31.2.10 |
+| C05-F04 read outcomes | Semantic distinction between valid absence, established persisted contradiction, and inability to complete proof is adopted | Stable Application read-error identifiers and retry crosswalk remain open; do not reuse event ReasonCodes or invent IDs |
+| C05-F05 SQLite TEXT | Application UTF-8 byte equality and strict TEXT requirements adopted | UTF-8-only database encoding is a recommendation only; M2.9.2 owner policy approval and TaskRevision adapter evidence remain open |
+| C05-F06 historical digest boundary | Preserve legacy digests and source facts; no inferred ContractVersion or digest relabeling | Historical import mapping and owner-approved migration path remain open |
+| C05-F07/F08 Path C1 | Snapshot-only deferral is the project-owner recommended direction | F08 technical-owner decisions remain outstanding; no M2.9.2 amendment |
+| C05-F09/F10 exact read and Host admission | Deferred history cannot satisfy exact TaskRevision reads; maintenance admission must fail closed | Exact owner taxonomy, Host lifecycle, deployment exclusivity and adapter evidence remain open |
+| C05-F11 through F14 | Source disposition, migration progress, Host admission, provenance and actual deployment population are distinct | Physical lineage/bootstrap, source inventory and deployed population evidence remain open |
+| C05-F15 through F20 | C1 design delta and separate lineage/bootstrap proposal are available as project-owner design proposals | Original migration-chain compatibility, immutable lineage contract, old-runner exclusion and recovery remain not implementation-ready |
+| C05-F21 | Expanded source audit confirms C-02 error mapping and F01 registry compatibility are not demonstrated in checked-in Application/Domain surfaces | Both remain open; no identifiers or validator behavior invented |
+
+### 8.3 Governance inconsistency — blocking cross-document conflict
+
+The current branch contains two incompatible project workflow rules:
+
+1. `docs/WP01-PR01-GOVERNANCE-MODULE-OWNER-CLAUSE-APPROVAL-INDEPENDENT-REVIEW-DECISION.md` §1 and §4 selects module-owner appointment + clause-scoped approval + independent review. §4 states that every affected contract decision must be independently reviewed by a person other than `bjw`, the author and anyone whose work is reviewed; it explicitly says independent review is mandatory because the designated module-owner roles are concentrated in one incumbent.
+2. `docs/WP01-PR01-C05-F17-TECHNICAL-APPROVAL-AND-INDEPENDENT-REVIEW-STATUS-REGISTER.md` §2 and its later status addenda retain clause approvals and independent review as open gates before implementation authorization.
+3. In contrast, `docs/WP01-PR01-REMAINING-TECHNICAL-CLOSURE-QUEUE.md` §1 says separate role approvals and reviewer appointment are not prerequisites; §2/§3 says C-04 was removed as a project gate and independent review is optional engineering assurance.
+
+The project-owner adoption record says the adopted decisions are subject to independent review and implementation remains unauthorized, but it does not explicitly amend the governance decision or reconcile the queue's contrary rule.
+
+**Disposition: OPEN — GOVERNANCE AUTHORITY CONFLICT.** This audit does not silently select one rule, infer that a tracking queue supersedes the explicit governance decision, or treat the governance decision as revoked. The project owner must explicitly reconcile the workflow: either reaffirm mandatory clause-scoped approvals and independent review for implementation, or issue an authoritative superseding governance decision and update F17/related records consistently. Until then, the implementation gate remains NOT GRANTED. This conflict does not prevent documentation-only design analysis from continuing.
+
+### 8.4 Cross-document invariants that remain consistent
+
+The following boundaries were consistent across the inspected current documents:
+- project-owner adoption is not attributed as personal technical approval by `bjw`;
+- F02 duplicate-content semantics do not mutate immutable TaskRevision rows or advance the revision for an idempotent duplicate;
+- F04 does not permit read failures or incomplete snapshots to become valid absence;
+- F05 application UTF-8 bytes are distinct from SQLite internal database encoding;
+- legacy `payload_sha256`, TaskRevision `task_digest`, and Audit Event `event_hash` remain separate digest domains;
+- C1 deferred legacy rows do not create active TaskRevision/conflict/event/projection records and never satisfy exact TaskRevision reads;
+- schema migration progress, source disposition, lineage and Host admission remain separate state dimensions;
+- a new lineage ledger alone cannot prove exclusion of an older/unaware migration runner;
+- no source-code, DDL, migration, adapter or test change is authorized by any of these design records.
+
+### 8.5 Current closure determination
+
+| Gate | Determination |
+|---|---|
+| C05 author-side review of the C05 closure set | COMPLETE WITH OPEN FINDINGS |
+| C-01/C-02/C-03 project-level design baselines | RECORDED; residual technical compatibility/mapping gates remain |
+| F02 project-level semantics | ADOPTED; technical clause gate remains open under F17 |
+| F05 acceptance contract | ADOPTED; encoding policy approval and adapter evidence open |
+| F08 Path C1 | PROJECT-OWNER RECOMMENDATION; technical-owner dispositions open |
+| F20 lineage/bootstrap | DESIGN PROPOSAL; critical compatibility and recovery gates open |
+| F21 error/version compatibility audit | COMPLETE AS EVIDENCE AUDIT; both residuals open |
+| Governance rule conflict | OPEN / REQUIRES PROJECT-OWNER RECONCILIATION |
+| Implementation authorization | NOT GRANTED |
+
+### 8.6 Explicit non-authorization
+
+This addendum authorizes documentation-only audit recording. It does not approve technical clauses, appoint a reviewer, change governance authority, amend M2.9.2/M2.9.3, alter immutable migration artifacts, add schema/DDL/API/error identifiers, modify runtime code/adapters/tests, execute migrations or database operations, activate Executors, issue production credentials, enable process execution, merge PR #102 or change its Draft state.
+
+`execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
