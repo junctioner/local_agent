@@ -462,6 +462,105 @@ class C1Ordinal2PhaseBNegativeTests(unittest.TestCase):
             temporary.cleanup()
 
 
+    def test_phase_b_rejects_wrong_physical_user_version(self):
+        temporary, path, readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        readonly.close()
+        writable = sqlite3.connect(path)
+        try:
+            writable.execute("PRAGMA user_version=1")
+            writable.commit()
+        finally:
+            writable.close()
+        altered = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        altered.execute("PRAGMA query_only=ON")
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    altered, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                )
+        finally:
+            altered.close()
+            temporary.cleanup()
+
+    def test_phase_b_rejects_each_mutated_physical_ordinal2_excluded_field(self):
+        mutations = (
+            ("pre_fingerprint_sha256", "f" * 64),
+            ("post_fingerprint_sha256", "e" * 64),
+            ("manifest_digest_sha256", "d" * 64),
+            ("applied_at_utc", "2026-12-16T00:02:00.000Z"),
+        )
+        for column, replacement in mutations:
+            with self.subTest(column=column):
+                temporary, path, readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+                readonly.close()
+                writable = sqlite3.connect(path)
+                try:
+                    triggers = writable.execute(
+                        "SELECT name FROM sqlite_schema WHERE type='trigger' "
+                        "AND tbl_name='c1_migration_ledger'"
+                    ).fetchall()
+                    for (name,) in triggers:
+                        writable.execute('DROP TRIGGER "' + name.replace('"', '""') + '"')
+                    writable.execute(
+                        f"UPDATE c1_migration_ledger SET {column}=? WHERE ordinal=2",
+                        (replacement,),
+                    )
+                    writable.commit()
+                finally:
+                    writable.close()
+                altered = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+                altered.execute("PRAGMA query_only=ON")
+                try:
+                    with self.assertRaises(FingerprintRejected):
+                        fingerprint_ordinal2_post_committed(
+                            altered, phase_a_candidate=candidate,
+                            ordinal1_operational_fields=ordinal1,
+                            ordinal2_operational_fields=ordinal2,
+                        )
+                finally:
+                    altered.close()
+                    temporary.cleanup()
+
+    def test_phase_b_rejects_extra_physical_ledger_row(self):
+        temporary, path, readonly, candidate, ordinal1, ordinal2 = self._committed_fixture()
+        readonly.close()
+        writable = sqlite3.connect(path)
+        try:
+            triggers = writable.execute(
+                "SELECT name FROM sqlite_schema WHERE type='trigger' "
+                "AND tbl_name='c1_migration_ledger'"
+            ).fetchall()
+            for (name,) in triggers:
+                writable.execute('DROP TRIGGER "' + name.replace('"', '""') + '"')
+            writable.execute("PRAGMA ignore_check_constraints=ON")
+            writable.execute(
+                "INSERT INTO c1_migration_ledger "
+                "(lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+                "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
+                "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256) "
+                "SELECT lineage_id, 3, artifact_id, artifact_sha256, 2, artifact_id, "
+                "artifact_sha256, pre_fingerprint_sha256, post_fingerprint_sha256, "
+                "applied_at_utc, manifest_digest_sha256 FROM c1_migration_ledger WHERE ordinal=2"
+            )
+            writable.commit()
+        finally:
+            writable.close()
+        altered = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+        altered.execute("PRAGMA query_only=ON")
+        try:
+            with self.assertRaises(FingerprintRejected):
+                fingerprint_ordinal2_post_committed(
+                    altered, phase_a_candidate=candidate,
+                    ordinal1_operational_fields=ordinal1,
+                    ordinal2_operational_fields=ordinal2,
+                )
+        finally:
+            altered.close()
+            temporary.cleanup()
+
+
 class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
     def _database(self, post_digest: str | None = None) -> tuple[sqlite3.Connection, dict[str, str]]:
         connection = sqlite3.connect(":memory:")
