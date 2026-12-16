@@ -410,3 +410,12 @@ Typed internal outcomes distinguish invalid input, duplicate attempt, unconfirme
 The exact 18-key v1 envelope, explicit-null and strict-type rules, DWORD range, timestamp format/order, UTF-8/JCS canonicalization, domain-separated SHA-256 profile and two deterministic golden vectors are now specified. `observation_sequence` is relational metadata and excluded from canonical bytes/digest. The INDETERMINATE boundary is corrected: a durable row requires captured BOOL FALSE and call-return time; if the API return itself is unknown, no row is persisted.
 
 Remaining: implement the immutable registry and canonicalizer; independently reproduce both vectors; add all positive/negative/boundary conformance tests; materialize the C1 migration and fingerprint; complete exact SQLite 3.37.0, crash/fault, backup/restore and old-runner acceptance. These are engineering evidence, not reviewer or separate authorization gates. No runtime code, DDL, migration or tests were run; execution_enabled=false and all Executors remain disabled.
+
+
+## 23. C1 LA-01 migration materialization design — 2026-12-16
+
+**MIGRATION MATERIALIZATION DESIGN: CLOSED; ARTIFACT / FINGERPRINT / RUNTIME EVIDENCE: OPEN.** Normative source: `docs/WP01-PR01-C05-C1-LA-01-MIGRATION-MATERIALIZATION-DESIGN.md`.
+
+LA-01 is fixed as C1 ordinal 2 (`c1_0002_process_creation_observation_v1`) after ordinal-1 bootstrap. It may run only for an exact admitted `NO_LEGACY_SOURCE` population with the WP11 old-runner fence, verified Online Backup, exact baseline and complete preflight. `LEGACY_IMPORT_DEFERRED` cannot advance to this business schema migration.
+
+The object inventory, manifest fields, raw-byte checksum rule, pre/post baseline fingerprint, one-transaction DDL/ledger/user_version boundary, fresh-connection postflight, uncertain-commit recovery, no-down-migration and compatibility-gated rollback are closed as design. SQL bytes, checksum, concrete fingerprints, runner, installer and exact SQLite 3.37.0 evidence remain open. No migration or test was executed. No independent review or separate implementation authorization gate is introduced.
