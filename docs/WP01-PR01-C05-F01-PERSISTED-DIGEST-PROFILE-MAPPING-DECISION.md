@@ -134,3 +134,12 @@ This record does not:
 - merge PR #102 or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 10. Superseding technical closure — 2026-12-16
+
+The earlier status and approval language in this historical decision record is superseded by `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`.
+
+**Current disposition: F01 CLOSED — DESIGN.** The exact v1 selector remains `task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1`; it is an opaque exact-match registry key whose descriptor explicitly records the three semantic components. Do not split or normalize the key. The generic ContractVersion Value Object performs lexical validation only; TaskRevision support is resolved by the immutable Application-level registry. Two-part values and the illustrative `canonical-json/1` example remain unsupported and unmapped. No extra digest-profile column is required.
+
+The project's single-developer workflow supersedes §§6, 8 and 9 approval/reviewer/implementation-authorization gates. Runtime implementation, registry tests, golden vectors and cross-runtime evidence remain outstanding engineering acceptance work; they are not evidence that this design is open. No runtime/DDL/migration/adapter/test change is claimed.
