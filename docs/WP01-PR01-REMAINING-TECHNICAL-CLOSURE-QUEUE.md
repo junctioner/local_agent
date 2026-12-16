@@ -635,6 +635,6 @@ The C1 ordinal-2 Core Schema Baseline design is closed and the concentrated cros
 
 Normative document: `docs/WP01-PR01-C05-C1-ORDINAL-2-SQL-STATEMENT-MATERIALIZATION-SPEC.md`.
 
-Closed design facts: exact statement order and inventory; 21 STRICT tables; 13 explicit indexes; 31 triggers; nine installation/genesis metadata seed rows; FK dependency map; no legacy source eligibility; empty active graph; atomic C1 ledger and `user_version=2` finalization; no `executescript()`.
+Closed design facts: exact statement order and inventory; 21 STRICT tables; 13 explicit indexes; 34 triggers; nine installation/genesis metadata seed rows; FK dependency map; no legacy source eligibility; empty active graph; atomic C1 ledger and `user_version=2` finalization; no `executescript()`.
 
 Open engineering/materialization work: executable SQL bytes, raw-byte checksum, manifest digest, exact pre/post fixture fingerprints, SQLite 3.37.0 execution, trigger/constraint tests, crash/fault injection, backup/restore and Windows runner acceptance. These are not claimed complete. No SQL is executed in the design-only stage.
