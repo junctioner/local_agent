@@ -1512,7 +1512,7 @@ def fingerprint_ordinal2_post_candidate(
         "source_disposition": "NO_LEGACY_SOURCE",
         "source_inventory_sha256": source_digest.hex(),
         "user_version_decimal": "2",
-        "active_business_table_count_decimal": "21",
+        "active_business_table_count_decimal": str(len(ORDINAL_2_ACTIVE_TABLES)),
     }
     expected_keys = {
         "active_inventory_sha256", "database_encoding", "envelope_version",
