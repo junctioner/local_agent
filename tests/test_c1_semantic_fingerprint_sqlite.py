@@ -68,6 +68,8 @@ class C1Ordinal1FingerprintCollectorTests(unittest.TestCase):
             "post_fingerprint_sha256": post,
             "operation_timestamp_utc": timestamp,
             "inventory_digest_sha256": inventory,
+            "transition_id": "00000000-0000-4000-8000-000000000001",
+            "operation_id": "00000000-0000-4000-8000-000000000002",
         }
 
     def test_collects_canonical_ordinal1_envelope(self) -> None:
