@@ -58,13 +58,13 @@ def _require_exact_sqlite_runtime() -> dict[str, Any]:
 def parse_ordinal1_statements(sql_bytes: bytes) -> list[tuple[int, str, str]]:
     if type(sql_bytes) is not bytes or not sql_bytes:
         raise Ordinal1Rejected("SQL artifact must be non-empty bytes")
-    if sql_bytes.startswith(b"\\xef\\xbb\\xbf") or b"\\r" in sql_bytes:
+    if sql_bytes.startswith(b"\xef\xbb\xbf") or b"\r" in sql_bytes:
         raise Ordinal1Rejected("SQL artifact must be BOM-free LF bytes")
     try:
         source = sql_bytes.decode("ascii", errors="strict")
     except UnicodeDecodeError as exc:
         raise Ordinal1Rejected("Ordinal-1 SQL artifact must be ASCII") from exc
-    if not source.endswith("\\n"):
+    if not source.endswith("\n"):
         raise Ordinal1Rejected("SQL artifact must end with LF")
     lines = source.splitlines()
     sections: list[tuple[int, str, str]] = []
@@ -93,7 +93,7 @@ def parse_ordinal1_statements(sql_bytes: bytes) -> list[tuple[int, str, str]]:
             index += 1
         if index >= len(lines):
             raise Ordinal1Rejected(f"Missing end marker for SQL statement {number}")
-        statement = "\\n".join(statement_lines).strip()
+        statement = "\n".join(statement_lines).strip()
         if not statement.endswith(";"):
             raise Ordinal1Rejected(f"SQL statement {number} lacks a final semicolon")
         sections.append((number, label, statement))
@@ -139,7 +139,7 @@ def _baseline_fingerprint(connection: sqlite3.Connection) -> str:
     }
     canonical = rfc8785.dumps(descriptor)
     digest = hashlib.sha256(
-        b"CLEA-C1-EMPTY-BASELINE\\x00v1\\x00"
+        b"CLEA-C1-EMPTY-BASELINE\x00v1\x00"
         + len(canonical).to_bytes(8, "big") + canonical
     ).hexdigest()
     if digest != BASELINE_FINGERPRINT_SHA256:
