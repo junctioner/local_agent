@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clea.local/schemas/policy.denied.v1.schema.json",
+  "title": "CLEA policy.denied historical payload v1",
+  "type": "object",
+  "event_type": "policy.denied",
+  "event_schema_version": 1,
+  "properties": {
+    "payload": {
+      "type": "object",
+      "properties": {
+        "policy_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^host\\.[a-z0-9_.-]+$"
+        },
+        "reason_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": [
+            "R0",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5"
+          ]
+        }
+      },
+      "required": [
+        "policy_id",
+        "reason_code",
+        "risk_level"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "additionalProperties": false
+}
