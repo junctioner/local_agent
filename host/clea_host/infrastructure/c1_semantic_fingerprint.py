@@ -1,6 +1,6 @@
 """Primitive byte codec for CLEA SQLite semantic fingerprint v1.
 
-This module intentionally contains no SQLite discovery or policy.  It implements
+This module intentionally contains no SQLite discovery or policy. It implements
 only the normative byte primitives; admission and inventory construction live in
 a separate layer.
 """
@@ -81,7 +81,7 @@ def domain_digest(domain: str, payload: bytes) -> bytes:
         raise ValueError("Digest domain must be non-empty ASCII")
     if type(payload) is not bytes:
         raise TypeError("Digest payload must be bytes")
-    material = domain.encode("ascii") + b"\\x00v1\\x00" + u64be(len(payload)) + payload
+    material = domain.encode("ascii") + b"\x00v1\x00" + u64be(len(payload)) + payload
     return hashlib.sha256(material).digest()
 
 
