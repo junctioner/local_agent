@@ -306,3 +306,13 @@ class IndependentJcsStringVectorTests(unittest.TestCase):
             _jcs_serialize_string_object({"é": "value"})
         with self.assertRaisesRegex(ValueError, "string"):
             _jcs_serialize_string_object({"a": 1})
+
+
+class DigestPreimageEvidenceTests(unittest.TestCase):
+    def test_domain_separated_preimage_is_exact_and_digest_uses_it(self):
+        import hashlib
+        from scripts.migrations.c1_independent_oracle import digest, digest_preimage, u64
+        payload = b"abc"
+        expected = b"TEST-DOMAIN\\x00v1\\x00" + u64(3) + payload
+        self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
+        self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())

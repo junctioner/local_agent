@@ -79,13 +79,16 @@ def row(values: Sequence[object]) -> bytes:
     )
 
 
-def digest(domain: str, payload: bytes) -> bytes:
+def digest_preimage(domain: str, payload: bytes) -> bytes:
     if type(domain) is not str or not domain or not domain.isascii():
         raise ValueError("digest domain must be non-empty ASCII")
     if type(payload) is not bytes:
         raise TypeError("digest payload must be bytes")
-    preimage = domain.encode("ascii") + b"\x00v1\x00" + u64(len(payload)) + payload
-    return hashlib.sha256(preimage).digest()
+    return domain.encode("ascii") + b"\\x00v1\\x00" + u64(len(payload)) + payload
+
+
+def digest(domain: str, payload: bytes) -> bytes:
+    return hashlib.sha256(digest_preimage(domain, payload)).digest()
 
 
 def _quote(identifier: str) -> str:
@@ -522,6 +525,7 @@ def inspect_database(path: str | Path, expected_version: tuple[int, int, int] = 
             "introspection_group_bundle": {"hex": group_bundle.hex(), "byte_length": len(group_bundle)},
             "schema_inventory_payload": {"hex": schema_inventory_payload.hex(),
                                          "byte_length": len(schema_inventory_payload)},
+            "schema_inventory_preimage": {"hex": digest_preimage("CLEA-SQLITE-SCHEMA-INVENTORY", schema_inventory_payload).hex(), "byte_length": len(digest_preimage("CLEA-SQLITE-SCHEMA-INVENTORY", schema_inventory_payload))},
             "schema_inventory_sha256": schema_inventory_digest.hex(),
             "introspection_groups": group_outputs,
             "database_file_sha256_before": raw_hash_before,
@@ -602,12 +606,14 @@ def _projected_row_stream_evidence(
     encoded_rows = sorted(row(item) for item in values)
     row_digests = [digest("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
     stream = counted(row_digests)
+    preimage = digest_preimage("CLEA-SQLITE-TABLE-DATA", stream)
     return {
         "row_count": len(values),
         "rows": encoded_rows,
         "row_digests": row_digests,
         "table_data_payload": stream,
-        "table_data_digest": digest("CLEA-SQLITE-TABLE-DATA", stream),
+        "table_data_preimage": preimage,
+        "table_data_digest": hashlib.sha256(preimage).digest(),
     }
 
 
@@ -712,6 +718,7 @@ def build_source_inventory(connection: sqlite3.Connection) -> dict:
         "pairs": [{"descriptor_hex": item[3].hex(), "live_digest_hex": item[4].hex()}
                   for item in pairs],
         "payload": payload,
+        "digest_preimage": digest_preimage("CLEA-SQLITE-SOURCE-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-SOURCE-INVENTORY", payload),
     }
 
@@ -721,12 +728,16 @@ def build_table_digest_nodes(table_descriptor: bytes, table_data_digest: bytes) 
         raise TypeError("table descriptor must be non-empty bytes")
     if type(table_data_digest) is not bytes or len(table_data_digest) != 32:
         raise ValueError("table data digest must be a raw 32-byte SHA-256 digest")
-    descriptor_digest = digest("CLEA-SQLITE-TABLE-DESCRIPTOR", table_descriptor)
+    descriptor_preimage = digest_preimage("CLEA-SQLITE-TABLE-DESCRIPTOR", table_descriptor)
+    descriptor_digest = hashlib.sha256(descriptor_preimage).digest()
     table_payload = counted((table_descriptor, table_data_digest))
+    table_preimage = digest_preimage("CLEA-SQLITE-TABLE", table_payload)
     return {
+        "descriptor_preimage": descriptor_preimage,
         "descriptor_digest": descriptor_digest,
         "table_payload": table_payload,
-        "table_digest": digest("CLEA-SQLITE-TABLE", table_payload),
+        "table_preimage": table_preimage,
+        "table_digest": hashlib.sha256(table_preimage).digest(),
     }
 
 
@@ -734,6 +745,7 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
     if scope == "ORDINAL_1_PRE":
         payload = counted([])
         return {"pair_count": 0, "pairs": [], "payload": payload,
+                "digest_preimage": digest_preimage("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
                 "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload)}
     if scope != "ORDINAL_2_POST":
         raise ValueError("unknown fingerprint scope")
@@ -770,9 +782,12 @@ def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
             "row_hex": [value.hex() for value in item[5]["rows"]],
             "row_digest_hex": [value.hex() for value in item[5]["row_digests"]],
             "table_data_sha256": item[3].hex(), "row_count": item[4],
-            "table_payload_hex": item[9].hex(), "table_sha256": item[10].hex(),
+            "table_payload_hex": item[9].hex(),
+            "table_preimage_hex": build_table_digest_nodes(item[7], item[3])["table_preimage"].hex(),
+            "table_sha256": item[10].hex(),
         } for item in pairs],
         "payload": payload,
+        "digest_preimage": digest_preimage("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
     }
 
@@ -801,6 +816,7 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
             "row_hex": [value.hex() for value in stream["rows"]],
             "row_digest_hex": [value.hex() for value in stream["row_digests"]],
             "table_data_payload_hex": stream["table_data_payload"].hex(),
+            "table_data_preimage_hex": stream["table_data_preimage"].hex(),
             "table_data_sha256": table_digest.hex(),
             "row_count": count,
         }
@@ -811,6 +827,7 @@ def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict
         "child_digests": {name: value.hex() for name, value in child_digests.items()},
         "table_streams": table_streams,
         "payload": payload,
+        "digest_preimage": digest_preimage("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "digest": digest("CLEA-SQLITE-METADATA-INVENTORY", payload),
         "ledger_projection_digest": child_digests["c1_migration_ledger"],
     }
@@ -825,6 +842,7 @@ def build_ledger_projection(connection: sqlite3.Connection) -> dict:
         "row_hex": [item.hex() for item in stream["rows"]],
         "row_digest_hex": [item.hex() for item in stream["row_digests"]],
         "table_data_payload_hex": stream["table_data_payload"].hex(),
+        "table_data_preimage_hex": stream["table_data_preimage"].hex(),
         "digest": stream["table_data_digest"],
     }
 
