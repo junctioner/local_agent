@@ -635,3 +635,8 @@ The statement specification fixes exactly 79 mutating statements (S001–S079) a
 ## 28. C1 ordinal-1 lineage foreign-key parent-key correction — 2026-12-16
 
 A final SQLite schema-dependency review identified that `c1_migration_ledger.lineage_id` references `c1_lineage_state.lineage_id`; SQLite requires the referenced parent key to be PRIMARY KEY or UNIQUE. The ordinal-1 physical design now explicitly declares `c1_lineage_state.lineage_id UNIQUE`. This preserves the one-lineage singleton model and makes the declared foreign key structurally valid. The document was read back after correction. No DDL or SQLite test was run.
+
+
+## 29. C1 ordinal-2 materialization acceptance contract — 2026-12-16
+
+The normative acceptance contract is `docs/WP01-PR01-C05-C1-ORDINAL-2-MATERIALIZATION-ACCEPTANCE-CONTRACT.md`. It binds the 79-statement S001–S079 specification to exact admission, pre-transaction settings, a single `BEGIN IMMEDIATE` transaction, in-transaction schema/data/fingerprint postconditions, positive COMMIT acknowledgement, fresh read-only postflight, exhaustive statement-boundary fault injection, uncertain-COMMIT reconciliation, isolated backup/restore and immutable evidence requirements. The contract distinguishes `ACCEPTED_COMMITTED`, `ROLLED_BACK_CONFIRMED`, `COMMIT_UNRESOLVED`, `COMMITTED_POSTFLIGHT_FAILED` and blocked outcomes. It does not generate or execute SQL; SQLite 3.37.0 and Windows acceptance remain open.
