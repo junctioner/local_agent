@@ -665,3 +665,8 @@ The fingerprint profile and parent contract agree on the SQLite 3.37.0 PRAGMA re
 ## 34. Semantic fingerprint descriptor and row-node consistency — 2026-12-16
 
 The fingerprint profile now defines exact table, source-object and active-table descriptor RECORD fields and connects the Row digest node to table-data hashing: sort by canonical ROW bytes, hash each row with the row domain, then COUNTED-frame the ordered raw row digests. Duplicate multiplicity remains significant. This is consistent with the parent fixture contract's multiset semantics; runtime reproduction remains open.
+
+
+## 35. STRICT metadata fingerprint source cross-document binding — 2026-12-16
+
+The fingerprint profile now includes `PRAGMA table_list` and binds each table descriptor's STRICT flag and column count to the matching row, cross-checked against `table_xinfo`. The parent baseline/fixture contract records the same rule. The inventory therefore fingerprints the actual SQLite 3.37.0 STRICT property rather than inferring it from SQL text. Runtime evidence remains open.
