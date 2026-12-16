@@ -84,6 +84,8 @@ def verify_c1_manifest(
             manifest_bytes.decode("utf-8", errors="strict"),
             object_pairs_hook=reject_duplicate_keys,
         )
+    except ManifestRejected:
+        raise
     except (UnicodeDecodeError, ValueError) as exc:
         raise ManifestRejected("Manifest is not valid UTF-8 JSON") from exc
     if type(manifest) is not dict or set(manifest) != TOP_LEVEL_KEYS:
