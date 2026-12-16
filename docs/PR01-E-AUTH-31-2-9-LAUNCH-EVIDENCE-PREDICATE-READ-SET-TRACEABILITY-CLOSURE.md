@@ -230,3 +230,10 @@ The controlling read-set decision is `docs/WP01-PR01-C05-F03-LAUNCH-PREDICATE-RE
 P-05 remains conditional in the generic predicate table but is **EXCLUDED for the currently admitted Launch predicate**: no TaskRevision, request_revision, current_revision, request_digest, revision-specific binding or Policy/Authorization binding read is required. The exact Launch association remains `task_id + execution_attempt_id`. Projection cursors are excluded from event uniqueness and transaction-group membership proof; authoritative transaction metadata and complete event membership are required instead.
 
 All other S09 required readers and one-snapshot RO-UoW constraints remain unchanged. LA-01, LV-01/LV-02, VS-01 and adapter evidence remain blocked. This addendum resolves scope only; it does not assert runtime readiness.
+## 9. LA-01 ProcessCreationObservation read authority — 2026-12-16
+
+The current Launch predicate requires a dedicated ProcessCreationObservation reader in addition to the S09 readers already enumerated. The authoritative logical contract is `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`.
+
+The reader must return the unique immutable observation for the exact execution_attempt_id and validate task_id and host_session_id association against the authoritative Task, Attempt and event envelope. It participates in the same active RO-UoW and stable snapshot as Evidence, Attempt, Task, the complete authoritative event ledger, ledger head/hash metadata and transaction-group metadata/membership. Missing, duplicate, mismatched, unsupported or unverifiable observation data cannot be replaced by execution.start_failed@1 itself.
+
+The F03 exclusions remain: no TaskRevision/revision binding, Policy/Authorization binding or Projection cursor read is required. The TaskRevision exact-read port remains available to other use cases. This addendum closes logical read-set traceability only; physical schema, migration, adapter and runtime read-side evidence remain open.
