@@ -206,6 +206,7 @@ def _validate_operational_exclusions(
     expected: dict[str, str] | None,
     *,
     allow_committed_ordinal2: bool = False,
+    allow_committed_ordinal3: bool = False,
 ) -> None:
     """Validate every excluded physical field; caller supplies trusted operation values."""
     if expected is None:
@@ -255,7 +256,7 @@ def _validate_operational_exclusions(
         "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 "
         "FROM c1_migration_ledger",
     )
-    expected_ledger_count = 2 if allow_committed_ordinal2 else 1
+    expected_ledger_count = 3 if allow_committed_ordinal3 else (2 if allow_committed_ordinal2 else 1)
     if len(ledger) != expected_ledger_count or ledger[0] != (
         LINEAGE_ID, 1, "c1_0001_lineage_bootstrap_v1",
         "1f63b94d5b428db4be67bb06140c5f0495f06bc72e124c05d93a96d211f43e0f",
@@ -1789,3 +1790,295 @@ def fingerprint_ordinal1_pre(
             _seal=_ORDINAL1_ADMISSION_SEAL,
         )
     return result
+
+
+def ordinal3_committed_metadata_inventory(
+    connection: sqlite3.Connection,
+    *,
+    expected_installation_id: str,
+    expected_database_created_at_utc: str,
+) -> dict[str, Any]:
+    """Rebuild all seven metadata table digests from committed Ordinal-3 rows."""
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+        raise FingerprintRejected("Committed Ordinal-3 metadata requires physical user_version=3")
+    if connection.execute(
+        "SELECT count(*) FROM main.installation_metadata"
+    ).fetchone()[0] != 9:
+        raise FingerprintRejected("ORDINAL_3_POST requires exactly nine installation metadata rows")
+    ledger_rows = _fetch_rows(
+        connection,
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256 "
+        "FROM main.c1_migration_ledger ORDER BY ordinal",
+    )
+    if len(ledger_rows) != 3:
+        raise FingerprintRejected("Committed Ordinal-3 ledger projection must contain exactly three rows")
+    state_rows = _fetch_rows(
+        connection,
+        "SELECT singleton, last_sequence FROM main.process_creation_observation_state",
+    )
+    if state_rows != [(1, 0)]:
+        raise FingerprintRejected("ORDINAL_3_POST sequence state must be exactly singleton (1, 0)")
+
+    pairs: list[tuple[bytes, bytes]] = []
+    component_digests: dict[str, str] = {}
+    row_counts: dict[str, str] = {}
+    for table_name in ORDINAL_3_METADATA_TABLES:
+        if table_name == "c1_migration_ledger":
+            projected_rows = ledger_rows
+        elif table_name == "installation_metadata":
+            projected_rows = _normalized_ordinal2_installation_metadata_rows(
+                connection,
+                expected_installation_id=expected_installation_id,
+                expected_database_created_at_utc=expected_database_created_at_utc,
+            )
+        elif table_name == "process_creation_observation_state":
+            projected_rows = [(state_rows[0][0],)]
+        else:
+            projected_names = PROJECTIONS[table_name]
+            physical_names = tuple(item[1] for item in _table_columns(connection, table_name))
+            if any(name not in physical_names for name in projected_names):
+                raise FingerprintRejected(f"Projection columns missing from {table_name}")
+            projected_rows = _fetch_rows(
+                connection,
+                "SELECT " + ", ".join(_quote(name) for name in projected_names)
+                + " FROM main." + _quote(table_name),
+            )
+        encoded_rows = [row(values) for values in projected_rows]
+        row_count, table_digest = _table_data_digest(encoded_rows)
+        name_bytes = table_name.encode("utf-8")
+        pairs.append((name_bytes, frame(name_bytes) + u64be(row_count) + table_digest))
+        component_digests[table_name] = table_digest.hex()
+        row_counts[table_name] = str(row_count)
+    pairs.sort(key=lambda item: item[0])
+    metadata_digest = _digest(
+        "CLEA-SQLITE-METADATA-INVENTORY", _counted(item[1] for item in pairs)
+    )
+    return {
+        "metadata_inventory_sha256": metadata_digest.hex(),
+        "ledger_projection_sha256": component_digests["c1_migration_ledger"],
+        "component_table_digests": component_digests,
+        "row_counts": row_counts,
+        "metadata_tables": list(ORDINAL_3_METADATA_TABLES),
+        "committed_ledger_rows": [list(item) for item in ledger_rows],
+        "expected_final_user_version": "3",
+        "physical_user_version": "3",
+    }
+
+
+def fingerprint_ordinal3_post_committed(
+    connection: sqlite3.Connection,
+    *,
+    phase_a_candidate: dict[str, Any],
+    ordinal1_operational_fields: dict[str, str],
+    ordinal2_operational_fields: dict[str, str],
+    ordinal3_operational_fields: dict[str, str],
+    admitted_ordinal1_manifest_digest_sha256: str,
+    admitted_ordinal1_operation_timestamp_utc: str,
+    admitted_ordinal2_manifest_digest_sha256: str,
+    admitted_ordinal2_operation_timestamp_utc: str,
+    admitted_final_manifest_digest_sha256: str,
+    admitted_operation_timestamp_utc: str,
+    admitted_installation_id: str,
+    admitted_database_created_at_utc: str,
+) -> dict[str, Any]:
+    """Independently reproduce ORDINAL_3_POST from a fresh committed read-only DB.
+
+    Manifest digests and operation timestamps are separate admitted inputs; they
+    are never learned from the ledger being verified.
+    """
+    if not isinstance(connection, sqlite3.Connection):
+        raise TypeError("connection must be sqlite3.Connection")
+    if connection.execute("PRAGMA query_only").fetchone()[0] != 1:
+        raise FingerprintRejected("Phase B requires a fresh query_only read-only connection")
+    if not connection.in_transaction:
+        raise FingerprintRejected("Phase B requires an active read transaction on the fresh connection")
+    if connection.execute("PRAGMA user_version").fetchone()[0] != 3:
+        raise FingerprintRejected("Phase B requires physical user_version=3")
+    if connection.execute("PRAGMA encoding").fetchone()[0] != "UTF-8":
+        raise FingerprintRejected("Database encoding must be exact UTF-8")
+    if connection.execute("PRAGMA application_id").fetchone()[0] != 0:
+        raise FingerprintRejected("ORDINAL_3_POST requires application_id=0")
+    if connection.execute("PRAGMA foreign_key_check").fetchall():
+        raise FingerprintRejected("ORDINAL_3_POST foreign_key_check failed")
+    if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+        raise FingerprintRejected("ORDINAL_3_POST quick_check failed")
+    if _fetch_rows(connection, "SELECT type, name, tbl_name, sql FROM temp.sqlite_schema"):
+        raise FingerprintRejected("Temporary schema objects are not admitted in Phase B")
+    if type(phase_a_candidate) is not dict or not {
+        "canonical_envelope_bytes", "fingerprint_sha256", "envelope",
+    }.issubset(phase_a_candidate):
+        raise FingerprintRejected("Phase B requires the complete Phase-A candidate")
+
+    separately_admitted = (
+        (admitted_ordinal1_manifest_digest_sha256, "ordinal-1 Manifest"),
+        (admitted_ordinal2_manifest_digest_sha256, "ordinal-2 Manifest"),
+        (admitted_final_manifest_digest_sha256, "final ordinal-3 Manifest"),
+    )
+    for value, label in separately_admitted:
+        if type(value) is not str or HEX64.fullmatch(value) is None:
+            raise FingerprintRejected(f"Invalid separately admitted {label} digest")
+    for value in (
+        admitted_ordinal1_operation_timestamp_utc,
+        admitted_ordinal2_operation_timestamp_utc,
+        admitted_operation_timestamp_utc,
+    ):
+        _validate_utc_timestamp(value)
+
+    if (
+        type(ordinal1_operational_fields) is not Ordinal1Admission
+        or ordinal1_operational_fields._seal is not _ORDINAL1_ADMISSION_SEAL
+        or ordinal1_operational_fields.fingerprint_sha256
+        != ordinal1_operational_fields.get("post_fingerprint_sha256")
+    ):
+        raise FingerprintRejected("Ordinal-1 evidence was not emitted by the strict postflight collector")
+    if ordinal1_operational_fields.get("manifest_digest_sha256") != admitted_ordinal1_manifest_digest_sha256:
+        raise FingerprintRejected("Ordinal-1 evidence differs from separately admitted Manifest digest")
+    if ordinal1_operational_fields.get("operation_timestamp_utc") != admitted_ordinal1_operation_timestamp_utc:
+        raise FingerprintRejected("Ordinal-1 evidence differs from separately admitted operation timestamp")
+
+    ordinal2_keys = {
+        "pre_fingerprint_sha256", "post_fingerprint_sha256",
+        "manifest_digest_sha256", "operation_timestamp_utc",
+    }
+    ordinal3_keys = ordinal2_keys
+    for fields, label in (
+        (ordinal2_operational_fields, "Ordinal-2"),
+        (ordinal3_operational_fields, "Ordinal-3"),
+    ):
+        if type(fields) is not dict or set(fields) != (ordinal2_keys if label == "Ordinal-2" else ordinal3_keys):
+            raise FingerprintRejected(f"{label} operational evidence key set mismatch")
+        for key in ("pre_fingerprint_sha256", "post_fingerprint_sha256", "manifest_digest_sha256"):
+            if type(fields[key]) is not str or HEX64.fullmatch(fields[key]) is None:
+                raise FingerprintRejected(f"Invalid {label} operational digest: {key}")
+        _validate_utc_timestamp(fields["operation_timestamp_utc"])
+
+    if ordinal2_operational_fields["manifest_digest_sha256"] != admitted_ordinal2_manifest_digest_sha256:
+        raise FingerprintRejected("Ordinal-2 evidence differs from separately admitted Manifest digest")
+    if ordinal2_operational_fields["operation_timestamp_utc"] != admitted_ordinal2_operation_timestamp_utc:
+        raise FingerprintRejected("Ordinal-2 timestamp differs from separately admitted operation timestamp")
+    if ordinal3_operational_fields["manifest_digest_sha256"] != admitted_final_manifest_digest_sha256:
+        raise FingerprintRejected("Ordinal-3 evidence differs from separately admitted final Manifest digest")
+    if ordinal3_operational_fields["operation_timestamp_utc"] != admitted_operation_timestamp_utc:
+        raise FingerprintRejected("Ordinal-3 timestamp differs from separately admitted operation timestamp")
+    if ordinal2_operational_fields["pre_fingerprint_sha256"] != ordinal1_operational_fields.get("post_fingerprint_sha256"):
+        raise FingerprintRejected("Ordinal-2 pre-fingerprint does not bind admitted Ordinal-1 postflight")
+    if ordinal3_operational_fields["pre_fingerprint_sha256"] != ordinal2_operational_fields["post_fingerprint_sha256"]:
+        raise FingerprintRejected("Ordinal-3 pre-fingerprint does not bind admitted Ordinal-2 post-fingerprint")
+    if ordinal3_operational_fields["post_fingerprint_sha256"] != phase_a_candidate["fingerprint_sha256"]:
+        raise FingerprintRejected("Ordinal-3 ledger post-fingerprint differs from Phase-A candidate")
+
+    ledger = _fetch_rows(
+        connection,
+        "SELECT lineage_id, ordinal, artifact_id, artifact_sha256, predecessor_ordinal, "
+        "predecessor_artifact_id, predecessor_artifact_sha256, pre_fingerprint_sha256, "
+        "post_fingerprint_sha256, applied_at_utc, manifest_digest_sha256 "
+        "FROM main.c1_migration_ledger ORDER BY ordinal",
+    )
+    if len(ledger) != 3:
+        raise FingerprintRejected("Phase B requires exactly three physical ledger rows")
+    expected_ordinal2 = (
+        LINEAGE_ID, 2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
+        1, ORDINAL_1_ARTIFACT_ID, ORDINAL_1_ARTIFACT_SHA256,
+        ordinal2_operational_fields["pre_fingerprint_sha256"],
+        ordinal2_operational_fields["post_fingerprint_sha256"],
+        ordinal2_operational_fields["operation_timestamp_utc"],
+        ordinal2_operational_fields["manifest_digest_sha256"],
+    )
+    expected_ordinal3 = (
+        LINEAGE_ID, 3, ORDINAL_3_ARTIFACT_ID, ORDINAL_3_ARTIFACT_SHA256,
+        2, ORDINAL_2_ARTIFACT_ID, ORDINAL_2_ARTIFACT_SHA256,
+        ordinal3_operational_fields["pre_fingerprint_sha256"],
+        ordinal3_operational_fields["post_fingerprint_sha256"],
+        ordinal3_operational_fields["operation_timestamp_utc"],
+        ordinal3_operational_fields["manifest_digest_sha256"],
+    )
+    if ledger[1] != expected_ordinal2:
+        raise FingerprintRejected("Ordinal-2 ledger identity or excluded operational fields mismatch")
+    if ledger[2] != expected_ordinal3:
+        raise FingerprintRejected("Ordinal-3 ledger identity or excluded operational fields mismatch")
+
+    _validate_operational_exclusions(
+        connection, ordinal1_operational_fields, allow_committed_ordinal3=True
+    )
+    metadata = ordinal3_committed_metadata_inventory(
+        connection,
+        expected_installation_id=admitted_installation_id,
+        expected_database_created_at_utc=admitted_database_created_at_utc,
+    )
+    schema_active = ordinal3_candidate_schema_and_active_inventory(
+        connection, expected_physical_user_version=3
+    )
+    source_rows = _fetch_rows(
+        connection,
+        "SELECT inventory_id, source_object_name, source_object_type, "
+        "source_schema_sql_sha256, row_count, typed_content_digest_sha256, "
+        "inventory_format_version, inventory_digest_sha256 FROM main.c1_source_inventory",
+    )
+    if source_rows:
+        raise FingerprintRejected("Fresh-empty ORDINAL_3_POST requires empty source inventory")
+    source_digest = _digest("CLEA-SQLITE-SOURCE-INVENTORY", _counted([]))
+    disposition_rows = _fetch_rows(
+        connection,
+        "SELECT disposition, inventory_digest_sha256, baseline_id, contract_version "
+        "FROM main.c1_source_disposition",
+    )
+    if disposition_rows != [(
+        "NO_LEGACY_SOURCE", EXPECTED_EMPTY_SOURCE_INVENTORY_DIGEST,
+        "c1-fresh-empty-sqlite-utf8-v1", "clea-source-disposition/1",
+    )]:
+        raise FingerprintRejected("ORDINAL_3_POST source disposition is not the admitted empty baseline")
+
+    envelope = {
+        "active_inventory_sha256": schema_active["active_inventory_sha256"],
+        "active_business_table_count_decimal": "21",
+        "database_encoding": "UTF-8",
+        "envelope_version": ENVELOPE_VERSION,
+        "integrity_results": {"foreign_key_check": "PASS", "quick_check": "ok"},
+        "ledger_projection_sha256": metadata["ledger_projection_sha256"],
+        "lineage_id": LINEAGE_ID,
+        "metadata_inventory_sha256": metadata["metadata_inventory_sha256"],
+        "ordinal_decimal": "3",
+        "profile_id": ORDINAL_3_PROFILE_ID,
+        "schema_inventory_sha256": schema_active["schema_inventory_sha256"],
+        "scope": SCOPE_ORDINAL_3_POST,
+        "source_disposition": "NO_LEGACY_SOURCE",
+        "source_inventory_sha256": source_digest.hex(),
+        "user_version_decimal": "3",
+    }
+    expected_keys = {
+        "active_inventory_sha256", "active_business_table_count_decimal",
+        "database_encoding", "envelope_version", "integrity_results",
+        "ledger_projection_sha256", "lineage_id", "metadata_inventory_sha256",
+        "ordinal_decimal", "profile_id", "schema_inventory_sha256", "scope",
+        "source_disposition", "source_inventory_sha256", "user_version_decimal",
+    }
+    if set(envelope) != expected_keys:
+        raise FingerprintRejected("ORDINAL_3_POST envelope key set mismatch")
+    if metadata["ledger_projection_sha256"] != metadata["component_table_digests"]["c1_migration_ledger"]:
+        raise FingerprintRejected("Phase-B ledger projection digest mismatch")
+    canonical = rfc8785.dumps(envelope)
+    if canonical != phase_a_candidate["canonical_envelope_bytes"]:
+        raise FingerprintRejected("Phase-B canonical envelope bytes differ from Phase A")
+    fingerprint = _digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
+    if fingerprint.hex() != phase_a_candidate["fingerprint_sha256"]:
+        raise FingerprintRejected("Phase-B semantic fingerprint differs from Phase A")
+    if fingerprint.hex() != ordinal3_operational_fields["post_fingerprint_sha256"]:
+        raise FingerprintRejected("Phase-B fingerprint differs from committed Ordinal-3 ledger post-fingerprint")
+
+    return {
+        "envelope": envelope,
+        "canonical_envelope_bytes": canonical,
+        "fingerprint_sha256": fingerprint.hex(),
+        "metadata_inventory": metadata,
+        "schema_and_active_inventory": schema_active,
+        "component_digests": {
+            "active_inventory_sha256": schema_active["active_inventory_sha256"],
+            "ledger_projection_sha256": metadata["ledger_projection_sha256"],
+            "metadata_inventory_sha256": metadata["metadata_inventory_sha256"],
+            "schema_inventory_sha256": schema_active["schema_inventory_sha256"],
+            "source_inventory_sha256": source_digest.hex(),
+        },
+        "physical_user_version": "3",
+        "acceptance": "PHASE_B_REPRODUCED",
+    }
