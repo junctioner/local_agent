@@ -187,7 +187,7 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
         ))
         invalid_payloads = (
             {**base, "resource_summary": None},
-            {**base, "policy_binding_digest": "f" * 64, "effective_parameters_digest": "c" * 64},
+            {key: value for key, value in base.items() if key != "effective_parameters_digest"},
             {**base, "extra": "must reject"},
             {**unavailable, "policy_digest": "b" * 64},
             {**unavailable, "policy_binding_digest": "f" * 64},
