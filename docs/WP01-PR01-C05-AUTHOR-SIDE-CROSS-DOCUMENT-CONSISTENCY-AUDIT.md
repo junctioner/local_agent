@@ -431,3 +431,19 @@ Implementation concurrency/rollback tests remain pending; no runtime evidence is
 **F05 POLICY/DESIGN: CLOSED; RUNTIME EVIDENCE: OPEN.** The controlling decision is `docs/WP01-PR01-C05-F05-UTF8-DATABASE-ENCODING-AND-TEXT-ROUNDTRIP-CLOSURE.md`. M2.9.2 admission requires UTF-8 database encoding; new DB creation sets it before schema creation; existing non-UTF-8 DBs are blocked and never converted in place. The application-level strict UTF-8 byte-roundtrip assertion remains independently mandatory. BLOB casts are diagnostic only.
 
 The remaining gap is concrete implementation evidence: exact TaskRevision adapter tests, close/reopen, read-only, rollback, backup/restore and exact SQLite 3.37.0 execution. No such evidence is asserted by this audit.
+
+
+## 15. F08/F20 Path C1 lineage consistency closure — 2026-12-16
+
+**Design decision status: CLOSED; implementation/deployment evidence: OPEN.** Normative source: `docs/WP01-PR01-C05-F08-F20-C1-LINEAGE-AND-OLD-RUNNER-FENCE-DECISION.md`.
+
+Cross-document invariants:
+- C1 deferred legacy rows remain snapshot-only and create no active task/revision/conflict/event/projection graph.
+- Deferred disposition blocks all business writes, ordinary business UoWs and TaskRevision exact reads.
+- Original v1–v6 artifacts/checksums remain immutable; a separate C1 lineage is used.
+- Manifest and source/baseline descriptors use versioned JCS UTF-8 with domain-separated SHA-256.
+- Active lineage ledger and original historical ledger remain distinct; user_version mirrors active-lineage ordinal but does not identify lineage.
+- WP11's single Registry pointer and immutable release directories define the supported old-runner fence; upgrade requires Firefox/Host quiescence, process-path verification, verified backup and atomic Registry switch.
+- Unknown external release/deployment history and unclassified databases remain P7/BLOCKED.
+
+No actual old-runner exclusion, external deployment inventory, physical fingerprint, DDL, migration, installer or runtime evidence is claimed. No M2.9.2 migration artifact is modified.
