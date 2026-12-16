@@ -82,7 +82,7 @@ Create in this exact order:
 
 Do not create a duplicate explicit index for a PK/UNIQUE constraint, especially `audit_events(sequence_no)`. SQLite autoindexes are included in the exact post-schema fingerprint but are not counted as these 13 explicit indexes.
 
-### Group C — 31 trigger definitions
+### Group C — 34 trigger definitions
 
 Create in this exact order, each as its own statement:
 
@@ -100,7 +100,8 @@ Create in this exact order, each as its own statement:
 24–25. `results_no_update`, `results_no_delete`.
 26–27. `evidence_no_update`, `evidence_no_delete`.
 28–29. `recovery_observations_no_update`, `recovery_observations_no_delete`.
-30–31. `installation_metadata_hash_profile_no_update`, `installation_metadata_hash_profile_no_delete`.
+30–31. `recovery_sessions_identity_immutable`, `recovery_sessions_no_delete`.
+32–34. `installation_metadata_key_immutable`, `installation_metadata_no_delete`, `installation_metadata_hash_profile_no_update`.
 
 Trigger semantics:
 - immutable-record guards abort every UPDATE/DELETE;
@@ -130,7 +131,7 @@ Do not seed `last_clean_shutdown_at_utc`; no clean shutdown has yet occurred. Do
 ### Group E — in-transaction validation and ledger finalization
 
 Execute individual read/check statements to verify:
-- exact 21 STRICT tables, 13 explicit indexes, 31 triggers and expected SQLite autoindexes;
+- exact 21 STRICT tables, 13 explicit indexes, 34 triggers and expected SQLite autoindexes;
 - all exact column, PK, UNIQUE, CHECK and FK inventories;
 - zero active business rows across all 20 business tables (installation_metadata is the only seeded active table);
 - exact nine metadata records and EventStore genesis/profile values;
