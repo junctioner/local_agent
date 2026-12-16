@@ -89,7 +89,11 @@ Then:
 
 The post-bootstrap fingerprint is still pending until the canonical ordinal-1 fixture and independent oracle produce the same concrete value. Control-table row projections follow §15 of the semantic fingerprint v1 byte grammar; self-referential digests, operation UUIDs and timestamps are independently validated but not included in the hashed projection. No SQL file or manifest may contain a placeholder hash.
 
-## 5. Verification status
+## 5. Canonical fixture generator
+
+The repository utility `scripts/migrations/create_c1_fresh_empty_fixture.py` creates a new fixture only when the Python SQLite binding reports exactly 3.37.0. It refuses to overwrite an existing path, verifies every fresh-empty predicate, records `sqlite_source_id()` and compile options, and emits the raw fixture SHA-256 and frozen baseline fingerprint. The script deliberately does not permit a newer SQLite runtime to produce accepted fixture evidence.
+
+## 6. Verification status
 
 Completed:
 - Exact SQL artifact committed.
@@ -107,7 +111,7 @@ Not yet completed:
 No user database was opened, modified, backed up, migrated or replaced. No production executor or credential issuer was enabled.
 
 
-## 6. Exact empty source-inventory envelope
+## 7. Exact empty source-inventory envelope
 
 For the only admitted baseline, the source inventory is the canonical empty inventory. Its exact JCS payload is:
 
