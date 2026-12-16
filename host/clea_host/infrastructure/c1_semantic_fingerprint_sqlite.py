@@ -535,17 +535,19 @@ def fingerprint_ordinal2_post_committed(
         "canonical_envelope_bytes", "fingerprint_sha256", "envelope",
     }.issubset(phase_a_candidate):
         raise FingerprintRejected("Phase B requires the complete Phase-A candidate")
-    if (
-        type(admitted_final_manifest_digest_sha256) is not str
-        or HEX64.fullmatch(admitted_final_manifest_digest_sha256) is None
-    ):
-        raise FingerprintRejected("Invalid separately admitted final Manifest digest")
     for value, label in (
         (admitted_ordinal1_manifest_digest_sha256, "ordinal-1 Manifest"),
         (admitted_final_manifest_digest_sha256, "ordinal-2 Manifest"),
     ):
         if type(value) is not str or HEX64.fullmatch(value) is None:
             raise FingerprintRejected(f"Invalid separately admitted {label} digest")
+    if (
+        type(ordinal1_operational_fields) is not Ordinal1Admission
+        or ordinal1_operational_fields._seal is not _ORDINAL1_ADMISSION_SEAL
+        or ordinal1_operational_fields.fingerprint_sha256
+        != ordinal1_operational_fields.get("post_fingerprint_sha256")
+    ):
+        raise FingerprintRejected("Ordinal-1 evidence was not emitted by a successful strict postflight collector")
     _validate_utc_timestamp(admitted_ordinal1_operation_timestamp_utc)
     _validate_utc_timestamp(admitted_operation_timestamp_utc)
     if ordinal1_operational_fields.get("manifest_digest_sha256") != admitted_ordinal1_manifest_digest_sha256:
@@ -558,13 +560,6 @@ def fingerprint_ordinal2_post_committed(
     }
     if type(ordinal2_operational_fields) is not dict or set(ordinal2_operational_fields) != ordinal2_required:
         raise FingerprintRejected("Ordinal-2 operational evidence key set mismatch")
-    if (
-        type(ordinal1_operational_fields) is not Ordinal1Admission
-        or ordinal1_operational_fields._seal is not _ORDINAL1_ADMISSION_SEAL
-        or ordinal1_operational_fields.fingerprint_sha256
-        != ordinal1_operational_fields.get("post_fingerprint_sha256")
-    ):
-        raise FingerprintRejected("Ordinal-1 evidence was not emitted by a successful strict postflight collector")
     for key in ("pre_fingerprint_sha256", "post_fingerprint_sha256", "manifest_digest_sha256"):
         value = ordinal2_operational_fields[key]
         if type(value) is not str or HEX64.fullmatch(value) is None:
