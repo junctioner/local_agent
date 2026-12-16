@@ -891,14 +891,14 @@ def build_semantic_envelope(
         if type(value) is not str or any(0xD800 <= ord(ch) <= 0xDFFF for ch in value):
             raise ValueError("JCS strings must contain Unicode scalar values")
         out = ['"']
-        short_escapes = {8: r"\\b", 9: r"\\t", 10: r"\\n",
-                         12: r"\\f", 13: r"\\r"}
+        short_escapes = {8: r"\b", 9: r"\t", 10: r"\n",
+                         12: r"\f", 13: r"\r"}
         for ch in value:
             codepoint = ord(ch)
             if ch == '"':
                 out.append(r'\\"')
-            elif ch == "\\\\":
-                out.append(r"\\\\")
+            elif ch == "\\":
+                out.append(r"\\")
             elif codepoint in short_escapes:
                 out.append(short_escapes[codepoint])
             elif codepoint < 0x20:
