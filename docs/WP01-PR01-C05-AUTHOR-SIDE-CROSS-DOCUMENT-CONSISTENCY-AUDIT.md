@@ -675,3 +675,8 @@ The fingerprint profile now includes `PRAGMA table_list` and binds each table de
 ## 36. C1 control-state fingerprint and table-list scope audit — 2026-12-16
 
 The semantic fingerprint profile and parent contract now agree that the metadata digest covers all rows in the six C1 control/metadata tables, applying the bounded projection only to the ordinal-2 ledger row. The profile also pairs main-schema application objects with `table_list` records and rejects unexpected temp/internal objects, while excluding only SQLite pseudo-schema rows. This prevents control-state drift from escaping the semantic fingerprint. Executable reproduction remains open.
+
+
+## 37. Source/active inventory pair framing consistency — 2026-12-16
+
+The semantic fingerprint profile now explicitly defines the source and active inventory digest payloads as ordered COUNTED descriptor/data-digest pairs. The parent contract's requirement to retain empty source objects and all 20 active business table identities is preserved; descriptor and data digest cannot be detached or reordered. Golden-vector reproduction remains open.
