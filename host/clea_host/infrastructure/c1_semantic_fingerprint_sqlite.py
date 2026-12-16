@@ -732,7 +732,7 @@ def fingerprint_ordinal2_post_committed(
         "source_disposition": "NO_LEGACY_SOURCE",
         "source_inventory_sha256": source_digest.hex(),
         "user_version_decimal": "2",
-        "active_business_table_count_decimal": str(len(ORDINAL_3_ACTIVE_TABLES)),
+        "active_business_table_count_decimal": str(len(ORDINAL_2_ACTIVE_TABLES)),
     }
     canonical = rfc8785.dumps(envelope)
     if canonical != phase_a_candidate["canonical_envelope_bytes"]:
