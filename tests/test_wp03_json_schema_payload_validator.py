@@ -236,5 +236,25 @@ class JsonSchemaPayloadValidatorTests(unittest.TestCase):
                 self.validator.validate("policy.candidate_eligible", 2, self.envelope, payload)
 
 
+    def test_policy_historical_v1_schemas_are_read_only_and_validate_old_shapes(self):
+        adapter = EventSchemaRegistryAdapter(self.validator)
+        historical = (
+            ("policy.evaluated", {"policy_version": "1.0", "risk_level": "R1", "decision": "allow_candidate"}),
+            ("policy.denied", {"policy_id": "host.policy.default_deny.v1", "reason_code": "ACTION_NOT_ALLOWED", "risk_level": "R5"}),
+            ("policy.candidate_eligible", {"policy_id": "host.git.status.r1.v1", "risk_level": "R1", "allow_candidate": True}),
+        )
+        for event_type, payload in historical:
+            with self.subTest(event_type=event_type):
+                self.assertIsNone(self.validator.validate(
+                    event_type, 1, self.envelope, payload
+                ))
+                self.assertIsNone(adapter.validate(
+                    event_type, 1, self.envelope, payload, for_write=False
+                ))
+                with self.assertRaisesRegex(ValueError, "read-only"):
+                    adapter.validate(
+                        event_type, 1, self.envelope, payload, for_write=True
+                    )
+
 if __name__ == "__main__":
     unittest.main()
