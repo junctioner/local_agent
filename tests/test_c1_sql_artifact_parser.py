@@ -21,7 +21,7 @@ class SqlArtifactParserTests(unittest.TestCase):
         )
         self.assertEqual([item[0] for item in sections], list(range(1, 10)))
         self.assertEqual(sections[0][1], "CREATE TABLE process_creation_observation_state")
-        self.assertIn(b"one `BEGIN IMMEDIATE` transaction", raw)
+        self.assertIn(b"One BEGIN IMMEDIATE transaction", raw)
 
     def test_rejects_bom_crlf_missing_final_lf_and_non_ascii(self):
         valid = b"-- CLEA-STATEMENT 001 BEGIN: SAMPLE\nSELECT 1;\n-- CLEA-STATEMENT 001 END\n"
