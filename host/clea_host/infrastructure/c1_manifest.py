@@ -120,7 +120,13 @@ def verify_c1_manifest(
         raise ManifestRejected("sqlite_compatibility key set mismatch")
     if compatibility["minimum_version"] != "3.37.0" or compatibility["maximum_version"] != "3.37.0":
         raise ManifestRejected("SQLite compatibility must pin exact version 3.37.0")
-    if type(compatibility["required_pragmas"]) is not dict or compatibility["required_pragmas"] != {"foreign_keys": 1}:
+    required_pragmas = compatibility["required_pragmas"]
+    if (
+        type(required_pragmas) is not dict
+        or set(required_pragmas) != {"foreign_keys"}
+        or type(required_pragmas["foreign_keys"]) is not int
+        or required_pragmas["foreign_keys"] != 1
+    ):
         raise ManifestRejected("sqlite_compatibility required_pragmas mismatch")
 
     baselines = manifest["accepted_baselines"]
@@ -142,6 +148,9 @@ def verify_c1_manifest(
         "source_inventory_sha256": EMPTY_SOURCE_INVENTORY_SHA256,
         "source_disposition": "NO_LEGACY_SOURCE",
     }
+    for integer_field in ("user_version", "application_id", "required_foreign_keys"):
+        if type(baseline[integer_field]) is not int:
+            raise ManifestRejected(f"Accepted baseline {integer_field} must be a JSON integer")
     if baseline != expected_baseline:
         raise ManifestRejected("Accepted baseline does not match the exact fresh-empty contract")
 
