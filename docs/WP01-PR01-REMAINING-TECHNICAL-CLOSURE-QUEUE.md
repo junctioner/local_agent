@@ -719,3 +719,10 @@ Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-PRIMITIVE-GOLDEN-
 ## 47. Semantic Fingerprint v1 synthetic component vectors — 2026-12-16
 
 Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPONENT-GOLDEN-VECTORS.md`. It freezes synthetic Table Descriptor, Active-table Descriptor, Source-object Descriptor, row/table-data digest, Table node, and source/active/metadata pair-framing examples. The vectors explicitly distinguish ROW bytes from raw Row-digest bytes in the table-data COUNTED stream and label one-pair examples as codec-only, not complete inventories. No actual fixture/schema/inventory/final fingerprint values are claimed; independent oracle and SQLite 3.37.0 evidence remain open. No runtime tests or database operations were executed.
+
+
+## 48. Semantic Fingerprint v1 schema inventory golden vectors — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-SCHEMA-INVENTORY-GOLDEN-VECTORS.md`. The synthetic catalogue supplies two schema-object RECORDs and five parent-bound introspection groups, including an empty foreign-key group and an index_xinfo group bound to the exact index name. It records the nested `COUNTED([schema_object_stream, introspection_group_stream])` construction, complete digest preimage, and deterministic schema-inventory digest `970158c094331dad8565e37aed2bf3733b721c08242bb80b820288de658e5ba7`.
+
+The examples are hand-authored codec inputs, not SQLite 3.37.0 output, not a complete C1 schema, and not fixture acceptance. Rootpage remains the sole excluded sqlite_schema field; autoindexes remain schema-inventory objects and are not promoted to manifest source objects. SI-001–SI-025 cover parent swaps, omitted empty groups, record/group ordering, autoindex classification, pseudo/internal objects and storage-class distinctions. No SQLite runtime, SQL, migration, database or test was executed; independent oracle and complete fixture evidence remain open.
