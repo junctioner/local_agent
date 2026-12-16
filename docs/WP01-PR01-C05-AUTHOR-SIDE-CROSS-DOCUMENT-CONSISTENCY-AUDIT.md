@@ -527,3 +527,19 @@ Key invariants checked:
 - C1 migration must materialize exact artifacts and accepted fingerprints before admission; no original v1–v6 migration is modified.
 
 This is a design consistency pass, not implementation verification. No DDL, migration, runtime code or tests were executed; concrete C1 migration, adapter, tests and acceptance evidence remain open.
+
+## 21. LA-01 Repository/UoW and failure-consumption consistency — 2026-12-16
+
+LA-01 §14 is the normative port, transaction, error and recovery contract; M2.9.3 §17 binds Host layer ownership; F17 §21 and Queue §27 record closure and evidence still open.
+
+Consistency invariants:
+- CreateProcessW is called once per Attempt; API invocation precedes the independent observation write transaction.
+- The observation writer owns BEGIN IMMEDIATE, sequence allocation, insert and COMMIT; no hidden retry/upsert.
+- A committed result is returned only after exact durable-row confirmation.
+- The Launch reader reuses the caller-owned RO-UoW connection/snapshot; no second snapshot or connection.
+- Commit uncertainty never becomes valid absence and never permits event emission, API retry or observation-write retry.
+- Recovery classifies confirmed committed/absent/unresolved only; it does not synthesize observations/events or replay an attempt.
+- LA-01 failure categories remain separate from F04 TaskRevision codes and event ReasonCodes; infrastructure details do not cross the Application boundary.
+- Event payload, Evidence manifest, ReasonCode and F03 read-set exclusions remain unchanged.
+
+This is a design consistency pass, not implementation verification. No DDL, migration, runtime code or tests were executed.
