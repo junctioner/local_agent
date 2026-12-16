@@ -742,3 +742,12 @@ Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-DATA-INVENTORY-GO
 A cross-check against the physical ordinal-2 design exposed and corrected a scope inconsistency: the 20 active business tables and `installation_metadata` are created by ordinal 2 and cannot be present in ordinal-1 pre-state. The active inventory is therefore zero pairs pre-state and exactly 20 pairs post-state; metadata inventory is five C1 control tables pre-state and six tables post-state. The conformance matrix and byte grammar are synchronized. `ledger_projection_sha256` is explicitly bound to the scoped `c1_migration_ledger` Table Data digest, which is also its metadata-inventory child; no new digest domain is introduced.
 
 All values remain synthetic codec vectors, not SQLite 3.37.0 output or canonical fixture evidence. No SQL, migration, database, implementation or tests were executed.
+
+
+## 51. Composite envelope component-binding vectors — 2026-12-16
+
+Added `docs/WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-COMPOSITE-ENVELOPE-GOLDEN-VECTORS.md`. It composes the active, metadata, ledger, schema and source component digest fields into exact 15-key pre/post JCS envelopes, with canonical byte lengths, final SHA-256 digests and CENV-001–CENV-014 acceptance/rejection cases. The ledger digest is bound to the exact ledger Table Data child inside the metadata inventory. Both metadata aggregate hashes were reconstructed from their full synthetic five/six pair streams and reproduce the Data & Inventory catalogue values.
+
+The schema digest is the small `main.demo` schema codec vector and the source digest is the four-object synthetic source codec vector. They are deliberately not admitted C1 pre/post fixture components, so the composed envelopes prove canonical composition only and MUST fail fixture/schema/source admission. No real C1 fingerprint is claimed. The canonical envelope document and conformance acceptance contract now require these composite vectors.
+
+No SQL, migration, SQLite 3.37.0 runtime, fixture, implementation, test suite or independent production oracle was executed.
