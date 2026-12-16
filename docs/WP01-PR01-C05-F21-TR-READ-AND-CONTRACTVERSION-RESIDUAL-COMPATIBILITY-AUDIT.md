@@ -212,3 +212,12 @@ It maps typed internal failures through the existing ApplicationError envelope, 
 **Updated status:** C05-F04 Application read-error identifier and consumer-semantics design: CLOSED — DESIGN. Runtime mapping, exception implementation and tests: NOT YET IMPLEMENTED / REQUIRED ENGINEERING EVIDENCE.
 
 F01 three-component ContractVersion registry/grammar compatibility remains OPEN and is not affected by this addendum. No runtime code, DDL, migration, adapter, test, credential or Executor state was changed.
+
+
+## 9. C-03 / F01 ContractVersion registry design closure — 2026-12-16
+
+**Status: F01 CLOSED — DESIGN; runtime compatibility NOT DEMONSTRATED.**
+
+Authoritative decision: `docs/WP01-PR01-C05-F01-C03-CONTRACTVERSION-REGISTRY-AND-COMPATIBILITY-CLOSURE.md`. The generic ContractVersion is a lexical-only controlled string. TaskRevision uses an immutable Application-level exact-key registry with one initial v1 descriptor. The exact selector maps to the Task Protocol schema, canonicalization profile and digest profile as a single tuple. No split parsing, aliases, normalization, inferred defaults or historical remapping are allowed. Two-part values and the illustrative `canonical-json/1` example remain unsupported.
+
+The existing C-02 error `TASK_REVISION_READ_CONTRACT_UNSUPPORTED` handles an unsupported persisted selector. C-02 valid absence semantics are unchanged. Registry implementation, golden vectors, exact-version tests and adapter evidence remain implementation acceptance work.
