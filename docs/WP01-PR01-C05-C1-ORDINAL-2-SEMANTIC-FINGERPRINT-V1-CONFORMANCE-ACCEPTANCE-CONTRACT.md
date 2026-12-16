@@ -280,8 +280,8 @@ A summary without raw evidence artifacts and reproducible commands is insufficie
 Implementation conformance is accepted only when all of the following are true:
 1. G-001 through G-010 pass.
 2. P-001 through P-022 pass.
-3. S-001 through S-020 pass.
-4. D-001 through D-018 pass.
+3. S-001 through S-025 pass.
+4. D-001 through D-022 pass.
 5. M-001 through M-016 pass.
 6. E-001 through E-018 pass.
 7. I-001 through I-010 pass.
