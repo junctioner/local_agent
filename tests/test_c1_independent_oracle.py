@@ -77,3 +77,85 @@ class IndependentOracleCodecTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IndependentInventoryProjectionTests(unittest.TestCase):
+    def test_ledger_projection_excludes_operational_fields_and_retains_identity(self):
+        from scripts.migrations.c1_independent_oracle import build_ledger_projection
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ledger.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("""CREATE TABLE c1_migration_ledger (
+                lineage_id TEXT, ordinal INTEGER, artifact_id TEXT, artifact_sha256 TEXT,
+                predecessor_ordinal INTEGER, predecessor_artifact_id TEXT,
+                predecessor_artifact_sha256 TEXT, pre_fingerprint_sha256 TEXT,
+                post_fingerprint_sha256 TEXT, applied_at_utc TEXT,
+                manifest_digest_sha256 TEXT
+            )""")
+            values = ("lineage", 1, "artifact", "a" * 64, None, None, None,
+                      "b" * 64, "c" * 64, "2026-01-01T00:00:00Z", "d" * 64)
+            db.execute("INSERT INTO c1_migration_ledger VALUES (?,?,?,?,?,?,?,?,?,?,?)", values)
+            db.commit()
+            first = build_ledger_projection(db)
+            db.execute("""UPDATE c1_migration_ledger
+                SET pre_fingerprint_sha256=?, post_fingerprint_sha256=?,
+                    applied_at_utc=?, manifest_digest_sha256=?""",
+                ("e" * 64, "f" * 64, "2026-02-01T00:00:00Z", "0" * 64))
+            second = build_ledger_projection(db)
+            self.assertEqual(first["row_count"], 1)
+            self.assertEqual(first["digest"], second["digest"])
+            db.execute("UPDATE c1_migration_ledger SET artifact_id='changed'")
+            third = build_ledger_projection(db)
+            self.assertNotEqual(second["digest"], third["digest"])
+            db.close()
+
+    def test_metadata_inventory_binds_exact_scope_and_ledger_child(self):
+        from scripts.migrations.c1_independent_oracle import (
+            build_metadata_inventory, build_ledger_projection,
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "metadata.sqlite"
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE c1_lineage_state (state_id INTEGER, lineage_id TEXT, lineage_contract_version TEXT, manifest_format_version TEXT, bootstrap_artifact_id TEXT, baseline_id TEXT, status TEXT, manifest_digest_sha256 TEXT, pre_bootstrap_fingerprint_sha256 TEXT, post_bootstrap_fingerprint_sha256 TEXT, created_at_utc TEXT)")
+            db.execute("CREATE TABLE c1_migration_ledger (lineage_id TEXT, ordinal INTEGER, artifact_id TEXT, artifact_sha256 TEXT, predecessor_ordinal INTEGER, predecessor_artifact_id TEXT, predecessor_artifact_sha256 TEXT, pre_fingerprint_sha256 TEXT, post_fingerprint_sha256 TEXT, applied_at_utc TEXT, manifest_digest_sha256 TEXT)")
+            db.execute("CREATE TABLE c1_source_disposition (state_id INTEGER, disposition TEXT, inventory_digest_sha256 TEXT, baseline_id TEXT, contract_version TEXT, classified_at_utc TEXT)")
+            db.execute("CREATE TABLE c1_source_disposition_history (transition_id TEXT, from_disposition TEXT, to_disposition TEXT, inventory_digest_sha256 TEXT, contract_id TEXT, operation_id TEXT, occurred_at_utc TEXT)")
+            db.execute("CREATE TABLE c1_source_inventory (inventory_id INTEGER, source_object_name TEXT, source_object_type TEXT, source_schema_sql_sha256 TEXT, row_count INTEGER, typed_content_digest_sha256 TEXT, inventory_format_version TEXT, inventory_digest_sha256 TEXT)")
+            db.execute("CREATE TABLE installation_metadata (key TEXT, value TEXT, updated_at_utc TEXT)")
+            db.execute("INSERT INTO c1_migration_ledger VALUES ('L',1,'A','" + "a"*64 + "',NULL,NULL,NULL,'" + "b"*64 + "','" + "c"*64 + "','t','" + "d"*64 + "')")
+            db.commit()
+            inventory = build_metadata_inventory(db, "ORDINAL_1_PRE")
+            ledger = build_ledger_projection(db)
+            self.assertEqual(inventory["pair_count"], 5)
+            self.assertEqual(inventory["ledger_projection_digest"], ledger["digest"])
+            self.assertEqual(inventory["digest"], build_metadata_inventory(db, "ORDINAL_1_PRE")["digest"])
+            with self.assertRaisesRegex(ValueError, "unknown fingerprint scope"):
+                build_metadata_inventory(db, "ORDINAL_3")
+            db.close()
+
+    def test_ordinal1_active_inventory_is_explicit_zero_pair_digest(self):
+        from scripts.migrations.c1_independent_oracle import build_active_inventory
+        with tempfile.TemporaryDirectory() as directory:
+            db = sqlite3.connect(Path(directory) / "empty.sqlite")
+            result = build_active_inventory(db, "ORDINAL_1_PRE")
+            self.assertEqual(result["pair_count"], 0)
+            self.assertEqual(result["payload"], counted([]))
+            self.assertEqual(result["digest"], digest("CLEA-SQLITE-ACTIVE-INVENTORY", counted([])))
+            db.close()
+
+    def test_semantic_envelope_has_exact_fifteen_key_jcs_shape(self):
+        import json
+        from scripts.migrations.c1_independent_oracle import build_semantic_envelope
+        raw, fingerprint = build_semantic_envelope(
+            scope="ORDINAL_1_PRE", lineage_id="L", ordinal=1, user_version=1,
+            source_disposition="NO_LEGACY_SOURCE", schema_digest=b"a"*32,
+            source_digest=b"b"*32, active_digest=b"c"*32, metadata_digest=b"d"*32,
+            ledger_digest=b"e"*32, active_business_table_count=0,
+        )
+        envelope = json.loads(raw)
+        self.assertEqual(len(envelope), 15)
+        self.assertEqual(raw, json.dumps(envelope, ensure_ascii=False, sort_keys=True,
+                                         separators=(",", ":")).encode("utf-8"))
+        self.assertEqual(len(fingerprint), 32)
+
+

@@ -341,3 +341,287 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+
+# Normative C1 inventory projections (byte grammar v1, §15).
+CONTROL_PROJECTIONS = {
+    "c1_lineage_state": (
+        "state_id", "lineage_id", "lineage_contract_version",
+        "manifest_format_version", "bootstrap_artifact_id", "baseline_id", "status",
+    ),
+    "c1_migration_ledger": (
+        "lineage_id", "ordinal", "artifact_id", "artifact_sha256",
+        "predecessor_ordinal", "predecessor_artifact_id",
+        "predecessor_artifact_sha256",
+    ),
+    "c1_source_inventory": (
+        "inventory_id", "source_object_name", "source_object_type",
+        "source_schema_sql_sha256", "row_count", "typed_content_digest_sha256",
+        "inventory_format_version",
+    ),
+    "c1_source_disposition": (
+        "state_id", "disposition", "inventory_digest_sha256", "baseline_id",
+        "contract_version",
+    ),
+    "c1_source_disposition_history": (
+        "from_disposition", "to_disposition", "inventory_digest_sha256",
+        "contract_id",
+    ),
+}
+ORDINAL1_METADATA_TABLES = (
+    "c1_lineage_state", "c1_migration_ledger", "c1_source_disposition",
+    "c1_source_disposition_history", "c1_source_inventory",
+)
+ORDINAL2_METADATA_TABLES = ORDINAL1_METADATA_TABLES + ("installation_metadata",)
+
+
+def _table_columns(connection: sqlite3.Connection, table_name: str) -> list[tuple]:
+    return connection.execute(
+        f"PRAGMA main.table_xinfo({_quote(table_name)})"
+    ).fetchall()
+
+
+def _column_names(connection: sqlite3.Connection, table_name: str) -> tuple[str, ...]:
+    return tuple(item[1] for item in _table_columns(connection, table_name))
+
+
+def _projected_row_stream(
+    connection: sqlite3.Connection, table_name: str, columns: Sequence[str]
+) -> tuple[int, bytes, list[bytes]]:
+    actual = _column_names(connection, table_name)
+    if any(name not in actual for name in columns) or len(set(columns)) != len(columns):
+        raise RuntimeError(f"projection columns mismatch: {table_name}")
+    quoted = ", ".join(_quote(name) for name in columns)
+    values = connection.execute(
+        f"SELECT {quoted} FROM main.{_quote(table_name)}"
+    ).fetchall()
+    encoded_rows = sorted(row(item) for item in values)
+    row_digests = [digest("CLEA-SQLITE-ROW", encoded) for encoded in encoded_rows]
+    stream = counted(row_digests)
+    return len(values), digest("CLEA-SQLITE-TABLE-DATA", stream), encoded_rows
+
+
+def _full_table_stream(
+    connection: sqlite3.Connection, table_name: str
+) -> tuple[int, bytes, list[bytes]]:
+    return _projected_row_stream(connection, table_name, _column_names(connection, table_name))
+
+
+def _column_inventory_digest(connection: sqlite3.Connection, table_name: str) -> bytes:
+    rows = _table_columns(connection, table_name)
+    encoded = _records(GROUPS["table_xinfo"], rows)
+    # The descriptor sub-digest is raw SHA256(COUNTED(records)), no domain.
+    return hashlib.sha256(counted(encoded)).digest()
+
+
+def _table_descriptor(connection: sqlite3.Connection, table_name: str) -> bytes:
+    listed = [
+        item for item in connection.execute("PRAGMA main.table_list").fetchall()
+        if item[0] == "main" and item[1] == table_name
+    ]
+    if len(listed) != 1:
+        raise RuntimeError(f"table_list pairing mismatch: {table_name}")
+    item = listed[0]
+    columns = _table_columns(connection, table_name)
+    if item[3] != len(columns):
+        raise RuntimeError(f"table column count mismatch: {table_name}")
+    return record((
+        ("schema_name", item[0]),
+        ("table_name", table_name),
+        ("strict", item[5]),
+        ("column_count", item[3]),
+        ("column_inventory_sha256", _column_inventory_digest(connection, table_name).hex()),
+    ))
+
+
+def build_source_inventory(connection: sqlite3.Connection) -> dict:
+    """Derive source inventory exclusively from the live database and C1 rows."""
+    source_rows = connection.execute(
+        "SELECT inventory_id, source_object_name, source_object_type, "
+        "source_schema_sql_sha256, row_count, typed_content_digest_sha256, "
+        "inventory_format_version, inventory_digest_sha256 "
+        "FROM main.c1_source_inventory"
+    ).fetchall()
+    pairs = []
+    seen = set()
+    for item in source_rows:
+        (inventory_id, name, kind, schema_hash, stored_count, stored_content,
+         format_version, aggregate_hash) = item
+        identity = (kind, name)
+        if identity in seen or kind not in {"table", "index", "trigger", "view"}:
+            raise RuntimeError("duplicate or unrecognized source inventory object")
+        seen.add(identity)
+        live = connection.execute(
+            "SELECT type, name, tbl_name, sql FROM main.sqlite_schema WHERE type=? AND name=?",
+            (kind, name),
+        ).fetchall()
+        if len(live) != 1 or live[0][3] is None:
+            raise RuntimeError(f"source object missing or has NULL SQL: {name}")
+        sql_bytes = live[0][3].encode("utf-8", "strict")
+        actual_schema_hash = hashlib.sha256(sql_bytes).hexdigest()
+        if schema_hash != actual_schema_hash:
+            raise RuntimeError(f"source schema hash mismatch: {name}")
+        if kind == "table":
+            count, content_digest, _rows = _full_table_stream(connection, name)
+            if stored_count != count:
+                raise RuntimeError(f"source row count mismatch: {name}")
+            if not isinstance(stored_content, str) or len(stored_content) != 64:
+                raise RuntimeError(f"source typed digest invalid: {name}")
+            live_digest = content_digest
+        else:
+            if stored_count is not None or stored_content is not None:
+                raise RuntimeError(f"non-table source has table data fields: {name}")
+            live_digest = digest("CLEA-SQLITE-SOURCE-SCHEMA", sql_bytes)
+        descriptor = record((
+            ("inventory_id", inventory_id),
+            ("source_object_name", name),
+            ("source_object_type", kind),
+            ("source_schema_sql_sha256", schema_hash),
+            ("row_count", stored_count),
+            ("typed_content_digest_sha256", stored_content),
+            ("inventory_format_version", format_version),
+            ("inventory_digest_sha256", aggregate_hash),
+        ))
+        pairs.append((kind.encode("utf-8"), name.encode("utf-8"),
+                      frame(descriptor) + live_digest, descriptor, live_digest))
+    pairs.sort(key=lambda item: (item[0], item[1]))
+    payload = counted(item[2] for item in pairs)
+    return {
+        "pair_count": len(pairs),
+        "pairs": [{"descriptor_hex": item[3].hex(), "live_digest_hex": item[4].hex()}
+                  for item in pairs],
+        "payload": payload,
+        "digest": digest("CLEA-SQLITE-SOURCE-INVENTORY", payload),
+    }
+
+
+def build_active_inventory(connection: sqlite3.Connection, scope: str) -> dict:
+    if scope == "ORDINAL_1_PRE":
+        payload = counted([])
+        return {"pair_count": 0, "pairs": [], "payload": payload,
+                "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload)}
+    if scope != "ORDINAL_2_POST":
+        raise ValueError("unknown fingerprint scope")
+    pairs = []
+    for name in sorted(ORDINAL2_ACTIVE_TABLES, key=lambda value: value.encode("utf-8")):
+        descriptor = _table_descriptor(connection, name)
+        count, table_digest, _rows = _full_table_stream(connection, name)
+        pair = frame(record((
+            ("table_name", name),
+            ("column_count", len(_table_columns(connection, name))),
+            ("column_inventory_sha256", _column_inventory_digest(connection, name).hex()),
+            ("row_count_decimal", str(count)),
+        ))) + table_digest
+        pairs.append((pair, name, descriptor, table_digest, count))
+    payload = counted(item[0] for item in pairs)
+    return {
+        "pair_count": len(pairs),
+        "pairs": [{"table": item[1], "descriptor_hex": item[2].hex(),
+                   "table_data_sha256": item[3].hex(), "row_count": item[4]}
+                  for item in pairs],
+        "payload": payload,
+        "digest": digest("CLEA-SQLITE-ACTIVE-INVENTORY", payload),
+    }
+
+
+def build_metadata_inventory(connection: sqlite3.Connection, scope: str) -> dict:
+    if scope == "ORDINAL_1_PRE":
+        names = ORDINAL1_METADATA_TABLES
+    elif scope == "ORDINAL_2_POST":
+        names = ORDINAL2_METADATA_TABLES
+    else:
+        raise ValueError("unknown fingerprint scope")
+    pairs = []
+    child_digests = {}
+    for name in sorted(names, key=lambda value: value.encode("utf-8")):
+        if name == "installation_metadata":
+            columns = _column_names(connection, name)
+        else:
+            columns = CONTROL_PROJECTIONS[name]
+        count, table_digest, row_bytes = _projected_row_stream(connection, name, columns)
+        pair = frame(name.encode("utf-8")) + u64(count) + table_digest
+        pairs.append(pair)
+        child_digests[name] = table_digest
+    payload = counted(pairs)
+    return {
+        "pair_count": len(pairs),
+        "pairs_hex": [item.hex() for item in pairs],
+        "child_digests": {name: value.hex() for name, value in child_digests.items()},
+        "payload": payload,
+        "digest": digest("CLEA-SQLITE-METADATA-INVENTORY", payload),
+        "ledger_projection_digest": child_digests["c1_migration_ledger"],
+    }
+
+
+def build_ledger_projection(connection: sqlite3.Connection) -> dict:
+    count, table_digest, rows = _projected_row_stream(
+        connection, "c1_migration_ledger", CONTROL_PROJECTIONS["c1_migration_ledger"]
+    )
+    return {"row_count": count, "row_hex": [item.hex() for item in rows],
+            "digest": table_digest}
+
+
+def build_schema_inventory_digest(schema_object_stream: bytes,
+                                  introspection_group_stream: bytes) -> bytes:
+    return digest(
+        "CLEA-SQLITE-SCHEMA-INVENTORY",
+        counted((schema_object_stream, introspection_group_stream)),
+    )
+
+
+def build_semantic_envelope(
+    *, scope: str, lineage_id: str, ordinal: int, user_version: int,
+    source_disposition: str, schema_digest: bytes, source_digest: bytes,
+    active_digest: bytes, metadata_digest: bytes, ledger_digest: bytes,
+    active_business_table_count: int,
+) -> tuple[bytes, bytes]:
+    if scope not in {"ORDINAL_1_PRE", "ORDINAL_2_POST"}:
+        raise ValueError("unknown fingerprint scope")
+    if active_business_table_count != (0 if scope == "ORDINAL_1_PRE" else 20):
+        raise ValueError("active business table count does not match scope")
+    values = {
+        "active_business_table_count_decimal": str(active_business_table_count),
+        "active_inventory_sha256": active_digest.hex(),
+        "database_encoding": "UTF-8",
+        "envelope_version": "clea-sqlite-semantic-fingerprint-envelope/1",
+        "integrity_results": {"foreign_key_check": "PASS", "quick_check": "ok"},
+        "ledger_projection_sha256": ledger_digest.hex(),
+        "lineage_id": lineage_id,
+        "metadata_inventory_sha256": metadata_digest.hex(),
+        "ordinal_decimal": str(ordinal),
+        "profile_id": "clea-sqlite-semantic-fingerprint/1",
+        "schema_inventory_sha256": schema_digest.hex(),
+        "scope": scope,
+        "source_disposition": source_disposition,
+        "source_inventory_sha256": source_digest.hex(),
+        "user_version_decimal": str(user_version),
+    }
+    if len(values) != 15 or any(not isinstance(value, str) for key, value in values.items()
+                                if key != "integrity_results"):
+        raise RuntimeError("semantic envelope shape/type violation")
+    # All keys are ASCII and all values in this profile are strings; compact
+    # UTF-8 JSON with lexicographically sorted keys is RFC 8785-equivalent.
+    canonical = json.dumps(values, ensure_ascii=False, sort_keys=True,
+                           separators=(",", ":"), allow_nan=False).encode("utf-8")
+    return canonical, digest("CLEA-SQLITE-SEMANTIC-FINGERPRINT", canonical)
+
+
+def build_inventory_components(connection: sqlite3.Connection, scope: str) -> dict:
+    """Build independent source/active/metadata/ledger inventory components.
+
+    Caller must have admitted the database and hold a read-only snapshot.
+    """
+    source = build_source_inventory(connection)
+    active = build_active_inventory(connection, scope)
+    metadata = build_metadata_inventory(connection, scope)
+    ledger = build_ledger_projection(connection)
+    if ledger["digest"] != metadata["ledger_projection_digest"]:
+        raise RuntimeError("ledger projection and metadata child digest diverged")
+    return {
+        "source_inventory": source,
+        "active_inventory": active,
+        "metadata_inventory": metadata,
+        "ledger_projection": ledger,
+        "complete_c1_fingerprint": False,
+    }
