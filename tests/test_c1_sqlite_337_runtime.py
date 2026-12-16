@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import sqlite3
 import tempfile
 import unittest
@@ -9,6 +8,7 @@ from pathlib import Path
 from host.clea_host.infrastructure.c1_ordinal1_runner import (
     _require_exact_sqlite_runtime,
 )
+from host.clea_host.infrastructure.c1_sql_artifact import parse_statement_artifact
 
 
 @unittest.skipUnless(
@@ -52,15 +52,12 @@ class SQLite337RuntimeTests(unittest.TestCase):
         raw = artifact.read_bytes()
         self.assertTrue(raw.endswith(b"\n"))
         self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
-        source = raw.decode("utf-8", errors="strict")
-        statements = re.findall(
-            r"(?ms)^-- CLEA-STATEMENT ([0-9]{3}) BEGIN: [^\n]+\n(.*?)"
-            r"^-- CLEA-STATEMENT \1 END$",
-            source,
+        statements = parse_statement_artifact(
+            raw, expected_count=9, marker_width=3, artifact_label="ordinal-3"
         )
         self.assertEqual(
-            [number for number, _ in statements],
-            [f"{number:03d}" for number in range(1, 10)],
+            [number for number, _label, _statement in statements],
+            list(range(1, 10)),
         )
 
         connection = sqlite3.connect(":memory:", isolation_level=None)
@@ -92,9 +89,9 @@ class SQLite337RuntimeTests(unittest.TestCase):
                 "INSERT INTO audit_transactions(transaction_id) VALUES ('existing')"
             )
             connection.execute("BEGIN IMMEDIATE")
-            for number, statement in statements:
+            for number, _label, statement in statements:
                 sql = statement.strip()
-                if number == "008":
+                if number == 8:
                     connection.execute(sql, (
                         "lineage", 3, "c1_0003_process_creation_observation_v1",
                         "a" * 64, 2, "c1_0002_core_schema_baseline_v1",
