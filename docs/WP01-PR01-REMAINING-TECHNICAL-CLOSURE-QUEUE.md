@@ -549,3 +549,11 @@ Date: 2026-12-16
 AUTH-31.2.10 XCR-01/XCR-02 settle the conditional edges: TaskRevision, request_revision, current_revision, request_digest, revision-specific binding, Policy/Authorization binding and Projection cursor reads are excluded from Launch. Required readers are Evidence, Attempt, Task, authoritative event ledger, ledger head/hash metadata, transaction-group metadata/membership, and one same-snapshot RO-UoW. C-02's exact TaskRevision reader remains available for other use cases.
 
 This supersedes §21's F03 OPEN status. LA-01, LV-01/LV-02, VS-01 and concrete adapter evidence remain blocked; F06 historical import remains deferred; F12 external deployment facts remain unknown/P7.
+## 23. LA-01 — durable process-creation observation
+Date: 2026-12-16
+
+**Status: LOGICAL DESIGN CLOSED; PHYSICAL SCHEMA / IMPLEMENTATION / EVIDENCE OPEN.** Normative contract: `docs/WP01-PR01-C05-LA-01-DURABLE-PROCESS-CREATION-OBSERVATION-CONTRACT.md`.
+
+Selected design: capture the exact native process-creation API result at the adapter boundary; persist a dedicated append-only ProcessCreationObservation in its own committed transaction before the existing execution.start_failed business transaction; independently read it by exact execution_attempt_id; verify Task/Attempt/session association and result semantics inside the same Launch predicate RO-UoW snapshot. Existing Evidence metadata, event payload and ReasonCode contracts are not expanded. Existing M2.7.3 restrictions remain; permission-denied-only and ambiguous outcomes do not produce execution.start_failed.
+
+F03 read-set documentation has been updated to include ProcessCreationObservation while retaining all prior exclusions. Remaining closure/evidence tasks: select C1-compatible physical representation and migration; define the exact supported Windows API failure eligibility matrix; implement adapter/repository/UoW/read-side; immutable adapter registry; golden vectors; positive/negative/boundary and crash/fault-injection tests; backup/restore and exact-runtime acceptance. No runtime implementation or tests are claimed. LA-01 and Launch verification remain BLOCKED pending implementation/evidence.
