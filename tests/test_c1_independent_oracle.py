@@ -316,7 +316,7 @@ class DigestPreimageEvidenceTests(unittest.TestCase):
         expected = b"TEST-DOMAIN\x00v1\x00" + u64(3) + payload
         self.assertEqual(
             expected.hex(),
-            "544553542d444f4d41494e0076310000000000000003616263",
+            "544553542d444f4d41494e007631000000000000000003616263",
         )
         self.assertEqual(digest_preimage("TEST-DOMAIN", payload), expected)
         self.assertEqual(digest("TEST-DOMAIN", payload), hashlib.sha256(expected).digest())
