@@ -244,7 +244,7 @@ The result may include diagnostic detail in a protected test/evidence artifact, 
 The implementation is not accepted until the repository contains:
 1. A versioned vector manifest identifying profile, envelope schema, codec, test runtime and oracle implementation.
 2. Primitive vectors P-001 through P-022 with exact input bytes, expected output bytes, length and digest where applicable.
-3. Schema vectors S-001 through S-020 including autoindex, STRICT, WITHOUT ROWID, FK, CHECK, trigger, view and unexpected-object cases.
+3. Schema conformance cases S-001 through S-025, plus the deterministic synthetic byte catalogue SI-001 through SI-025 in `WP01-PR01-C05-C1-ORDINAL-2-SEMANTIC-FINGERPRINT-V1-SCHEMA-INVENTORY-GOLDEN-VECTORS.md`, including autoindex, STRICT, WITHOUT ROWID, FK, CHECK, trigger, view, exact parent binding, empty groups, ordering and unexpected-object cases.
 4. Data/inventory vectors D-001 through D-018 covering every SQLite storage class, duplicates, empty tables, embedded NUL, signed zero and boundaries.
 5. Metadata/ledger vectors M-001 through M-016, including paired digest-invariance and independent-predicate failures.
 6. Envelope vectors E-001 through E-018.
