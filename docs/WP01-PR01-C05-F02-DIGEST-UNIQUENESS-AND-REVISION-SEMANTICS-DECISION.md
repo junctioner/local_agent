@@ -94,3 +94,14 @@ The owners may approve, reject, or request revision. No owner response is fabric
 This record does not claim that `bjw` personally approved or authored the decision. It does not amend authoritative baseline documents, change DDL or constraints, authorize migrations, implement duplicate handling, add error identifiers, generate golden vectors, run tests/CI as acceptance, authorize TaskRevision implementation, activate Executors, issue production credentials, enable process execution, merge PR #102, or change its Draft state.
 
 `execution_enabled=false`; all Executors remain disabled; Production Credential Issuer remains disabled.
+
+
+## 9. Superseding F02 technical closure — 2026-12-16
+
+The authoritative, complete decision is `docs/WP01-PR01-C05-F02-TASKREVISION-DUPLICATE-AND-ATOMIC-REVISION-WRITE-CLOSURE.md`.
+
+**F02 CLOSED — DESIGN.** Retain `UNIQUE(task_id, task_digest)`. A duplicate requires exact agreement of task ID, digest, canonical payload UTF-8 bytes, opaque ContractVersion selector, resolved three-part descriptor and envelope/digest profile. A matching digest with any differing fact is an integrity failure, never duplicate success.
+
+Duplicate classification occurs inside the business UoW after `BEGIN IMMEDIATE` and before any revision/event/projection write. Exact duplicate is a successful no-op that returns the existing immutable revision and creates no new revision, event, projection or TaskConflict row. New content or a different registered contract allocates the next revision atomically. Unrelated SQLite constraint errors are never swallowed as duplicate success.
+
+The historical role approval, independent review and separate authorization gates in §§6–8 are superseded by the single-developer workflow. Runtime implementation and exact SQLite concurrency/rollback tests remain required engineering evidence.
