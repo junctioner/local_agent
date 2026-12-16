@@ -735,3 +735,12 @@ The schema child is still only the illustrative `main.demo` schema-introspection
 The new independent reproduction specification is consistent with the byte grammar, ordinal-1 bootstrap design, ordinal-2 core-schema design, S001–S079 statement catalog, baseline fixture contract and conformance acceptance contract. It distinguishes the five ordinal-1 control tables from the 21 ordinal-2-created tables (26 combined), and distinguishes the 20 active business-table pairs from the separately inventoried `installation_metadata` table. It preserves the exact five/six metadata inventory cardinalities and full-11-column/seven-field ledger encoding boundary.
 
 The specification does not treat the S001–S079 catalog as executable SQL, does not copy synthetic vector values into fixture-derived expected outputs, and does not claim a canonical database or independent oracle already exists. It records the exact missing immutable SQL/Manifest/baseline-fixture/materialization inputs as blockers. No execution or runtime evidence is claimed.
+
+
+## 47. Coding kickoff and schema-design freeze consistency — 2026-12-16
+
+The coding kickoff record `docs/WP01-PR01-CODING-KICKOFF-AND-FROZEN-BASELINE.md` resolves the handoff from repeated design closure to implementation. C1 ordinal-1/ordinal-2/ordinal-3 and LA-01 physical contracts are treated as frozen design inputs. The S001–S079 catalogue is a materialization specification, not executable SQL; its remaining SQL/Manifest/checksum/fixture/oracle outputs are implementation deliverables and must be verified on exact SQLite 3.37.0. This does not reopen table design.
+
+The ordered implementation path is WP01 PR01-A → PR01-B → PR01-D → PR01-C; WP02 C1 artifact materialization and SQLite acceptance; WP03 EventStore/UoW/Hash Chain/Projection; then WP04–WP11. Existing WP00 E1-01–E1-13 CI evidence is acknowledged; E1-14 Windows 11 local smoke remains pending and is deferred to target-machine/release acceptance rather than blocking pure Domain/Transport code.
+
+The project is single-developer. Independent review, module-owner appointment, per-module implementation authorization and extra sign-off are not prerequisites. Automated quality gates remain mandatory. No implementation or runtime evidence is inferred from this documentation decision; global execution and all Executor/Production Credential Issuer switches remain disabled.
