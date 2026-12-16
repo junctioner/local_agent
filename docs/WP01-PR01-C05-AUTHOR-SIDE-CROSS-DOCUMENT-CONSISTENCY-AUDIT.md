@@ -585,3 +585,13 @@ No migration artifact, DDL, database, installer or test was created or executed.
 ## 24. C1 ordinal-1 physical design and sequence reconciliation — 2026-12-16
 
 The authoritative C1 ordinal-1 design is `docs/WP01-PR01-C05-C1-ORDINAL-1-BOOTSTRAP-PHYSICAL-DESIGN.md`. It defines metadata-only bootstrap and does not create the parent application schema required by LA-01. Therefore the prior assignment of LA-01 to ordinal 2 is superseded. The reconciled order is ordinal 1 `c1_0001_lineage_bootstrap_v1`, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 `c1_0003_process_creation_observation_v1`. The LA-01 contract and materialization docs have been updated to ordinal 3; M2.9.2 and M2.10.7 bindings reflect the same order. Remaining open item is ordinal-2 core-schema design/materialization; actual checksums/fingerprints/runtime evidence remain open. No execution is claimed.
+
+
+
+## 25. C1 ordinal-2 Core Schema Baseline cross-document binding — 2026-12-16
+
+The authoritative C1 ordinal-2 physical design is `docs/WP01-PR01-C05-C1-ORDINAL-2-CORE-SCHEMA-BASELINE-DESIGN.md`. All 21 active application tables, exact index/trigger inventory, TaskRevision ContractVersion key, F02 duplicate semantics, F03 Launch read-set exclusion, EventStore genesis metadata and empty-active-graph invariant are bound to M2.9.2/M2.9.3/M2.9.6/M2.10.8.
+
+The only eligible source disposition is `NO_LEGACY_SOURCE`. `LEGACY_IMPORT_DEFERRED` remains metadata-only and cannot advance to ordinal 2 or ordinal 3. The reconciled sequence is ordinal 1 bootstrap, ordinal 2 `c1_0002_core_schema_baseline_v1`, ordinal 3 `c1_0003_process_creation_observation_v1` (LA-01). Ordinal 3 requires the exact ordinal-2 manifest/checksum/fingerprint and `user_version=2`.
+
+No original v1-v6 ledger is modified; C1 has its own ledger. No legacy row import, DDL execution, test run or SQLite acceptance is claimed. Remaining open evidence is exact SQL/checksum/fingerprints, runtime, fault injection, backup/restore and Windows runner acceptance.
