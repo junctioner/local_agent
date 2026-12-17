@@ -8,7 +8,34 @@
   "properties": {
     "reason_code": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      "enum": [
+        "AUTHORIZATION_ALREADY_ACTIVE",
+        "AUTHORIZATION_NOT_ELIGIBLE",
+        "AUTHORIZATION_POLICY_STALE",
+        "AUTHORIZATION_RESOURCE_STALE",
+        "AUTHORIZATION_SESSION_LOST",
+        "AUTHORIZATION_TASK_STALE",
+        "CHALLENGE_EXPIRED",
+        "CHALLENGE_INVALID",
+        "CONFIRMATION_INTERACTION_INVALID",
+        "CONFIRMATION_RENDERER_UNAVAILABLE",
+        "CONFIRMATION_STAGE_INVALID",
+        "CONFIRMATION_VIEW_INCOMPLETE",
+        "CONFIRMATION_VIEW_INVALID",
+        "EXECUTION_DISABLED",
+        "HOST_SESSION_MISMATCH",
+        "RISK_LEVEL_NOT_ALLOWED",
+        "SECRET_CONTEXT_MISMATCH",
+        "SECRET_CORRUPT",
+        "SECRET_UNAVAILABLE",
+        "SECRET_VERSION_UNSUPPORTED",
+        "TOKEN_ALREADY_CONSUMED",
+        "TOKEN_BINDING_MISMATCH",
+        "TOKEN_EXPIRED",
+        "TOKEN_INVALID",
+        "TOKEN_REVOKED",
+        "UI_SESSION_MISMATCH"
+      ]
     },
     "policy_version": {
       "type": "string",

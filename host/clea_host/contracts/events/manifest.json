@@ -95,7 +95,7 @@
       "event_type": "authorization.denied",
       "schema_version": 1,
       "schema_resource_path": "events/v1/authorization.denied.v1.schema.json",
-      "schema_sha256": "8d001e37fe662705bed3550d6273032c0e27afdd73594cd0c6adf55e8c5aa378",
+      "schema_sha256": "0b9e25502c2e54505ad9edd8153e1c8592cbda447957bf9cad1486ea0ba0f830",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -131,7 +131,7 @@
       "event_type": "authorization.replay_rejected",
       "schema_version": 1,
       "schema_resource_path": "events/v1/authorization.replay_rejected.v1.schema.json",
-      "schema_sha256": "56321056ec7bf2d13b317fb313b1258bb1a4f4385a1ff3189e8abf7c6d2e6014",
+      "schema_sha256": "e14ecd0fe29df21037d10bec8b54f43716bf5c8b242d4eddc10e1399584e4c02",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -149,7 +149,7 @@
       "event_type": "authorization.revoked",
       "schema_version": 1,
       "schema_resource_path": "events/v1/authorization.revoked.v1.schema.json",
-      "schema_sha256": "63ec9768cadc8c25975ecc856f9fdd10737292da0cd25e0b7ad4a3745c38b7da",
+      "schema_sha256": "d377931421b1ad325b6c5c25e535c4c241877c08003b5f7ada41b2dacfced18a",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -320,7 +320,7 @@
       "event_type": "execution.precheck_failed",
       "schema_version": 1,
       "schema_resource_path": "events/v1/execution.precheck_failed.v1.schema.json",
-      "schema_sha256": "a2884663d29e62dc4ed58e2ac0dc2aed0ca12637e5e7675aff365c1749548a86",
+      "schema_sha256": "c760f10b89c205eecd3e86776da66b0f104f269c2e0d69fd663f3a449f7e57d4",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -383,7 +383,7 @@
       "event_type": "execution.recovery_started",
       "schema_version": 1,
       "schema_resource_path": "events/v1/execution.recovery_started.v1.schema.json",
-      "schema_sha256": "19b20daf92a34f5d20b05f849e9099751c71b200b91aa6018c5582276a61d607",
+      "schema_sha256": "318b2dedb6a65ce81a0278e8ca7125fb8be5980e22ac5888c5dbfdce92d13ee6",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -428,7 +428,7 @@
       "event_type": "execution.start_failed",
       "schema_version": 1,
       "schema_resource_path": "events/v1/execution.start_failed.v1.schema.json",
-      "schema_sha256": "63d67781e37d03a1e801aaf078e6f30896a028a7a42c60bcb57b7d229a0bc667",
+      "schema_sha256": "ffccb765f3db784593d5a856b1fe71f9abc85a36a70abdbbf1306be05000e1af",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.10.1"
@@ -537,7 +537,7 @@
       "event_type": "policy.denied",
       "schema_version": 1,
       "schema_resource_path": "events/v1/policy.denied.v1.schema.json",
-      "schema_sha256": "d5139501778484266dac477cff997b6e78a0a291b983144c7f351ca98142924e",
+      "schema_sha256": "88a1f0e7f84e845daad0553ef2c8af66ce5c2288a7adcd2d28562afc09b1d586",
       "read_allowed": true,
       "write_allowed": false,
       "introduced_in": "M2.7.3",
@@ -566,7 +566,7 @@
       "event_type": "policy.evaluated",
       "schema_version": 2,
       "schema_resource_path": "events/v2/policy.evaluated.v2.schema.json",
-      "schema_sha256": "6ef09f9289fb53fc56a7829c1db0a9c6816d239da6eede41716b5da1f4356372",
+      "schema_sha256": "6bde95205639489ade702874165e8c03b3a21586e96a761db30fcf4bd13b2982",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -696,7 +696,7 @@
       "event_type": "task.validation_failed",
       "schema_version": 1,
       "schema_resource_path": "events/v1/task.validation_failed.v1.schema.json",
-      "schema_sha256": "dbd69efd5c27b62a3fa279bdbc328ce6846f292eb7ef1746fc8d9c0eb35e6f8d",
+      "schema_sha256": "2ad74f0713d17b857a3df263836de17788d5cbbbdb7bedf79ce4d4508dfd4967",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"

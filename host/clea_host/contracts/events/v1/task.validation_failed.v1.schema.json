@@ -9,9 +9,9 @@
     "reason_code": {
       "type": "string",
       "enum": [
-        "UNKNOWN_PARAMETERS",
+        "PARAMETER_OUT_OF_RANGE",
         "PARAMETER_TYPE_INVALID",
-        "PARAMETER_OUT_OF_RANGE"
+        "UNKNOWN_PARAMETERS"
       ]
     },
     "field_path": {
