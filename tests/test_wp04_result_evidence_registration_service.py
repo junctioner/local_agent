@@ -1,6 +1,8 @@
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
+import sqlite3
 
 from host.clea_host.application.task_intake_service import TaskIntakeService
 from host.clea_host.application.task_request_factory import (
@@ -250,10 +252,6 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
             0,
         )
 
-
-if __name__ == "__main__":
-    unittest.main()
-    
     def test_conflict_registration_rejects_incomplete_peer_registration_transaction_atomically(self):
         primary = self.service.register_evidence(
             content=b"primary evidence for transaction integrity",
@@ -263,8 +261,8 @@ if __name__ == "__main__":
             content=b"peer evidence for transaction integrity",
             evidence_type="result", source_type="native_host", task_id=self.task_id,
         )
-        with __import__("contextlib").closing(__import__("sqlite3").connect(self.database)) as db:
-            db.row_factory = __import__("sqlite3").Row
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
             peer_tx = db.execute(
                 "SELECT transaction_id FROM audit_events "
                 "WHERE event_type='evidence.registered' AND payload_json LIKE ?",
@@ -300,3 +298,7 @@ if __name__ == "__main__":
             (primary.record_id,),
         )[0]
         self.assertEqual(primary_projection["verification_state"], "unverified")
+
+
+if __name__ == "__main__":
+    unittest.main()
