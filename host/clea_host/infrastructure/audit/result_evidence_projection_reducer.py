@@ -147,7 +147,7 @@ class AuditResultEvidenceProjectionReducer:
         else:
             if current["last_sequence_no"] >= event["sequence_no"]:
                 raise ProjectionReducerError("result projection cursor conflicts with event replay")
-            if current["verification_state"] != "unverified" or target_state == "unverified":
+            if current["verification_state"] != "unverified":
                 raise ProjectionReducerError("illegal result verification transition")
             db.execute(
                 """UPDATE result_state_projection SET verification_state=?,last_event_id=?,
