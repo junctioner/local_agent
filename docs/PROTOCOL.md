@@ -20,7 +20,7 @@ CLEA（ChatGPT Local Execution Agent）协议用于描述 AI 响应中明确要�
 AI 响应使用明确标记包裹 JSON：
 
 ```text
-<!-- CLEA:BEGIN -->
+[[CLEA:BEGIN]]
 {
   "protocol": "CLEA",
   "version": "1.0",
@@ -35,12 +35,12 @@ AI 响应使用明确标记包裹 JSON：
   "confirmation": "required",
   "result_mode": "draft"
 }
-<!-- CLEA:END -->
+[[CLEA:END]]
 ```
 
-标记用于从普通 Markdown 中定位协议块。标记内 JSON 必须完整且可解析。一个响应可包含零个或多个协议块；V1 建议每个协议块只包含一个可独立确认的任务。
+标记是 CLEA 定义的可见纯文本，不是 ChatGPT 内置元数据。标记内 JSON 必须完整且可解析。一个响应可包含零个或多个协议块；V1 建议每个协议块只包含一个可独立确认的任务。
 
-不得仅因普通代码块中出现类似 JSON 的字段就认定为 CLEA 任务。
+协议解析器从助手消息的普通文本和代码块内容中读取标记。只有同时出现完整、精确的 BEGIN/END 标记且内部 JSON 校验通过，才形成 validated 候选。普通 JSON、没有完整边界的代码块，以及仅在说明文字中提及字段的内容均不得触发。HTML 注释边界已废弃。
 
 ## 3. 通用任务对象
 
