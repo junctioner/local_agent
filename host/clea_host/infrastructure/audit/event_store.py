@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import copy
 import json
+import math
 import re
 from typing import Any, Callable
 
@@ -48,6 +50,61 @@ class PendingAuditEvent:
     reason_code: str | None = None
 
 
+def _validate_utc_timestamp(value: Any, field: str) -> None:
+    if not isinstance(value, str) or not _UTC_MILLIS.fullmatch(value):
+        raise AuditEventStoreError(f"{field} must be RFC 3339 UTC with millisecond precision")
+    try:
+        datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%fZ")
+    except ValueError as exc:
+        raise AuditEventStoreError(f"{field} is not a valid UTC timestamp") from exc
+
+
+def _validate_payload_limits(value: Any) -> None:
+    nodes = 0
+
+    def visit(item: Any, depth: int) -> None:
+        nonlocal nodes
+        nodes += 1
+        if nodes > 2048 or depth > 8:
+            raise AuditEventStoreError("payload_json exceeds structural limits")
+        if item is None or type(item) is bool or type(item) is int:
+            return
+        if type(item) is float:
+            if not math.isfinite(item):
+                raise AuditEventStoreError("payload_json contains a non-finite number")
+            raise AuditEventStoreError("payload_json does not permit floating-point numbers")
+        if isinstance(item, str):
+            try:
+                size = len(item.encode("utf-8"))
+            except UnicodeEncodeError as exc:
+                raise AuditEventStoreError("payload_json contains invalid Unicode") from exc
+            if size > 4096:
+                raise AuditEventStoreError("payload_json string exceeds 4096 UTF-8 bytes")
+            return
+        if type(item) is list:
+            if len(item) > 256:
+                raise AuditEventStoreError("payload_json array exceeds 256 items")
+            for child in item:
+                visit(child, depth + 1)
+            return
+        if type(item) is dict:
+            for key, child in item.items():
+                if not isinstance(key, str):
+                    raise AuditEventStoreError("payload_json object keys must be strings")
+                visit(key, depth + 1)
+                visit(child, depth + 1)
+            return
+        raise AuditEventStoreError("payload_json contains a non-JSON value")
+
+    visit(value, 1)
+    try:
+        encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError) as exc:
+        raise AuditEventStoreError("payload_json is not a valid JSON object") from exc
+    if len(encoded) > 64 * 1024:
+        raise AuditEventStoreError("payload_json exceeds 64 KiB")
+
+
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -80,6 +137,7 @@ class AuditEventRepository:
             raise AuditEventStoreError("transaction identity or purpose is invalid")
         if len({item.event_id for item in events}) != len(events):
             raise AuditEventStoreError("event_id values must be unique within the batch")
+        payload_snapshots = []
         for item in events:
             if not isinstance(item.event_id, str) or not item.event_id:
                 raise AuditEventStoreError("event_id is required")
@@ -87,15 +145,20 @@ class AuditEventRepository:
                 raise AuditEventStoreError("event_schema_version must be positive")
             if type(item.payload_json) is not dict:
                 raise AuditEventStoreError("payload_json must be an object")
+            _validate_utc_timestamp(item.occurred_at_utc, "occurred_at_utc")
             try:
+                payload_snapshot = copy.deepcopy(item.payload_json)
+                _validate_payload_limits(payload_snapshot)
                 self._registry.validate_payload(item.event_type, item.event_schema_version,
-                                                item.payload_json, for_write=True)
+                                                payload_snapshot, for_write=True)
+            except AuditEventStoreError:
+                raise
             except Exception as exc:
                 raise AuditEventStoreError("event payload failed registered schema validation") from exc
+            payload_snapshots.append(payload_snapshot)
 
         recorded_at = self._clock()
-        if not isinstance(recorded_at, str) or not recorded_at:
-            raise AuditEventStoreError("clock returned an invalid UTC timestamp")
+        _validate_utc_timestamp(recorded_at, "recorded_at_utc")
         metadata = self._read_metadata(db)
         sequence = int(metadata["last_event_sequence"])
         previous_hash = metadata["last_event_hash"]
@@ -123,7 +186,7 @@ class AuditEventRepository:
                 "authorization_request_id": item.authorization_request_id,
                 "execution_attempt_id": item.execution_attempt_id, "actor_type": item.actor_type,
                 "actor_id": item.actor_id, "source": item.source, "outcome": item.outcome,
-                "reason_code": item.reason_code, "payload_json": item.payload_json,
+                "reason_code": item.reason_code, "payload_json": payload_snapshots[ordinal - 1],
                 "previous_event_hash": previous_hash,
             }
             event_hash = self._hasher.calculate(event, tx)
