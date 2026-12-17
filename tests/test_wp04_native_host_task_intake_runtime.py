@@ -200,5 +200,80 @@ class NativeHostTaskIntakeRuntimeTests(unittest.TestCase):
             NativeHostTaskIntakeRuntime(link)
 
 
+    def test_runtime_result_query_returns_registered_payload_without_audit_write(self):
+        self.runtime.submit(self.task())
+        registered = self.runtime.register_result(
+            task_id="clea-task-0001",
+            payload={"observation": "runtime query", "exit_code": 0},
+            result_kind="host_observation",
+        )
+        before = self.read("SELECT COUNT(*) AS count FROM audit_events")[0]["count"]
+
+        found = self.runtime.get_result(registered["result_id"])
+        missing = self.runtime.get_result("clea-result-missing-0001")
+
+        self.assertTrue(found["found"])
+        self.assertEqual(found["payload"], {"observation": "runtime query", "exit_code": 0})
+        self.assertEqual(found["payload_digest"], registered["digest"])
+        self.assertEqual(found["source_type"], "host_internal")
+        self.assertFalse(found["execution_verified"])
+        self.assertFalse(found["execution_enabled"])
+        self.assertFalse(missing["found"])
+        after = self.read("SELECT COUNT(*) AS count FROM audit_events")[0]["count"]
+        self.assertEqual(after, before)
+
+    def test_runtime_evidence_query_returns_metadata_and_enforces_scope(self):
+        self.runtime.submit(self.task())
+        registered_result = self.runtime.register_result(
+            task_id="clea-task-0001",
+            payload={"observation": "evidence parent"},
+        )
+        content = b"runtime-query-evidence"
+        registered_evidence = self.runtime.register_evidence(
+            content=content,
+            evidence_type="result",
+            task_id="clea-task-0001",
+            result_id=registered_result["result_id"],
+            storage_ref="private://evidence/location",
+        )
+        before = self.read("SELECT COUNT(*) AS count FROM audit_events")[0]["count"]
+
+        found = self.runtime.get_evidence(
+            registered_evidence["evidence_id"],
+            task_id="clea-task-0001",
+            result_id=registered_result["result_id"],
+        )
+        missing = self.runtime.get_evidence("clea-evidence-missing-0001")
+
+        self.assertTrue(found["found"])
+        self.assertEqual(found["content_digest"], registered_evidence["digest"])
+        self.assertEqual(found["source_type"], "native_host")
+        self.assertNotIn("content", found)
+        self.assertNotIn("storage_ref", found)
+        self.assertFalse(found["execution_verified"])
+        self.assertFalse(found["execution_enabled"])
+        self.assertFalse(missing["found"])
+        with self.assertRaises(Exception):
+            self.runtime.get_evidence(
+                registered_evidence["evidence_id"],
+                task_id="clea-task-other-0001",
+            )
+        with self.assertRaises(Exception):
+            self.runtime.get_evidence(
+                registered_evidence["evidence_id"],
+                result_id="clea-result-other-0001",
+            )
+        after = self.read("SELECT COUNT(*) AS count FROM audit_events")[0]["count"]
+        self.assertEqual(after, before)
+
+    def test_runtime_result_and_evidence_query_reject_invalid_identifiers(self):
+        for value in ("", None, 123):
+            with self.subTest(value=value):
+                with self.assertRaises(Exception):
+                    self.runtime.get_result(value)
+                with self.assertRaises(Exception):
+                    self.runtime.get_evidence(value)
+
+
 if __name__ == "__main__":
     unittest.main()
