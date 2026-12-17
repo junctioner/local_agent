@@ -507,6 +507,65 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 self.assertEqual(tuple(row),(expected_state,verify_id,start+1))
             uow.commit()
 
+    def test_evidence_source_untrusted_and_conflict_transitions(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            evidence_ids = ("evidence_conflict_primary","evidence_conflict_peer",
+                            "evidence_source_untrusted")
+            digest = "e" * 64
+            for evidence_id in evidence_ids:
+                uow.connection.execute(
+                    """INSERT INTO evidence
+                       (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                        content_digest,storage_ref,recorded_at_utc)
+                       VALUES(?,?,NULL,NULL,'mock','mock',?,NULL,?)""",
+                    (evidence_id,task_id,digest,recorded),
+                )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            for sequence_no,evidence_id,event_id in (
+                (7,evidence_ids[0],"evt_conflict_primary_registered"),
+                (8,evidence_ids[1],"evt_conflict_peer_registered"),
+                (10,evidence_ids[2],"evt_untrusted_registered"),
+            ):
+                self._insert_projection_event(
+                    uow.connection,event_id=event_id,event_type="evidence.registered",
+                    schema_version=1,
+                    payload={"evidence_id":evidence_id,"evidence_type":"mock","source_type":"mock",
+                             "evidence_digest":digest},
+                    sequence_no=sequence_no,task_id=task_id,outcome="accepted",
+                )
+                reducer.apply_event(event_id)
+            self._insert_projection_event(
+                uow.connection,event_id="evt_evidence_conflict",event_type="evidence.conflict_detected",
+                schema_version=1,
+                payload={"evidence_id":evidence_ids[0],
+                         "conflicting_evidence_ids":[evidence_ids[1]],
+                         "conflict_type":"evidence_conflict"},
+                sequence_no=9,task_id=task_id,outcome="rejected",
+            )
+            conflict = reducer.apply_event("evt_evidence_conflict")
+            self.assertEqual(conflict.last_sequence_no,9)
+            self._insert_projection_event(
+                uow.connection,event_id="evt_evidence_source_untrusted",
+                event_type="evidence.source_untrusted",schema_version=1,
+                payload={"evidence_id":evidence_ids[2],"source_type":"mock",
+                         "trust_reason":"SOURCE_NOT_VERIFIED"},
+                sequence_no=11,task_id=task_id,outcome="unverified",
+            )
+            untrusted = reducer.apply_event("evt_evidence_source_untrusted")
+            self.assertEqual(untrusted.last_sequence_no,11)
+            with self.assertRaisesRegex(ProjectionReducerError,"terminal"):
+                self._insert_projection_event(
+                    uow.connection,event_id="evt_evidence_conflict_after_terminal",
+                    event_type="evidence.source_untrusted",schema_version=1,
+                    payload={"evidence_id":evidence_ids[0],"source_type":"mock",
+                             "trust_reason":"SOURCE_NOT_VERIFIED"},
+                    sequence_no=12,task_id=task_id,outcome="unverified",
+                )
+                reducer.apply_event("evt_evidence_conflict_after_terminal")
+            uow.rollback()
+
     def test_incomplete_group_is_rejected(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             uow.connection.execute(
