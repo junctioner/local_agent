@@ -459,14 +459,22 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 sequence_no=7,task_id=task_id,outcome="observed",
             )
             self._insert_projection_event(
+                uow.connection,event_id="evt_result_normalized_unbound_evidence",
+                event_type="result.normalized",schema_version=2,
+                payload={"result_id":"result_requires_bound_evidence","source_type":"mock",
+                         "schema_version":1,"result_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+                sequence_no=8,task_id=task_id,outcome="verified",
+            )
+            self._insert_projection_event(
                 uow.connection,event_id="evt_result_passed_unbound_evidence",
                 event_type="result.verification_passed",schema_version=2,
                 payload={"result_id":result_id,"source_type":"mock",
                          "verification_profile":"evidence_v1","evidence_ids":[evidence_id]},
-                sequence_no=8,task_id=task_id,outcome="verified",
+                sequence_no=9,task_id=task_id,outcome="verified",
             )
             reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
             reducer.apply_event("evt_result_received_unbound_evidence")
+            reducer.apply_event("evt_result_normalized_unbound_evidence")
             with self.assertRaisesRegex(ProjectionReducerError,"explicitly bound"):
                 reducer.apply_event("evt_result_passed_unbound_evidence")
             projection = uow.connection.execute(
@@ -504,14 +512,22 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 sequence_no=7,task_id=task_id,outcome="observed",
             )
             self._insert_projection_event(
+                uow.connection,event_id="evt_result_normalized_unverified_evidence",
+                event_type="result.normalized",schema_version=2,
+                payload={"result_id":"result_requires_verified_evidence","source_type":"mock",
+                         "schema_version":1,"result_digest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+                sequence_no=8,task_id=task_id,outcome="verified",
+            )
+            self._insert_projection_event(
                 uow.connection,event_id="evt_result_passed_unverified_evidence",
                 event_type="result.verification_passed",schema_version=2,
                 payload={"result_id":result_id,"source_type":"mock",
                          "verification_profile":"evidence_v1","evidence_ids":[evidence_id]},
-                sequence_no=8,task_id=task_id,outcome="verified",
+                sequence_no=9,task_id=task_id,outcome="verified",
             )
             reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
             reducer.apply_event("evt_result_received_evidence_gate")
+            reducer.apply_event("evt_result_normalized_unverified_evidence")
             with self.assertRaisesRegex(ProjectionReducerError,"requires verified evidence"):
                 reducer.apply_event("evt_result_passed_unverified_evidence")
             uow.rollback()
