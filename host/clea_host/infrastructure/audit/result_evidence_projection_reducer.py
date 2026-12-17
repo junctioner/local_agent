@@ -255,15 +255,18 @@ class AuditResultEvidenceProjectionReducer:
                 )
             for other_id in conflicting_ids:
                 other = db.execute(
-                    """SELECT task_id,execution_attempt_id,result_id FROM evidence
-                       WHERE evidence_id=?""",
+                    """SELECT e.task_id,e.execution_attempt_id,e.result_id,
+                              p.evidence_id AS projected_evidence_id
+                       FROM evidence e
+                       LEFT JOIN evidence_state_projection p ON p.evidence_id=e.evidence_id
+                       WHERE e.evidence_id=?""",
                     (other_id,),
                 ).fetchone()
-                if (other is None
+                if (other is None or other["projected_evidence_id"] is None
                         or other["task_id"] != evidence["task_id"]
                         or other["execution_attempt_id"] != evidence["execution_attempt_id"]
                         or other["result_id"] != evidence["result_id"]):
-                    raise ProjectionReducerError("conflicting evidence reference is missing or cross-scope")
+                    raise ProjectionReducerError("conflicting evidence reference is missing, unregistered, or cross-scope")
         current = db.execute(
             "SELECT verification_state,last_event_id,last_sequence_no FROM evidence_state_projection WHERE evidence_id=?",
             (evidence_id,),

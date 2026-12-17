@@ -550,6 +550,30 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
                     db, event, first_row
                 )
 
+    def test_conflict_event_rejects_existing_but_unprojected_evidence_reference(self):
+        first = self.registration.register_evidence(
+            content=b"registered primary", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            db.execute(
+                """INSERT INTO evidence
+                   (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                    content_digest,storage_ref,recorded_at_utc)
+                   VALUES(?,?,NULL,NULL,'result','native_host',?,NULL,?)""",
+                ("evidence-orphan-reference",self.task_id,"b"*64,"2026-12-17T00:00:00.000Z"),
+            )
+            first_row = db.execute(
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            with self.assertRaisesRegex(ResultEvidenceQueryError,"unregistered"):
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db,{"payload":{"conflicting_evidence_ids":["evidence-orphan-reference"]}},
+                    first_row,
+                )
+
     def test_conflict_event_rejects_empty_and_self_references(self):
         with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
