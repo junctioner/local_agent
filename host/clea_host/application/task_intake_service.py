@@ -7,7 +7,6 @@ This service records requests only; it never authorizes or executes tasks.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import json
 import uuid
 from typing import Any
 
@@ -17,9 +16,6 @@ from ..domain.enums import ActorType, EventOutcome, EventSource, TaskRequestSour
 from ..infrastructure.audit.event_store import (
     AuditEventRepository,
     PendingAuditEvent,
-)
-from ..infrastructure.sqlite.unit_of_work import (
-    SQLiteUnitOfWorkError,
 )
 
 
