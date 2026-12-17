@@ -217,11 +217,11 @@ class ResultEvidenceRegistrationService:
             audit = AuditEventRepository(uow, self._registry,
                                          clock=lambda: self._clock.utc_now().value)
             events = [self._event(
-                event_type="evidence.registered", version=1, event_id=event_ids[0],
+                event_type="evidence.registered", version=2, event_id=event_ids[0],
                 transaction_id=transaction_id, occurred_at=occurred_at,
                 host_session_id=session_id, outcome=EventOutcome.ACCEPTED.value,
                 payload={"evidence_id": evidence_id, "evidence_type": kind,
-                         "source_type": source, "evidence_digest": digest},
+                         "source_type": source, "evidence_digest": digest, "result_id": result_id},
                 task_id=task_id, attempt_id=execution_attempt_id,
             )]
             if untrusted:

@@ -187,8 +187,17 @@
       "schema_resource_path": "events/evidence.registered.v1.schema.json",
       "schema_sha256": "00765b0b0b2609d24ab84a942146e97aac4fdd82f374c3e04b9cbad733d0d63b",
       "read_allowed": true,
-      "write_allowed": true,
+      "write_allowed": false,
       "introduced_in": "M2.7.3"
+    },
+    {
+      "event_type": "evidence.registered",
+      "schema_version": 2,
+      "schema_resource_path": "events/evidence.registered.v2.schema.json",
+      "schema_sha256": "7b8eb914a7deabb592cb6234490af8e0c59327fa2e3856677d619def33f2f733",
+      "read_allowed": true,
+      "write_allowed": true,
+      "introduced_in": "WP04-PR12"
     },
     {
       "event_type": "evidence.source_untrusted",

@@ -80,6 +80,13 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
             (evidence.record_id,),
         )[0]
         self.assertEqual(projection["verification_state"], "unverified")
+        audit_payload = self.read(
+            "SELECT event_schema_version,payload_json FROM audit_events WHERE event_type='evidence.registered' AND payload_json LIKE ?",
+            ("%" + evidence.record_id + "%",),
+        )[0]
+        import json
+        self.assertEqual(audit_payload["event_schema_version"], 2)
+        self.assertIsNone(json.loads(audit_payload["payload_json"])["result_id"])
 
         verified = self.service.verify_evidence_digest(
             evidence_id=evidence.record_id, content=b"host-observed-evidence", expected_digest=evidence.digest,
@@ -109,6 +116,23 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         self.assertEqual(len(self.read(
             "SELECT * FROM audit_events WHERE event_type='evidence.digest_verified'"
         )), 0)
+
+    def test_linked_evidence_registration_audit_attests_result_id(self):
+        result = self.service.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation",
+        )
+        evidence = self.service.register_evidence(
+            content=b"linked evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id, result_id=result.record_id,
+        )
+        row = self.read(
+            "SELECT event_schema_version,payload_json FROM audit_events "
+            "WHERE event_type='evidence.registered' AND payload_json LIKE ?",
+            ("%" + evidence.record_id + "%",),
+        )[0]
+        import json
+        self.assertEqual(row["event_schema_version"], 2)
+        self.assertEqual(json.loads(row["payload_json"])["result_id"], result.record_id)
 
     def test_missing_task_is_rejected_without_audit_write(self):
         with self.assertRaises(ResultEvidenceRegistrationError):

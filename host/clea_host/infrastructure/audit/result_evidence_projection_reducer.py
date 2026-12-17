@@ -193,6 +193,8 @@ class AuditResultEvidenceProjectionReducer:
             if (payload["evidence_type"] != evidence["evidence_type"]
                     or payload["source_type"] != evidence["source_type"]
                     or payload["evidence_digest"] != evidence["content_digest"]
+                    or (event["event_schema_version"] >= 2
+                        and payload.get("result_id") != evidence["result_id"])
                     or event["outcome"] != "accepted"):
                 raise ProjectionReducerError("evidence registration disagrees with immutable metadata")
         elif event["event_type"] == "evidence.digest_verified":

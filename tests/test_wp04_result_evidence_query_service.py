@@ -316,6 +316,49 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_evidence(evidence_id=evidence.record_id)
 
+    def test_evidence_query_rejects_audit_result_link_disagreement(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        evidence = self.registration.register_evidence(
+            content=b"linked evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id, result_id=result.record_id,
+        )
+        self.tamper_audit_payload(
+            "evidence.registered", evidence.record_id, "evidence_id",
+            {"result_id": "forged-result-reference"},
+        )
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+
+    def test_evidence_query_rejects_registration_event_without_result_link_field(self):
+        evidence = self.registration.register_evidence(
+            content=b"legacy-shaped event", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute(
+                "SELECT event_id,payload_json FROM audit_events "
+                "WHERE event_type='evidence.registered' AND payload_json LIKE ?",
+                ("%" + evidence.record_id + "%",),
+            ).fetchone()
+            payload = json.loads(row["payload_json"])
+            payload.pop("result_id")
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_events'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute(
+                "UPDATE audit_events SET event_schema_version=1,payload_json=? WHERE event_id=?",
+                (json.dumps(payload, separators=(",", ":")), row["event_id"]),
+            )
+            db.commit()
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+
     def test_rejected_evidence_digest_remains_queryable(self):
         evidence = self.registration.register_evidence(
             content=b"original evidence", evidence_type="result",

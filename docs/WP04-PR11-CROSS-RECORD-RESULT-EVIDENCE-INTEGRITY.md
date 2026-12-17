@@ -27,3 +27,12 @@ validate the closed Result source type and its source-dependent metadata:
 These checks prevent a tampered mock flag from changing the trust classification
 of a Result while leaving its payload digest and audit events unchanged. The
 query remains read-only and fails closed.
+
+
+## WP04-PR12 — Evidence-to-Result association attestation
+
+- Introduce writable `evidence.registered@2`; its required `result_id` is either a Result identifier or explicit `null`.
+- Preserve `evidence.registered@1` as historical read-only. Its absence of a link field is not treated as proof of a null association.
+- New Evidence registration writes the exact immutable `result_id` into the same atomic registration audit event.
+- Projection reduction and read-only Evidence queries compare the event association with the immutable Evidence row.
+- A missing or mismatched association field fails closed; no historical event is rewritten and no schema migration is introduced.

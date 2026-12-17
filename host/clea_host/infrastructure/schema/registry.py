@@ -66,9 +66,9 @@ class EventSchemaRegistry:
     No network lookup, implicit version fallback, or historical write is allowed.
     """
 
-    EXPECTED_ENTRY_COUNT = 77
+    EXPECTED_ENTRY_COUNT = 78
     EXPECTED_CURRENT_WRITE_COUNT = 70
-    EXPECTED_HISTORICAL_READ_ONLY_COUNT = 7
+    EXPECTED_HISTORICAL_READ_ONLY_COUNT = 8
 
     def __init__(self, *, package: str, manifest_resource: str,
                  expected_manifest_sha256: str,
@@ -157,7 +157,7 @@ class EventSchemaRegistry:
                 self.EXPECTED_ENTRY_COUNT, self.EXPECTED_CURRENT_WRITE_COUNT,
                 self.EXPECTED_HISTORICAL_READ_ONLY_COUNT
             ):
-                raise EventSchemaRegistryError("canonical registry must contain 77 entries: 70 write and 7 historical read-only")
+                raise EventSchemaRegistryError("canonical registry must contain 78 entries: 70 write and 8 historical read-only")
 
         loaded: dict[tuple[str, int], ValidatedSchema] = {}
         for entry in entries:

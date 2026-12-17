@@ -4,17 +4,18 @@ from host.clea_host.contracts.catalog import build_default_event_schema_registry
 from host.clea_host.infrastructure.schema.registry import EventSchemaRegistryError
 class CanonicalEventSchemaCatalogTests(unittest.TestCase):
  def test_catalog_counts(self):
-  r=build_default_event_schema_registry(); es=list(r._schemas.values()); self.assertEqual(len(es),77); self.assertEqual(sum(x.entry.write_allowed for x in es),70); self.assertEqual(sum(x.entry.read_allowed and not x.entry.write_allowed for x in es),7)
+  r=build_default_event_schema_registry(); es=list(r._schemas.values()); self.assertEqual(len(es),78); self.assertEqual(sum(x.entry.write_allowed for x in es),70); self.assertEqual(sum(x.entry.read_allowed and not x.entry.write_allowed for x in es),8)
  def test_all_schemas_are_draft_2020_12(self):
   for x in build_default_event_schema_registry()._schemas.values(): Draft202012Validator.check_schema(x.schema)
  def test_historical_versions_read_only(self):
   r=build_default_event_schema_registry()
-  for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed'):
+  for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed','evidence.registered'):
    r.get(n,1)
    with self.assertRaises(EventSchemaRegistryError): r.get(n,1,for_write=True)
  def test_current_versions_writable(self):
   r=build_default_event_schema_registry()
   for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed'): r.get(n,2,for_write=True)
+  r.get('evidence.registered',2,for_write=True)
  def test_first_attempt_schema_allows_absent_previous_attempt(self):
   schema=build_default_event_schema_registry().get('execution.attempt_created',1,for_write=True).schema
   Draft202012Validator(schema).validate({'attempt_no':1,'transaction_id':'txn_first_attempt'})

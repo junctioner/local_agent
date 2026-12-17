@@ -249,6 +249,8 @@ class ResultEvidenceQueryService:
                 or payload["evidence_type"] != row["evidence_type"]
                 or payload["source_type"] != row["source_type"]
                 or payload["evidence_digest"] != row["content_digest"]
+                or "result_id" not in payload
+                or payload["result_id"] != row["result_id"]
                 or registration["outcome"] != "accepted"):
             raise ResultEvidenceQueryError("evidence registration audit event disagrees with immutable metadata")
         for event in events:
