@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.replay_rejected/v1",
+  "title": "authorization.replay_rejected@1",
+  "type": "object",
+  "event_type": "authorization.replay_rejected",
+  "event_schema_version": 1,
+  "properties": {
+    "replay_type": {
+      "type": "string",
+      "enum": [
+        "duplicate_consumption",
+        "challenge_replay",
+        "credential_replay"
+      ]
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    }
+  },
+  "required": [
+    "replay_type",
+    "reason_code"
+  ],
+  "additionalProperties": false
+}

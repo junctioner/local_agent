@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.deadline_assigned/v1",
+  "title": "execution.deadline_assigned@1",
+  "type": "object",
+  "event_type": "execution.deadline_assigned",
+  "event_schema_version": 1,
+  "properties": {
+    "deadline_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "timeout_type": {
+      "type": "string",
+      "enum": [
+        "authorization_request_timeout",
+        "credential_expiration",
+        "preflight_timeout",
+        "dispatch_start_timeout",
+        "execution_deadline",
+        "inactivity_timeout",
+        "cancellation_grace_timeout",
+        "shutdown_grace_timeout"
+      ]
+    },
+    "clock_source": {
+      "type": "string",
+      "enum": [
+        "monotonic_ns"
+      ]
+    },
+    "deadline_value": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854776000
+    }
+  },
+  "required": [
+    "deadline_id",
+    "timeout_type",
+    "clock_source",
+    "deadline_value"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.consumed/v1",
+  "title": "authorization.consumed@1",
+  "type": "object",
+  "event_type": "authorization.consumed",
+  "event_schema_version": 1,
+  "properties": {
+    "idempotency_key_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "attempt_created_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "idempotency_key_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "start_intent_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "task_state_changed_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "idempotency_key_digest",
+    "attempt_created_event_id",
+    "idempotency_key_event_id",
+    "start_intent_event_id",
+    "task_state_changed_event_id",
+    "transaction_id"
+  ],
+  "additionalProperties": false
+}

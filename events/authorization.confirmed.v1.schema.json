@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.confirmed/v1",
+  "title": "authorization.confirmed@1",
+  "type": "object",
+  "event_type": "authorization.confirmed",
+  "event_schema_version": 1,
+  "properties": {
+    "confirmation_level": {
+      "type": "string",
+      "enum": [
+        "none",
+        "single",
+        "double"
+      ]
+    },
+    "task_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "prompt_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "confirmation_view_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "confirmation_view_schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854776000
+    },
+    "template_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 35,
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+    },
+    "confirmation_view_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ui_session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "source_risk_notice_snapshot_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "source_risk_notice_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "confirmation_level",
+    "task_digest",
+    "policy_version",
+    "prompt_event_id",
+    "confirmation_view_id",
+    "confirmation_view_schema_version",
+    "template_version",
+    "locale",
+    "confirmation_view_digest",
+    "ui_session_id"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "confirmation_level": {
+            "const": "double"
+          }
+        },
+        "required": [
+          "confirmation_level"
+        ]
+      },
+      "then": {
+        "required": [
+          "source_risk_notice_snapshot_id",
+          "source_risk_notice_digest"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/task.revision_created/v1",
+  "title": "task.revision_created@1",
+  "type": "object",
+  "event_type": "task.revision_created",
+  "event_schema_version": 1,
+  "properties": {
+    "previous_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854776000
+    },
+    "new_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "previous_revision",
+    "new_digest"
+  ],
+  "additionalProperties": false
+}

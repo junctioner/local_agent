@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.precheck_started/v1",
+  "title": "execution.precheck_started@1",
+  "type": "object",
+  "event_type": "execution.precheck_started",
+  "event_schema_version": 1,
+  "properties": {
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "resource_scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "policy_version",
+    "resource_scope_digest"
+  ],
+  "additionalProperties": false
+}

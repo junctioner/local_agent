@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/audit.anchor_created/v1",
+  "title": "audit.anchor_created@1",
+  "type": "object",
+  "event_type": "audit.anchor_created",
+  "event_schema_version": 1,
+  "properties": {
+    "anchor_provider": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "anchor_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "receipt_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "anchor_provider",
+    "anchor_digest",
+    "receipt_digest"
+  ],
+  "additionalProperties": false
+}

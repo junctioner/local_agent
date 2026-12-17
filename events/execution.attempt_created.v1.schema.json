@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.attempt_created/v1",
+  "title": "execution.attempt_created@1",
+  "type": "object",
+  "event_type": "execution.attempt_created",
+  "event_schema_version": 1,
+  "properties": {
+    "previous_attempt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "attempt_no": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9223372036854776000
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "previous_attempt_id",
+    "attempt_no",
+    "transaction_id"
+  ],
+  "additionalProperties": false
+}

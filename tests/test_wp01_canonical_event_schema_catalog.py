@@ -1,0 +1,21 @@
+import unittest
+from jsonschema import Draft202012Validator
+from host.clea_host.contracts.catalog import build_default_event_schema_registry
+from host.clea_host.infrastructure.schema.registry import EventSchemaRegistryError
+class CanonicalEventSchemaCatalogTests(unittest.TestCase):
+ def test_catalog_counts(self):
+  r=build_default_event_schema_registry(); es=list(r._schemas.values()); self.assertEqual(len(es),77); self.assertEqual(sum(x.entry.write_allowed for x in es),70); self.assertEqual(sum(x.entry.read_allowed and not x.entry.write_allowed for x in es),7)
+ def test_all_schemas_are_draft_2020_12(self):
+  for x in build_default_event_schema_registry()._schemas.values(): Draft202012Validator.check_schema(x.schema)
+ def test_historical_versions_read_only(self):
+  r=build_default_event_schema_registry()
+  for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed'):
+   r.get(n,1)
+   with self.assertRaises(EventSchemaRegistryError): r.get(n,1,for_write=True)
+ def test_current_versions_writable(self):
+  r=build_default_event_schema_registry()
+  for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed'): r.get(n,2,for_write=True)
+ def test_start_failed_constants(self):
+  s=build_default_event_schema_registry().get('execution.start_failed',1).schema; good={'evidence_id':'evidence-1','reason_code':'PROCESS_CREATE_FAILED','side_effect_status':'not_started','observed_at_utc':'2026-12-17T00:00:00.000Z'}; Draft202012Validator(s).validate(good)
+  with self.assertRaises(Exception): Draft202012Validator(s).validate({**good,'side_effect_status':'unknown'})
+if __name__=='__main__': unittest.main()
