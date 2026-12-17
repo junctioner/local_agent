@@ -547,7 +547,7 @@
       "event_type": "policy.denied",
       "schema_version": 2,
       "schema_resource_path": "events/v2/policy.denied.v2.schema.json",
-      "schema_sha256": "0772ceaccd74bfa826fa7edb3a4e4fedc508383f70c1026c1f5c938fdc0c9fa0",
+      "schema_sha256": "690317322fa909100a6810d63a6d16a690680af1fa129755573b03ffa261dd44",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
