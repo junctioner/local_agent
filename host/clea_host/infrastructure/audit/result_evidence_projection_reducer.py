@@ -176,7 +176,7 @@ class AuditResultEvidenceProjectionReducer:
         event_task = event["task_id"]
         if event_task is not None and evidence["task_id"] != event_task:
             raise ProjectionReducerError("evidence task reference disagrees with base record")
-        if event["execution_attempt_id"] != evidence["execution_attempt_id"] or event["result_id"] != evidence["result_id"]:
+        if event["execution_attempt_id"] != evidence["execution_attempt_id"]:
             raise ProjectionReducerError("evidence related-object references disagree with base record")
         if event["event_type"] == "evidence.registered":
             if (payload["evidence_type"] != evidence["evidence_type"]
