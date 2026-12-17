@@ -203,7 +203,7 @@
       "event_type": "execution.attempt_created",
       "schema_version": 1,
       "schema_resource_path": "events/execution.attempt_created.v1.schema.json",
-      "schema_sha256": "c919151bbb0d5f101d40da08b61a5a3279a3c33f78c38a0529a6b65381dc5477",
+      "schema_sha256": "458f716507427cee8a3d24c94942be4e57988d2aafd6f3b0d6647f4ec8e0397e",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
