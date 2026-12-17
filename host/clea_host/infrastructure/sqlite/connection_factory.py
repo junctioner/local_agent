@@ -37,7 +37,10 @@ class SQLiteConnectionFactory:
             if not resolved.is_file():
                 raise SQLiteConnectionError("database path is not a regular file")
             return resolved
-        parent = candidate.parent.resolve(strict=True)
+        try:
+            parent = candidate.parent.resolve(strict=True)
+        except OSError as exc:
+            raise SQLiteConnectionError("database parent directory does not exist") from exc
         if not parent.is_dir():
             raise SQLiteConnectionError("database parent is not a directory")
         candidate = parent / candidate.name
