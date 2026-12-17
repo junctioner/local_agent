@@ -82,7 +82,7 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         self.assertEqual(projection["verification_state"], "unverified")
 
         verified = self.service.verify_evidence_digest(
-            evidence_id=evidence.record_id, expected_digest=evidence.digest,
+            evidence_id=evidence.record_id, content=b"host-observed-evidence", expected_digest=evidence.digest,
         )
         projection = self.read(
             "SELECT verification_state FROM evidence_state_projection WHERE evidence_id=?",
@@ -104,13 +104,13 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
                          ["evidence.registered", "evidence.source_untrusted"])
         with self.assertRaises(ResultEvidenceRegistrationError):
             self.service.verify_evidence_digest(
-                evidence_id=evidence.record_id, expected_digest=evidence.digest,
+                evidence_id=evidence.record_id, content=b"extension supplied", expected_digest=evidence.digest,
             )
         self.assertEqual(len(self.read(
             "SELECT * FROM audit_events WHERE event_type='evidence.digest_verified'"
         )), 0)
 
-    def test_cross_task_attempt_is_rejected_without_audit_write(self):
+    def test_missing_task_is_rejected_without_audit_write(self):
         with self.assertRaises(ResultEvidenceRegistrationError):
             self.service.register_result(
                 task_id="missing-task-0001", payload={"ok": True},
