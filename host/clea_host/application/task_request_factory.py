@@ -17,7 +17,7 @@ TASK_REVISION_SCHEMA_VERSION = (
     "task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1"
 )
 TASK_REVISION_DIGEST_PROFILE = "clea-task-revision-jcs-sha256-v1"
-TASK_REVISION_DOMAIN_SEPARATOR = b"CLEA-TASK-REVISION-DIGEST\\x00v1\\x00"
+TASK_REVISION_DOMAIN_SEPARATOR = b"CLEA-TASK-REVISION-DIGEST\x00v1\x00"
 
 
 class TaskValidationError(ValueError):

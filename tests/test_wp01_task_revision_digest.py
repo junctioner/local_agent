@@ -44,7 +44,7 @@ class TaskRevisionDigestV1Tests(unittest.TestCase):
         self.assertNotEqual(task.payload_digest, task.task_digest.value)
         self.assertEqual(
             TASK_REVISION_DOMAIN_SEPARATOR,
-            b"CLEA-TASK-REVISION-DIGEST\\x00v1\\x00",
+            b"CLEA-TASK-REVISION-DIGEST\x00v1\x00",
         )
         self.assertEqual(
             TASK_REVISION_DIGEST_PROFILE,
