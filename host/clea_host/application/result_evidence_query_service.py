@@ -270,7 +270,7 @@ class ResultEvidenceQueryService:
             )
         if len(normalized_ids) != len(set(normalized_ids)):
             raise ResultEvidenceQueryError(
-                "evidence conflict contains duplicate conflicting evidence references"
+                "evidence conflict contains duplicates in conflicting evidence references"
             )
         for conflicting_id in normalized_ids:
             other = db.execute(
