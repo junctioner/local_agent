@@ -6,14 +6,14 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from ...domain.immutable_json import ImmutableJsonObject
+from ..domain.immutable_json import ImmutableJsonObject
 from ..jcs_canonicalizer import Rfc8785Canonicalizer
 
 CANONICALIZATION_VERSION = "clea-event-jcs-v1"
 HASH_ALGORITHM_VERSION = "clea-event-hash-v1"
 DOMAIN_SEPARATOR = b"CLEA-AUDIT-EVENT-HASH-V1\x00"
 GENESIS_HASH = "6d9cb4fa7959fa1ea1c5a233224cc403366e8362eb9bdce12f3577f77286d7f8"
-_HEX_256 = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX_256 = re.compile(r"[0-9a-f]{64}\Z")
 
 _EVENT_FIELDS = (
     "event_id", "event_type", "event_schema_version", "occurred_at_utc",
