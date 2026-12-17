@@ -53,9 +53,9 @@ def default_database_path() -> Path:
         base = os.environ.get("LOCALAPPDATA")
         if not base:
             raise RuntimeError("LOCALAPPDATA is unavailable")
-        return Path(base) / "CLEA" / "state.sqlite3"
+        return Path(base) / "CLEA" / "state-v2.sqlite3"
     base = os.environ.get("XDG_DATA_HOME")
-    return (Path(base) if base else Path.home() / ".local" / "share") / "CLEA" / "state.sqlite3"
+    return (Path(base) if base else Path.home() / ".local" / "share") / "CLEA" / "state-v2.sqlite3"
 
 
 def validate_task(task: Any) -> tuple[bool, str | None, str | None]:
@@ -354,7 +354,9 @@ class Session:
     capabilities: set[str] = field(default_factory=set)
     seen_request_ids: set[str] = field(default_factory=set)
     task_store: TaskStore | None = None
+    task_intake_runtime: Any = None
     create_task_store: bool = False
+    create_task_intake_runtime: bool = False
 
 
 def _reject_constant(value: str) -> None:
@@ -492,14 +494,22 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task submission capability was not negotiated")
         if set(payload) != {"task"}:
             return _error(request_id, "INVALID_ENVELOPE", "Task submission payload must contain only task")
-        if session.task_store is None and session.create_task_store:
+        if session.task_store is not None:
+            # Explicit TaskStore injection remains only as a legacy test seam.
+            result = session.task_store.submit(payload["task"])
+        else:
+            if session.task_intake_runtime is None and session.create_task_intake_runtime:
+                try:
+                    from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+                    session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+                except Exception:
+                    return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
+            if session.task_intake_runtime is None:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
             try:
-                session.task_store = TaskStore(default_database_path())
+                result = session.task_intake_runtime.submit(payload["task"])
             except Exception:
-                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be initialized")
-        if session.task_store is None:
-            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry is unavailable")
-        result = session.task_store.submit(payload["task"])
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not accept the task")
         if not result.get("accepted"):
             return _error(request_id, result.get("code", "TASK_REJECTED"), result.get("message", "Task rejected"))
         return _response("task_ack", request_id, result)
@@ -512,22 +522,27 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         task_id = payload.get("task_id")
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
             return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
-        if session.task_store is None:
+        if session.task_store is not None:
+            try:
+                result = session.task_store.get(task_id)
+            except sqlite3.Error:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be queried")
+            return _response("task_query_ack", request_id, result)
+        if session.task_intake_runtime is None:
             database = default_database_path()
             if not database.is_file():
                 return _response("task_query_ack", request_id, {
                     "found": False, "task_id": task_id, "execution_enabled": False,
                 })
             try:
-                # Query-only connection: do not initialize or mutate the registry.
-                session.task_store = TaskStore.__new__(TaskStore)
-                session.task_store.database_path = database
+                from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(database)
             except Exception:
-                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry is unavailable")
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
         try:
-            result = session.task_store.get(task_id)
-        except sqlite3.Error:
-            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Local task registry could not be queried")
+            result = session.task_intake_runtime.get(task_id)
+        except Exception:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be queried")
         return _response("task_query_ack", request_id, result)
 
     if message_type == "task_result_get":
@@ -555,12 +570,24 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
     return _error(request_id, "MESSAGE_TYPE_NOT_ALLOWED", "Message type is not allowed")
 
 
-def serve(input_stream: Any = None, output_stream: Any = None, error_stream: Any = None, task_store: TaskStore | None = None) -> int:
+def serve(
+    input_stream: Any = None,
+    output_stream: Any = None,
+    error_stream: Any = None,
+    task_store: TaskStore | None = None,
+    task_intake_runtime: Any = None,
+) -> int:
     input_stream = input_stream or sys.stdin.buffer
     output_stream = output_stream or sys.stdout.buffer
     error_stream = error_stream or sys.stderr
-    # Health checks must remain side-effect free; initialize SQLite only on task_submit.
-    session = Session(task_store=task_store, create_task_store=task_store is None)
+    # Health checks and queries do not create the database. First submission
+    # lazily bootstraps the current schema; injected TaskStore is legacy test-only.
+    session = Session(
+        task_store=task_store,
+        task_intake_runtime=task_intake_runtime,
+        create_task_store=task_store is None,
+        create_task_intake_runtime=task_store is None and task_intake_runtime is None,
+    )
     while True:
         try:
             message = read_frame(input_stream)
