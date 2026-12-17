@@ -1,0 +1,78 @@
+[CmdletBinding()]
+param(
+    [string]$RepoPath = "D:\workspace.git\local_agent",
+    [string]$Branch = "impl/development-after-c1-abandonment",
+    [string]$FocusedTest = "",
+    [string]$LogName = "clea-validation"
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+if (-not (Test-Path -LiteralPath $RepoPath -PathType Container)) {
+    throw "Repository directory not found: $RepoPath"
+}
+Set-Location -LiteralPath $RepoPath
+
+$LogDir = Join-Path $RepoPath "artifacts"
+if (-not (Test-Path -LiteralPath $LogDir)) {
+    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+}
+$Timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$UpdateLog = Join-Path $LogDir "$LogName-update-$Timestamp.log"
+$FocusedLog = Join-Path $LogDir "$LogName-focused-$Timestamp.log"
+$FullLog = Join-Path $LogDir "$LogName-full-$Timestamp.log"
+
+function Invoke-NativeLogged {
+    param(
+        [Parameter(Mandatory = $true)][string]$Title,
+        [Parameter(Mandatory = $true)][string]$Executable,
+        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [Parameter(Mandatory = $true)][string]$LogPath
+    )
+
+    Write-Host ""
+    Write-Host "========== $Title ==========" -ForegroundColor Cyan
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & $Executable @Arguments *> $LogPath
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousPreference
+    }
+
+    if ($exitCode -ne 0) {
+        Write-Host "FAILED: $Title (exit code: $exitCode)" -ForegroundColor Red
+        if (Test-Path -LiteralPath $LogPath) {
+            Get-Content -LiteralPath $LogPath -Tail 50
+        }
+        throw "$Title failed with exit code $exitCode"
+    }
+
+    Write-Host "PASSED: $Title" -ForegroundColor Green
+    if (Test-Path -LiteralPath $LogPath) {
+        Get-Content -LiteralPath $LogPath -Tail 30
+    }
+}
+
+Invoke-NativeLogged -Title "Git fetch" -Executable "git" -Arguments @("fetch", "origin", $Branch) -LogPath $UpdateLog
+Invoke-NativeLogged -Title "Git fast-forward update" -Executable "git" -Arguments @("pull", "--ff-only", "origin", $Branch) -LogPath $UpdateLog
+
+if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
+    Invoke-NativeLogged -Title "Focused unittest" -Executable "py" -Arguments @("-3.12", "-m", "unittest", $FocusedTest, "-v") -LogPath $FocusedLog
+}
+
+Invoke-NativeLogged -Title "Full Windows unittest suite" -Executable "py" -Arguments @("-3.12", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v") -LogPath $FullLog
+
+Write-Host ""
+Write-Host "========== VALIDATION COMPLETE ==========" -ForegroundColor Green
+Write-Host "Branch:      $Branch"
+Write-Host "Focused:     $FocusedTest"
+Write-Host "Update log:  $UpdateLog"
+if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
+    Write-Host "Focused log: $FocusedLog"
+}
+Write-Host "Full log:    $FullLog"
+Write-Host "HEAD:        $(git rev-parse HEAD)"
