@@ -9,6 +9,7 @@ from host.clea_host.application.task_request_factory import (
 from host.clea_host.application.result_evidence_registration_service import (
     ResultEvidenceRegistrationError, ResultEvidenceRegistrationService,
 )
+from host.clea_host.application.result_evidence_query_service import ResultEvidenceQueryService
 from host.clea_host.infrastructure.clock import SystemClock
 from host.clea_host.infrastructure.id_generator import SecureIdGenerator
 from host.clea_host.infrastructure.jcs_canonicalizer import (
@@ -197,6 +198,12 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         )[0]
         self.assertEqual(projection["verification_state"], "unverified")
         self.assertTrue(projection["last_event_id"])
+        query = ResultEvidenceQueryService(
+            uow_factory=SQLiteReadOnlyUnitOfWorkFactory(self.database)
+        )
+        queried = query.get_evidence(evidence_id=primary.record_id)
+        self.assertTrue(queried["found"])
+        self.assertEqual(queried["verification_state"], "unverified")
 
     def test_evidence_conflict_registration_rejects_self_duplicate_and_malformed_peers(self):
         evidence = self.service.register_evidence(

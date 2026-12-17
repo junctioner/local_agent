@@ -312,9 +312,11 @@ class ResultEvidenceRegistrationService:
             "task_digest_mismatch", "idempotency_scope_mismatch", "evidence_conflict",
             "identity_mismatch", "state_transition_conflict",
         }
-        if conflict_type not in allowed_conflict_types:
+        if not isinstance(conflict_type, str) or conflict_type not in allowed_conflict_types:
             raise ResultEvidenceRegistrationError("conflict_type is unsupported")
-        if outcome not in (EventOutcome.REJECTED.value, EventOutcome.UNVERIFIED.value):
+        if not isinstance(outcome, str) or outcome not in (
+            EventOutcome.REJECTED.value, EventOutcome.UNVERIFIED.value
+        ):
             raise ResultEvidenceRegistrationError("evidence conflict outcome must be rejected or unverified")
 
         transaction_id = self._id(self._ids.new_transaction_id())
