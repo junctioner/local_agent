@@ -361,6 +361,152 @@ class AuditProjectionReducerTests(unittest.TestCase):
             ).fetchone()
             self.assertEqual(tuple(row), ("unverified","evt_evidence_registered",7))
 
+    def _insert_projection_event(self, db, *, event_id, event_type, schema_version,
+                                 payload, sequence_no, task_id, outcome):
+        recorded = "2026-12-17T00:00:00.000Z"
+        transaction_id = "txn_" + event_id
+        purpose = "result_ingestion" if event_type.startswith("result.") else "evidence_verification"
+        db.execute(
+            """INSERT INTO audit_transactions
+               (transaction_id,purpose,expected_event_count,first_sequence,last_sequence,recorded_at_utc)
+               VALUES(?,?,1,?,?,?)""",
+            (transaction_id, purpose, sequence_no, sequence_no, recorded),
+        )
+        db.execute(
+            """INSERT INTO audit_events
+               (event_id,event_type,event_schema_version,occurred_at_utc,recorded_at_utc,
+                host_session_id,sequence_no,transaction_id,transaction_ordinal,task_id,
+                request_revision,authorization_request_id,execution_attempt_id,actor_type,
+                actor_id,source,outcome,reason_code,payload_json,previous_event_hash,event_hash)
+               VALUES(?,?,?,?,?,?,?, ?,1,?,1,NULL,NULL,'host','test','test',?,NULL,?,?,?)""",
+            (event_id,event_type,schema_version,recorded,recorded,"host_projection_test",
+             sequence_no,transaction_id,task_id,outcome,
+             json.dumps(payload,separators=(",",":")), "7"*64, "8"*64),
+        )
+
+    def test_result_normalization_verification_and_exact_replay(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            result_id = "result_projection_transitions"
+            digest = "a" * 64
+            uow.connection.execute(
+                """INSERT INTO results
+                   (result_id,task_id,execution_attempt_id,source_type,result_kind,payload_json,
+                    payload_digest,execution_verified,mock_only,recorded_at_utc)
+                   VALUES(?,?,NULL,'mock','mock','{}',?,0,1,?)""",
+                (result_id,task_id,digest,recorded),
+            )
+            events = [
+                ("evt_result_received_transition","result.received",
+                 {"result_id":result_id,"source_type":"mock","payload_digest":digest},7,"observed"),
+                ("evt_result_normalized_transition","result.normalized",
+                 {"result_id":result_id,"source_type":"mock","schema_version":1,"result_digest":"b"*64},8,"verified"),
+                ("evt_result_passed_transition","result.verification_passed",
+                 {"result_id":result_id,"source_type":"mock","verification_profile":"result_v1","evidence_ids":[]},9,"verified"),
+            ]
+            for event_id,event_type,payload,sequence_no,outcome in events:
+                self._insert_projection_event(
+                    uow.connection,event_id=event_id,event_type=event_type,schema_version=2,
+                    payload=payload,sequence_no=sequence_no,task_id=task_id,outcome=outcome,
+                )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            first = reducer.apply_event(events[0][0])
+            self.assertEqual(reducer.apply_event(events[0][0]),first)
+            normalized = reducer.apply_event(events[1][0])
+            self.assertEqual(normalized.last_sequence_no,8)
+            passed = reducer.apply_event(events[2][0])
+            self.assertEqual(passed.last_sequence_no,9)
+            self.assertEqual(reducer.apply_event(events[2][0]),passed)
+            uow.commit()
+        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
+            row = uow.connection.execute(
+                "SELECT verification_state,last_event_id,last_sequence_no FROM result_state_projection WHERE result_id=?",
+                (result_id,),
+            ).fetchone()
+            self.assertEqual(tuple(row),("verified","evt_result_passed_transition",9))
+
+    def test_result_verification_failure_is_terminal_rejected(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            result_id = "result_projection_rejected"
+            digest = "c" * 64
+            uow.connection.execute(
+                """INSERT INTO results
+                   (result_id,task_id,execution_attempt_id,source_type,result_kind,payload_json,
+                    payload_digest,execution_verified,mock_only,recorded_at_utc)
+                   VALUES(?,?,NULL,'mock','mock','{}',?,0,1,?)""",
+                (result_id,task_id,digest,recorded),
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_received_rejected",event_type="result.received",
+                schema_version=2,payload={"result_id":result_id,"source_type":"mock","payload_digest":digest},
+                sequence_no=7,task_id=task_id,outcome="observed",
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_failed_rejected",event_type="result.verification_failed",
+                schema_version=2,payload={"result_id":result_id,"source_type":"mock",
+                    "reason_code":"RESULT_INVALID","failed_checks":["RESULT_SCHEMA"]},
+                sequence_no=8,task_id=task_id,outcome="rejected",
+            )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            reducer.apply_event("evt_result_received_rejected")
+            failed = reducer.apply_event("evt_result_failed_rejected")
+            self.assertEqual(failed.last_sequence_no,8)
+            with self.assertRaisesRegex(ProjectionReducerError,"terminal"):
+                # A later normalization cannot overwrite a rejected result.
+                self._insert_projection_event(
+                    uow.connection,event_id="evt_result_normalized_after_failure",
+                    event_type="result.normalized",schema_version=2,
+                    payload={"result_id":result_id,"source_type":"mock","schema_version":1,"result_digest":"d"*64},
+                    sequence_no=9,task_id=task_id,outcome="verified",
+                )
+                reducer.apply_event("evt_result_normalized_after_failure")
+            uow.rollback()
+
+    def test_evidence_digest_match_and_mismatch_transitions_replay_exactly(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            matching_id, mismatching_id = "evidence_digest_match","evidence_digest_mismatch"
+            matching_digest, actual_digest = "b"*64,"c"*64
+            for evidence_id,digest in ((matching_id,matching_digest),(mismatching_id,matching_digest)):
+                uow.connection.execute(
+                    """INSERT INTO evidence
+                       (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                        content_digest,storage_ref,recorded_at_utc)
+                       VALUES(?,?,NULL,NULL,'mock','mock',?,NULL,?)""",
+                    (evidence_id,task_id,digest,recorded),
+                )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            for evidence_id,registered_id,verify_id,verify_actual,expected_state,start in (
+                (matching_id,"evt_evidence_match_registered","evt_evidence_match_verified",matching_digest,"verified",7),
+                (mismatching_id,"evt_evidence_mismatch_registered","evt_evidence_mismatch_rejected",actual_digest,"rejected",9),
+            ):
+                self._insert_projection_event(
+                    uow.connection,event_id=registered_id,event_type="evidence.registered",schema_version=1,
+                    payload={"evidence_id":evidence_id,"evidence_type":"mock","source_type":"mock",
+                             "evidence_digest":matching_digest},
+                    sequence_no=start,task_id=task_id,outcome="accepted",
+                )
+                self._insert_projection_event(
+                    uow.connection,event_id=verify_id,event_type="evidence.digest_verified",schema_version=1,
+                    payload={"evidence_id":evidence_id,"algorithm":"sha256",
+                             "expected_digest":matching_digest,"actual_digest":verify_actual},
+                    sequence_no=start+1,task_id=task_id,
+                    outcome="verified" if expected_state=="verified" else "rejected",
+                )
+                reducer.apply_event(registered_id)
+                verified = reducer.apply_event(verify_id)
+                self.assertEqual(reducer.apply_event(verify_id),verified)
+                row = uow.connection.execute(
+                    "SELECT verification_state,last_event_id,last_sequence_no FROM evidence_state_projection WHERE evidence_id=?",
+                    (evidence_id,),
+                ).fetchone()
+                self.assertEqual(tuple(row),(expected_state,verify_id,start+1))
+            uow.commit()
+
     def test_incomplete_group_is_rejected(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             uow.connection.execute(
