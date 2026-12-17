@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.cancelled/v1",
+  "title": "authorization.cancelled@1",
+  "type": "object",
+  "event_type": "authorization.cancelled",
+  "event_schema_version": 1,
+  "properties": {
+    "cancel_stage": {
+      "type": "string",
+      "enum": [
+        "authorization_request",
+        "risk_notice",
+        "confirmation"
+      ]
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    }
+  },
+  "required": [
+    "cancel_stage",
+    "reason_code"
+  ],
+  "additionalProperties": false
+}

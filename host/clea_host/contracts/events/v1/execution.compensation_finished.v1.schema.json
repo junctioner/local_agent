@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.compensation_finished/v1",
+  "title": "execution.compensation_finished@1",
+  "type": "object",
+  "event_type": "execution.compensation_finished",
+  "event_schema_version": 1,
+  "properties": {
+    "compensation_result_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "side_effect_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "none_observed",
+        "possible",
+        "partial",
+        "complete",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "compensation_result_id",
+    "side_effect_status"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.interrupted/v1",
+  "title": "execution.interrupted@1",
+  "type": "object",
+  "event_type": "execution.interrupted",
+  "event_schema_version": 1,
+  "properties": {
+    "stop_evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "side_effect_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "none_observed",
+        "possible",
+        "partial",
+        "complete",
+        "unknown"
+      ]
+    }
+  },
+  "required": [
+    "stop_evidence_id",
+    "side_effect_status"
+  ],
+  "additionalProperties": false
+}
