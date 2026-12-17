@@ -164,7 +164,7 @@ class EventSchemaRegistryTests(unittest.TestCase):
                 encoding="utf-8"
             )
         )
-        opaque_id_pattern = r"^[\\x21-\\x7E]+$"
+        opaque_id_pattern = r"^[\x21-\x7E]+$"
         self.assertEqual(schema["properties"]["evaluation_id"]["pattern"], opaque_id_pattern)
         self.assertEqual(
             schema["properties"]["resource_summary"]["properties"]["root_id"]["pattern"],
