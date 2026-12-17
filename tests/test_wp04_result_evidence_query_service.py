@@ -93,8 +93,15 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
 
     def test_evidence_source_trust_rules_reject_untrusted_digest_event(self):
         events = [
-            {"event_type": "evidence.registered"},
-            {"event_type": "evidence.source_untrusted"},
+            {"event_type": "evidence.registered", "sequence_no": 10, "transaction_id": "tx-1"},
+            {
+                "event_type": "evidence.source_untrusted",
+                "sequence_no": 11,
+                "transaction_id": "tx-1",
+                "outcome": "unverified",
+                "reason_code": "SOURCE_NOT_HOST_ATTESTED",
+                "payload": {"trust_reason": "SOURCE_NOT_HOST_ATTESTED"},
+            },
             {"event_type": "evidence.digest_verified"},
         ]
         with self.assertRaises(ResultEvidenceQueryError):
