@@ -136,6 +136,22 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_evidence(evidence_id=evidence.record_id)
 
+    def test_rejected_evidence_digest_remains_queryable(self):
+        evidence = self.registration.register_evidence(
+            content=b"original evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        checked = self.registration.verify_evidence_digest(
+            evidence_id=evidence.record_id,
+            content=b"tampered evidence",
+            expected_digest=evidence.digest,
+        )
+        self.assertEqual(checked.status, "rejected")
+        found = self.query.get_evidence(evidence_id=evidence.record_id)
+        self.assertTrue(found["found"])
+        self.assertEqual(found["verification_state"], "rejected")
+        self.assertTrue(found["projection_available"])
+
     def test_identifiers_reject_padding_and_invalid_values(self):
         for value in ("", " ", " padded ", None, 123):
             with self.assertRaises(ResultEvidenceQueryError):

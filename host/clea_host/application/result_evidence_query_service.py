@@ -77,8 +77,10 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError(f"{label} projection exists without authoritative events")
         latest = events[-1]
         expected_state = state_by_event_type.get(latest["event_type"])
+        if isinstance(expected_state, dict):
+            expected_state = expected_state.get(latest["outcome"])
         if expected_state is None:
-            raise ResultEvidenceQueryError(f"{label} latest event has no projection state")
+            raise ResultEvidenceQueryError(f"{label} latest event has no projection state for its outcome")
         if (row["last_event_id"] != latest["event_id"]
                 or row["last_sequence_no"] != latest["sequence_no"]
                 or row["verification_state"] != expected_state):
@@ -163,9 +165,9 @@ class ResultEvidenceQueryService:
             row, events,
             {
                 "evidence.registered": "unverified",
-                "evidence.digest_verified": "verified",
+                "evidence.digest_verified": {"verified": "verified", "rejected": "rejected"},
                 "evidence.source_untrusted": "unverified",
-                "evidence.conflict_detected": "rejected",
+                "evidence.conflict_detected": {"rejected": "rejected", "unverified": "unverified"},
             },
             "evidence",
         )
