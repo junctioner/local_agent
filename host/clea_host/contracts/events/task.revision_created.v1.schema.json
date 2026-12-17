@@ -9,7 +9,7 @@
     "previous_revision": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9223372036854776000
+      "maximum": 9007199254740991
     },
     "new_digest": {
       "type": "string",

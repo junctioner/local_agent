@@ -34,7 +34,7 @@
     "risk_notice_schema_version": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9223372036854776000
+      "maximum": 9007199254740991
     },
     "template_version": {
       "type": "string",
