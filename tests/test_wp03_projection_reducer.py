@@ -454,7 +454,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
             reducer.apply_event("evt_result_received_rejected")
             failed = reducer.apply_event("evt_result_failed_rejected")
             self.assertEqual(failed.last_sequence_no,8)
-            with self.assertRaisesRegex(ProjectionReducerError,"terminal"):
+            with self.assertRaisesRegex(ProjectionReducerError,"illegal result verification transition"):
                 # A later normalization cannot overwrite a rejected result.
                 self._insert_projection_event(
                     uow.connection,event_id="evt_result_normalized_after_failure",
