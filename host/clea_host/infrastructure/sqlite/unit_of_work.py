@@ -19,6 +19,11 @@ class _ConnectionScope:
         self._closed = False
 
     @property
+    def connection(self) -> sqlite3.Connection:
+        """Return the connection only while this UoW scope is active."""
+        return self._db
+
+    @property
     def _db(self) -> sqlite3.Connection:
         if not self._entered or self._closed:
             raise SQLiteUnitOfWorkError("unit of work is not active")
@@ -80,7 +85,6 @@ class SQLiteUnitOfWork(_ConnectionScope):
         try:
             connection.execute("COMMIT")
         except sqlite3.Error as exc:
-            # A failed COMMIT can have an uncertain durable outcome. Never retry here.
             self._commit_outcome_unknown = True
             raise SQLiteUnitOfWorkError("SQLite commit outcome is unknown") from exc
         self._committed = True
@@ -99,34 +103,22 @@ class SQLiteReadOnlyUnitOfWork(_ConnectionScope):
 
 
 class SQLiteUnitOfWorkFactory:
-    def __init__(
-        self,
-        database_path: str | Path,
-        connection_factory: Optional[SQLiteConnectionFactory] = None,
-    ):
+    def __init__(self, database_path: str | Path,
+                 connection_factory: Optional[SQLiteConnectionFactory] = None):
         self._database_path = Path(database_path)
         self._connections = connection_factory or SQLiteConnectionFactory()
 
     def __call__(self) -> SQLiteUnitOfWork:
-        try:
-            connection = self._connections.open_read_write_existing(self._database_path)
-        except SQLiteConnectionError:
-            raise
+        connection = self._connections.open_read_write_existing(self._database_path)
         return SQLiteUnitOfWork(connection)
 
 
 class SQLiteReadOnlyUnitOfWorkFactory:
-    def __init__(
-        self,
-        database_path: str | Path,
-        connection_factory: Optional[SQLiteConnectionFactory] = None,
-    ):
+    def __init__(self, database_path: str | Path,
+                 connection_factory: Optional[SQLiteConnectionFactory] = None):
         self._database_path = Path(database_path)
         self._connections = connection_factory or SQLiteConnectionFactory()
 
     def __call__(self) -> SQLiteReadOnlyUnitOfWork:
-        try:
-            connection = self._connections.open_read_only(self._database_path)
-        except SQLiteConnectionError:
-            raise
+        connection = self._connections.open_read_only(self._database_path)
         return SQLiteReadOnlyUnitOfWork(connection)
