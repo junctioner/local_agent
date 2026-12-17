@@ -249,8 +249,9 @@ class ResultEvidenceQueryService:
         )
 
     @staticmethod
-    def _assert_conflict_evidence_scope(db, event, evidence_row, registry):
+    def _assert_conflict_evidence_scope(db, event, evidence_row, registry=None):
         """Require conflict peers to have both a projection and a matching registration event."""
+        registry = registry or build_default_event_schema_registry()
         conflicting_ids = event["payload"].get("conflicting_evidence_ids")
         if (not isinstance(conflicting_ids, list) or not conflicting_ids
                 or evidence_row["evidence_id"] in conflicting_ids):
