@@ -38,7 +38,8 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError(f"{field} must contain 1-128 non-padding characters")
         return value
 
-    def _events_for_record(self, db, event_types, id_field, record_id):
+    @staticmethod
+    def _events_for_record(db, event_types, id_field, record_id, registry):
         placeholders = ",".join("?" for _ in event_types)
         rows = db.execute(
             f"""SELECT event_id,event_type,event_schema_version,task_id,
@@ -57,7 +58,7 @@ class ResultEvidenceQueryService:
             if type(payload) is not dict:
                 raise ResultEvidenceQueryError("authoritative audit event payload is not an object")
             try:
-                self._registry.validate_payload(
+                registry.validate_payload(
                     row["event_type"], row["event_schema_version"], payload
                 )
             except Exception as exc:
@@ -86,8 +87,8 @@ class ResultEvidenceQueryService:
     @staticmethod
     def _assert_result_audit_consistency(db, row, registry):
         events = ResultEvidenceQueryService._events_for_record(
-            ResultEvidenceQueryService, db,
-            ResultEvidenceQueryService._RESULT_EVENT_TYPES, "result_id", row["result_id"]
+            db, ResultEvidenceQueryService._RESULT_EVENT_TYPES,
+            "result_id", row["result_id"], registry
         )
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
@@ -127,8 +128,8 @@ class ResultEvidenceQueryService:
     @staticmethod
     def _assert_evidence_audit_consistency(db, row, registry):
         events = ResultEvidenceQueryService._events_for_record(
-            ResultEvidenceQueryService, db,
-            ResultEvidenceQueryService._EVIDENCE_EVENT_TYPES, "evidence_id", row["evidence_id"]
+            db, ResultEvidenceQueryService._EVIDENCE_EVENT_TYPES,
+            "evidence_id", row["evidence_id"], registry
         )
         registered = [event for event in events if event["event_type"] == "evidence.registered"]
         if len(registered) != 1:
