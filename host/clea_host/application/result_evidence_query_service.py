@@ -291,9 +291,12 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError("verified result must reference at least one evidence record")
         for evidence_id in evidence_ids:
             evidence = db.execute(
-                """SELECT evidence_id, task_id, execution_attempt_id, result_id,
-                          evidence_type, source_type, content_digest, recorded_at_utc
-                   FROM evidence WHERE evidence_id=?""",
+                """SELECT e.evidence_id, e.task_id, e.execution_attempt_id, e.result_id,
+                          e.evidence_type, e.source_type, e.content_digest, e.recorded_at_utc,
+                          p.verification_state, p.last_event_id, p.last_sequence_no
+                   FROM evidence e
+                   LEFT JOIN evidence_state_projection p ON p.evidence_id=e.evidence_id
+                   WHERE e.evidence_id=?""",
                 (evidence_id,),
             ).fetchone()
             if (evidence is None

@@ -154,9 +154,9 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             content=b"bound evidence", evidence_type="result", source_type="native_host",
             task_id=self.task_id, result_id=result.record_id,
         )
-        self.raw(
-            "UPDATE evidence_state_projection SET verification_state='verified' WHERE evidence_id=?",
-            (evidence.record_id,),
+        self.registration.verify_evidence_digest(
+            evidence_id=evidence.record_id, content=b"bound evidence",
+            expected_digest=evidence.digest,
         )
         with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
@@ -177,9 +177,9 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             content=b"unbound evidence", evidence_type="result", source_type="native_host",
             task_id=self.task_id,
         )
-        self.raw(
-            "UPDATE evidence_state_projection SET verification_state='verified' WHERE evidence_id=?",
-            (evidence.record_id,),
+        self.registration.verify_evidence_digest(
+            evidence_id=evidence.record_id, content=b"unbound evidence",
+            expected_digest=evidence.digest,
         )
         with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
