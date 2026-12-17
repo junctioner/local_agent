@@ -415,16 +415,19 @@ class AuditProjectionReducerTests(unittest.TestCase):
             self.assertEqual(reducer.apply_event(events[0][0]),first)
             normalized = reducer.apply_event(events[1][0])
             self.assertEqual(normalized.last_sequence_no,8)
-            passed = reducer.apply_event(events[2][0])
-            self.assertEqual(passed.last_sequence_no,9)
-            self.assertEqual(reducer.apply_event(events[2][0]),passed)
-            uow.commit()
-        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
-            row = uow.connection.execute(
+            with self.assertRaisesRegex(
+                ProjectionReducerError, "at least one verified evidence record"
+            ):
+                reducer.apply_event(events[2][0])
+            projection = uow.connection.execute(
                 "SELECT verification_state,last_event_id,last_sequence_no FROM result_state_projection WHERE result_id=?",
                 (result_id,),
             ).fetchone()
-            self.assertEqual(tuple(row),("verified","evt_result_passed_transition",9))
+            self.assertEqual(
+                tuple(projection),
+                ("unverified","evt_result_normalized_transition",8),
+            )
+            uow.rollback()
 
     def test_result_verification_rejects_unbound_evidence_reference(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:

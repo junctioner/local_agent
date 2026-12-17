@@ -132,6 +132,10 @@ class AuditResultEvidenceProjectionReducer:
             raise ProjectionReducerError("received result digest disagrees with immutable result")
         if event["event_type"] == "result.verification_passed":
             evidence_ids = payload["evidence_ids"]
+            if not isinstance(evidence_ids, list) or not evidence_ids:
+                raise ProjectionReducerError(
+                    "result verification requires at least one verified evidence record"
+                )
             for evidence_id in evidence_ids:
                 evidence = db.execute(
                     """SELECT task_id,execution_attempt_id,result_id FROM evidence
