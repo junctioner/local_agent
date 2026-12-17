@@ -231,6 +231,36 @@ class ResultEvidenceQueryService:
             "evidence",
         )
 
+    @staticmethod
+    def _assert_linked_result_integrity(db, result_id, registry):
+        row = db.execute(
+            """SELECT r.result_id, r.task_id, r.execution_attempt_id, r.source_type,
+                      r.payload_json, r.payload_digest, r.execution_verified,
+                      r.mock_only, p.verification_state, p.last_event_id,
+                      p.last_sequence_no, a.task_id AS attempt_task_id
+               FROM results r
+               LEFT JOIN result_state_projection p ON p.result_id=r.result_id
+               LEFT JOIN execution_attempts a ON a.execution_attempt_id=r.execution_attempt_id
+               WHERE r.result_id=?""",
+            (result_id,),
+        ).fetchone()
+        if row is None:
+            raise ResultEvidenceQueryError("linked evidence result is missing")
+        if row["execution_attempt_id"] is not None and row["attempt_task_id"] != row["task_id"]:
+            raise ResultEvidenceQueryError("linked result attempt is missing or outside its task scope")
+        if row["execution_verified"] != 0:
+            raise ResultEvidenceQueryError("linked result carries an unsupported execution-verification assertion")
+        try:
+            payload = json.loads(row["payload_json"])
+            if type(payload) is not dict:
+                raise ValueError("payload must be an object")
+            canonical_payload = rfc8785.dumps(ImmutableJsonObject(payload).to_dict())
+        except Exception as exc:
+            raise ResultEvidenceQueryError("linked result payload is invalid") from exc
+        if hashlib.sha256(canonical_payload).hexdigest() != row["payload_digest"]:
+            raise ResultEvidenceQueryError("linked result payload digest disagrees with immutable record")
+        ResultEvidenceQueryService._assert_result_audit_consistency(db, row, registry)
+
     def get_result(self, *, result_id: str) -> dict:
         result_id = self._required_id(result_id, "result_id")
         with self._uow_factory() as uow:
@@ -309,6 +339,7 @@ class ResultEvidenceQueryService:
                     raise ResultEvidenceQueryError("stored evidence result is missing or outside its task scope")
                 if row["result_attempt_id"] != row["execution_attempt_id"]:
                     raise ResultEvidenceQueryError("stored evidence attempt does not match its result")
+                self._assert_linked_result_integrity(db, row["result_id"], self._registry)
             for field, requested in (("task_id", task_id), ("execution_attempt_id", execution_attempt_id), ("result_id", result_id)):
                 if requested is not None and row[field] != requested:
                     raise ResultEvidenceQueryError(f"evidence does not belong to requested {field} scope")
