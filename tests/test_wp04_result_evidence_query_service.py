@@ -66,6 +66,28 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_result(result_id=result.record_id)
 
+    def test_result_query_rejects_mock_only_source_disagreement(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        self.raw("DROP TRIGGER results_no_update")
+        self.raw("UPDATE results SET mock_only=1 WHERE result_id=?", (result.record_id,))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
+
+    def test_evidence_query_rejects_linked_result_mock_only_source_disagreement(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        evidence = self.registration.register_evidence(
+            content=b"linked evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id, result_id=result.record_id,
+        )
+        self.raw("DROP TRIGGER results_no_update")
+        self.raw("UPDATE results SET mock_only=1 WHERE result_id=?", (result.record_id,))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+
     def test_result_query_rejects_payload_digest_disagreement(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"

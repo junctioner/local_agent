@@ -7,6 +7,7 @@ import json
 import rfc8785
 
 from ..contracts.catalog import build_default_event_schema_registry
+from ..domain.enums import ResultSourceType
 from ..domain.immutable_json import ImmutableJsonObject
 
 
@@ -232,6 +233,22 @@ class ResultEvidenceQueryService:
         )
 
     @staticmethod
+    def _assert_result_record_invariants(row):
+        try:
+            source = ResultSourceType(row["source_type"]).value
+        except (TypeError, ValueError) as exc:
+            raise ResultEvidenceQueryError("stored result source type is unsupported") from exc
+        expected_mock_only = int(source == ResultSourceType.MOCK.value)
+        if row["mock_only"] != expected_mock_only:
+            raise ResultEvidenceQueryError("result mock_only flag disagrees with its source type")
+        if source == ResultSourceType.MOCK.value and row["execution_attempt_id"] is not None:
+            raise ResultEvidenceQueryError("mock result cannot reference an execution attempt")
+        if source == ResultSourceType.EXECUTOR_OBSERVATION.value and row["execution_attempt_id"] is None:
+            raise ResultEvidenceQueryError("executor observation requires an execution attempt")
+        if row["execution_verified"] != 0:
+            raise ResultEvidenceQueryError("stored result carries an unsupported execution-verification assertion")
+
+    @staticmethod
     def _assert_linked_result_integrity(db, result_id, registry):
         row = db.execute(
             """SELECT r.result_id, r.task_id, r.execution_attempt_id, r.source_type,
@@ -248,8 +265,7 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError("linked evidence result is missing")
         if row["execution_attempt_id"] is not None and row["attempt_task_id"] != row["task_id"]:
             raise ResultEvidenceQueryError("linked result attempt is missing or outside its task scope")
-        if row["execution_verified"] != 0:
-            raise ResultEvidenceQueryError("linked result carries an unsupported execution-verification assertion")
+        ResultEvidenceQueryService._assert_result_record_invariants(row)
         try:
             payload = json.loads(row["payload_json"])
             if type(payload) is not dict:
@@ -280,8 +296,7 @@ class ResultEvidenceQueryService:
                 return {"found": False, "result_id": result_id}
             if row["execution_attempt_id"] is not None and row["attempt_task_id"] != row["task_id"]:
                 raise ResultEvidenceQueryError("stored result attempt is missing or outside its task scope")
-            if row["execution_verified"] != 0:
-                raise ResultEvidenceQueryError("stored result carries an unsupported execution-verification assertion")
+            self._assert_result_record_invariants(row)
             try:
                 payload = json.loads(row["payload_json"])
             except (TypeError, ValueError) as exc:

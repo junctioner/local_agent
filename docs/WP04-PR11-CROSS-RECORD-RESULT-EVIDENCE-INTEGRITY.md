@@ -14,3 +14,16 @@ When querying Evidence linked to a Result, validate the linked Result itself aga
 - This validates both linked records independently. The current evidence.registered event schema does not carry result_id, so the historical fact of the evidence-to-result association remains represented by the immutable Evidence row and is not independently attested by that event. No unsupported claim of audit-backed link proof is made.
 
 No writes, schema migration, projection repair, execution capability, or C1 work is introduced.
+
+## Result source / mock metadata invariants
+
+Both direct Result queries and Evidence queries that traverse to a linked Result
+validate the closed Result source type and its source-dependent metadata:
+- `mock_only` must be true exactly for `source_type=mock`.
+- Mock Results cannot reference an execution attempt.
+- Executor-observation Results must reference an execution attempt.
+- `execution_verified` remains false.
+
+These checks prevent a tampered mock flag from changing the trust classification
+of a Result while leaving its payload digest and audit events unchanged. The
+query remains read-only and fails closed.
