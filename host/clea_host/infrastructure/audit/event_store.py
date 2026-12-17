@@ -9,7 +9,8 @@ import math
 import re
 from typing import Any, Callable
 
-from ..audit_event_hash import AuditEventHashV1, AuditTransactionMetadata, GENESIS_HASH
+from ..audit_event_hash import AuditEventHashV1
+from .transaction_coordinator import TransactionCoordinator
 from ..schema.registry import EventSchemaRegistry
 from ..sqlite.unit_of_work import SQLiteReadOnlyUnitOfWork, SQLiteUnitOfWork
 
@@ -119,6 +120,7 @@ class AuditEventRepository:
         self._uow = uow
         self._registry = registry
         self._hasher = hasher or AuditEventHashV1()
+        self._coordinator = TransactionCoordinator(self._uow, self._hasher)
         self._clock = clock
 
     def append(self, events: tuple[PendingAuditEvent, ...]) -> tuple[dict[str, Any], ...]:
@@ -160,56 +162,21 @@ class AuditEventRepository:
 
         recorded_at = self._clock()
         _validate_utc_timestamp(recorded_at, "recorded_at_utc")
-        metadata = self._read_metadata(db)
-        sequence = int(metadata["last_event_sequence"])
-        previous_hash = metadata["last_event_hash"]
-        if sequence < 0 or not _HEX_256.fullmatch(previous_hash):
-            raise AuditEventStoreError("stored audit hash head is invalid")
-        if sequence == 0 and previous_hash != GENESIS_HASH:
-            raise AuditEventStoreError("empty audit ledger does not match the genesis hash")
-        first_sequence, last_sequence = sequence + 1, sequence + len(events)
-        tx = AuditTransactionMetadata(purpose, len(events), first_sequence, last_sequence, recorded_at)
-        db.execute(
-            """INSERT INTO audit_transactions
-               (transaction_id, purpose, expected_event_count, first_sequence, last_sequence, recorded_at_utc)
-               VALUES (?, ?, ?, ?, ?, ?)""",
-            (transaction_id, purpose, len(events), first_sequence, last_sequence, recorded_at),
+        envelopes = tuple({
+            "event_id": item.event_id, "event_type": item.event_type,
+            "event_schema_version": item.event_schema_version,
+            "occurred_at_utc": item.occurred_at_utc, "host_session_id": item.host_session_id,
+            "task_id": item.task_id, "request_revision": item.request_revision,
+            "authorization_request_id": item.authorization_request_id,
+            "execution_attempt_id": item.execution_attempt_id,
+            "actor_type": item.actor_type, "actor_id": item.actor_id,
+            "source": item.source, "outcome": item.outcome,
+            "reason_code": item.reason_code, "payload_json": payload_snapshots[index],
+        } for index, item in enumerate(events))
+        return self._coordinator.append_batch(
+            transaction_id=transaction_id, purpose=purpose,
+            envelopes=envelopes, recorded_at_utc=recorded_at,
         )
-        written = []
-        for ordinal, item in enumerate(events, 1):
-            event = {
-                "event_id": item.event_id, "event_type": item.event_type,
-                "event_schema_version": item.event_schema_version,
-                "occurred_at_utc": item.occurred_at_utc, "recorded_at_utc": recorded_at,
-                "host_session_id": item.host_session_id, "sequence_no": first_sequence + ordinal - 1,
-                "transaction_id": transaction_id, "transaction_ordinal": ordinal,
-                "task_id": item.task_id, "request_revision": item.request_revision,
-                "authorization_request_id": item.authorization_request_id,
-                "execution_attempt_id": item.execution_attempt_id, "actor_type": item.actor_type,
-                "actor_id": item.actor_id, "source": item.source, "outcome": item.outcome,
-                "reason_code": item.reason_code, "payload_json": payload_snapshots[ordinal - 1],
-                "previous_event_hash": previous_hash,
-            }
-            event_hash = self._hasher.calculate(event, tx)
-            db.execute(
-                """INSERT INTO audit_events
-                   (event_id,event_type,event_schema_version,occurred_at_utc,recorded_at_utc,
-                    host_session_id,sequence_no,transaction_id,transaction_ordinal,task_id,
-                    request_revision,authorization_request_id,execution_attempt_id,actor_type,
-                    actor_id,source,outcome,reason_code,payload_json,previous_event_hash,event_hash)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (item.event_id,item.event_type,item.event_schema_version,item.occurred_at_utc,
-                 recorded_at,item.host_session_id,first_sequence+ordinal-1,transaction_id,ordinal,
-                 item.task_id,item.request_revision,item.authorization_request_id,
-                 item.execution_attempt_id,item.actor_type,item.actor_id,item.source,item.outcome,
-                 item.reason_code,json.dumps(item.payload_json,ensure_ascii=False,separators=(",",":")),
-                 previous_hash,event_hash),
-            )
-            written.append({**event, "event_hash": event_hash})
-            previous_hash = event_hash
-        self._write_metadata(db, "last_event_sequence", str(last_sequence), recorded_at)
-        self._write_metadata(db, "last_event_hash", previous_hash, recorded_at)
-        return tuple(written)
 
     def read_after(self, sequence_no: int, limit: int) -> tuple[dict[str, Any], ...]:
         if not isinstance(self._uow, SQLiteReadOnlyUnitOfWork):
@@ -255,22 +222,3 @@ class AuditEventRepository:
             if last["transaction_ordinal"] != last["transaction_expected_event_count"]:
                 raise AuditEventStoreError("read page ends inside an audit transaction group")
         return tuple(result)
-
-    @staticmethod
-    def _read_metadata(db) -> dict[str, str]:
-        rows = db.execute(
-            "SELECT key,value FROM installation_metadata WHERE key IN ('last_event_sequence','last_event_hash')"
-        ).fetchall()
-        result = {row["key"]: row["value"] for row in rows}
-        if set(result) != {"last_event_sequence", "last_event_hash"}:
-            raise AuditEventStoreError("audit hash-head metadata is incomplete")
-        return result
-
-    @staticmethod
-    def _write_metadata(db, key: str, value: str, updated_at: str) -> None:
-        cursor = db.execute(
-            "UPDATE installation_metadata SET value=?,updated_at_utc=? WHERE key=?",
-            (value, updated_at, key),
-        )
-        if cursor.rowcount != 1:
-            raise AuditEventStoreError("audit hash-head metadata update failed")
