@@ -23,7 +23,7 @@
       "event_type": "audit.export_created",
       "schema_version": 1,
       "schema_resource_path": "events/audit.export_created.v1.schema.json",
-      "schema_sha256": "701d2e07d6f87cad2dab51b00594ecaa085ad59b46c6d869912e22aa6bf74c97",
+      "schema_sha256": "54fed7a022094ffbeee0a1ceff81b911f79ebad276a3e2b440cf1d847ef1c113",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -77,7 +77,7 @@
       "event_type": "authorization.confirmed",
       "schema_version": 1,
       "schema_resource_path": "events/authorization.confirmed.v1.schema.json",
-      "schema_sha256": "5d3407007b89d805abd279047ecf9b5554bb390ba2c5c0972099fe523b7e5a58",
+      "schema_sha256": "e5a6a66f14506e7a09d9fb474eef37971bcee97a7a827ee1b7fc0ab1df8307b3",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -122,7 +122,7 @@
       "event_type": "authorization.prompted",
       "schema_version": 1,
       "schema_resource_path": "events/authorization.prompted.v1.schema.json",
-      "schema_sha256": "64e93832a3173b31413abaf76f9508dcf6eb2fa1d4f31b38c17aeca0f3f46cc8",
+      "schema_sha256": "ec37949e2eaec31e01bd03749a2e38f9e66ea2e7af0fee4798e0b96cc4fb5a77",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -158,7 +158,7 @@
       "event_type": "authorization.risk_acknowledged",
       "schema_version": 1,
       "schema_resource_path": "events/authorization.risk_acknowledged.v1.schema.json",
-      "schema_sha256": "df8879769a5034e68308553a41302d9a0a9480771fe39e7c89e2d2f634fb195a",
+      "schema_sha256": "c8e75a208a0c3ad1960ba3b67d0180c8245d40f50028b6bfd71e65a5da8db5a3",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -203,7 +203,7 @@
       "event_type": "execution.attempt_created",
       "schema_version": 1,
       "schema_resource_path": "events/execution.attempt_created.v1.schema.json",
-      "schema_sha256": "5f2bf9405fe0d0bf36d6a96de77c44061bffc6e41f3f32d0417f9ebc7470156d",
+      "schema_sha256": "3ca09744cdc373f18c6d0600f0cab62e9ae82868257e5ba460e2b806fb2d98df",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -266,7 +266,7 @@
       "event_type": "execution.deadline_assigned",
       "schema_version": 1,
       "schema_resource_path": "events/execution.deadline_assigned.v1.schema.json",
-      "schema_sha256": "f06abfec7487da3a5e5e429960685405c0923595b41a90376612bea5497aa128",
+      "schema_sha256": "ef41473a86b6fa9fd5b98318955318c47fd10418abf5eeddb6207221768b2d83",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -347,7 +347,7 @@
       "event_type": "execution.progress_observed",
       "schema_version": 1,
       "schema_resource_path": "events/execution.progress_observed.v1.schema.json",
-      "schema_sha256": "93c8034321c2986fd1c9a044c1ad146484fba6a5f8345f02a538fbfda62bbc37",
+      "schema_sha256": "b6d80588f832fa4a971d5da04f70147e272a766f6d58f5feb62f96948f2952d2",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -669,7 +669,7 @@
       "event_type": "task.revision_created",
       "schema_version": 1,
       "schema_resource_path": "events/task.revision_created.v1.schema.json",
-      "schema_sha256": "fd2a5b6e5d8ce05d6e09dbd4d7d5c1547fdf722a7d2c36df88e31066ac632a42",
+      "schema_sha256": "949a4ec87c4236a0c37bf83de671942f33cd126a312728135c48d53658818e03",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -678,7 +678,7 @@
       "event_type": "task.schema_validated",
       "schema_version": 1,
       "schema_resource_path": "events/task.schema_validated.v1.schema.json",
-      "schema_sha256": "e77f10de0171d021694baa5ab24278876bed02c033ff7a2538704f023e3666fb",
+      "schema_sha256": "64b1390fbc65a5fd42e487a9b50d60bb0d3ee50215540e1ee665bf250921e424",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
