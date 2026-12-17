@@ -539,7 +539,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 event_type="result.verification_failed",schema_version=2,
                 payload={"result_id":result_id,"source_type":"mock",
                     "reason_code":"RESULT_INVALID","failed_checks":["RESULT_SCHEMA"]},
-                sequence_no=8,task_id=task_id,outcome="rejected",
+                sequence_no=10,task_id=task_id,outcome="rejected",
             )
             reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
             reducer.apply_event("evt_result_received_rejected")
@@ -564,13 +564,13 @@ class AuditProjectionReducerTests(unittest.TestCase):
             normalized = reducer.apply_event("evt_result_normalized_rejected")
             self.assertEqual(normalized.last_sequence_no,9)
             failed = reducer.apply_event("evt_result_failed_without_normalization")
-            self.assertEqual(failed.last_sequence_no,8) if False else None
+            self.assertEqual(failed.last_sequence_no,10)
             self._insert_projection_event(
                 uow.connection,event_id="evt_result_normalized_after_failure",
                 event_type="result.normalized",schema_version=2,
                 payload={"result_id":result_id,"source_type":"mock","schema_version":1,
                          "result_digest":"e"*64},
-                sequence_no=10,task_id=task_id,outcome="verified",
+                sequence_no=11,task_id=task_id,outcome="verified",
             )
             with self.assertRaisesRegex(
                 ProjectionReducerError,"illegal result verification transition"
