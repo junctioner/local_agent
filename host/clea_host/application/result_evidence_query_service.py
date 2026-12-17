@@ -7,7 +7,7 @@ import json
 import rfc8785
 
 from ..contracts.catalog import build_default_event_schema_registry
-from ..domain.enums import ResultSourceType
+from ..domain.enums import EvidenceSourceType, ResultSourceType
 from ..domain.immutable_json import ImmutableJsonObject
 
 
@@ -24,6 +24,13 @@ class ResultEvidenceQueryService:
         "result.verification_passed",
         "result.verification_failed",
     )
+    _UNTRUSTED_EVIDENCE_SOURCES = {
+        EvidenceSourceType.FIREFOX_EXTENSION.value,
+        EvidenceSourceType.USER_INTERACTION.value,
+        EvidenceSourceType.IMPORTED.value,
+        EvidenceSourceType.MOCK.value,
+        EvidenceSourceType.CHATGPT_DOM.value,
+    }
     _EVIDENCE_EVENT_TYPES = (
         "evidence.registered",
         "evidence.digest_verified",
@@ -189,12 +196,42 @@ class ResultEvidenceQueryService:
         )
 
     @staticmethod
+    def _assert_evidence_source_trust(events, source_type):
+        try:
+            source = EvidenceSourceType(source_type).value
+        except (TypeError, ValueError) as exc:
+            raise ResultEvidenceQueryError("stored evidence source type is unsupported") from exc
+        trust_events = [
+            event for event in events
+            if event["event_type"] == "evidence.source_untrusted"
+        ]
+        untrusted = source in ResultEvidenceQueryService._UNTRUSTED_EVIDENCE_SOURCES
+        if untrusted:
+            if len(trust_events) != 1:
+                raise ResultEvidenceQueryError(
+                    "untrusted evidence must have exactly one source-untrusted audit event"
+                )
+            if len(events) < 2 or events[1] is not trust_events[0]:
+                raise ResultEvidenceQueryError(
+                    "source-untrusted audit event must immediately follow evidence registration"
+                )
+            if any(event["event_type"] == "evidence.digest_verified" for event in events):
+                raise ResultEvidenceQueryError(
+                    "untrusted evidence cannot have a digest-verification audit event"
+                )
+        elif trust_events:
+            raise ResultEvidenceQueryError(
+                "trusted evidence cannot carry a source-untrusted audit event"
+            )
+
+    @staticmethod
     def _assert_evidence_audit_consistency(db, row, registry):
         events = ResultEvidenceQueryService._events_for_record(
             db, ResultEvidenceQueryService._EVIDENCE_EVENT_TYPES,
             "evidence_id", row["evidence_id"], row["task_id"], registry
         )
         ResultEvidenceQueryService._assert_evidence_lifecycle(events)
+        ResultEvidenceQueryService._assert_evidence_source_trust(events, row["source_type"])
         registered = [event for event in events if event["event_type"] == "evidence.registered"]
         registration = registered[0]
         payload = registration["payload"]

@@ -68,6 +68,59 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_result(result_id=result.record_id)
 
+    def test_untrusted_evidence_requires_source_untrusted_audit_event(self):
+        evidence = self.registration.register_evidence(
+            content=b"imported evidence", evidence_type="import",
+            source_type="imported", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_events'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '" ')
+            db.execute(
+                "DELETE FROM audit_events WHERE event_type='evidence.source_untrusted' "
+                "AND payload_json LIKE ?",
+                ("%" + evidence.record_id + "%",),
+            )
+            db.execute("DELETE FROM evidence_state_projection WHERE evidence_id=?", (evidence.record_id,))
+            db.commit()
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+
+    def test_evidence_source_trust_rules_reject_untrusted_digest_event(self):
+        events = [
+            {"event_type": "evidence.registered"},
+            {"event_type": "evidence.source_untrusted"},
+            {"event_type": "evidence.digest_verified"},
+        ]
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_source_trust(events, "imported")
+
+    def test_evidence_source_trust_rules_reject_unexpected_trust_event(self):
+        events = [
+            {"event_type": "evidence.registered"},
+            {"event_type": "evidence.source_untrusted"},
+        ]
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_source_trust(events, "native_host")
+
+    def test_evidence_source_trust_rules_accept_native_and_untrusted_sources(self):
+        ResultEvidenceQueryService._assert_evidence_source_trust(
+            [{"event_type": "evidence.registered"}], "native_host"
+        )
+        ResultEvidenceQueryService._assert_evidence_source_trust(
+            [
+                {"event_type": "evidence.registered"},
+                {"event_type": "evidence.source_untrusted"},
+                {"event_type": "evidence.conflict_detected"},
+            ],
+            "imported",
+        )
+
     def test_result_query_rejects_mock_only_source_disagreement(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"

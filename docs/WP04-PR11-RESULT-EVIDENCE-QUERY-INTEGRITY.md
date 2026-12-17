@@ -16,3 +16,10 @@ Narrow audit-event candidate selection to the requested record identity when SQL
 ## Validation
 
 Windows focused tests, full suite, and GitHub CI must pass before acceptance.
+
+## Evidence source-trust consistency
+
+- Evidence sources classified as untrusted must have exactly one `evidence.source_untrusted` event immediately after registration.
+- Untrusted evidence cannot have a `evidence.digest_verified` event; digest matching must never promote an untrusted source.
+- Trusted evidence must not carry a source-untrusted event.
+- These rules are checked during direct Evidence queries and linked Evidence reads, without repairing projections or writing audit data.
