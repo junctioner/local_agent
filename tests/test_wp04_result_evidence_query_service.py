@@ -66,6 +66,18 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_result(result_id=result.record_id)
 
+    def test_result_query_rejects_payload_digest_disagreement(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        self.raw("DROP TRIGGER results_no_update")
+        self.raw(
+            "UPDATE results SET payload_json=? WHERE result_id=?",
+            ('{"ok":false}', result.record_id),
+        )
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
+
     def test_dangling_evidence_result_and_attempt_fail_closed(self):
         evidence = self.registration.register_evidence(content=b"x", evidence_type="result", source_type="native_host", task_id=self.task_id)
         self.raw("DROP TRIGGER evidence_no_update")

@@ -1,9 +1,13 @@
 """Read-only queries for registered Result and Evidence records."""
 from __future__ import annotations
 
+import hashlib
 import json
 
+import rfc8785
+
 from ..contracts.catalog import build_default_event_schema_registry
+from ..domain.immutable_json import ImmutableJsonObject
 
 
 class ResultEvidenceQueryError(ValueError):
@@ -199,6 +203,12 @@ class ResultEvidenceQueryService:
                 raise ResultEvidenceQueryError("stored result payload is invalid") from exc
             if type(payload) is not dict:
                 raise ResultEvidenceQueryError("stored result payload is not an object")
+            try:
+                canonical_payload = rfc8785.dumps(ImmutableJsonObject(payload).to_dict())
+            except Exception as exc:
+                raise ResultEvidenceQueryError("stored result payload cannot be canonically encoded") from exc
+            if hashlib.sha256(canonical_payload).hexdigest() != row["payload_digest"]:
+                raise ResultEvidenceQueryError("stored result payload digest disagrees with immutable record")
             self._assert_result_audit_consistency(db, row, self._registry)
         projection_available = row["verification_state"] is not None
         return {

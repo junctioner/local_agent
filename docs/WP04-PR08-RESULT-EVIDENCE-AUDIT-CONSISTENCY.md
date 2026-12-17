@@ -42,3 +42,10 @@ Use the shared `ps1/run-clea-validation.ps1` script with:
 - `tests.test_wp04_native_host_task_intake_runtime`
 
 Then run the full Windows test suite and verify the GitHub Windows CI run for the validated commit.
+
+
+## WP04-PR09 — Result payload digest revalidation
+
+Result queries now re-canonicalize the stored JSON payload using the same RFC 8785/JCS representation as registration and recompute SHA-256. A payload whose stored bytes decode as valid JSON but no longer match the immutable `payload_digest` is rejected before the query returns data. This check is independent of audit-event digest agreement and does not mutate or repair the record.
+
+The focused regression test tampers with a valid stored JSON payload after disabling the immutability trigger in the test fixture, while leaving the immutable digest and audit events unchanged; the read must fail closed.
