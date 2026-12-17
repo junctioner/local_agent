@@ -196,3 +196,16 @@ class EventSchemaRegistry:
         except Exception as exc:
             raise EventSchemaRegistryError("event payload does not satisfy its registered schema") from exc
         return registered
+
+    def validate_payload(self, event_type: str, schema_version: int,
+                          payload: dict[str, Any], *, for_write: bool = False) -> ValidatedSchema:
+        """Validate an event payload with the bundled Draft 2020-12 engine."""
+        from .draft202012 import Draft202012SchemaValidator
+
+        return self.validate(
+            event_type,
+            schema_version,
+            payload,
+            Draft202012SchemaValidator(),
+            for_write=for_write,
+        )
