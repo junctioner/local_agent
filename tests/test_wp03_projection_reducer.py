@@ -481,7 +481,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 "SELECT verification_state,last_event_id FROM result_state_projection WHERE result_id=?",
                 (result_id,),
             ).fetchone()
-            self.assertEqual(tuple(projection),("unverified","evt_result_received_unbound_evidence"))
+            self.assertEqual(tuple(projection),("unverified","evt_result_normalized_unbound_evidence"))
             uow.rollback()
 
     def test_result_verification_rejects_unverified_evidence_reference(self):
