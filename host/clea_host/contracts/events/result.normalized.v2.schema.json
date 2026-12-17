@@ -24,9 +24,15 @@
     "result_digest": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "result_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
     }
   },
   "required": [
+    "result_id",
     "source_type",
     "schema_version",
     "result_digest"
