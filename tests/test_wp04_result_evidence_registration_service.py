@@ -1,0 +1,139 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from host.clea_host.application.task_intake_service import TaskIntakeService
+from host.clea_host.application.task_request_factory import (
+    DefaultTaskPayloadCanonicalizer, TaskRequestFactory,
+)
+from host.clea_host.application.result_evidence_registration_service import (
+    ResultEvidenceRegistrationError, ResultEvidenceRegistrationService,
+)
+from host.clea_host.infrastructure.clock import SystemClock
+from host.clea_host.infrastructure.id_generator import SecureIdGenerator
+from host.clea_host.infrastructure.jcs_canonicalizer import (
+    Rfc8785Canonicalizer, Sha256DigestProvider,
+)
+from host.clea_host.infrastructure.sqlite.bootstrap import SQLiteFreshInstallBootstrap
+from host.clea_host.infrastructure.sqlite.unit_of_work import (
+    SQLiteReadOnlyUnitOfWorkFactory, SQLiteUnitOfWorkFactory,
+)
+
+
+class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.database = Path(self.temp.name) / "clea.db"
+        SQLiteFreshInstallBootstrap().initialize(self.database)
+        self.ids = SecureIdGenerator()
+        self.clock = SystemClock(self.ids.new_host_session_id())
+        factory = TaskRequestFactory(DefaultTaskPayloadCanonicalizer(
+            Rfc8785Canonicalizer(), Sha256DigestProvider()
+        ))
+        self.task_intake = TaskIntakeService(
+            uow_factory=SQLiteUnitOfWorkFactory(self.database),
+            task_request_factory=factory, id_generator=self.ids, clock=self.clock,
+        )
+        self.task_id = "wp04-result-task-001"
+        self.task_intake.submit({
+            "protocol": "CLEA", "version": "1.0", "task_id": self.task_id,
+            "task_type": "git", "title": "Inspect repository", "executor": "git",
+            "action": "status", "parameters": {},
+        })
+        self.service = ResultEvidenceRegistrationService(
+            uow_factory=SQLiteUnitOfWorkFactory(self.database),
+            id_generator=self.ids, clock=self.clock,
+        )
+
+    def read(self, sql, parameters=()):
+        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
+            return uow.connection.execute(sql, parameters).fetchall()
+
+    def test_result_registration_is_atomic_and_never_claims_execution_verification(self):
+        registered = self.service.register_result(
+            task_id=self.task_id, payload={"exit_code": 0, "stdout": "clean"},
+            result_kind="git_status",
+        )
+        row = self.read("SELECT * FROM results WHERE result_id=?", (registered.record_id,))[0]
+        projection = self.read(
+            "SELECT verification_state FROM result_state_projection WHERE result_id=?",
+            (registered.record_id,),
+        )[0]
+        events = self.read(
+            "SELECT event_type FROM audit_events WHERE event_type LIKE 'result.%' ORDER BY sequence_no"
+        )
+        self.assertEqual(row["payload_digest"], registered.digest)
+        self.assertEqual(row["execution_verified"], 0)
+        self.assertFalse(registered.execution_verified)
+        self.assertEqual(projection["verification_state"], "unverified")
+        self.assertEqual([item["event_type"] for item in events],
+                         ["result.received", "result.normalized"])
+
+    def test_evidence_registration_and_digest_verification_are_distinct_from_execution_proof(self):
+        evidence = self.service.register_evidence(
+            content=b"host-observed-evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        projection = self.read(
+            "SELECT verification_state FROM evidence_state_projection WHERE evidence_id=?",
+            (evidence.record_id,),
+        )[0]
+        self.assertEqual(projection["verification_state"], "unverified")
+
+        verified = self.service.verify_evidence_digest(
+            evidence_id=evidence.record_id, expected_digest=evidence.digest,
+        )
+        projection = self.read(
+            "SELECT verification_state FROM evidence_state_projection WHERE evidence_id=?",
+            (evidence.record_id,),
+        )[0]
+        self.assertEqual(verified.status, "verified")
+        self.assertEqual(projection["verification_state"], "verified")
+        self.assertEqual(len(self.read("SELECT * FROM audit_events WHERE event_type='evidence.digest_verified'")), 1)
+
+    def test_untrusted_source_is_marked_and_cannot_be_promoted_by_digest_match(self):
+        evidence = self.service.register_evidence(
+            content=b"extension supplied", evidence_type="result",
+            source_type="firefox_extension", task_id=self.task_id,
+        )
+        events = self.read(
+            "SELECT event_type FROM audit_events WHERE event_type LIKE 'evidence.%' ORDER BY sequence_no"
+        )
+        self.assertEqual([row["event_type"] for row in events],
+                         ["evidence.registered", "evidence.source_untrusted"])
+        with self.assertRaises(ResultEvidenceRegistrationError):
+            self.service.verify_evidence_digest(
+                evidence_id=evidence.record_id, expected_digest=evidence.digest,
+            )
+        self.assertEqual(len(self.read(
+            "SELECT * FROM audit_events WHERE event_type='evidence.digest_verified'"
+        )), 0)
+
+    def test_cross_task_attempt_is_rejected_without_audit_write(self):
+        with self.assertRaises(ResultEvidenceRegistrationError):
+            self.service.register_result(
+                task_id="missing-task-0001", payload={"ok": True},
+                result_kind="test", execution_attempt_id="missing-attempt",
+            )
+        self.assertEqual(len(self.read("SELECT * FROM results")), 0)
+        self.assertEqual(len(self.read("SELECT * FROM audit_events")), 2)
+
+    def test_projection_failure_rolls_back_result_and_audit_group(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            uow.connection.execute(
+                """CREATE TRIGGER reject_result_projection
+                   BEFORE INSERT ON result_state_projection
+                   BEGIN SELECT RAISE(ABORT, 'injected projection failure'); END"""
+            )
+            uow.commit()
+        with self.assertRaises(Exception):
+            self.service.register_result(
+                task_id=self.task_id, payload={"ok": True}, result_kind="test",
+            )
+        self.assertEqual(len(self.read("SELECT * FROM results")), 0)
+        self.assertEqual(len(self.read("SELECT * FROM audit_events WHERE event_type LIKE 'result.%'")), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
