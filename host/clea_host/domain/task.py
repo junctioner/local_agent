@@ -10,6 +10,7 @@ from .value_objects import HexDigest
 
 @dataclass(frozen=True, slots=True)
 class TaskDigest:
+    """Version-bound immutable TaskRevision digest."""
     value: HexDigest
 
     def __post_init__(self) -> None:
@@ -35,7 +36,9 @@ class TaskRequest:
     metadata: ImmutableJsonObject | None
     validated_payload: ImmutableJsonObject
     canonical_payload_bytes: bytes
+    payload_digest: HexDigest
     task_digest: TaskDigest
+    schema_version: str
     canonicalization_version: str
 
     def __post_init__(self) -> None:
@@ -55,7 +58,11 @@ class TaskRequest:
             raise TypeError("TaskRequest validated_payload must be ImmutableJsonObject")
         if type(self.canonical_payload_bytes) is not bytes or not self.canonical_payload_bytes:
             raise ValueError("TaskRequest canonical payload must be non-empty bytes")
+        if not isinstance(self.payload_digest, HexDigest):
+            raise TypeError("TaskRequest payload_digest must be HexDigest")
         if not isinstance(self.task_digest, TaskDigest):
             raise TypeError("TaskRequest task_digest must be TaskDigest")
+        if not isinstance(self.schema_version, str) or not self.schema_version:
+            raise ValueError("TaskRequest schema_version is required")
         if not isinstance(self.canonicalization_version, str) or not self.canonicalization_version:
             raise ValueError("TaskRequest canonicalization_version is required")

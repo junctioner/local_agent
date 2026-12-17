@@ -13,6 +13,13 @@ from ..domain.value_objects import HexDigest, SchemaFieldPath
 from ..ports.canonicalizer import Canonicalizer, DigestProvider
 
 
+TASK_REVISION_SCHEMA_VERSION = (
+    "task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1"
+)
+TASK_REVISION_DIGEST_PROFILE = "clea-task-revision-jcs-sha256-v1"
+TASK_REVISION_DOMAIN_SEPARATOR = b"CLEA-TASK-REVISION-DIGEST\\x00v1\\x00"
+
+
 class TaskValidationError(ValueError):
     """Stable, redacted task validation failure."""
 
@@ -39,14 +46,19 @@ class CanonicalizedTaskPayload:
 
 
 class TaskPayloadCanonicalizer(Protocol):
-    """Injected boundary implemented by PR01-D; never substitute json.dumps JCS."""
+    """Injected canonicalization and version-bound TaskRevision digest boundary."""
 
     def canonicalize_task_payload(self, payload: ImmutableJsonObject) -> CanonicalizedTaskPayload:
         ...
 
+    def calculate_task_revision_digest(
+        self, payload: ImmutableJsonObject, *, task_protocol_schema_version: str
+    ) -> HexDigest:
+        ...
+
 
 class DefaultTaskPayloadCanonicalizer:
-    """Compose the canonicalizer and digest ports for TaskRequestFactory."""
+    """Compose JCS, payload digest, and version-bound TaskRevision digest ports."""
 
     def __init__(self, canonicalizer: Canonicalizer, digest_provider: DigestProvider):
         if not isinstance(getattr(canonicalizer, "version", None), str) or not canonicalizer.version:
@@ -69,6 +81,24 @@ class DefaultTaskPayloadCanonicalizer:
             canonicalization_version=self._canonicalizer.version,
         )
 
+    def calculate_task_revision_digest(
+        self, payload: ImmutableJsonObject, *, task_protocol_schema_version: str
+    ) -> HexDigest:
+        if not isinstance(payload, ImmutableJsonObject):
+            raise TypeError("TaskRevision digest requires ImmutableJsonObject")
+        if type(task_protocol_schema_version) is not str or not task_protocol_schema_version:
+            raise ValueError("Task Protocol schema version is required")
+        if self._canonicalizer.version != "rfc8785/1":
+            raise ValueError("unsupported TaskRevision canonicalization profile")
+        envelope = ImmutableJsonObject({
+            "task_protocol_schema_version": task_protocol_schema_version,
+            "canonicalization_profile": self._canonicalizer.version,
+            "digest_profile": TASK_REVISION_DIGEST_PROFILE,
+            "payload": payload.to_dict(),
+        })
+        envelope_bytes = self._canonicalizer.canonicalize(envelope)
+        return self._digest_provider.digest(TASK_REVISION_DOMAIN_SEPARATOR + envelope_bytes)
+
 
 class TaskRequestFactory:
     REQUIRED_FIELDS = frozenset({
@@ -89,8 +119,10 @@ class TaskRequestFactory:
     MAX_STRING_BYTES = 8 * 1024
 
     def __init__(self, canonicalizer: TaskPayloadCanonicalizer):
-        if canonicalizer is None or not callable(getattr(canonicalizer, "canonicalize_task_payload", None)):
-            raise TypeError("TaskRequestFactory requires an injected Canonicalizer")
+        if (canonicalizer is None
+                or not callable(getattr(canonicalizer, "canonicalize_task_payload", None))
+                or not callable(getattr(canonicalizer, "calculate_task_revision_digest", None))):
+            raise TypeError("TaskRequestFactory requires payload and TaskRevision canonicalization")
         self._canonicalizer = canonicalizer
 
     @staticmethod
@@ -189,11 +221,14 @@ class TaskRequestFactory:
         try:
             immutable_payload = ImmutableJsonObject(task)
             canonicalized = self._canonicalizer.canonicalize_task_payload(immutable_payload)
+            task_digest = self._canonicalizer.calculate_task_revision_digest(
+                immutable_payload, task_protocol_schema_version=task["version"]
+            )
         except TaskValidationError:
             raise
         except Exception:
             self._fail("TASK_JSON_INVALID", (), "Task canonicalization failed")
-        if not isinstance(canonicalized, CanonicalizedTaskPayload):
+        if not isinstance(canonicalized, CanonicalizedTaskPayload) or not isinstance(task_digest, HexDigest):
             self._fail("TASK_JSON_INVALID", (), "Canonicalizer returned an invalid result")
         if len(canonicalized.canonical_bytes) > self.MAX_TASK_BYTES:
             self._fail("TASK_TOO_LARGE", (), "Canonical task exceeds the 64 KiB task limit")
@@ -215,7 +250,9 @@ class TaskRequestFactory:
             metadata=ImmutableJsonObject(metadata) if metadata is not None else None,
             validated_payload=immutable_payload,
             canonical_payload_bytes=canonicalized.canonical_bytes,
-            task_digest=TaskDigest(canonicalized.digest),
+            payload_digest=canonicalized.digest,
+            task_digest=TaskDigest(task_digest),
+            schema_version=TASK_REVISION_SCHEMA_VERSION,
             canonicalization_version=canonicalized.canonicalization_version,
         )
 
