@@ -139,10 +139,12 @@ class AuditResultEvidenceProjectionReducer:
                     (evidence_id,),
                 ).fetchone()
                 if (evidence is None
-                        or evidence["task_id"] not in (None, event["task_id"])
-                        or evidence["execution_attempt_id"] not in (None, result["execution_attempt_id"])
-                        or evidence["result_id"] not in (None, result_id)):
-                    raise ProjectionReducerError("verification evidence is missing or belongs to another object")
+                        or evidence["task_id"] != event["task_id"]
+                        or evidence["execution_attempt_id"] != result["execution_attempt_id"]
+                        or evidence["result_id"] != result_id):
+                    raise ProjectionReducerError(
+                        "verification evidence must be explicitly bound to this result, task, and attempt"
+                    )
                 evidence_projection = db.execute(
                     """SELECT verification_state FROM evidence_state_projection
                        WHERE evidence_id=?""",

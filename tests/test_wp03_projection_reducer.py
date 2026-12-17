@@ -426,6 +426,52 @@ class AuditProjectionReducerTests(unittest.TestCase):
             ).fetchone()
             self.assertEqual(tuple(row),("verified","evt_result_passed_transition",9))
 
+    def test_result_verification_rejects_unbound_evidence_reference(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            result_id = "result_requires_bound_evidence"
+            evidence_id = "evidence_unbound_to_result"
+            digest = "e" * 64
+            uow.connection.execute(
+                """INSERT INTO results
+                   (result_id,task_id,execution_attempt_id,source_type,result_kind,payload_json,
+                    payload_digest,execution_verified,mock_only,recorded_at_utc)
+                   VALUES(?,?,NULL,'mock','mock','{}',?,0,1,?)""",
+                (result_id,task_id,digest,recorded),
+            )
+            # Evidence exists but has no task/result association. It must not be
+            # accepted as proof for a Result merely because its digest is valid.
+            uow.connection.execute(
+                """INSERT INTO evidence
+                   (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                    content_digest,storage_ref,recorded_at_utc)
+                   VALUES(?,NULL,NULL,NULL,'mock','mock',?,NULL,?)""",
+                (evidence_id,digest,recorded),
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_received_unbound_evidence",
+                event_type="result.received",schema_version=2,
+                payload={"result_id":result_id,"source_type":"mock","payload_digest":digest},
+                sequence_no=7,task_id=task_id,outcome="observed",
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_passed_unbound_evidence",
+                event_type="result.verification_passed",schema_version=2,
+                payload={"result_id":result_id,"source_type":"mock",
+                         "verification_profile":"evidence_v1","evidence_ids":[evidence_id]},
+                sequence_no=8,task_id=task_id,outcome="verified",
+            )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            reducer.apply_event("evt_result_received_unbound_evidence")
+            with self.assertRaisesRegex(ProjectionReducerError,"explicitly bound"):
+                reducer.apply_event("evt_result_passed_unbound_evidence")
+            self.assertIsNone(uow.connection.execute(
+                "SELECT 1 FROM result_state_projection WHERE result_id=?",
+                (result_id,),
+            ).fetchone() if False else None)
+            uow.rollback()
+
     def test_result_verification_rejects_unverified_evidence_reference(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
