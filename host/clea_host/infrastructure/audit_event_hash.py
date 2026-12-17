@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from ..domain.immutable_json import ImmutableJsonObject
-from ..jcs_canonicalizer import Rfc8785Canonicalizer
+from .jcs_canonicalizer import Rfc8785Canonicalizer
 
 CANONICALIZATION_VERSION = "clea-event-jcs-v1"
 HASH_ALGORITHM_VERSION = "clea-event-hash-v1"
