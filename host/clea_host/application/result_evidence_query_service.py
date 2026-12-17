@@ -253,12 +253,23 @@ class ResultEvidenceQueryService:
         """Require conflict peers to have both a projection and a matching registration event."""
         registry = registry or build_default_event_schema_registry()
         conflicting_ids = event["payload"].get("conflicting_evidence_ids")
-        if (not isinstance(conflicting_ids, list) or not conflicting_ids
-                or evidence_row["evidence_id"] in conflicting_ids):
+        if not isinstance(conflicting_ids, list) or not conflicting_ids:
             raise ResultEvidenceQueryError(
                 "evidence conflict must reference at least one distinct conflicting record"
             )
+        normalized_ids = []
         for conflicting_id in conflicting_ids:
+            normalized_ids.append(
+                ResultEvidenceQueryService._required_id(
+                    conflicting_id, "conflicting_evidence_id"
+                )
+            )
+        if (evidence_row["evidence_id"] in normalized_ids
+                or len(normalized_ids) != len(set(normalized_ids))):
+            raise ResultEvidenceQueryError(
+                "evidence conflict references itself or duplicates a conflicting record"
+            )
+        for conflicting_id in normalized_ids:
             other = db.execute(
                 """SELECT e.task_id,e.execution_attempt_id,e.result_id,
                           e.evidence_type,e.source_type,e.content_digest,

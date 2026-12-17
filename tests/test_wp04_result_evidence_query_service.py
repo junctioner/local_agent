@@ -618,6 +618,48 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
                 first_row,
             )
 
+    def test_conflict_event_rejects_duplicate_peer_references(self):
+        first = self.registration.register_evidence(
+            content=b"primary evidence for duplicate peer check",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.registration.register_evidence(
+            content=b"peer evidence for duplicate peer check",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            first_row = db.execute(
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "duplicates"):
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db,
+                    {"payload": {"conflicting_evidence_ids": [peer.record_id, peer.record_id]}},
+                    first_row,
+                )
+
+    def test_conflict_event_rejects_malformed_peer_identifiers(self):
+        first = self.registration.register_evidence(
+            content=b"primary evidence for malformed peer check",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            first_row = db.execute(
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            for invalid_id in ("", " padded ", None, 123):
+                with self.subTest(invalid_id=invalid_id):
+                    with self.assertRaisesRegex(ResultEvidenceQueryError, "conflicting_evidence_id"):
+                        ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                            db,
+                            {"payload": {"conflicting_evidence_ids": [invalid_id]}},
+                            first_row,
+                        )
+
     def test_conflict_event_rejects_incomplete_peer_registration_transaction_group(self):
         first = self.registration.register_evidence(
             content=b"primary evidence for peer transaction check",
