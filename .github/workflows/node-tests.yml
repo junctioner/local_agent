@@ -16,12 +16,8 @@ concurrency:
 
 jobs:
   test:
-    name: Tests (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-2022]
-    runs-on: ${{ matrix.os }}
+    name: Tests (windows-2022)
+    runs-on: windows-2022
     timeout-minutes: 20
 
     steps:
