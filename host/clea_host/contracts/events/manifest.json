@@ -320,7 +320,7 @@
       "event_type": "execution.precheck_failed",
       "schema_version": 1,
       "schema_resource_path": "events/v1/execution.precheck_failed.v1.schema.json",
-      "schema_sha256": "c760f10b89c205eecd3e86776da66b0f104f269c2e0d69fd663f3a449f7e57d4",
+      "schema_sha256": "ac1233c92e5ccfd22e4183a228024e352243797dab3cec33b3dd9eebf02cc68b",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
@@ -528,7 +528,7 @@
       "event_type": "policy.candidate_eligible",
       "schema_version": 2,
       "schema_resource_path": "events/v2/policy.candidate_eligible.v2.schema.json",
-      "schema_sha256": "26f4ca9f3aa131b5492b6a0e8703462ccda98fd1a2a0565b80c543adedc25161",
+      "schema_sha256": "5afdf5a8b4f5cf8eac78f592bc8f0131e06e5e4f6f7da25f39187f257892b173",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"

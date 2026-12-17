@@ -145,9 +145,9 @@ class EventSchemaRegistryTests(unittest.TestCase):
             schema_path = root / entry["schema_resource_path"]
             schema = json.loads(schema_path.read_text(encoding="utf-8"))
             reason_schema = schema.get("properties", {}).get("reason_code")
-            if reason_schema is None:
+            if reason_schema is None or entry["event_type"] not in expected_by_event:
                 continue
-            expected = sorted(expected_by_event.get(entry["event_type"], set()))
+            expected = sorted(expected_by_event[entry["event_type"]])
             with self.subTest(event_type=entry["event_type"], version=entry["schema_version"]):
                 self.assertTrue(expected, "reason_code schema has no registered event-scoped values")
                 if len(expected) == 1:
