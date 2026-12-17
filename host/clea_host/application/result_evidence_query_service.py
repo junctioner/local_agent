@@ -152,6 +152,19 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError("audit transaction group is incomplete or inconsistent")
 
     @staticmethod
+    def _assert_lifecycle_transaction_groups(db, events, expected_purpose):
+        groups = {}
+        for event in events:
+            transaction_id = event["transaction_id"]
+            groups.setdefault(transaction_id, []).append(event)
+        if not groups:
+            raise ResultEvidenceQueryError("audit lifecycle has no transaction groups")
+        for group in groups.values():
+            ResultEvidenceQueryService._assert_transaction_group(
+                db, group, expected_purpose
+            )
+
+    @staticmethod
     def _assert_result_lifecycle(events):
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
@@ -198,8 +211,8 @@ class ResultEvidenceQueryService:
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
         received_event, normalized_event = received[0], normalized[0]
-        ResultEvidenceQueryService._assert_transaction_group(
-            db, (received_event, normalized_event), "result_ingestion"
+        ResultEvidenceQueryService._assert_lifecycle_transaction_groups(
+            db, events, "result_ingestion"
         )
         for event in (received_event, normalized_event):
             if (event["task_id"] != row["task_id"]
@@ -283,10 +296,8 @@ class ResultEvidenceQueryService:
         ResultEvidenceQueryService._assert_evidence_source_trust(events, row["source_type"])
         registered = [event for event in events if event["event_type"] == "evidence.registered"]
         registration = registered[0]
-        registration_group = [event for event in events
-                              if event["transaction_id"] == registration["transaction_id"]]
-        ResultEvidenceQueryService._assert_transaction_group(
-            db, registration_group, "evidence_verification"
+        ResultEvidenceQueryService._assert_lifecycle_transaction_groups(
+            db, events, "evidence_verification"
         )
         payload = registration["payload"]
         if (registration["task_id"] != row["task_id"]

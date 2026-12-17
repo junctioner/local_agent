@@ -448,6 +448,37 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(ResultEvidenceQueryError, "transaction group"):
             self.query.get_result(result_id=result.record_id)
 
+    def test_evidence_query_rejects_incomplete_digest_verification_transaction_group(self):
+        evidence = self.registration.register_evidence(
+            content=b"transaction integrity", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        self.registration.verify_evidence_digest(
+            evidence_id=evidence.record_id, content=b"transaction integrity",
+            expected_digest=evidence.digest,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            tx = db.execute(
+                "SELECT transaction_id FROM audit_events "
+                "WHERE event_type='evidence.digest_verified' AND payload_json LIKE ?",
+                ("%" + evidence.record_id + "%",),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_transactions'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("PRAGMA ignore_check_constraints=ON")
+            db.execute(
+                "UPDATE audit_transactions SET expected_event_count=2 WHERE transaction_id=?",
+                (tx["transaction_id"],),
+            )
+            db.commit()
+        with self.assertRaisesRegex(ResultEvidenceQueryError, "transaction group"):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+
     def test_result_lifecycle_rejects_events_after_terminal_verification(self):
         received = {"event_type":"result.received","sequence_no":1}
         normalized = {"event_type":"result.normalized","sequence_no":2}
