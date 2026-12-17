@@ -125,6 +125,57 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             )
             db.commit()
 
+    def test_unrelated_task_malformed_audit_payload_does_not_block_result_query(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        other_task = "query-task-0002"
+        self.intake.submit({"protocol":"CLEA","version":"1.0","task_id":other_task,"task_type":"git","title":"Other task","executor":"git","action":"status","parameters":{}})
+        other_result = self.registration.register_result(
+            task_id=other_task, payload={"other": True}, result_kind="observation"
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute(
+                "SELECT event_id FROM audit_events WHERE event_type='result.received' "
+                "AND task_id=? ORDER BY sequence_no DESC LIMIT 1", (other_task,)
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_events'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("UPDATE audit_events SET payload_json=? WHERE event_id=?", ("{broken", row["event_id"]))
+            db.commit()
+        found = self.query.get_result(result_id=result.record_id)
+        self.assertTrue(found["found"])
+        self.assertNotEqual(result.record_id, other_result.record_id)
+
+    def test_cross_task_event_for_target_record_is_not_hidden_by_scope_filter(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        other_task = "query-task-0003"
+        self.intake.submit({"protocol":"CLEA","version":"1.0","task_id":other_task,"task_type":"git","title":"Other task","executor":"git","action":"status","parameters":{}})
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            row = db.execute(
+                "SELECT event_id FROM audit_events WHERE event_type='result.received' "
+                "AND task_id=? AND payload_json LIKE ?",
+                (self.task_id, "%" + result.record_id + "%"),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_events'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("UPDATE audit_events SET task_id=? WHERE event_id=?", (other_task, row["event_id"]))
+            db.commit()
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
+
     def test_result_query_rejects_audit_digest_disagreement(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"
