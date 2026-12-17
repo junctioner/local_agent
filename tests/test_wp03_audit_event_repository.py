@@ -120,6 +120,23 @@ class AuditEventRepositoryTests(unittest.TestCase):
                 [row["transaction_expected_event_count"] for row in rows], [2, 2]
             )
 
+    def test_transaction_coordinator_reads_clock_once_per_group(self):
+        calls = []
+        def clock():
+            calls.append(True)
+            return "2026-12-10T00:00:00.000Z"
+
+        first = self.event("evt_clock_0001", "txn_clock_0001")
+        second = self.event("evt_clock_0002", "txn_clock_0001")
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            written = AuditEventRepository(uow, self.registry, clock=clock).append((first, second))
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(
+                {item["recorded_at_utc"] for item in written},
+                {"2026-12-10T00:00:00.000Z"},
+            )
+            uow.commit()
+
     def test_read_page_refuses_to_split_a_transaction_group(self):
         first = self.event("evt_test_0001", "txn_batch_0001")
         second = self.event("evt_test_0002", "txn_batch_0001")
