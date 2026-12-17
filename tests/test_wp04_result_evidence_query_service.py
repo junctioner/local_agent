@@ -516,6 +516,65 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         ]
         ResultEvidenceQueryService._assert_evidence_lifecycle(events)
 
+    def test_conflict_event_rejects_missing_or_cross_result_evidence(self):
+        first_result = self.registration.register_result(
+            task_id=self.task_id, payload={"result": 1}, result_kind="observation"
+        )
+        second_result = self.registration.register_result(
+            task_id=self.task_id, payload={"result": 2}, result_kind="observation"
+        )
+        first = self.registration.register_evidence(
+            content=b"first conflict evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+            result_id=first_result.record_id,
+        )
+        second = self.registration.register_evidence(
+            content=b"second conflict evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+            result_id=second_result.record_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            first_row = db.execute(
+                "SELECT task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            event = {"payload": {"conflicting_evidence_ids": [second.record_id]}}
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "outside evidence scope"):
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db, event, first_row
+                )
+            event["payload"]["conflicting_evidence_ids"] = ["missing-evidence-id"]
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "missing or outside"):
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db, event, first_row
+                )
+
+    def test_conflict_event_accepts_evidence_in_exact_same_scope(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"result": 1}, result_kind="observation"
+        )
+        first = self.registration.register_evidence(
+            content=b"first same-scope evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+            result_id=result.record_id,
+        )
+        second = self.registration.register_evidence(
+            content=b"second same-scope evidence", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+            result_id=result.record_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            first_row = db.execute(
+                "SELECT task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                db, {"payload": {"conflicting_evidence_ids": [second.record_id]}},
+                first_row,
+            )
+
     def test_identifiers_reject_padding_and_invalid_values(self):
         for value in ("", " ", " padded ", None, 123):
             with self.assertRaises(ResultEvidenceQueryError):

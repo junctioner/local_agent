@@ -249,6 +249,25 @@ class ResultEvidenceQueryService:
         )
 
     @staticmethod
+    def _assert_conflict_evidence_scope(db, event, evidence_row):
+        conflicting_ids = event["payload"].get("conflicting_evidence_ids")
+        if not isinstance(conflicting_ids, list):
+            raise ResultEvidenceQueryError("evidence conflict references are invalid")
+        for conflicting_id in conflicting_ids:
+            other = db.execute(
+                """SELECT task_id, execution_attempt_id, result_id
+                   FROM evidence WHERE evidence_id=?""",
+                (conflicting_id,),
+            ).fetchone()
+            if (other is None
+                    or other["task_id"] != evidence_row["task_id"]
+                    or other["execution_attempt_id"] != evidence_row["execution_attempt_id"]
+                    or other["result_id"] != evidence_row["result_id"]):
+                raise ResultEvidenceQueryError(
+                    "conflicting evidence reference is missing or outside evidence scope"
+                )
+
+    @staticmethod
     def _assert_evidence_source_trust(events, source_type):
         try:
             source = EvidenceSourceType(source_type).value
@@ -325,6 +344,9 @@ class ResultEvidenceQueryService:
             elif event["event_type"] == "evidence.conflict_detected":
                 if event["outcome"] not in ("rejected", "unverified"):
                     raise ResultEvidenceQueryError("evidence conflict event outcome is invalid")
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db, event, row
+                )
         ResultEvidenceQueryService._assert_projection_cursor(
             row, events,
             {
