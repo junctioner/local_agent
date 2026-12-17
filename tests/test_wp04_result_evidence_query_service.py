@@ -439,6 +439,7 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             for trigger in triggers:
                 name = trigger["name"].replace('"', '""')
                 db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("PRAGMA ignore_check_constraints=ON")
             db.execute(
                 "UPDATE audit_transactions SET expected_event_count=1 WHERE transaction_id=?",
                 (tx["transaction_id"],),
