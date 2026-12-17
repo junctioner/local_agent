@@ -9,7 +9,8 @@
     "evaluation_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
     },
     "policy_id": {
       "type": "string",
@@ -107,7 +108,8 @@
         "root_id": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 128
+          "maxLength": 128,
+          "pattern": "^[\\x21-\\x7E]+$"
         },
         "resource_type": {
           "type": "string",
@@ -215,6 +217,13 @@
         "required": [
           "policy_binding_digest"
         ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "policy_binding_digest"
+          ]
+        }
       }
     }
   ]
