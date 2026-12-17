@@ -80,6 +80,11 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.result_evidence_query_service import ResultEvidenceQueryService
+        self._result_evidence_query_service = ResultEvidenceQueryService(
+            uow_factory=self._read_uow_factory,
+        )
+
     def _verify_schema(self) -> None:
         try:
             with self._read_uow_factory() as uow:
@@ -185,6 +190,20 @@ class NativeHostTaskIntakeRuntime:
             "execution_verified": False,
             "execution_enabled": False,
         }
+
+    def get_result(self, result_id: str) -> dict[str, Any]:
+        """Read one registered result through the read-only database boundary."""
+        return self._result_evidence_query_service.get_result(result_id=result_id)
+
+    def get_evidence(
+        self, evidence_id: str, *, task_id: str | None = None,
+        execution_attempt_id: str | None = None, result_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Read evidence metadata while enforcing association scopes."""
+        return self._result_evidence_query_service.get_evidence(
+            evidence_id=evidence_id, task_id=task_id,
+            execution_attempt_id=execution_attempt_id, result_id=result_id,
+        )
 
     def _created_at(self, task_id: str | None) -> str | None:
         if task_id is None:
