@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -50,7 +51,7 @@ class LegacyTaskResultReaderTests(unittest.TestCase):
             self.assertFalse(result["execution_verified"])
             self.assertFalse(result["execution_enabled"])
 
-            with sqlite3.connect(database) as connection:
+            with closing(sqlite3.connect(database)) as connection, connection:
                 tables = {
                     row[0] for row in connection.execute(
                         "SELECT name FROM sqlite_master WHERE type='table'"
@@ -65,14 +66,14 @@ class LegacyTaskResultReaderTests(unittest.TestCase):
             self.assertFalse(missing.exists())
 
             empty = Path(directory) / "empty.sqlite3"
-            with sqlite3.connect(empty) as connection:
+            with closing(sqlite3.connect(empty)) as connection, connection:
                 connection.execute("CREATE TABLE unrelated (value TEXT)")
             self.assertFalse(LegacyTaskResultReader(empty).get_result("clea-task-0001")["found"])
 
     def test_oversized_or_invalid_json_report_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "legacy.sqlite3"
-            with sqlite3.connect(database) as connection:
+            with closing(sqlite3.connect(database)) as connection, connection:
                 connection.execute(
                     "CREATE TABLE task_results (task_id TEXT PRIMARY KEY, result_json TEXT, result_sha256 TEXT, recorded_at TEXT)"
                 )
@@ -83,7 +84,7 @@ class LegacyTaskResultReaderTests(unittest.TestCase):
             with self.assertRaises(LegacyResultReadError):
                 LegacyTaskResultReader(database).get_result("clea-task-0001")
 
-            with sqlite3.connect(database) as connection:
+            with closing(sqlite3.connect(database)) as connection, connection:
                 connection.execute(
                     "UPDATE task_results SET result_json=? WHERE task_id=?",
                     ("{broken", "clea-task-0001"),
@@ -114,7 +115,7 @@ class LegacyTaskResultReaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory) / "target.sqlite3"
             link = Path(directory) / "linked.sqlite3"
-            with sqlite3.connect(target) as connection:
+            with closing(sqlite3.connect(target)) as connection, connection:
                 connection.execute("CREATE TABLE task_results (task_id TEXT, result_json TEXT, result_sha256 TEXT, recorded_at TEXT)")
             try:
                 link.symlink_to(target)
