@@ -15,6 +15,10 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
  def test_current_versions_writable(self):
   r=build_default_event_schema_registry()
   for n in ('policy.evaluated','policy.denied','policy.candidate_eligible','result.received','result.normalized','result.verification_passed','result.verification_failed'): r.get(n,2,for_write=True)
+ def test_first_attempt_schema_allows_absent_previous_attempt(self):
+  schema=build_default_event_schema_registry().get('execution.attempt_created',1,for_write=True).schema
+  Draft202012Validator(schema).validate({'attempt_no':1,'transaction_id':'txn_first_attempt'})
+
  def test_start_failed_constants(self):
   s=build_default_event_schema_registry().get('execution.start_failed',1).schema; good={'evidence_id':'evidence-1','reason_code':'PROCESS_CREATE_FAILED','side_effect_status':'not_started','observed_at_utc':'2026-12-17T00:00:00.000Z'}; Draft202012Validator(s).validate(good)
   with self.assertRaises(Exception): Draft202012Validator(s).validate({**good,'side_effect_status':'unknown'})
