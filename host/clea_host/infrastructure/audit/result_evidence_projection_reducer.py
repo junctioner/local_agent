@@ -269,7 +269,8 @@ class AuditResultEvidenceProjectionReducer:
                         or other["result_id"] != evidence["result_id"]):
                     raise ProjectionReducerError("conflicting evidence reference is missing, unregistered, or cross-scope")
                 registration_rows = db.execute(
-                    """SELECT event_schema_version,task_id,execution_attempt_id,outcome,payload_json
+                    """SELECT event_schema_version,task_id,execution_attempt_id,outcome,
+                              payload_json,transaction_id
                        FROM audit_events WHERE event_type='evidence.registered'
                        ORDER BY sequence_no ASC"""
                 ).fetchall()
