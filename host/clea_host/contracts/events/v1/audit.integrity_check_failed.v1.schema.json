@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/audit.integrity_check_failed/v1",
+  "title": "audit.integrity_check_failed@1",
+  "type": "object",
+  "event_type": "audit.integrity_check_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "check_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "failure_type": {
+      "type": "string",
+      "enum": [
+        "hash_mismatch",
+        "sequence_gap",
+        "schema_invalid",
+        "transaction_incomplete",
+        "projection_mismatch",
+        "database_error",
+        "foreign_key_violation"
+      ]
+    },
+    "first_invalid_sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "check_id",
+    "failure_type",
+    "first_invalid_sequence"
+  ],
+  "additionalProperties": false
+}

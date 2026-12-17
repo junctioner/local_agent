@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/task.state_changed/v1",
+  "title": "task.state_changed@1",
+  "type": "object",
+  "event_type": "task.state_changed",
+  "event_schema_version": 1,
+  "properties": {
+    "from_state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "to_state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "causing_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "from_state",
+    "to_state",
+    "causing_event_id"
+  ],
+  "additionalProperties": false
+}
