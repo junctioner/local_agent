@@ -33,9 +33,15 @@
       },
       "maxItems": 256,
       "uniqueItems": true
+    },
+    "result_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
     }
   },
   "required": [
+    "result_id",
     "source_type",
     "verification_profile",
     "evidence_ids"
