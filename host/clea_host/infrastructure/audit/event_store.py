@@ -225,13 +225,15 @@ class AuditEventRepository:
                       t.first_sequence AS transaction_first_sequence,
                       t.last_sequence AS transaction_last_sequence,
                       t.recorded_at_utc AS transaction_recorded_at_utc
-               FROM audit_events e JOIN audit_transactions t ON t.transaction_id=e.transaction_id
+               FROM audit_events e LEFT JOIN audit_transactions t ON t.transaction_id=e.transaction_id
                WHERE e.sequence_no > ? ORDER BY e.sequence_no ASC LIMIT ?""",
             (sequence_no, limit),
         ).fetchall()
         result = []
         for row in rows:
             item = dict(row)
+            if item["transaction_purpose"] is None:
+                raise AuditEventStoreError("audit event has no verifiable transaction metadata")
             try:
                 item["payload_json"] = json.loads(item["payload_json"])
             except (TypeError, json.JSONDecodeError) as exc:
