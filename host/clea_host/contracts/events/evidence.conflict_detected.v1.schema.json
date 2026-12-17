@@ -25,9 +25,15 @@
         "identity_mismatch",
         "state_transition_conflict"
       ]
+    },
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
     }
   },
   "required": [
+    "evidence_id",
     "conflicting_evidence_ids",
     "conflict_type"
   ],
