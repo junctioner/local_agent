@@ -301,7 +301,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                     payload_json,previous_event_hash,event_hash)
                    VALUES('evt_result_received','result.received',2,?,?,?,7,'txn_result_received',
                           1,?,1,'host','test','test','observed',NULL,?,?,?)""",
-                (recorded, recorded, "host_projection_test", task_id, result_id,
+                (recorded, recorded, "host_projection_test", task_id,
                  json.dumps({"result_id":result_id,"source_type":"mock","payload_digest":digest},separators=(",",":")),
                  "3" * 64, "4" * 64),
             )
@@ -344,7 +344,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                    VALUES('evt_evidence_registered','evidence.registered',1,?,?,?,7,
                           'txn_evidence_registered',1,?,1,'host','test','test','accepted',
                           NULL,?,?,?)""",
-                (recorded, recorded, "host_projection_test", task_id, evidence_id,
+                (recorded, recorded, "host_projection_test", task_id,
                  json.dumps({"evidence_id":evidence_id,"evidence_type":"mock","source_type":"mock","evidence_digest":digest},
                             separators=(",",":")), "5" * 64, "6" * 64),
             )
