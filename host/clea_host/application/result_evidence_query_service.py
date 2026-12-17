@@ -251,8 +251,11 @@ class ResultEvidenceQueryService:
     @staticmethod
     def _assert_conflict_evidence_scope(db, event, evidence_row):
         conflicting_ids = event["payload"].get("conflicting_evidence_ids")
-        if not isinstance(conflicting_ids, list):
-            raise ResultEvidenceQueryError("evidence conflict references are invalid")
+        if (not isinstance(conflicting_ids, list) or not conflicting_ids
+                or evidence_row["evidence_id"] in conflicting_ids):
+            raise ResultEvidenceQueryError(
+                "evidence conflict must reference at least one distinct conflicting record"
+            )
         for conflicting_id in conflicting_ids:
             other = db.execute(
                 """SELECT task_id, execution_attempt_id, result_id

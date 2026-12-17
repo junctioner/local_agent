@@ -248,7 +248,12 @@ class AuditResultEvidenceProjectionReducer:
             if event["outcome"] not in ("rejected", "unverified"):
                 raise ProjectionReducerError("evidence conflict outcome is invalid")
             target_state = "rejected" if event["outcome"] == "rejected" else "unverified"
-            for other_id in payload["conflicting_evidence_ids"]:
+            conflicting_ids = payload["conflicting_evidence_ids"]
+            if not conflicting_ids or evidence_id in conflicting_ids:
+                raise ProjectionReducerError(
+                    "evidence conflict must reference at least one distinct conflicting record"
+                )
+            for other_id in conflicting_ids:
                 other = db.execute(
                     """SELECT task_id,execution_attempt_id,result_id FROM evidence
                        WHERE evidence_id=?""",

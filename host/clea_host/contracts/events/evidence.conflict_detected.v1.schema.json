@@ -14,7 +14,8 @@
         "maxLength": 128
       },
       "maxItems": 256,
-      "uniqueItems": true
+      "uniqueItems": true,
+      "minItems": 1
     },
     "conflict_type": {
       "type": "string",

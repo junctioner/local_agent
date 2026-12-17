@@ -550,6 +550,25 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
                     db, event, first_row
                 )
 
+    def test_conflict_event_rejects_empty_and_self_references(self):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            evidence = self.registration.register_evidence(
+                content=b"conflict self reference", evidence_type="result",
+                source_type="native_host", task_id=self.task_id,
+            )
+            row = db.execute(
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (evidence.record_id,),
+            ).fetchone()
+            for ids in ([], [evidence.record_id]):
+                with self.subTest(ids=ids), self.assertRaisesRegex(
+                    ResultEvidenceQueryError, "at least one distinct"
+                ):
+                    ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                        db, {"payload": {"conflicting_evidence_ids": ids}}, row
+                    )
+
     def test_conflict_event_accepts_evidence_in_exact_same_scope(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"result": 1}, result_kind="observation"

@@ -739,6 +739,44 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 reducer.apply_event("evt_evidence_conflict_after_terminal")
             uow.rollback()
 
+    def test_conflict_event_rejects_empty_and_self_references(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            evidence_id = "evidence_conflict_self"
+            uow.connection.execute(
+                """INSERT INTO evidence
+                   (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                    content_digest,storage_ref,recorded_at_utc)
+                   VALUES(?,?,NULL,NULL,'mock','mock',?,NULL,?)""",
+                (evidence_id,task_id,"f"*64,recorded),
+            )
+            reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
+            self._insert_projection_event(
+                uow.connection,event_id="evt_conflict_self_registered",
+                event_type="evidence.registered",schema_version=1,
+                payload={"evidence_id":evidence_id,"evidence_type":"mock",
+                         "source_type":"mock","evidence_digest":"f"*64},
+                sequence_no=7,task_id=task_id,outcome="accepted",
+            )
+            reducer.apply_event("evt_conflict_self_registered")
+            for suffix, ids in (("empty", []), ("self", [evidence_id])):
+                with self.subTest(ids=ids):
+                    self._insert_projection_event(
+                        uow.connection,event_id="evt_conflict_"+suffix,
+                        event_type="evidence.conflict_detected",schema_version=1,
+                        payload={"evidence_id":evidence_id,
+                                 "conflicting_evidence_ids":ids,
+                                 "conflict_type":"evidence_conflict"},
+                        sequence_no=8 if suffix == "empty" else 9,
+                        task_id=task_id,outcome="rejected",
+                    )
+                    with self.assertRaisesRegex(
+                        ProjectionReducerError,"at least one distinct"
+                    ):
+                        reducer.apply_event("evt_conflict_"+suffix)
+            uow.rollback()
+
     def test_incomplete_group_is_rejected(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             uow.connection.execute(
