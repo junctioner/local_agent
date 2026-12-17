@@ -92,9 +92,10 @@ class ResultEvidenceQueryService:
 
     @staticmethod
     def _assert_result_lifecycle(events):
-        ResultEvidenceQueryService._assert_result_lifecycle(events)
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
+        if len(received) != 1 or len(normalized) != 1:
+            raise ResultEvidenceQueryError("result registration audit events are missing or duplicated")
         received_event, normalized_event = received[0], normalized[0]
         if received_event["sequence_no"] >= normalized_event["sequence_no"]:
             raise ResultEvidenceQueryError("result registration event order is invalid")
@@ -132,10 +133,9 @@ class ResultEvidenceQueryService:
             db, ResultEvidenceQueryService._RESULT_EVENT_TYPES,
             "result_id", row["result_id"], registry
         )
+        ResultEvidenceQueryService._assert_result_lifecycle(events)
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
-        if len(received) != 1 or len(normalized) != 1:
-            raise ResultEvidenceQueryError("result registration audit events are missing or duplicated")
         received_event, normalized_event = received[0], normalized[0]
         for event in (received_event, normalized_event):
             if (event["task_id"] != row["task_id"]
