@@ -21,6 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from host.clea_host.legacy_result_reader import LegacyTaskResultReader, LegacyResultReadError
+
 PROTOCOL = "CLEA-NM"
 VERSION = 1
 MAX_FRAME_BYTES = 256 * 1024
@@ -366,6 +368,7 @@ class Session:
     seen_request_ids: set[str] = field(default_factory=set)
     task_store: TaskStore | None = None
     task_intake_runtime: Any = None
+    legacy_result_reader: Any = None
     create_task_store: bool = False
     create_task_intake_runtime: bool = False
 
@@ -564,17 +567,18 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         task_id = payload.get("task_id")
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
             return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
-        if session.task_store is None:
-            database = legacy_result_database_path()
-            if not database.is_file():
-                return _response("task_result_query_ack", request_id, {
-                    "found": False, "task_id": task_id, "execution_enabled": False,
-                })
-            session.task_store = TaskStore.__new__(TaskStore)
-            session.task_store.database_path = database
+        if session.task_store is not None:
+            # Explicit TaskStore injection remains a legacy unit-test seam only.
+            try:
+                result = session.task_store.get_result(task_id)
+            except (sqlite3.Error, ValueError):
+                return _error(request_id, "TASK_RESULT_STORE_UNAVAILABLE", "Local task result registry could not be queried")
+            return _response("task_result_query_ack", request_id, result)
+        if session.legacy_result_reader is None:
+            session.legacy_result_reader = LegacyTaskResultReader(legacy_result_database_path())
         try:
-            result = session.task_store.get_result(task_id)
-        except (sqlite3.Error, ValueError):
+            result = session.legacy_result_reader.get_result(task_id)
+        except LegacyResultReadError:
             return _error(request_id, "TASK_RESULT_STORE_UNAVAILABLE", "Local task result registry could not be queried")
         return _response("task_result_query_ack", request_id, result)
 
