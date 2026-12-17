@@ -9,7 +9,6 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 MAX_LEGACY_RESULT_BYTES = 48 * 1024
 
@@ -31,7 +30,7 @@ class LegacyTaskResultReader:
         if not path.is_file():
             return {"found": False, "task_id": task_id, "execution_enabled": False}
 
-        uri = "file:" + quote(str(path.resolve()).replace("\\", "/"), safe="/:") + "?mode=ro"
+        uri = path.resolve().as_uri() + "?mode=ro"
         connection = None
         try:
             connection = sqlite3.connect(uri, uri=True, timeout=5)
