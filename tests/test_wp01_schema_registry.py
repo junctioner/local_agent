@@ -27,7 +27,7 @@ class EventSchemaRegistryTests(unittest.TestCase):
         self.entry = {
             "event_type": "task.received",
             "schema_version": 1,
-            "schema_resource_path": "events/task.received.v1.schema.json",
+            "schema_resource_path": "events/v1/task.received.v1.schema.json",
             "schema_sha256": hashlib.sha256(self.schema_bytes).hexdigest(),
             "read_allowed": True,
             "write_allowed": True,
@@ -57,6 +57,33 @@ class EventSchemaRegistryTests(unittest.TestCase):
         result = registry.get("task.received", 1, for_write=True)
         self.assertEqual(result.entry.event_type, "task.received")
         self.assertEqual(result.schema["event_schema_version"], 1)
+
+    def test_noncanonical_schema_resource_path_is_rejected(self):
+        bad_paths = [
+            "events/task.received.v1.schema.json",
+            "events/v2/task.received.v1.schema.json",
+            "events/v1/../task.received.v1.schema.json",
+            "events/v1/other.event.v1.schema.json",
+        ]
+        for path in bad_paths:
+            with self.subTest(path=path):
+                entry = dict(self.entry, schema_resource_path=path)
+                manifest = {"manifest_version": 1, "entries": [entry]}
+                manifest_bytes = self.canonicalizer.canonicalize(ImmutableJsonObject(manifest))
+                digest = hashlib.sha256(manifest_bytes).hexdigest()
+                resources = {
+                    "events/manifest.json": manifest_bytes,
+                    path: self.schema_bytes,
+                }
+                registry = EventSchemaRegistry(
+                    package="unused.package",
+                    manifest_resource="events/manifest.json",
+                    expected_manifest_sha256=digest,
+                    resource_reader=lambda name: resources[name],
+                    enforce_canonical_counts=False,
+                )
+                with self.assertRaises(EventSchemaRegistryError):
+                    registry.load()
 
     def test_unknown_event_or_version_fails_closed(self):
         registry = self.make_registry()
