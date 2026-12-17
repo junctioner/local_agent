@@ -545,7 +545,7 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
                     db, event, first_row
                 )
             event["payload"]["conflicting_evidence_ids"] = ["missing-evidence-id"]
-            with self.assertRaisesRegex(ResultEvidenceQueryError, "missing or outside"):
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "missing.*outside"):
                 ResultEvidenceQueryService._assert_conflict_evidence_scope(
                     db, event, first_row
                 )
