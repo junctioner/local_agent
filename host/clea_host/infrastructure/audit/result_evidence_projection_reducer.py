@@ -46,7 +46,10 @@ class AuditResultEvidenceProjectionReducer:
             raise ProjectionReducerError("authoritative audit event is missing")
         event = dict(row)
         event_type = event["event_type"]
-        payload = json.loads(event["payload_json"])
+        try:
+            payload = json.loads(event["payload_json"])
+        except (TypeError, ValueError) as exc:
+            raise ProjectionReducerError("event payload JSON is invalid") from exc
         try:
             self._registry.validate_payload(
                 event_type, event["event_schema_version"], payload, for_write=True
@@ -85,7 +88,7 @@ class AuditResultEvidenceProjectionReducer:
         raise ProjectionReducerError("projection already exists before an initial event")
 
     def _apply_result(self, db, event: dict, payload: dict, target_state: str) -> ProjectionCursor:
-        result_id = event["result_id"]
+        result_id = payload["result_id"]
         if not result_id or not event["task_id"]:
             raise ProjectionReducerError("result event lacks result/task references")
         result = db.execute(
@@ -161,7 +164,7 @@ class AuditResultEvidenceProjectionReducer:
         return self._cursor(event)
 
     def _apply_evidence(self, db, event: dict, payload: dict, target_state: str) -> ProjectionCursor:
-        evidence_id = event["evidence_id"]
+        evidence_id = payload["evidence_id"]
         if not evidence_id:
             raise ProjectionReducerError("evidence event lacks evidence_id")
         evidence = db.execute(
