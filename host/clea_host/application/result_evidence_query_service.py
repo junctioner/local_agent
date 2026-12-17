@@ -174,6 +174,7 @@ class ResultEvidenceQueryService:
             "evidence_id", row["evidence_id"], registry
         )
         ResultEvidenceQueryService._assert_evidence_lifecycle(events)
+        registered = [event for event in events if event["event_type"] == "evidence.registered"]
         registration = registered[0]
         payload = registration["payload"]
         if (registration["task_id"] != row["task_id"]
