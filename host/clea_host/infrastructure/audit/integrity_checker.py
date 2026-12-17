@@ -57,13 +57,13 @@ class AuditIntegrityChecker:
         *,
         hasher: AuditEventHashV1 | None = None,
     ) -> None:
+        if not isinstance(uow, SQLiteReadOnlyUnitOfWork):
+            raise TypeError("integrity checking requires a read-only UnitOfWork")
         self._uow = uow
         self._registry = registry
         self._hasher = hasher or AuditEventHashV1()
 
     def check(self) -> IntegrityCheckReport:
-        if not isinstance(self._uow, SQLiteReadOnlyUnitOfWork):
-            raise TypeError("integrity checking requires a read-only UnitOfWork")
         try:
             return self._check_snapshot()
         except _IntegrityViolation as exc:
