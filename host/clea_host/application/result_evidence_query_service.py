@@ -70,7 +70,7 @@ class ResultEvidenceQueryService:
             params.extend(("$." + id_field, record_id, task_id))
         rows = db.execute(
             f"""SELECT event_id,event_type,event_schema_version,task_id,
-                       execution_attempt_id,outcome,sequence_no,payload_json
+                       execution_attempt_id,transaction_id,outcome,reason_code,sequence_no,payload_json
                 FROM audit_events
                 WHERE {where}
                 ORDER BY sequence_no ASC""",
@@ -211,9 +211,18 @@ class ResultEvidenceQueryService:
                 raise ResultEvidenceQueryError(
                     "untrusted evidence must have exactly one source-untrusted audit event"
                 )
-            if len(events) < 2 or events[1] is not trust_events[0]:
+            registration, trust_event = events[0], trust_events[0]
+            if (len(events) < 2 or events[1] is not trust_event
+                    or trust_event["sequence_no"] != registration["sequence_no"] + 1
+                    or trust_event["transaction_id"] != registration["transaction_id"]):
                 raise ResultEvidenceQueryError(
-                    "source-untrusted audit event must immediately follow evidence registration"
+                    "source-untrusted audit event must immediately follow registration in the same transaction"
+                )
+            if (trust_event["payload"].get("trust_reason") != "SOURCE_NOT_HOST_ATTESTED"
+                    or trust_event["reason_code"] != "SOURCE_NOT_HOST_ATTESTED"
+                    or trust_event["outcome"] != "unverified"):
+                raise ResultEvidenceQueryError(
+                    "source-untrusted audit event has an invalid trust assertion"
                 )
             if any(event["event_type"] == "evidence.digest_verified" for event in events):
                 raise ResultEvidenceQueryError(

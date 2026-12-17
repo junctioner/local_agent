@@ -114,12 +114,30 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         )
         ResultEvidenceQueryService._assert_evidence_source_trust(
             [
-                {"event_type": "evidence.registered"},
-                {"event_type": "evidence.source_untrusted"},
+                {"event_type": "evidence.registered", "sequence_no": 10, "transaction_id": "tx-1"},
+                {"event_type": "evidence.source_untrusted", "sequence_no": 11, "transaction_id": "tx-1", "outcome": "unverified", "reason_code": "SOURCE_NOT_HOST_ATTESTED", "payload": {"trust_reason": "SOURCE_NOT_HOST_ATTESTED"}},
                 {"event_type": "evidence.conflict_detected"},
             ],
             "imported",
         )
+
+    def test_untrusted_evidence_source_event_must_be_contiguous_and_same_transaction(self):
+        base = {"event_type": "evidence.registered", "sequence_no": 10, "transaction_id": "tx-1"}
+        trust = {"event_type": "evidence.source_untrusted", "sequence_no": 12, "transaction_id": "tx-1", "outcome": "unverified", "reason_code": "SOURCE_NOT_HOST_ATTESTED", "payload": {"trust_reason": "SOURCE_NOT_HOST_ATTESTED"}}
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_source_trust([base, trust], "imported")
+        trust["sequence_no"] = 11
+        trust["transaction_id"] = "tx-2"
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_source_trust([base, trust], "imported")
+
+    def test_untrusted_evidence_source_event_requires_host_trust_reason(self):
+        events = [
+            {"event_type": "evidence.registered", "sequence_no": 1, "transaction_id": "tx-1"},
+            {"event_type": "evidence.source_untrusted", "sequence_no": 2, "transaction_id": "tx-1", "outcome": "unverified", "reason_code": "OTHER", "payload": {"trust_reason": "OTHER"}},
+        ]
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_source_trust(events, "imported")
 
     def test_result_query_rejects_mock_only_source_disagreement(self):
         result = self.registration.register_result(

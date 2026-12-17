@@ -23,3 +23,9 @@ Windows focused tests, full suite, and GitHub CI must pass before acceptance.
 - Untrusted evidence cannot have a `evidence.digest_verified` event; digest matching must never promote an untrusted source.
 - Trusted evidence must not carry a source-untrusted event.
 - These rules are checked during direct Evidence queries and linked Evidence reads, without repairing projections or writing audit data.
+
+## Source-trust event transaction binding
+
+- The untrusted-source assertion must be the immediately next global audit sequence after registration and share its transaction ID.
+- Its outcome, reason code, and payload trust reason must all assert `SOURCE_NOT_HOST_ATTESTED`.
+- This prevents a later or separately injected event from satisfying the registration trust requirement.
