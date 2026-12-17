@@ -341,9 +341,44 @@ class AuditResultEvidenceProjectionReducer:
                         "conflicting evidence registration audit event disagrees with immutable metadata"
                     )
         current = db.execute(
-            "SELECT verification_state,last_event_id,last_sequence_no FROM evidence_state_projection WHERE evidence_id=?",
+            """SELECT p.verification_state,p.last_event_id,p.last_sequence_no,
+                      a.event_id AS anchor_event_id,a.event_type AS anchor_event_type,
+                      a.payload_json AS anchor_payload_json,a.sequence_no AS anchor_sequence_no,
+                      a.task_id AS anchor_task_id,a.execution_attempt_id AS anchor_attempt_id,
+                      a.outcome AS anchor_outcome
+               FROM evidence_state_projection p
+               LEFT JOIN audit_events a ON a.event_id=p.last_event_id
+               WHERE p.evidence_id=?""",
             (evidence_id,),
         ).fetchone()
+        if current is not None:
+            try:
+                anchor_payload = json.loads(current["anchor_payload_json"])
+            except (TypeError, ValueError) as exc:
+                raise ProjectionReducerError(
+                    "evidence projection cursor has no valid authoritative lifecycle event"
+                ) from exc
+            anchor_state_by_event = {
+                "evidence.registered": {"accepted": "unverified"},
+                "evidence.digest_verified": {"verified": "verified", "rejected": "rejected"},
+                "evidence.source_untrusted": {"unverified": "unverified"},
+                "evidence.conflict_detected": {"rejected": "rejected", "unverified": "unverified"},
+            }
+            anchor_state = anchor_state_by_event.get(
+                current["anchor_event_type"], {}
+            ).get(current["anchor_outcome"])
+            if (
+                current["anchor_event_id"] != current["last_event_id"]
+                or current["anchor_sequence_no"] != current["last_sequence_no"]
+                or current["anchor_task_id"] != evidence["task_id"]
+                or current["anchor_attempt_id"] != evidence["execution_attempt_id"]
+                or type(anchor_payload) is not dict
+                or anchor_payload.get("evidence_id") != evidence_id
+                or anchor_state != current["verification_state"]
+            ):
+                raise ProjectionReducerError(
+                    "evidence projection cursor disagrees with its authoritative lifecycle event"
+                )
         if current is not None and current["last_event_id"] == event["event_id"] and current["last_sequence_no"] == event["sequence_no"] and current["verification_state"] == target_state:
             return self._cursor(event)
         if current is None:

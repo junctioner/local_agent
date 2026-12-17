@@ -207,6 +207,58 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         self.assertTrue(queried["found"])
         self.assertEqual(queried["verification_state"], "unverified")
 
+    def test_digest_verification_rejects_projection_cursor_anchored_to_another_evidence(self):
+        primary = self.service.register_evidence(
+            content=b"cursor anchor primary", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        other = self.service.register_evidence(
+            content=b"cursor anchor other", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        other_event = self.read(
+            """SELECT event_id,sequence_no FROM audit_events
+               WHERE event_type='evidence.registered' AND payload_json LIKE ?""",
+            ("%" + other.record_id + "%",),
+        )[0]
+        with closing(sqlite3.connect(self.database)) as db:
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' "
+                "AND tbl_name='evidence_state_projection'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute(
+                """UPDATE evidence_state_projection
+                   SET last_event_id=?,last_sequence_no=? WHERE evidence_id=?""",
+                (other_event["event_id"], other_event["sequence_no"], primary.record_id),
+            )
+            db.commit()
+
+        before = self.read(
+            "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.digest_verified'"
+        )[0]["count"]
+        with self.assertRaisesRegex(
+            Exception, "projection cursor disagrees with its authoritative lifecycle event"
+        ):
+            self.service.verify_evidence_digest(
+                evidence_id=primary.record_id,
+                content=b"cursor anchor primary",
+                expected_digest=primary.digest,
+            )
+        after = self.read(
+            "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.digest_verified'"
+        )[0]["count"]
+        self.assertEqual(after, before)
+        projection = self.read(
+            """SELECT verification_state,last_event_id,last_sequence_no
+               FROM evidence_state_projection WHERE evidence_id=?""",
+            (primary.record_id,),
+        )[0]
+        self.assertEqual(projection["last_event_id"], other_event["event_id"])
+        self.assertEqual(projection["verification_state"], "unverified")
+
     def test_rejected_conflict_is_terminal_and_later_verification_attempts_roll_back(self):
         primary = self.service.register_evidence(
             content=b"terminal conflict primary", evidence_type="result",
