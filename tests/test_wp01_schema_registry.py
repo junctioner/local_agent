@@ -82,6 +82,26 @@ class EventSchemaRegistryTests(unittest.TestCase):
         with self.assertRaises(EventSchemaRegistryError):
             registry.get("task.received", 1, for_write=True)
 
+    def test_invalid_draft_2020_12_schema_is_rejected_during_load(self):
+        invalid_schema = dict(self.schema, type="not-a-valid-json-schema-type")
+        schema_bytes = self.canonicalizer.canonicalize(ImmutableJsonObject(invalid_schema))
+        entry = dict(self.entry, schema_sha256=hashlib.sha256(schema_bytes).hexdigest())
+        manifest = {"manifest_version": 1, "entries": [entry]}
+        manifest_bytes = self.canonicalizer.canonicalize(ImmutableJsonObject(manifest))
+        resources = {
+            "events/manifest.json": manifest_bytes,
+            entry["schema_resource_path"]: schema_bytes,
+        }
+        registry = EventSchemaRegistry(
+            package="unused.package",
+            manifest_resource="events/manifest.json",
+            expected_manifest_sha256=hashlib.sha256(manifest_bytes).hexdigest(),
+            resource_reader=lambda name: resources[name],
+            enforce_canonical_counts=False,
+        )
+        with self.assertRaisesRegex(EventSchemaRegistryError, "Draft 2020-12"):
+            registry.load()
+
     def test_schema_digest_mismatch_fails_closed(self):
         resources = dict(self.resources)
         resources[self.entry["schema_resource_path"]] = b'{"type":"object"}'
