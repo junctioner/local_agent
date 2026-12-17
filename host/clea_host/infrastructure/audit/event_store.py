@@ -14,6 +14,7 @@ from ..schema.registry import EventSchemaRegistry
 from ..sqlite.unit_of_work import SQLiteReadOnlyUnitOfWork, SQLiteUnitOfWork
 
 _HEX_256 = re.compile(r"[0-9a-f]{64}\Z")
+_UTC_MILLIS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\Z")
 _PURPOSES = frozenset({
     "task_intake", "policy_evaluation", "authorization_request",
     "authorization_prompt", "authorization_confirmation",
