@@ -68,6 +68,64 @@ class EventSchemaRegistryTests(unittest.TestCase):
         actual = hashlib.sha256(canonical).hexdigest()
         self.assertEqual(actual, EXPECTED_MANIFEST_SHA256, f"actual manifest digest: {actual}")
 
+    def test_committed_manifest_matches_authoritative_version_matrix(self):
+        manifest_path = (
+            Path(__file__).parents[1]
+            / "host"
+            / "clea_host"
+            / "contracts"
+            / "events"
+            / "manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = manifest["entries"]
+        self.assertEqual(len(entries), 77)
+
+        by_event = {}
+        for entry in entries:
+            by_event.setdefault(entry["event_type"], []).append(entry)
+            version = entry["schema_version"]
+            event_type = entry["event_type"]
+            self.assertEqual(
+                entry["schema_resource_path"],
+                f"events/v{version}/{event_type}.v{version}.schema.json",
+            )
+            self.assertRegex(entry["schema_sha256"], r"^[0-9a-f]{64}$")
+
+        self.assertEqual(len(by_event), 70)
+        v2_events = {
+            "policy.evaluated",
+            "policy.denied",
+            "policy.candidate_eligible",
+            "result.received",
+            "result.normalized",
+            "result.verification_passed",
+            "result.verification_failed",
+        }
+        self.assertEqual(
+            {event_type for event_type, versions in by_event.items()
+             if any(entry["schema_version"] == 2 for entry in versions)},
+            v2_events,
+        )
+
+        for event_type, versions in by_event.items():
+            versions = sorted(versions, key=lambda entry: entry["schema_version"])
+            if event_type in v2_events:
+                self.assertEqual([entry["schema_version"] for entry in versions], [1, 2])
+                self.assertFalse(versions[0]["write_allowed"])
+                self.assertTrue(versions[0]["read_allowed"])
+                self.assertTrue(versions[1]["write_allowed"])
+                self.assertTrue(versions[1]["read_allowed"])
+            else:
+                self.assertEqual([entry["schema_version"] for entry in versions], [1])
+                self.assertTrue(versions[0]["write_allowed"])
+                self.assertTrue(versions[0]["read_allowed"])
+
+        self.assertEqual(
+            sum(entry["read_allowed"] and not entry["write_allowed"] for entry in entries),
+            7,
+        )
+
     def test_load_and_lookup_registered_schema(self):
         registry = self.make_registry()
         registry.load()
