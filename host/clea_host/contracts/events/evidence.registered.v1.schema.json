@@ -34,9 +34,15 @@
     "evidence_digest": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
     }
   },
   "required": [
+    "evidence_id",
     "evidence_type",
     "source_type",
     "evidence_digest"
