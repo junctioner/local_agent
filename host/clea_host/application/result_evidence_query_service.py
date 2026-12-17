@@ -275,36 +275,27 @@ class ResultEvidenceQueryService:
                 raise ResultEvidenceQueryError(
                     "conflicting evidence reference is missing, unregistered, or outside evidence scope"
                 )
-            registration_rows = db.execute(
-                """SELECT event_schema_version,task_id,execution_attempt_id,outcome,payload_json
-                   FROM audit_events WHERE event_type='evidence.registered'
-                   ORDER BY sequence_no ASC"""
-            ).fetchall()
-            registrations = []
-            for registration_row in registration_rows:
-                try:
-                    registration_payload = json.loads(registration_row["payload_json"])
-                except (TypeError, ValueError) as exc:
-                    raise ResultEvidenceQueryError(
-                        "conflicting evidence registration audit payload is invalid"
-                    ) from exc
-                if type(registration_payload) is dict and registration_payload.get("evidence_id") == conflicting_id:
-                    registrations.append((registration_row, registration_payload))
+            peer_events = ResultEvidenceQueryService._events_for_record(
+                db, ResultEvidenceQueryService._EVIDENCE_EVENT_TYPES,
+                "evidence_id", conflicting_id, other["task_id"], registry
+            )
+            ResultEvidenceQueryService._assert_evidence_lifecycle(peer_events)
+            ResultEvidenceQueryService._assert_evidence_source_trust(
+                peer_events, other["source_type"]
+            )
+            ResultEvidenceQueryService._assert_lifecycle_transaction_groups(
+                db, peer_events, "evidence_verification"
+            )
+            registrations = [
+                peer_event for peer_event in peer_events
+                if peer_event["event_type"] == "evidence.registered"
+            ]
             if len(registrations) != 1:
                 raise ResultEvidenceQueryError(
                     "conflicting evidence reference lacks exactly one authoritative registration event"
                 )
-            registration_row, registration_payload = registrations[0]
-            try:
-                registry.validate_payload(
-                    "evidence.registered",
-                    registration_row["event_schema_version"],
-                    registration_payload,
-                )
-            except Exception as exc:
-                raise ResultEvidenceQueryError(
-                    "conflicting evidence registration audit event failed schema validation"
-                ) from exc
+            registration_row = registrations[0]
+            registration_payload = registration_row["payload"]
             if (registration_row["task_id"] != other["task_id"]
                     or registration_row["execution_attempt_id"] != other["execution_attempt_id"]
                     or registration_row["outcome"] != "accepted"

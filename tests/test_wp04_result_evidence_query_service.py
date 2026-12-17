@@ -618,6 +618,44 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
                 first_row,
             )
 
+    def test_conflict_event_rejects_incomplete_peer_registration_transaction_group(self):
+        first = self.registration.register_evidence(
+            content=b"primary evidence for peer transaction check",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.registration.register_evidence(
+            content=b"peer evidence with incomplete registration transaction",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            peer_tx = db.execute(
+                "SELECT transaction_id FROM audit_events "
+                "WHERE event_type='evidence.registered' AND payload_json LIKE ?",
+                ("%"+peer.record_id+"%",),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_transactions'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("PRAGMA ignore_check_constraints=ON")
+            db.execute(
+                "UPDATE audit_transactions SET expected_event_count=2 WHERE transaction_id=?",
+                (peer_tx["transaction_id"],),
+            )
+            first_row = db.execute(
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                (first.record_id,),
+            ).fetchone()
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "transaction group"):
+                ResultEvidenceQueryService._assert_conflict_evidence_scope(
+                    db,
+                    {"payload": {"conflicting_evidence_ids": [peer.record_id]}},
+                    first_row,
+                )
+
     def test_identifiers_reject_padding_and_invalid_values(self):
         for value in ("", " ", " padded ", None, 123):
             with self.assertRaises(ResultEvidenceQueryError):
