@@ -134,5 +134,24 @@ class AuditEventRepositoryTests(unittest.TestCase):
                 repository.read_after(0, 1)
 
 
+    def test_append_rejects_noncanonical_or_invalid_utc_timestamps(self):
+        invalid = self.event()
+        invalid.occurred_at_utc = "2026-12-10T00:00:00Z"
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            repository = AuditEventRepository(
+                uow, self.registry, clock=lambda: "2026-12-10T00:00:00.000Z"
+            )
+            with self.assertRaises(AuditEventStoreError):
+                repository.append((invalid,))
+
+    def test_append_rejects_invalid_recorded_timestamp_from_clock(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            repository = AuditEventRepository(
+                uow, self.registry, clock=lambda: "2026-12-10T00:00:00+00:00"
+            )
+            with self.assertRaises(AuditEventStoreError):
+                repository.append((self.event(),))
+
+
 if __name__ == "__main__":
     unittest.main()
