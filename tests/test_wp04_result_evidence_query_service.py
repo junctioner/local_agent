@@ -146,6 +146,53 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with self.assertRaises(ResultEvidenceQueryError):
             ResultEvidenceQueryService._assert_evidence_source_trust(events, "imported")
 
+    def test_result_query_requires_explicitly_bound_verified_evidence(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        evidence = self.registration.register_evidence(
+            content=b"bound evidence", evidence_type="result", source_type="native_host",
+            task_id=self.task_id, result_id=result.record_id,
+        )
+        self.raw(
+            "UPDATE evidence_state_projection SET verification_state='verified' WHERE evidence_id=?",
+            (evidence.record_id,),
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            result_row = db.execute(
+                "SELECT result_id, task_id, execution_attempt_id FROM results WHERE result_id=?",
+                (result.record_id,),
+            ).fetchone()
+            event = {"payload": {"evidence_ids": [evidence.record_id]}}
+            ResultEvidenceQueryService._assert_result_verification_evidence(
+                db, event, result_row, self.query._registry
+            )
+
+    def test_result_query_rejects_unbound_verification_evidence(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        evidence = self.registration.register_evidence(
+            content=b"unbound evidence", evidence_type="result", source_type="native_host",
+            task_id=self.task_id,
+        )
+        self.raw(
+            "UPDATE evidence_state_projection SET verification_state='verified' WHERE evidence_id=?",
+            (evidence.record_id,),
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            result_row = db.execute(
+                "SELECT result_id, task_id, execution_attempt_id FROM results WHERE result_id=?",
+                (result.record_id,),
+            ).fetchone()
+            event = {"payload": {"evidence_ids": [evidence.record_id]}}
+            with self.assertRaisesRegex(ResultEvidenceQueryError, "explicitly bound"):
+                ResultEvidenceQueryService._assert_result_verification_evidence(
+                    db, event, result_row, self.query._registry
+                )
+
     def test_result_query_rejects_mock_only_source_disagreement(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"

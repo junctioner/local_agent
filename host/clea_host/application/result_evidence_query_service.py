@@ -182,6 +182,10 @@ class ResultEvidenceQueryService:
                 raise ResultEvidenceQueryError("result lifecycle event scope disagrees with immutable record")
             if event["event_type"] == "result.verification_passed" and event["outcome"] != "verified":
                 raise ResultEvidenceQueryError("result verification event outcome is invalid")
+            if event["event_type"] == "result.verification_passed":
+                ResultEvidenceQueryService._assert_result_verification_evidence(
+                    db, event, row, registry
+                )
             if event["event_type"] == "result.verification_failed" and event["outcome"] != "rejected":
                 raise ResultEvidenceQueryError("result verification event outcome is invalid")
         ResultEvidenceQueryService._assert_projection_cursor(
@@ -279,6 +283,35 @@ class ResultEvidenceQueryService:
             },
             "evidence",
         )
+
+    @staticmethod
+    def _assert_result_verification_evidence(db, event, result_row, registry):
+        evidence_ids = event["payload"].get("evidence_ids")
+        if not isinstance(evidence_ids, list) or not evidence_ids:
+            raise ResultEvidenceQueryError("verified result must reference at least one evidence record")
+        for evidence_id in evidence_ids:
+            evidence = db.execute(
+                """SELECT evidence_id, task_id, execution_attempt_id, result_id,
+                          evidence_type, source_type, content_digest, recorded_at_utc
+                   FROM evidence WHERE evidence_id=?""",
+                (evidence_id,),
+            ).fetchone()
+            if (evidence is None
+                    or evidence["task_id"] != result_row["task_id"]
+                    or evidence["execution_attempt_id"] != result_row["execution_attempt_id"]
+                    or evidence["result_id"] != result_row["result_id"]):
+                raise ResultEvidenceQueryError(
+                    "result verification evidence is missing or not explicitly bound to this result, task, and attempt"
+                )
+            projection = db.execute(
+                "SELECT verification_state FROM evidence_state_projection WHERE evidence_id=?",
+                (evidence_id,),
+            ).fetchone()
+            if projection is None or projection["verification_state"] != "verified":
+                raise ResultEvidenceQueryError("result verification evidence is not verified")
+            ResultEvidenceQueryService._assert_evidence_audit_consistency(
+                db, evidence, registry
+            )
 
     @staticmethod
     def _assert_result_record_invariants(row):
