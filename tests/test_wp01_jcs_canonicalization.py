@@ -89,7 +89,8 @@ class TaskRequestCanonicalizationIntegrationTests(unittest.TestCase):
         request = self.factory.from_untrusted_json(self.task)
         expected = b'{"action":"status","executor":"git","parameters":{"a":1,"z":2},"protocol":"CLEA","task_id":"task-1234","task_type":"git","title":"Canonicalize request","version":"1.0"}'
         self.assertEqual(request.canonical_payload_bytes, expected)
-        self.assertEqual(request.task_digest.value.value, hashlib.sha256(expected).hexdigest())
+        self.assertEqual(request.payload_digest.value, hashlib.sha256(expected).hexdigest())
+        self.assertNotEqual(request.task_digest.value, request.payload_digest)
         self.assertEqual(request.canonicalization_version, "rfc8785/1")
 
     def test_unsafe_json_integer_is_rejected_by_factory(self):
