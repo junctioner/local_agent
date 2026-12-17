@@ -133,7 +133,7 @@ class AuditProjectionReducer:
         if (attempt is None or attempt["task_id"] != task_id
                 or attempt["request_revision"] != revision
                 or attempt["authorization_request_id"] != authorization_id
-                or attempt["previous_attempt_id"] != payloads[0]["previous_attempt_id"]
+                or attempt["previous_attempt_id"] != payloads[0].get("previous_attempt_id")
                 or attempt["attempt_no"] != payloads[0]["attempt_no"]):
             raise ProjectionReducerError("execution attempt base record is missing or inconsistent")
         authorization = db.execute(
