@@ -8,7 +8,7 @@ from typing import Any
 from ..audit_event_hash import AuditEventHashV1, AuditTransactionMetadata, GENESIS_HASH
 from ..sqlite.unit_of_work import SQLiteUnitOfWork
 
-_HEX_256 = re.compile(r"[0-9a-f]{64}\\Z")
+_HEX_256 = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class TransactionCoordinatorError(RuntimeError):
