@@ -204,6 +204,21 @@ class AuditResultEvidenceProjectionReducer:
                         and payload.get("result_id") != evidence["result_id"])
                     or event["outcome"] != "accepted"):
                 raise ProjectionReducerError("evidence registration disagrees with immutable metadata")
+            # v2 explicitly attests the Evidence -> Result association. Validate
+            # the referenced Result's existence and task/attempt scope before
+            # allowing its registration event to advance the projection.
+            if event["event_schema_version"] >= 2 and evidence["result_id"] is not None:
+                linked_result = db.execute(
+                    """SELECT task_id, execution_attempt_id FROM results
+                       WHERE result_id=?""",
+                    (evidence["result_id"],),
+                ).fetchone()
+                if (linked_result is None
+                        or linked_result["task_id"] != evidence["task_id"]
+                        or linked_result["execution_attempt_id"] != evidence["execution_attempt_id"]):
+                    raise ProjectionReducerError(
+                        "evidence registration links a missing or cross-scope result"
+                    )
         elif event["event_type"] == "evidence.digest_verified":
             matched = payload["expected_digest"] == payload["actual_digest"] == evidence["content_digest"]
             target_state = "verified" if matched else "rejected"

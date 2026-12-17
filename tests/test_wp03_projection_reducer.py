@@ -505,6 +505,40 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 reducer.apply_event("evt_result_normalized_after_failure")
             uow.rollback()
 
+    def test_v2_evidence_registration_rejects_missing_linked_result(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
+            recorded = "2026-12-17T00:00:00.000Z"
+            evidence_id = "evidence_link_missing_result"
+            result_id = "result_link_missing"
+            digest = "a" * 64
+            uow.connection.execute(
+                """INSERT INTO evidence
+                   (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
+                    content_digest,storage_ref,recorded_at_utc)
+                   VALUES(?,?,NULL,?,'mock','mock',?,NULL,?)""",
+                (evidence_id,task_id,result_id,digest,recorded),
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_evidence_v2_missing_result",
+                event_type="evidence.registered",schema_version=2,
+                payload={"evidence_id":evidence_id,"evidence_type":"mock","source_type":"mock",
+                         "evidence_digest":digest,"result_id":result_id},
+                sequence_no=7,task_id=task_id,outcome="accepted",
+            )
+            with self.assertRaisesRegex(ProjectionReducerError,"missing or cross-scope result"):
+                AuditResultEvidenceProjectionReducer(uow,self.registry).apply_event(
+                    "evt_evidence_v2_missing_result"
+                )
+            self.assertEqual(
+                uow.connection.execute(
+                    "SELECT COUNT(*) FROM evidence_state_projection WHERE evidence_id=?",
+                    (evidence_id,),
+                ).fetchone()[0],
+                0,
+            )
+            uow.rollback()
+
     def test_evidence_digest_match_and_mismatch_transitions_replay_exactly(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
