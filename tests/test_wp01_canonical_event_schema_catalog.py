@@ -19,13 +19,5 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
   s=build_default_event_schema_registry().get('execution.start_failed',1).schema; good={'evidence_id':'evidence-1','reason_code':'PROCESS_CREATE_FAILED','side_effect_status':'not_started','observed_at_utc':'2026-12-17T00:00:00.000Z'}; Draft202012Validator(s).validate(good)
   with self.assertRaises(Exception): Draft202012Validator(s).validate({**good,'side_effect_status':'unknown'})
 
- def test_manifest_digest_debug_value(self):
-  import hashlib, json
-  from importlib import resources
-  from host.clea_host.domain.immutable_json import ImmutableJsonObject
-  from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
-  raw=resources.files("host.clea_host.contracts").joinpath("events/manifest.json").read_bytes()
-  actual=hashlib.sha256(Rfc8785Canonicalizer().canonicalize(ImmutableJsonObject(json.loads(raw)))).hexdigest()
-  self.assertEqual(actual, "debug-placeholder", f"ACTUAL_MANIFEST_SHA256={actual}")
 
 if __name__=='__main__': unittest.main()

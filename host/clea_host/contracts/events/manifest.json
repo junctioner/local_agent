@@ -23,7 +23,7 @@
       "event_type": "audit.export_created",
       "schema_version": 1,
       "schema_resource_path": "events/audit.export_created.v1.schema.json",
-      "schema_sha256": "1fc8f4c5a9cbbab97afebb670cbafebf694bbe7afac248db8987dc73854d9909",
+      "schema_sha256": "701d2e07d6f87cad2dab51b00594ecaa085ad59b46c6d869912e22aa6bf74c97",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"
