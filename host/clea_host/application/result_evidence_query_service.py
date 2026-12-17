@@ -92,9 +92,9 @@ class ResultEvidenceQueryService:
 
     @staticmethod
     def _assert_result_lifecycle(events):
+        ResultEvidenceQueryService._assert_result_lifecycle(events)
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
-        ResultEvidenceQueryService._assert_result_lifecycle(events)
         received_event, normalized_event = received[0], normalized[0]
         if received_event["sequence_no"] >= normalized_event["sequence_no"]:
             raise ResultEvidenceQueryError("result registration event order is invalid")
