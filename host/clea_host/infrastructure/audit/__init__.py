@@ -5,6 +5,7 @@ from .projection_reducer import (
     ProjectionCursor,
     ProjectionReducerError,
 )
+from .result_evidence_projection_reducer import AuditResultEvidenceProjectionReducer
 from .integrity_checker import (
     AuditIntegrityChecker,
     IntegrityCheckReport,
@@ -18,6 +19,7 @@ __all__ = [
     "AuditProjectionReducer",
     "ProjectionCursor",
     "ProjectionReducerError",
+    "AuditResultEvidenceProjectionReducer",
     "AuditIntegrityChecker",
     "IntegrityCheckReport",
     "IntegrityStatus",
