@@ -466,10 +466,11 @@ class AuditProjectionReducerTests(unittest.TestCase):
             reducer.apply_event("evt_result_received_unbound_evidence")
             with self.assertRaisesRegex(ProjectionReducerError,"explicitly bound"):
                 reducer.apply_event("evt_result_passed_unbound_evidence")
-            self.assertIsNone(uow.connection.execute(
-                "SELECT 1 FROM result_state_projection WHERE result_id=?",
+            projection = uow.connection.execute(
+                "SELECT verification_state,last_event_id FROM result_state_projection WHERE result_id=?",
                 (result_id,),
-            ).fetchone() if False else None)
+            ).fetchone()
+            self.assertEqual(tuple(projection),("unverified","evt_result_received_unbound_evidence"))
             uow.rollback()
 
     def test_result_verification_rejects_unverified_evidence_reference(self):
