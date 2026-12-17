@@ -31,3 +31,4 @@ Thumbs.db
 .idea/
 
 host/clea_native_host.json
+artifacts/
