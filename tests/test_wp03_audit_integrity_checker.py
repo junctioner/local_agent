@@ -76,6 +76,7 @@ class AuditIntegrityCheckerTests(unittest.TestCase):
             ).fetchall()
             for (name,) in triggers:
                 connection.execute('DROP TRIGGER "' + name.replace('"', '""') + '"')
+            connection.commit()
             with SQLiteUnitOfWorkFactory(self.database)() as uow:
                 AuditEventRepository(
                     uow, self.registry, clock=lambda: "2026-12-10T00:00:00.000Z"
