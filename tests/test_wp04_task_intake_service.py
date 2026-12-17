@@ -76,6 +76,8 @@ class TaskIntakeServiceTests(unittest.TestCase):
             "task-schema/1.0+rfc8785/1+clea-task-revision-jcs-sha256-v1",
         )
         self.assertEqual(revisions[0]["source_type"], "extension_request")
+        expected_payload = self.factory.from_untrusted_json(self.payload()).canonical_payload_bytes.decode("utf-8")
+        self.assertEqual(revisions[0]["canonical_payload_json"], expected_payload)
         self.assertEqual(projection[0]["task_state"], "RECEIVED")
         self.assertEqual(
             [row["event_type"] for row in events],
@@ -129,6 +131,27 @@ class TaskIntakeServiceTests(unittest.TestCase):
         self.assertEqual(event["event_type"], "task.validation_failed")
         self.assertEqual(event["outcome"], "rejected")
         self.assertIn('"field_path":"#/title"', event["payload_json"])
+
+    def test_projection_failure_rolls_back_revision_and_audit_group(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            uow.connection.execute(
+                """CREATE TRIGGER reject_initial_task_projection
+                   BEFORE INSERT ON task_state_projection
+                   BEGIN SELECT RAISE(ABORT, 'injected projection failure'); END"""
+            )
+            uow.commit()
+
+        with self.assertRaises(Exception):
+            self.service.submit(self.payload())
+
+        self.assertEqual(len(self.read("SELECT * FROM tasks")), 0)
+        self.assertEqual(len(self.read("SELECT * FROM task_revisions")), 0)
+        self.assertEqual(len(self.read("SELECT * FROM audit_events")), 0)
+        self.assertEqual(len(self.read("SELECT * FROM audit_transactions")), 0)
+        metadata = self.read(
+            "SELECT value FROM installation_metadata WHERE key='last_event_sequence'"
+        )
+        self.assertEqual(metadata[0]["value"], "0")
 
     def test_unsupported_source_type_is_rejected_before_database_write(self):
         with self.assertRaises(Exception):
