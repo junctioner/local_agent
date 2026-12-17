@@ -512,6 +512,9 @@ class AuditProjectionReducerTests(unittest.TestCase):
             evidence_id = "evidence_link_missing_result"
             result_id = "result_link_missing"
             digest = "a" * 64
+            # Defer the FK until commit so the reducer itself must reject the
+            # missing link; the test rolls the transaction back after assertion.
+            uow.connection.execute("PRAGMA defer_foreign_keys=ON")
             uow.connection.execute(
                 """INSERT INTO evidence
                    (evidence_id,task_id,execution_attempt_id,result_id,evidence_type,source_type,
