@@ -19,9 +19,15 @@
     "actual_digest": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
     }
   },
   "required": [
+    "evidence_id",
     "algorithm",
     "expected_digest",
     "actual_digest"
