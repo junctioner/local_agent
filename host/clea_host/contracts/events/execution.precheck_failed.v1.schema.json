@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.precheck_failed/v1",
+  "title": "execution.precheck_failed@1",
+  "type": "object",
+  "event_type": "execution.precheck_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "failed_check": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    }
+  },
+  "required": [
+    "reason_code",
+    "failed_check"
+  ],
+  "additionalProperties": false
+}

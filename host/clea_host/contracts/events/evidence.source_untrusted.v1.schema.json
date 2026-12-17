@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/evidence.source_untrusted/v1",
+  "title": "evidence.source_untrusted@1",
+  "type": "object",
+  "event_type": "evidence.source_untrusted",
+  "event_schema_version": 1,
+  "properties": {
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "native_host",
+        "firefox_extension",
+        "user_interaction",
+        "executor_observation",
+        "imported",
+        "mock",
+        "chatgpt_dom"
+      ]
+    },
+    "trust_reason": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    }
+  },
+  "required": [
+    "source_type",
+    "trust_reason"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.denied/v1",
+  "title": "authorization.denied@1",
+  "type": "object",
+  "event_type": "authorization.denied",
+  "event_schema_version": 1,
+  "properties": {
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    }
+  },
+  "required": [
+    "reason_code",
+    "policy_version"
+  ],
+  "additionalProperties": false
+}

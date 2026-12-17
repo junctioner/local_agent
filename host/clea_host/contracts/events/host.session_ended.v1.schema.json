@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/host.session_ended/v1",
+  "title": "host.session_ended@1",
+  "type": "object",
+  "event_type": "host.session_ended",
+  "event_schema_version": 1,
+  "properties": {
+    "shutdown_reason": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "user_requested",
+        "host_error",
+        "system_shutdown",
+        "forced_termination",
+        "unknown"
+      ]
+    },
+    "pending_attempt_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "shutdown_reason",
+    "pending_attempt_count"
+  ],
+  "additionalProperties": false
+}

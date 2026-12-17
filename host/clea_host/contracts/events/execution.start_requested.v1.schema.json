@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.start_requested/v1",
+  "title": "execution.start_requested@1",
+  "type": "object",
+  "event_type": "execution.start_requested",
+  "event_schema_version": 1,
+  "properties": {
+    "executor": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "resource_scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "idempotency_key_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "executor",
+    "action",
+    "resource_scope_digest",
+    "idempotency_key_digest",
+    "transaction_id"
+  ],
+  "additionalProperties": false
+}

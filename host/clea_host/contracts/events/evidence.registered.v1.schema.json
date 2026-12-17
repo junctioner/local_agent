@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/evidence.registered/v1",
+  "title": "evidence.registered@1",
+  "type": "object",
+  "event_type": "evidence.registered",
+  "event_schema_version": 1,
+  "properties": {
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "request",
+        "policy",
+        "authorization",
+        "launch",
+        "runtime",
+        "result",
+        "mock",
+        "import"
+      ]
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "native_host",
+        "firefox_extension",
+        "user_interaction",
+        "executor_observation",
+        "imported",
+        "mock",
+        "chatgpt_dom"
+      ]
+    },
+    "evidence_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "evidence_type",
+    "source_type",
+    "evidence_digest"
+  ],
+  "additionalProperties": false
+}

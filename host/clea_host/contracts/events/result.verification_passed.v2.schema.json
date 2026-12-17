@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/result.verification_passed/v2",
+  "title": "result.verification_passed@2",
+  "type": "object",
+  "event_type": "result.verification_passed",
+  "event_schema_version": 2,
+  "properties": {
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "host_internal",
+        "mock",
+        "executor_observation",
+        "imported",
+        "unknown"
+      ]
+    },
+    "verification_profile": {
+      "type": "string",
+      "enum": [
+        "result_v1",
+        "evidence_v1",
+        "rollback_v1"
+      ]
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "maxItems": 256,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "source_type",
+    "verification_profile",
+    "evidence_ids"
+  ],
+  "additionalProperties": false
+}

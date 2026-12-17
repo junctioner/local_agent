@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/result.verification_failed/v2",
+  "title": "result.verification_failed@2",
+  "type": "object",
+  "event_type": "result.verification_failed",
+  "event_schema_version": 2,
+  "properties": {
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "host_internal",
+        "mock",
+        "executor_observation",
+        "imported",
+        "unknown"
+      ]
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "failed_checks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      },
+      "maxItems": 64,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "source_type",
+    "reason_code",
+    "failed_checks"
+  ],
+  "additionalProperties": false
+}

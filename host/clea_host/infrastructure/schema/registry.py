@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any, Callable
 
+from jsonschema import Draft202012Validator, SchemaError
+
 from ...domain.immutable_json import ImmutableJsonObject
 from ..jcs_canonicalizer import Rfc8785Canonicalizer
 
@@ -167,6 +169,12 @@ class EventSchemaRegistry:
             canonical = self._canonicalizer.canonicalize(ImmutableJsonObject(schema))
             if hashlib.sha256(canonical).hexdigest() != entry.schema_sha256:
                 raise EventSchemaRegistryError("schema digest mismatch")
+            try:
+                Draft202012Validator.check_schema(schema)
+            except SchemaError as exc:
+                raise EventSchemaRegistryError(
+                    "registered schema is not valid Draft 2020-12"
+                ) from exc
             loaded[(entry.event_type, entry.schema_version)] = ValidatedSchema(entry, schema)
         self._schemas = loaded
         self._loaded = True
@@ -196,3 +204,16 @@ class EventSchemaRegistry:
         except Exception as exc:
             raise EventSchemaRegistryError("event payload does not satisfy its registered schema") from exc
         return registered
+
+    def validate_payload(self, event_type: str, schema_version: int,
+                          payload: dict[str, Any], *, for_write: bool = False) -> ValidatedSchema:
+        """Validate an event payload with the bundled Draft 2020-12 engine."""
+        from .draft202012 import Draft202012SchemaValidator
+
+        return self.validate(
+            event_type,
+            schema_version,
+            payload,
+            Draft202012SchemaValidator(),
+            for_write=for_write,
+        )

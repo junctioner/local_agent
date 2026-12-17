@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.recovery_started/v1",
+  "title": "execution.recovery_started@1",
+  "type": "object",
+  "event_type": "execution.recovery_started",
+  "event_schema_version": 1,
+  "properties": {
+    "recovery_session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "host_startup",
+        "session_restart",
+        "commit_uncertain",
+        "integrity_check_failure",
+        "manual_request",
+        "unknown_attempt"
+      ]
+    }
+  },
+  "required": [
+    "recovery_session_id",
+    "trigger"
+  ],
+  "additionalProperties": false
+}
