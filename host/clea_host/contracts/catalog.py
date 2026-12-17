@@ -2,7 +2,7 @@
 from __future__ import annotations
 from ..infrastructure.schema.registry import EventSchemaRegistry
 MANIFEST_RESOURCE = "events/manifest.json"
-EXPECTED_MANIFEST_SHA256 = "01c3f330d5349b48dc9dd2cccc62ee73362f325a3586e203137f8a63b388c0cb"
+EXPECTED_MANIFEST_SHA256 = "0395929228ed35f0e90a701cfc7447e69d3efd569c6bbeaa357befb8af418412"
 def build_default_event_schema_registry(*, load: bool = True) -> EventSchemaRegistry:
     registry = EventSchemaRegistry(package="host.clea_host.contracts", manifest_resource=MANIFEST_RESOURCE, expected_manifest_sha256=EXPECTED_MANIFEST_SHA256)
     if load: registry.load()
