@@ -66,12 +66,12 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             self.query.get_result(result_id=result.record_id)
 
     def test_dangling_evidence_result_and_attempt_fail_closed(self):
-        evidence = self.registration.register_evidence(content=b"x", evidence_type="file", source_type="native_host", task_id=self.task_id)
+        evidence = self.registration.register_evidence(content=b"x", evidence_type="result", source_type="native_host", task_id=self.task_id)
         self.raw("DROP TRIGGER evidence_no_update")
         self.raw("UPDATE evidence SET result_id=? WHERE evidence_id=?", ("missing-result", evidence.record_id))
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_evidence(evidence_id=evidence.record_id)
-        evidence2 = self.registration.register_evidence(content=b"y", evidence_type="file", source_type="native_host", task_id=self.task_id)
+        evidence2 = self.registration.register_evidence(content=b"y", evidence_type="runtime", source_type="native_host", task_id=self.task_id)
         self.raw("UPDATE evidence SET execution_attempt_id=? WHERE evidence_id=?", ("missing-attempt", evidence2.record_id))
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_evidence(evidence_id=evidence2.record_id)
