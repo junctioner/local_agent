@@ -1,5 +1,6 @@
 import json
 import tempfile
+from dataclasses import replace
 import unittest
 from pathlib import Path
 
@@ -135,8 +136,7 @@ class AuditEventRepositoryTests(unittest.TestCase):
 
 
     def test_append_rejects_noncanonical_or_invalid_utc_timestamps(self):
-        invalid = self.event()
-        invalid.occurred_at_utc = "2026-12-10T00:00:00Z"
+        invalid = replace(self.event(), occurred_at_utc="2026-12-10T00:00:00Z")
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             repository = AuditEventRepository(
                 uow, self.registry, clock=lambda: "2026-12-10T00:00:00.000Z"
