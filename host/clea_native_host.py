@@ -58,6 +58,17 @@ def default_database_path() -> Path:
     return (Path(base) if base else Path.home() / ".local" / "share") / "CLEA" / "state-v2.sqlite3"
 
 
+def legacy_result_database_path() -> Path:
+    """Read-only compatibility location for result reports written by the legacy host."""
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA")
+        if not base:
+            raise RuntimeError("LOCALAPPDATA is unavailable")
+        return Path(base) / "CLEA" / "state.sqlite3"
+    base = os.environ.get("XDG_DATA_HOME")
+    return (Path(base) if base else Path.home() / ".local" / "share") / "CLEA" / "state.sqlite3"
+
+
 def validate_task(task: Any) -> tuple[bool, str | None, str | None]:
     if not isinstance(task, dict):
         return False, "TASK_INVALID", "Task must be a JSON object"
@@ -554,7 +565,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
             return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
         if session.task_store is None:
-            database = default_database_path()
+            database = legacy_result_database_path()
             if not database.is_file():
                 return _response("task_result_query_ack", request_id, {
                     "found": False, "task_id": task_id, "execution_enabled": False,
