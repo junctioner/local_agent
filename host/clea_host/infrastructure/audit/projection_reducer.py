@@ -50,11 +50,11 @@ class AuditProjectionReducer:
             raise ProjectionReducerError("an active write transaction is required")
 
         tx = db.execute(
-            """SELECT expected_event_count, first_sequence, last_sequence, recorded_at_utc
+            """SELECT purpose, expected_event_count, first_sequence, last_sequence, recorded_at_utc
                FROM audit_transactions WHERE transaction_id=?""",
             (transaction_id,),
         ).fetchone()
-        if tx is None or tx["expected_event_count"] != 5:
+        if tx is None or tx["purpose"] != "token_consumption" or tx["expected_event_count"] != 5:
             raise ProjectionReducerError("transaction is not a complete five-event group")
         rows = db.execute(
             """SELECT * FROM audit_events WHERE transaction_id=?
@@ -79,7 +79,7 @@ class AuditProjectionReducer:
                 payload = json.loads(event["payload_json"])
                 self._registry.validate_payload(
                     event["event_type"], event["event_schema_version"],
-                    payload, for_write=False,
+                    payload, for_write=True,
                 )
             except Exception as exc:
                 raise ProjectionReducerError("event payload failed registered schema validation") from exc
@@ -150,14 +150,30 @@ class AuditProjectionReducer:
             raise ProjectionReducerError("projection replay cursor is only partially advanced")
 
         attempt = db.execute(
-            """SELECT task_id, request_revision, authorization_request_id, token_id
+            """SELECT task_id, request_revision, authorization_request_id, token_id,
+                      previous_attempt_id, attempt_no
                FROM execution_attempts WHERE execution_attempt_id=?""",
             (attempt_id,),
         ).fetchone()
         if (attempt is None or attempt["task_id"] != task_id
                 or attempt["request_revision"] != revision
-                or attempt["authorization_request_id"] != authorization_id):
+                or attempt["authorization_request_id"] != authorization_id
+                or attempt["previous_attempt_id"] != payloads[0]["previous_attempt_id"]
+                or attempt["attempt_no"] != payloads[0]["attempt_no"]):
             raise ProjectionReducerError("execution attempt base record is missing or inconsistent")
+        authorization = db.execute(
+            """SELECT task_id, request_revision FROM authorization_requests
+               WHERE authorization_request_id=?""", (authorization_id,)
+        ).fetchone()
+        if (authorization is None or authorization["task_id"] != task_id
+                or authorization["request_revision"] != revision):
+            raise ProjectionReducerError("authorization base record is missing or inconsistent")
+        revision_row = db.execute(
+            """SELECT 1 FROM task_revisions WHERE task_id=? AND request_revision=?""",
+            (task_id, revision),
+        ).fetchone()
+        if revision_row is None:
+            raise ProjectionReducerError("task revision base record is missing")
         token = db.execute(
             """SELECT token_state FROM capability_tokens
                WHERE token_id=? AND authorization_request_id=?""",
