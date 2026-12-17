@@ -23,7 +23,6 @@
     }
   },
   "required": [
-    "previous_attempt_id",
     "attempt_no",
     "transaction_id"
   ],
