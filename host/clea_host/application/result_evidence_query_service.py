@@ -260,6 +260,7 @@ class ResultEvidenceQueryService:
         for conflicting_id in conflicting_ids:
             other = db.execute(
                 """SELECT e.task_id,e.execution_attempt_id,e.result_id,
+                          e.evidence_type,e.source_type,e.content_digest,
                           p.evidence_id AS projected_evidence_id
                    FROM evidence e
                    LEFT JOIN evidence_state_projection p ON p.evidence_id=e.evidence_id
