@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/audit.correction_recorded/v1",
+  "title": "audit.correction_recorded@1",
+  "type": "object",
+  "event_type": "audit.correction_recorded",
+  "event_schema_version": 1,
+  "properties": {
+    "correction_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "replacement_interpretation": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  },
+  "required": [
+    "correction_event_id",
+    "reason_code",
+    "replacement_interpretation"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.requested/v1",
+  "title": "authorization.requested@1",
+  "type": "object",
+  "event_type": "authorization.requested",
+  "event_schema_version": 1,
+  "properties": {
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "R0",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5"
+      ]
+    },
+    "confirmation_level": {
+      "type": "string",
+      "enum": [
+        "none",
+        "single",
+        "double"
+      ]
+    },
+    "task_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "risk_level",
+    "confirmation_level",
+    "task_digest"
+  ],
+  "additionalProperties": false
+}

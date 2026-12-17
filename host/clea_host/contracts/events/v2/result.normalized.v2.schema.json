@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/result.normalized/v2",
+  "title": "result.normalized@2",
+  "type": "object",
+  "event_type": "result.normalized",
+  "event_schema_version": 2,
+  "properties": {
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "host_internal",
+        "mock",
+        "executor_observation",
+        "imported",
+        "unknown"
+      ]
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "result_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "result_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
+    }
+  },
+  "required": [
+    "result_id",
+    "source_type",
+    "schema_version",
+    "result_digest"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.compensation_started/v1",
+  "title": "execution.compensation_started@1",
+  "type": "object",
+  "event_type": "execution.compensation_started",
+  "event_schema_version": 1,
+  "properties": {
+    "compensation_plan_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    }
+  },
+  "required": [
+    "compensation_plan_id"
+  ],
+  "additionalProperties": false
+}

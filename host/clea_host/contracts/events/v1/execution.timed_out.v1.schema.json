@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.timed_out/v1",
+  "title": "execution.timed_out@1",
+  "type": "object",
+  "event_type": "execution.timed_out",
+  "event_schema_version": 1,
+  "properties": {
+    "timeout_type": {
+      "type": "string",
+      "enum": [
+        "authorization_request_timeout",
+        "credential_expiration",
+        "preflight_timeout",
+        "dispatch_start_timeout",
+        "execution_deadline",
+        "inactivity_timeout",
+        "cancellation_grace_timeout",
+        "shutdown_grace_timeout"
+      ]
+    },
+    "deadline_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "stop_evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  },
+  "required": [
+    "timeout_type",
+    "deadline_id",
+    "stop_evidence_id"
+  ],
+  "additionalProperties": false
+}

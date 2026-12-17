@@ -3,7 +3,10 @@ import json
 import unittest
 from pathlib import Path
 
-from host.clea_host.contracts.catalog import EXPECTED_MANIFEST_SHA256
+from host.clea_host.contracts.catalog import (
+    EXPECTED_MANIFEST_SHA256,
+    build_default_event_schema_registry,
+)
 
 from host.clea_host.domain.immutable_json import ImmutableJsonObject
 from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
@@ -125,6 +128,33 @@ class EventSchemaRegistryTests(unittest.TestCase):
             sum(entry["read_allowed"] and not entry["write_allowed"] for entry in entries),
             7,
         )
+
+    def test_default_registry_loads_all_77_packaged_schema_resources(self):
+        registry = build_default_event_schema_registry()
+        manifest_path = (
+            Path(__file__).parents[1]
+            / "host"
+            / "clea_host"
+            / "contracts"
+            / "events"
+            / "manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(manifest["entries"]), 77)
+        for entry in manifest["entries"]:
+            with self.subTest(event_type=entry["event_type"], version=entry["schema_version"]):
+                registered = registry.get(
+                    entry["event_type"], entry["schema_version"],
+                    for_write=entry["write_allowed"],
+                )
+                schema = registered.schema
+                self.assertEqual(schema["event_type"], entry["event_type"])
+                self.assertEqual(schema["event_schema_version"], entry["schema_version"])
+                self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+                self.assertEqual(schema["type"], "object")
+                self.assertIs(schema["additionalProperties"], False)
+                self.assertIsInstance(schema["properties"], dict)
+                self.assertTrue(set(schema["required"]).issubset(schema["properties"]))
 
     def test_load_and_lookup_registered_schema(self):
         registry = self.make_registry()

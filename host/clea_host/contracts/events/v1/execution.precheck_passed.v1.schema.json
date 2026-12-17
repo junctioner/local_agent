@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/execution.precheck_passed/v1",
+  "title": "execution.precheck_passed@1",
+  "type": "object",
+  "event_type": "execution.precheck_passed",
+  "event_schema_version": 1,
+  "properties": {
+    "check_set_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resource_scope_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "check_set_digest",
+    "resource_scope_digest"
+  ],
+  "additionalProperties": false
+}

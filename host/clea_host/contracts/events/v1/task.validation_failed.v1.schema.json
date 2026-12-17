@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/task.validation_failed/v1",
+  "title": "task.validation_failed@1",
+  "type": "object",
+  "event_type": "task.validation_failed",
+  "event_schema_version": 1,
+  "properties": {
+    "reason_code": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN_PARAMETERS",
+        "PARAMETER_TYPE_INVALID",
+        "PARAMETER_OUT_OF_RANGE"
+      ]
+    },
+    "field_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^#(?:/(?:[^~/]|~[01])*)*$"
+    }
+  },
+  "required": [
+    "reason_code",
+    "field_path"
+  ],
+  "additionalProperties": false
+}

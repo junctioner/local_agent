@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/task.state_changed/v1",
+  "title": "task.state_changed@1",
+  "type": "object",
+  "event_type": "task.state_changed",
+  "event_schema_version": 1,
+  "properties": {
+    "from_state": {
+      "type": "string",
+      "enum": [
+        "RECEIVED",
+        "DENIED",
+        "ELIGIBLE",
+        "AWAITING_AUTHORIZATION",
+        "AUTHORIZED",
+        "CREDENTIAL_EXPIRED",
+        "EXECUTION_PENDING",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "INTERRUPTED",
+        "AUTHORIZATION_EXPIRED",
+        "AUTHORIZATION_REVOKED",
+        "UNKNOWN",
+        "RECOVERY_REQUIRED"
+      ]
+    },
+    "to_state": {
+      "type": "string",
+      "enum": [
+        "RECEIVED",
+        "DENIED",
+        "ELIGIBLE",
+        "AWAITING_AUTHORIZATION",
+        "AUTHORIZED",
+        "CREDENTIAL_EXPIRED",
+        "EXECUTION_PENDING",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "INTERRUPTED",
+        "AUTHORIZATION_EXPIRED",
+        "AUTHORIZATION_REVOKED",
+        "UNKNOWN",
+        "RECOVERY_REQUIRED"
+      ]
+    },
+    "causing_event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
+    },
+    "transaction_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
+    }
+  },
+  "required": [
+    "from_state",
+    "to_state",
+    "causing_event_id"
+  ],
+  "additionalProperties": false
+}

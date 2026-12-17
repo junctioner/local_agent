@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/host.session_started/v1",
+  "title": "host.session_started@1",
+  "type": "object",
+  "event_type": "host.session_started",
+  "event_schema_version": 1,
+  "properties": {
+    "host_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "installation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
+    }
+  },
+  "required": [
+    "host_version",
+    "installation_id"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.issued/v1",
+  "title": "authorization.issued@1",
+  "type": "object",
+  "event_type": "authorization.issued",
+  "event_schema_version": 1,
+  "properties": {
+    "task_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resource_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "expires_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "max_uses": {
+      "type": "integer",
+      "const": 1
+    }
+  },
+  "required": [
+    "task_digest",
+    "resource_digest",
+    "policy_version",
+    "expires_at_utc",
+    "max_uses"
+  ],
+  "additionalProperties": false
+}
