@@ -289,6 +289,16 @@ class AuditResultEvidenceProjectionReducer:
                         "conflicting evidence reference lacks exactly one authoritative registration event"
                     )
                 registration_row, registration_payload = registrations[0]
+                try:
+                    self._registry.validate_payload(
+                        "evidence.registered",
+                        registration_row["event_schema_version"],
+                        registration_payload,
+                    )
+                except Exception as exc:
+                    raise ProjectionReducerError(
+                        "conflicting evidence registration audit event failed schema validation"
+                    ) from exc
                 if (registration_row["task_id"] != other["task_id"]
                         or registration_row["execution_attempt_id"] != other["execution_attempt_id"]
                         or registration_row["outcome"] != "accepted"
