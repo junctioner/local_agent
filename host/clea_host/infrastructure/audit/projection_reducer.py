@@ -124,6 +124,31 @@ class AuditProjectionReducer:
                 or payloads[4].get("causing_event_id") != start_requested["event_id"]):
             raise ProjectionReducerError("task state transition or causal event is invalid")
 
+        # A transaction may be replayed after its original atomic commit. Treat
+        # it as applied only when all three projections have advanced through
+        # their respective terminal event positions; partial application fails closed.
+        current_task = db.execute(
+            """SELECT last_event_id, last_sequence_no FROM task_state_projection
+               WHERE task_id=?""", (task_id,)
+        ).fetchone()
+        current_auth = db.execute(
+            """SELECT last_event_id, last_sequence_no FROM authorization_state_projection
+               WHERE authorization_request_id=?""", (authorization_id,)
+        ).fetchone()
+        current_attempt = db.execute(
+            """SELECT attempt_state, last_event_id, last_sequence_no
+               FROM attempt_state_projection WHERE execution_attempt_id=?""", (attempt_id,)
+        ).fetchone()
+        replay_positions = (
+            current_task is not None and current_task["last_sequence_no"] >= task_changed["sequence_no"],
+            current_auth is not None and current_auth["last_sequence_no"] >= authorization_consumed["sequence_no"],
+            current_attempt is not None and current_attempt["last_sequence_no"] >= start_requested["sequence_no"],
+        )
+        if all(replay_positions):
+            return ProjectionCursor(task_changed["event_id"], task_changed["sequence_no"])
+        if any(replay_positions):
+            raise ProjectionReducerError("projection replay cursor is only partially advanced")
+
         attempt = db.execute(
             """SELECT task_id, request_revision, authorization_request_id, token_id
                FROM execution_attempts WHERE execution_attempt_id=?""",
