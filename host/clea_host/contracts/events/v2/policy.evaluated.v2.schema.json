@@ -19,7 +19,23 @@
     },
     "reason_code": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      "enum": [
+        "ACTION_NOT_ALLOWED",
+        "EXECUTOR_NOT_ALLOWED",
+        "GLOBAL_EXECUTION_DISABLED",
+        "PARAMETER_OUT_OF_RANGE",
+        "PARAMETER_TYPE_INVALID",
+        "PATH_OUTSIDE_AUTHORIZED_ROOT",
+        "POLICY_UNAVAILABLE",
+        "POLICY_VERSION_UNSUPPORTED",
+        "RESOURCE_IDENTITY_CHANGED",
+        "RESOURCE_REPARSE_POINT_DENIED",
+        "RESOURCE_SCOPE_INVALID",
+        "RESOURCE_SCOPE_MISSING",
+        "RESOURCE_UNAVAILABLE",
+        "RISK_LEVEL_NOT_ALLOWED",
+        "UNKNOWN_PARAMETERS"
+      ]
     },
     "request_digest": {
       "type": "string",

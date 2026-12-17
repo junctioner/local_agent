@@ -16,7 +16,18 @@
     },
     "reason_code": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      "enum": [
+        "CHALLENGE_EXPIRED",
+        "CHALLENGE_INVALID",
+        "CHALLENGE_REPLAYED",
+        "HOST_SESSION_MISMATCH",
+        "TOKEN_ALREADY_CONSUMED",
+        "TOKEN_BINDING_MISMATCH",
+        "TOKEN_EXPIRED",
+        "TOKEN_INVALID",
+        "TOKEN_REVOKED",
+        "UI_SESSION_MISMATCH"
+      ]
     }
   },
   "required": [

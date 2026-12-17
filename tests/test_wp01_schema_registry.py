@@ -10,6 +10,7 @@ from host.clea_host.contracts.catalog import (
 
 from host.clea_host.domain.immutable_json import ImmutableJsonObject
 from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
+from host.clea_host.domain.reason_codes import REASON_CODE_REGISTRY
 from host.clea_host.infrastructure.schema.registry import (
     EventSchemaRegistry, EventSchemaRegistryError,
 )
@@ -128,6 +129,33 @@ class EventSchemaRegistryTests(unittest.TestCase):
             sum(entry["read_allowed"] and not entry["write_allowed"] for entry in entries),
             7,
         )
+
+    def test_reason_code_schemas_match_event_scoped_registry(self):
+        root = Path(__file__).parents[1] / "host" / "clea_host" / "contracts"
+        manifest = json.loads(
+            (root / "events" / "manifest.json").read_text(encoding="utf-8")
+        )
+        expected_by_event = {}
+        for code, spec in REASON_CODE_REGISTRY.items():
+            for event_type in spec.allowed_event_types:
+                expected_by_event.setdefault(event_type, set()).add(code.value)
+
+        checked = 0
+        for entry in manifest["entries"]:
+            schema_path = root / entry["schema_resource_path"]
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            reason_schema = schema.get("properties", {}).get("reason_code")
+            if reason_schema is None or entry["event_type"] not in expected_by_event:
+                continue
+            expected = sorted(expected_by_event[entry["event_type"]])
+            with self.subTest(event_type=entry["event_type"], version=entry["schema_version"]):
+                self.assertTrue(expected, "reason_code schema has no registered event-scoped values")
+                if len(expected) == 1:
+                    self.assertEqual(reason_schema.get("const"), expected[0])
+                else:
+                    self.assertEqual(reason_schema.get("enum"), expected)
+                checked += 1
+        self.assertEqual(checked, 10)
 
     def test_default_registry_loads_all_77_packaged_schema_resources(self):
         registry = build_default_event_schema_registry()
