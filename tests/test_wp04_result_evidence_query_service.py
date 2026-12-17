@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -82,6 +83,58 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.raw("UPDATE results SET execution_attempt_id=? WHERE result_id=?", ("missing-attempt", result.record_id))
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_result(result_id=result.record_id)
+
+    def tamper_audit_payload(self, event_type, record_id, payload_key, replacement):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute(
+                "SELECT event_id,payload_json FROM audit_events WHERE event_type=?",
+                (event_type,),
+            ).fetchall()
+            target = None
+            for row in rows:
+                payload = json.loads(row["payload_json"])
+                if payload.get(payload_key) == record_id:
+                    target = (row["event_id"], payload)
+                    break
+            self.assertIsNotNone(target)
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_events'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            event_id, payload = target
+            key, value = next(iter(replacement.items()))
+            payload[key] = value
+            db.execute(
+                "UPDATE audit_events SET payload_json=? WHERE event_id=?",
+                (json.dumps(payload, separators=(",", ":")), event_id),
+            )
+            db.commit()
+
+    def test_result_query_rejects_audit_digest_disagreement(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        self.tamper_audit_payload(
+            "result.received", result.record_id, "result_id",
+            {"payload_digest": "f" * 64},
+        )
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
+
+    def test_evidence_query_rejects_audit_digest_disagreement(self):
+        evidence = self.registration.register_evidence(
+            content=b"evidence", evidence_type="result", source_type="native_host",
+            task_id=self.task_id,
+        )
+        self.tamper_audit_payload(
+            "evidence.registered", evidence.record_id, "evidence_id",
+            {"evidence_digest": "e" * 64},
+        )
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
 
     def test_identifiers_reject_padding_and_invalid_values(self):
         for value in ("", " ", " padded ", None, 123):
