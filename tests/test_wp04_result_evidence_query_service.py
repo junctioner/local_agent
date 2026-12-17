@@ -30,8 +30,10 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.registration = ResultEvidenceRegistrationService(uow_factory=write_factory, id_generator=self.ids, clock=self.clock)
         self.query = ResultEvidenceQueryService(uow_factory=SQLiteReadOnlyUnitOfWorkFactory(self.database))
 
-    def raw(self, sql, params=()):
+    def raw(self, sql, params=(), *, ignore_check_constraints=False):
         with closing(sqlite3.connect(self.database)) as db:
+            if ignore_check_constraints:
+                db.execute("PRAGMA ignore_check_constraints=ON")
             db.execute(sql, params)
             db.commit()
 
@@ -71,7 +73,10 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"
         )
         self.raw("DROP TRIGGER results_no_update")
-        self.raw("UPDATE results SET mock_only=1 WHERE result_id=?", (result.record_id,))
+        self.raw(
+            "UPDATE results SET mock_only=1 WHERE result_id=?",
+            (result.record_id,), ignore_check_constraints=True,
+        )
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_result(result_id=result.record_id)
 
@@ -84,7 +89,10 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
             source_type="native_host", task_id=self.task_id, result_id=result.record_id,
         )
         self.raw("DROP TRIGGER results_no_update")
-        self.raw("UPDATE results SET mock_only=1 WHERE result_id=?", (result.record_id,))
+        self.raw(
+            "UPDATE results SET mock_only=1 WHERE result_id=?",
+            (result.record_id,), ignore_check_constraints=True,
+        )
         with self.assertRaises(ResultEvidenceQueryError):
             self.query.get_evidence(evidence_id=evidence.record_id)
 
