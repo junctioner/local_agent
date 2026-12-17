@@ -236,8 +236,13 @@ class AuditProjectionReducerTests(unittest.TestCase):
             uow.rollback()
 
     def test_projection_updates_roll_back_with_caller_uow(self):
+        # Commit the authoritative source records first. The following UoW
+        # must roll back only the projection changes, not the test fixture.
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             txid, task_id, _, attempt_id, _, baseline_event_id = self._seed_complete_consumption_group(uow)
+            uow.commit()
+
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
             AuditProjectionReducer(uow, self.registry).apply_transaction(txid)
             # Deliberately do not commit: UoW exit owns rollback.
 
