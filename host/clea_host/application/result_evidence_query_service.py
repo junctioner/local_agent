@@ -250,6 +250,7 @@ class ResultEvidenceQueryService:
 
     @staticmethod
     def _assert_conflict_evidence_scope(db, event, evidence_row):
+        """Require conflict peers to have both a projection and a matching registration event."""
         conflicting_ids = event["payload"].get("conflicting_evidence_ids")
         if (not isinstance(conflicting_ids, list) or not conflicting_ids
                 or evidence_row["evidence_id"] in conflicting_ids):
@@ -271,6 +272,37 @@ class ResultEvidenceQueryService:
                     or other["result_id"] != evidence_row["result_id"]):
                 raise ResultEvidenceQueryError(
                     "conflicting evidence reference is missing, unregistered, or outside evidence scope"
+                )
+            registration_rows = db.execute(
+                """SELECT event_schema_version,task_id,execution_attempt_id,outcome,payload_json
+                   FROM audit_events WHERE event_type='evidence.registered'
+                   ORDER BY sequence_no ASC"""
+            ).fetchall()
+            registrations = []
+            for registration_row in registration_rows:
+                try:
+                    registration_payload = json.loads(registration_row["payload_json"])
+                except (TypeError, ValueError) as exc:
+                    raise ResultEvidenceQueryError(
+                        "conflicting evidence registration audit payload is invalid"
+                    ) from exc
+                if type(registration_payload) is dict and registration_payload.get("evidence_id") == conflicting_id:
+                    registrations.append((registration_row, registration_payload))
+            if len(registrations) != 1:
+                raise ResultEvidenceQueryError(
+                    "conflicting evidence reference lacks exactly one authoritative registration event"
+                )
+            registration_row, registration_payload = registrations[0]
+            if (registration_row["task_id"] != other["task_id"]
+                    or registration_row["execution_attempt_id"] != other["execution_attempt_id"]
+                    or registration_row["outcome"] != "accepted"
+                    or registration_payload.get("evidence_type") != other["evidence_type"]
+                    or registration_payload.get("source_type") != other["source_type"]
+                    or registration_payload.get("evidence_digest") != other["content_digest"]
+                    or ("result_id" in registration_payload
+                        and registration_payload["result_id"] != other["result_id"])):
+                raise ResultEvidenceQueryError(
+                    "conflicting evidence registration audit event disagrees with immutable metadata"
                 )
 
     @staticmethod

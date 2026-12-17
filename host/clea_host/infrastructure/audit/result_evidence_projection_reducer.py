@@ -256,6 +256,7 @@ class AuditResultEvidenceProjectionReducer:
             for other_id in conflicting_ids:
                 other = db.execute(
                     """SELECT e.task_id,e.execution_attempt_id,e.result_id,
+                              e.evidence_type,e.source_type,e.content_digest,
                               p.evidence_id AS projected_evidence_id
                        FROM evidence e
                        LEFT JOIN evidence_state_projection p ON p.evidence_id=e.evidence_id
@@ -267,6 +268,38 @@ class AuditResultEvidenceProjectionReducer:
                         or other["execution_attempt_id"] != evidence["execution_attempt_id"]
                         or other["result_id"] != evidence["result_id"]):
                     raise ProjectionReducerError("conflicting evidence reference is missing, unregistered, or cross-scope")
+                registration_rows = db.execute(
+                    """SELECT event_schema_version,task_id,execution_attempt_id,outcome,payload_json
+                       FROM audit_events WHERE event_type='evidence.registered'
+                       ORDER BY sequence_no ASC"""
+                ).fetchall()
+                registrations = []
+                for registration_row in registration_rows:
+                    try:
+                        registration_payload = json.loads(registration_row["payload_json"])
+                    except (TypeError, ValueError) as exc:
+                        raise ProjectionReducerError(
+                            "conflicting evidence registration audit payload is invalid"
+                        ) from exc
+                    if (type(registration_payload) is dict
+                            and registration_payload.get("evidence_id") == other_id):
+                        registrations.append((registration_row, registration_payload))
+                if len(registrations) != 1:
+                    raise ProjectionReducerError(
+                        "conflicting evidence reference lacks exactly one authoritative registration event"
+                    )
+                registration_row, registration_payload = registrations[0]
+                if (registration_row["task_id"] != other["task_id"]
+                        or registration_row["execution_attempt_id"] != other["execution_attempt_id"]
+                        or registration_row["outcome"] != "accepted"
+                        or registration_payload.get("evidence_type") != other["evidence_type"]
+                        or registration_payload.get("source_type") != other["source_type"]
+                        or registration_payload.get("evidence_digest") != other["content_digest"]
+                        or ("result_id" in registration_payload
+                            and registration_payload["result_id"] != other["result_id"])):
+                    raise ProjectionReducerError(
+                        "conflicting evidence registration audit event disagrees with immutable metadata"
+                    )
         current = db.execute(
             "SELECT verification_state,last_event_id,last_sequence_no FROM evidence_state_projection WHERE evidence_id=?",
             (evidence_id,),
