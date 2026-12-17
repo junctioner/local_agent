@@ -9,7 +9,8 @@
     "anchor_provider": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 4096
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
     },
     "anchor_digest": {
       "type": "string",

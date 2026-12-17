@@ -8,7 +8,11 @@
   "properties": {
     "reason_code": {
       "type": "string",
-      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+      "enum": [
+        "UNKNOWN_PARAMETERS",
+        "PARAMETER_TYPE_INVALID",
+        "PARAMETER_OUT_OF_RANGE"
+      ]
     },
     "field_path": {
       "type": "string",

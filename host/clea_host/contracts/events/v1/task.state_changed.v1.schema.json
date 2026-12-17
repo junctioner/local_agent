@@ -8,23 +8,59 @@
   "properties": {
     "from_state": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 4096
+      "enum": [
+        "RECEIVED",
+        "DENIED",
+        "ELIGIBLE",
+        "AWAITING_AUTHORIZATION",
+        "AUTHORIZED",
+        "CREDENTIAL_EXPIRED",
+        "EXECUTION_PENDING",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "INTERRUPTED",
+        "AUTHORIZATION_EXPIRED",
+        "AUTHORIZATION_REVOKED",
+        "UNKNOWN",
+        "RECOVERY_REQUIRED"
+      ]
     },
     "to_state": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 4096
+      "enum": [
+        "RECEIVED",
+        "DENIED",
+        "ELIGIBLE",
+        "AWAITING_AUTHORIZATION",
+        "AUTHORIZED",
+        "CREDENTIAL_EXPIRED",
+        "EXECUTION_PENDING",
+        "RUNNING",
+        "SUCCEEDED",
+        "FAILED",
+        "CANCELLED",
+        "TIMED_OUT",
+        "INTERRUPTED",
+        "AUTHORIZATION_EXPIRED",
+        "AUTHORIZATION_REVOKED",
+        "UNKNOWN",
+        "RECOVERY_REQUIRED"
+      ]
     },
     "causing_event_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
     },
     "transaction_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "pattern": "^[\\x21-\\x7E]+$"
     }
   },
   "required": [
