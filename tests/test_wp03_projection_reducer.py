@@ -771,9 +771,18 @@ class AuditProjectionReducerTests(unittest.TestCase):
                         sequence_no=8 if suffix == "empty" else 9,
                         task_id=task_id,outcome="rejected",
                     )
-                    with self.assertRaisesRegex(
-                        ProjectionReducerError,"at least one distinct"
-                    ):
+                    if ids:
+                        # A self-reference passes the schema's non-empty-list
+                        # constraint and must be rejected by the reducer's
+                        # distinct-reference business rule.
+                        expected = self.assertRaisesRegex(
+                            ProjectionReducerError, "at least one distinct"
+                        )
+                    else:
+                        # Empty lists are rejected earlier by the registered
+                        # event schema (minItems: 1), before reducer semantics.
+                        expected = self.assertRaises(ProjectionReducerError)
+                    with expected:
                         reducer.apply_event("evt_conflict_"+suffix)
             uow.rollback()
 
