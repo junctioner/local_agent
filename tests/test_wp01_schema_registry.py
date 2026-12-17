@@ -123,6 +123,14 @@ class EventSchemaRegistryTests(unittest.TestCase):
         with self.assertRaises(EventSchemaRegistryError):
             registry.load()
 
+
+    def test_validate_payload_uses_real_draft_2020_12_engine(self):
+        registry = self.make_registry()
+        registry.load()
+        registry.validate_payload("task.received", 1, {"task_id": "task-1"}, for_write=True)
+        with self.assertRaises(EventSchemaRegistryError):
+            registry.validate_payload("task.received", 1, {"unexpected": "field"}, for_write=True)
+
     def test_validator_is_required_and_validation_errors_are_wrapped(self):
         registry = self.make_registry()
         registry.load()
