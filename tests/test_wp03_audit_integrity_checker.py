@@ -23,8 +23,12 @@ class AuditIntegrityCheckerTests(unittest.TestCase):
         self.database = Path(self.temp.name) / "clea.db"
         SQLiteFreshInstallBootstrap().initialize(self.database)
         self.registry = build_default_event_schema_registry()
+        self._open_uows = []
 
     def tearDown(self):
+        for uow in self._open_uows:
+            uow.__exit__(None, None, None)
+        self._open_uows.clear()
         self.temp.cleanup()
 
     def _event(self, event_id="evt_integrity_0001", transaction_id="txn_integrity_0001"):
@@ -46,7 +50,7 @@ class AuditIntegrityCheckerTests(unittest.TestCase):
     def _checker(self):
         uow = SQLiteReadOnlyUnitOfWorkFactory(self.database)()
         uow.__enter__()
-        self.addCleanup(uow.__exit__, None, None, None)
+        self._open_uows.append(uow)
         return AuditIntegrityChecker(uow, self.registry)
 
     def test_empty_fresh_install_ledger_passes(self):
