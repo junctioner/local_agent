@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementation is committed to `impl/development-after-c1-abandonment`. Windows local acceptance and GitHub Actions are pending.
+Accepted on 2026-12-17. Windows local full suite: `Ran 355 tests in 27.222s`, `OK (skipped=28)`. Matching GitHub Actions Run #1220: Windows-2022 job `success`.
 
 ## Scope
 
