@@ -127,11 +127,22 @@ class AuditResultEvidenceProjectionReducer:
             evidence_ids = payload["evidence_ids"]
             for evidence_id in evidence_ids:
                 evidence = db.execute(
-                    "SELECT task_id,result_id FROM evidence WHERE evidence_id=?",
+                    """SELECT task_id,execution_attempt_id,result_id FROM evidence
+                       WHERE evidence_id=?""",
                     (evidence_id,),
                 ).fetchone()
-                if evidence is None or evidence["task_id"] not in (None, event["task_id"]) or evidence["result_id"] not in (None, result_id):
+                if (evidence is None
+                        or evidence["task_id"] not in (None, event["task_id"])
+                        or evidence["execution_attempt_id"] not in (None, result["execution_attempt_id"])
+                        or evidence["result_id"] not in (None, result_id)):
                     raise ProjectionReducerError("verification evidence is missing or belongs to another object")
+                evidence_projection = db.execute(
+                    """SELECT verification_state FROM evidence_state_projection
+                       WHERE evidence_id=?""",
+                    (evidence_id,),
+                ).fetchone()
+                if evidence_projection is None or evidence_projection["verification_state"] != "verified":
+                    raise ProjectionReducerError("result verification requires verified evidence")
         current = db.execute(
             "SELECT verification_state,last_event_id,last_sequence_no FROM result_state_projection WHERE result_id=?",
             (result_id,),
@@ -174,7 +185,7 @@ class AuditResultEvidenceProjectionReducer:
         if evidence is None:
             raise ProjectionReducerError("evidence base record is missing")
         event_task = event["task_id"]
-        if event_task is not None and evidence["task_id"] != event_task:
+        if evidence["task_id"] != event_task:
             raise ProjectionReducerError("evidence task reference disagrees with base record")
         if event["execution_attempt_id"] != evidence["execution_attempt_id"]:
             raise ProjectionReducerError("evidence related-object references disagree with base record")
@@ -197,9 +208,16 @@ class AuditResultEvidenceProjectionReducer:
                 raise ProjectionReducerError("evidence conflict outcome is invalid")
             target_state = "rejected" if event["outcome"] == "rejected" else "unverified"
             for other_id in payload["conflicting_evidence_ids"]:
-                other = db.execute("SELECT task_id FROM evidence WHERE evidence_id=?", (other_id,)).fetchone()
-                if other is None or (evidence["task_id"] is not None and other["task_id"] != evidence["task_id"]):
-                    raise ProjectionReducerError("conflicting evidence reference is missing or cross-task")
+                other = db.execute(
+                    """SELECT task_id,execution_attempt_id,result_id FROM evidence
+                       WHERE evidence_id=?""",
+                    (other_id,),
+                ).fetchone()
+                if (other is None
+                        or other["task_id"] != evidence["task_id"]
+                        or other["execution_attempt_id"] != evidence["execution_attempt_id"]
+                        or other["result_id"] != evidence["result_id"]):
+                    raise ProjectionReducerError("conflicting evidence reference is missing or cross-scope")
         current = db.execute(
             "SELECT verification_state,last_event_id,last_sequence_no FROM evidence_state_projection WHERE evidence_id=?",
             (evidence_id,),
