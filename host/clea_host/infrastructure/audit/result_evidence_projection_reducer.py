@@ -51,8 +51,11 @@ class AuditResultEvidenceProjectionReducer:
         except (TypeError, ValueError) as exc:
             raise ProjectionReducerError("event payload JSON is invalid") from exc
         try:
+            # Projection consumes already-persisted authoritative audit events.
+            # Historical schemas remain readable for replay, but the registry still
+            # rejects them on every new write path.
             self._registry.validate_payload(
-                event_type, event["event_schema_version"], payload, for_write=True
+                event_type, event["event_schema_version"], payload, for_write=False
             )
         except Exception as exc:
             raise ProjectionReducerError("event payload failed registered schema validation") from exc
