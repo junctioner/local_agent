@@ -132,6 +132,10 @@ class AuditResultEvidenceProjectionReducer:
             raise ProjectionReducerError("received result digest disagrees with immutable result")
         if event["event_type"] == "result.verification_passed":
             evidence_ids = payload["evidence_ids"]
+            if not evidence_ids:
+                raise ProjectionReducerError(
+                    "result verification requires at least one verified evidence record"
+                )
             for evidence_id in evidence_ids:
                 evidence = db.execute(
                     """SELECT task_id,execution_attempt_id,result_id FROM evidence
@@ -153,11 +157,22 @@ class AuditResultEvidenceProjectionReducer:
                 if evidence_projection is None or evidence_projection["verification_state"] != "verified":
                     raise ProjectionReducerError("result verification requires verified evidence")
         current = db.execute(
-            "SELECT verification_state,last_event_id,last_sequence_no FROM result_state_projection WHERE result_id=?",
+            """SELECT p.verification_state,p.last_event_id,p.last_sequence_no,
+                      a.event_type AS last_event_type
+               FROM result_state_projection p
+               LEFT JOIN audit_events a ON a.event_id=p.last_event_id
+               WHERE p.result_id=?""",
             (result_id,),
         ).fetchone()
         if current is not None and current["last_event_id"] == event["event_id"] and current["last_sequence_no"] == event["sequence_no"] and current["verification_state"] == target_state:
             return self._cursor(event)
+        if (event["event_type"] in (
+                "result.verification_passed", "result.verification_failed"
+            ) and current is not None
+                and current["last_event_type"] != "result.normalized"):
+            raise ProjectionReducerError(
+                "terminal result verification requires a preceding result.normalized event"
+            )
         if current is None:
             if event["event_type"] != "result.received":
                 raise ProjectionReducerError("result projection must begin with result.received")
