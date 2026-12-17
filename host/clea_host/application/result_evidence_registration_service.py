@@ -283,3 +283,74 @@ class ResultEvidenceRegistrationService:
             AuditResultEvidenceProjectionReducer(uow, self._registry).apply_event(appended[0]["event_id"])
             uow.commit()
         return RegistrationResult(evidence_id, actual, "verified" if matched else "rejected")
+
+    def record_evidence_conflict(
+        self, *, evidence_id: str, conflicting_evidence_ids: list[str],
+        conflict_type: str, outcome: str = EventOutcome.UNVERIFIED.value,
+    ) -> RegistrationResult:
+        """Atomically record a conflict between evidence records in the same scope."""
+        if not isinstance(evidence_id, str) or not 1 <= len(evidence_id) <= 128 or evidence_id != evidence_id.strip():
+            raise ResultEvidenceRegistrationError("evidence_id must contain 1-128 non-padding characters")
+        if type(conflicting_evidence_ids) is not list or not 1 <= len(conflicting_evidence_ids) <= 256:
+            raise ResultEvidenceRegistrationError("conflicting_evidence_ids must contain 1-256 identifiers")
+        normalized_ids = []
+        for peer_id in conflicting_evidence_ids:
+            if not isinstance(peer_id, str) or not 1 <= len(peer_id) <= 128 or peer_id != peer_id.strip():
+                raise ResultEvidenceRegistrationError(
+                    "conflicting_evidence_ids must contain 1-128 non-padding identifiers"
+                )
+            normalized_ids.append(peer_id)
+        if evidence_id in normalized_ids:
+            raise ResultEvidenceRegistrationError(
+                "evidence conflict must reference at least one distinct conflicting record"
+            )
+        if len(normalized_ids) != len(set(normalized_ids)):
+            raise ResultEvidenceRegistrationError(
+                "evidence conflict contains duplicates in conflicting evidence references"
+            )
+        allowed_conflict_types = {
+            "task_digest_mismatch", "idempotency_scope_mismatch", "evidence_conflict",
+            "identity_mismatch", "state_transition_conflict",
+        }
+        if conflict_type not in allowed_conflict_types:
+            raise ResultEvidenceRegistrationError("conflict_type is unsupported")
+        if outcome not in (EventOutcome.REJECTED.value, EventOutcome.UNVERIFIED.value):
+            raise ResultEvidenceRegistrationError("evidence conflict outcome must be rejected or unverified")
+
+        transaction_id = self._id(self._ids.new_transaction_id())
+        event_id = self._id(self._ids.new_event_id())
+        occurred_at = self._clock.utc_now().value
+        session_id = self._clock.host_session_id().value
+        with self._uow_factory() as uow:
+            db = uow.connection
+            evidence = db.execute(
+                """SELECT task_id,execution_attempt_id,content_digest
+                   FROM evidence WHERE evidence_id=?""",
+                (evidence_id,),
+            ).fetchone()
+            if evidence is None:
+                raise ResultEvidenceRegistrationError("evidence does not exist")
+            event = self._event(
+                event_type="evidence.conflict_detected", version=1, event_id=event_id,
+                transaction_id=transaction_id, occurred_at=occurred_at,
+                host_session_id=session_id, outcome=outcome,
+                payload={
+                    "evidence_id": evidence_id,
+                    "conflicting_evidence_ids": normalized_ids,
+                    "conflict_type": conflict_type,
+                },
+                task_id=evidence["task_id"], attempt_id=evidence["execution_attempt_id"],
+                reason_code="EVIDENCE_CONFLICT",
+            )
+            audit = AuditEventRepository(
+                uow, self._registry, clock=lambda: self._clock.utc_now().value
+            )
+            appended = audit.append((event,))
+            AuditResultEvidenceProjectionReducer(uow, self._registry).apply_event(
+                appended[0]["event_id"]
+            )
+            uow.commit()
+        return RegistrationResult(
+            evidence_id, evidence["content_digest"], "conflict_recorded"
+        )
+

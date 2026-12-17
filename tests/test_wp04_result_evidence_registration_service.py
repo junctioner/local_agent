@@ -159,5 +159,90 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         self.assertEqual(len(self.read("SELECT * FROM audit_events WHERE event_type LIKE 'result.%'")), 0)
 
 
+    def test_evidence_conflict_registration_is_atomic_and_updates_projection(self):
+        primary = self.service.register_evidence(
+            content=b"primary conflict record", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.service.register_evidence(
+            content=b"peer conflict record", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        recorded = self.service.record_evidence_conflict(
+            evidence_id=primary.record_id,
+            conflicting_evidence_ids=[peer.record_id],
+            conflict_type="evidence_conflict",
+        )
+        self.assertEqual(recorded.record_id, primary.record_id)
+        self.assertEqual(recorded.digest, primary.digest)
+        self.assertEqual(recorded.status, "conflict_recorded")
+        event = self.read(
+            """SELECT event_schema_version,outcome,reason_code,payload_json
+               FROM audit_events WHERE event_type='evidence.conflict_detected'
+               AND payload_json LIKE ?""",
+            ("%" + primary.record_id + "%",),
+        )[0]
+        import json
+        self.assertEqual(event["event_schema_version"], 1)
+        self.assertEqual(event["outcome"], "unverified")
+        self.assertEqual(event["reason_code"], "EVIDENCE_CONFLICT")
+        payload = json.loads(event["payload_json"])
+        self.assertEqual(payload["evidence_id"], primary.record_id)
+        self.assertEqual(payload["conflicting_evidence_ids"], [peer.record_id])
+        self.assertEqual(payload["conflict_type"], "evidence_conflict")
+        projection = self.read(
+            """SELECT verification_state,last_event_id FROM evidence_state_projection
+               WHERE evidence_id=?""",
+            (primary.record_id,),
+        )[0]
+        self.assertEqual(projection["verification_state"], "unverified")
+        self.assertTrue(projection["last_event_id"])
+
+    def test_evidence_conflict_registration_rejects_self_duplicate_and_malformed_peers(self):
+        evidence = self.service.register_evidence(
+            content=b"conflict validation primary", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        invalid_calls = (
+            {"conflicting_evidence_ids": [evidence.record_id], "conflict_type": "evidence_conflict"},
+            {"conflicting_evidence_ids": ["peer-1", "peer-1"], "conflict_type": "evidence_conflict"},
+            {"conflicting_evidence_ids": [" padded "], "conflict_type": "evidence_conflict"},
+            {"conflicting_evidence_ids": ["peer-1"], "conflict_type": "unknown"},
+        )
+        for kwargs in invalid_calls:
+            with self.subTest(kwargs=kwargs), self.assertRaises(ResultEvidenceRegistrationError):
+                self.service.record_evidence_conflict(evidence_id=evidence.record_id, **kwargs)
+        self.assertEqual(
+            len(self.read("SELECT * FROM audit_events WHERE event_type='evidence.conflict_detected'")),
+            0,
+        )
+
+    def test_evidence_conflict_registration_rejects_cross_scope_peer_atomically(self):
+        primary = self.service.register_evidence(
+            content=b"primary scoped conflict", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        other_task_id = "wp04-result-task-002"
+        self.task_intake.submit({
+            "protocol": "CLEA", "version": "1.0", "task_id": other_task_id,
+            "task_type": "git", "title": "Inspect another repository", "executor": "git",
+            "action": "status", "parameters": {},
+        })
+        peer = self.service.register_evidence(
+            content=b"cross scope peer", evidence_type="result",
+            source_type="native_host", task_id=other_task_id,
+        )
+        with self.assertRaises(Exception):
+            self.service.record_evidence_conflict(
+                evidence_id=primary.record_id,
+                conflicting_evidence_ids=[peer.record_id],
+                conflict_type="evidence_conflict",
+            )
+        self.assertEqual(
+            len(self.read("SELECT * FROM audit_events WHERE event_type='evidence.conflict_detected'")),
+            0,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
