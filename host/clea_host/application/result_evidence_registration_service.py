@@ -241,7 +241,9 @@ class ResultEvidenceRegistrationService:
             uow.commit()
         return RegistrationResult(evidence_id, digest)
 
-    def verify_evidence_digest(self, *, evidence_id: str, expected_digest: str) -> RegistrationResult:
+    def verify_evidence_digest(self, *, evidence_id: str, content: bytes, expected_digest: str) -> RegistrationResult:
+        if type(content) is not bytes or not content or len(content) > 1024 * 1024:
+            raise ResultEvidenceRegistrationError("verification content must be 1 byte to 1 MiB")
         if not isinstance(expected_digest, str) or len(expected_digest) != 64:
             raise ResultEvidenceRegistrationError("expected_digest must be a SHA-256 hex digest")
         try:
@@ -263,8 +265,8 @@ class ResultEvidenceRegistrationService:
                 raise ResultEvidenceRegistrationError("evidence does not exist")
             if row["source_type"] in self._UNTRUSTED_EVIDENCE_SOURCES:
                 raise ResultEvidenceRegistrationError("untrusted-source evidence cannot be promoted by digest verification")
-            actual = row["content_digest"]
-            matched = expected_digest == actual
+            actual = hashlib.sha256(content).hexdigest()
+            matched = expected_digest == actual == row["content_digest"]
             outcome = EventOutcome.VERIFIED.value if matched else EventOutcome.REJECTED.value
             event = self._event(
                 event_type="evidence.digest_verified", version=1, event_id=event_id,
