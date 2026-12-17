@@ -20,4 +20,15 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
   with self.assertRaises(Exception): Draft202012Validator(s).validate({**good,'side_effect_status':'unknown'})
 
 
+
+ def test_manifest_digest_debug_value(self):
+  import hashlib, json
+  from importlib import resources
+  from host.clea_host.domain.immutable_json import ImmutableJsonObject
+  from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
+  raw=resources.files("host.clea_host.contracts").joinpath("events/manifest.json").read_bytes()
+  actual=hashlib.sha256(Rfc8785Canonicalizer().canonicalize(ImmutableJsonObject(json.loads(raw)))).hexdigest()
+  from host.clea_host.contracts.catalog import EXPECTED_MANIFEST_SHA256
+  self.assertEqual(actual, EXPECTED_MANIFEST_SHA256, f"ACTUAL_MANIFEST_SHA256={actual}")
+
 if __name__=='__main__': unittest.main()
