@@ -1,8 +1,7 @@
 name: CLEA SQLite 3.37.0 Acceptance
 
 on:
-  push:
-    branches: ["impl/**"]
+  # C1 migration work was abandoned; retain this workflow as historical/manual-only.
   workflow_dispatch:
 
 permissions:
