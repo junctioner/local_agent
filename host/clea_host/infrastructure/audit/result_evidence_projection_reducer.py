@@ -157,7 +157,11 @@ class AuditResultEvidenceProjectionReducer:
                 if evidence_projection is None or evidence_projection["verification_state"] != "verified":
                     raise ProjectionReducerError("result verification requires verified evidence")
         current = db.execute(
-            "SELECT verification_state,last_event_id,last_sequence_no FROM result_state_projection WHERE result_id=?",
+            """SELECT p.verification_state,p.last_event_id,p.last_sequence_no,
+                      a.event_type AS last_event_type
+               FROM result_state_projection p
+               LEFT JOIN audit_events a ON a.event_id=p.last_event_id
+               WHERE p.result_id=?""",
             (result_id,),
         ).fetchone()
         if current is not None and current["last_event_id"] == event["event_id"] and current["last_sequence_no"] == event["sequence_no"] and current["verification_state"] == target_state:
@@ -176,6 +180,12 @@ class AuditResultEvidenceProjectionReducer:
                 raise ProjectionReducerError("result projection cursor conflicts with event replay")
             if current["verification_state"] != "unverified":
                 raise ProjectionReducerError("illegal result verification transition")
+            if (event["event_type"] in (
+                    "result.verification_passed", "result.verification_failed"
+                ) and current["last_event_type"] != "result.normalized"):
+                raise ProjectionReducerError(
+                    "terminal result verification requires a preceding result.normalized event"
+                )
             db.execute(
                 """UPDATE result_state_projection SET verification_state=?,last_event_id=?,
                    last_sequence_no=?,updated_at_utc=? WHERE result_id=?

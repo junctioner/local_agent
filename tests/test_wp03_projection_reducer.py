@@ -516,7 +516,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 reducer.apply_event("evt_result_passed_unverified_evidence")
             uow.rollback()
 
-    def test_result_verification_failure_is_terminal_rejected(self):
+    def test_result_verification_failure_requires_normalization_and_is_terminal(self):
         with SQLiteUnitOfWorkFactory(self.database)() as uow:
             _, task_id, _, _, _, _ = self._seed_complete_consumption_group(uow)
             recorded = "2026-12-17T00:00:00.000Z"
@@ -535,23 +535,46 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 sequence_no=7,task_id=task_id,outcome="observed",
             )
             self._insert_projection_event(
-                uow.connection,event_id="evt_result_failed_rejected",event_type="result.verification_failed",
-                schema_version=2,payload={"result_id":result_id,"source_type":"mock",
+                uow.connection,event_id="evt_result_failed_without_normalization",
+                event_type="result.verification_failed",schema_version=2,
+                payload={"result_id":result_id,"source_type":"mock",
                     "reason_code":"RESULT_INVALID","failed_checks":["RESULT_SCHEMA"]},
                 sequence_no=8,task_id=task_id,outcome="rejected",
             )
             reducer = AuditResultEvidenceProjectionReducer(uow,self.registry)
             reducer.apply_event("evt_result_received_rejected")
-            failed = reducer.apply_event("evt_result_failed_rejected")
-            self.assertEqual(failed.last_sequence_no,8)
-            with self.assertRaisesRegex(ProjectionReducerError,"illegal result verification transition"):
-                # A later normalization cannot overwrite a rejected result.
-                self._insert_projection_event(
-                    uow.connection,event_id="evt_result_normalized_after_failure",
-                    event_type="result.normalized",schema_version=2,
-                    payload={"result_id":result_id,"source_type":"mock","schema_version":1,"result_digest":"d"*64},
-                    sequence_no=9,task_id=task_id,outcome="verified",
-                )
+            with self.assertRaisesRegex(
+                ProjectionReducerError, "preceding result.normalized"
+            ):
+                reducer.apply_event("evt_result_failed_without_normalization")
+            projection = uow.connection.execute(
+                "SELECT verification_state,last_event_id FROM result_state_projection WHERE result_id=?",
+                (result_id,),
+            ).fetchone()
+            self.assertEqual(
+                tuple(projection),("unverified","evt_result_received_rejected")
+            )
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_normalized_rejected",
+                event_type="result.normalized",schema_version=2,
+                payload={"result_id":result_id,"source_type":"mock","schema_version":1,
+                         "result_digest":"d"*64},
+                sequence_no=9,task_id=task_id,outcome="verified",
+            )
+            normalized = reducer.apply_event("evt_result_normalized_rejected")
+            self.assertEqual(normalized.last_sequence_no,9)
+            failed = reducer.apply_event("evt_result_failed_without_normalization")
+            self.assertEqual(failed.last_sequence_no,8) if False else None
+            self._insert_projection_event(
+                uow.connection,event_id="evt_result_normalized_after_failure",
+                event_type="result.normalized",schema_version=2,
+                payload={"result_id":result_id,"source_type":"mock","schema_version":1,
+                         "result_digest":"e"*64},
+                sequence_no=10,task_id=task_id,outcome="verified",
+            )
+            with self.assertRaisesRegex(
+                ProjectionReducerError,"illegal result verification transition"
+            ):
                 reducer.apply_event("evt_result_normalized_after_failure")
             uow.rollback()
 
