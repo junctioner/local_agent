@@ -297,12 +297,12 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 """INSERT INTO audit_events
                    (event_id,event_type,event_schema_version,occurred_at_utc,recorded_at_utc,
                     host_session_id,sequence_no,transaction_id,transaction_ordinal,task_id,
-                    request_revision,result_id,actor_type,actor_id,source,outcome,reason_code,
+                    request_revision,actor_type,actor_id,source,outcome,reason_code,
                     payload_json,previous_event_hash,event_hash)
                    VALUES('evt_result_received','result.received',2,?,?,?,7,'txn_result_received',
                           1,?,1,?,'host','test','test','observed',NULL,?,?,?)""",
                 (recorded, recorded, "host_projection_test", task_id, result_id,
-                 json.dumps({"source_type":"mock","payload_digest":digest},separators=(",",":")),
+                 json.dumps({"result_id":result_id,"source_type":"mock","payload_digest":digest},separators=(",",":")),
                  "3" * 64, "4" * 64),
             )
             reducer = AuditResultEvidenceProjectionReducer(uow, self.registry)
@@ -339,13 +339,13 @@ class AuditProjectionReducerTests(unittest.TestCase):
                 """INSERT INTO audit_events
                    (event_id,event_type,event_schema_version,occurred_at_utc,recorded_at_utc,
                     host_session_id,sequence_no,transaction_id,transaction_ordinal,task_id,
-                    request_revision,evidence_id,actor_type,actor_id,source,outcome,reason_code,
+                    request_revision,actor_type,actor_id,source,outcome,reason_code,
                     payload_json,previous_event_hash,event_hash)
                    VALUES('evt_evidence_registered','evidence.registered',1,?,?,?,7,
-                          'txn_evidence_registered',1,?,1,?,'host','test','test','accepted',
+                          'txn_evidence_registered',1,?,1,'host','test','test','accepted',
                           NULL,?,?,?)""",
                 (recorded, recorded, "host_projection_test", task_id, evidence_id,
-                 json.dumps({"evidence_type":"mock","source_type":"mock","evidence_digest":digest},
+                 json.dumps({"evidence_id":evidence_id,"evidence_type":"mock","source_type":"mock","evidence_digest":digest},
                             separators=(",",":")), "5" * 64, "6" * 64),
             )
             cursor = AuditResultEvidenceProjectionReducer(uow, self.registry).apply_event(
