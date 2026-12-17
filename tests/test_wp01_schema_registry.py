@@ -315,5 +315,20 @@ class EventSchemaRegistryTests(unittest.TestCase):
                               lambda schema, payload: (_ for _ in ()).throw(ValueError("bad")))
 
 
+    def test_draft_2020_12_validator_accepts_valid_and_rejects_invalid_payload(self):
+        registry = self.make_registry()
+        registry.load()
+        registry.validate_payload("task.received", 1, {"task_id": "task-1"})
+        with self.assertRaises(EventSchemaRegistryError):
+            registry.validate_payload(
+                "task.received", 1, {"task_id": "task-1", "unexpected": True}
+            )
+
+    def test_all_packaged_schemas_are_valid_draft_2020_12(self):
+        # Registry load validates each registered schema document against the meta-schema.
+        registry = build_default_event_schema_registry()
+        self.assertEqual(len(registry._schemas), 77)
+
+
 if __name__ == "__main__":
     unittest.main()
