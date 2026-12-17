@@ -526,7 +526,6 @@ class AuditProjectionReducerTests(unittest.TestCase):
             for sequence_no,evidence_id,event_id in (
                 (7,evidence_ids[0],"evt_conflict_primary_registered"),
                 (8,evidence_ids[1],"evt_conflict_peer_registered"),
-                (10,evidence_ids[2],"evt_untrusted_registered"),
             ):
                 self._insert_projection_event(
                     uow.connection,event_id=event_id,event_type="evidence.registered",
@@ -546,6 +545,14 @@ class AuditProjectionReducerTests(unittest.TestCase):
             )
             conflict = reducer.apply_event("evt_evidence_conflict")
             self.assertEqual(conflict.last_sequence_no,9)
+            self._insert_projection_event(
+                uow.connection,event_id="evt_untrusted_registered",event_type="evidence.registered",
+                schema_version=1,
+                payload={"evidence_id":evidence_ids[2],"evidence_type":"mock","source_type":"mock",
+                         "evidence_digest":digest},
+                sequence_no=10,task_id=task_id,outcome="accepted",
+            )
+            reducer.apply_event("evt_untrusted_registered")
             self._insert_projection_event(
                 uow.connection,event_id="evt_evidence_source_untrusted",
                 event_type="evidence.source_untrusted",schema_version=1,
