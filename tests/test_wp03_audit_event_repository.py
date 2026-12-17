@@ -97,5 +97,42 @@ class AuditEventRepositoryTests(unittest.TestCase):
                 repository.append((invalid,))
 
 
+    def test_multi_event_transaction_has_contiguous_sequence_ordinals_and_hashes(self):
+        first = self.event("evt_test_0001", "txn_batch_0001")
+        second = self.event("evt_test_0002", "txn_batch_0001")
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            repository = AuditEventRepository(
+                uow, self.registry, clock=lambda: "2026-12-10T00:00:00.000Z"
+            )
+            written = repository.append((first, second))
+            self.assertEqual([item["sequence_no"] for item in written], [1, 2])
+            self.assertEqual([item["transaction_ordinal"] for item in written], [1, 2])
+            self.assertEqual(written[1]["previous_event_hash"], written[0]["event_hash"])
+            uow.commit()
+
+        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
+            repository = AuditEventRepository(uow, self.registry)
+            rows = repository.read_after(0, 10)
+            self.assertEqual(len(rows), 2)
+            self.assertEqual([row["transaction_ordinal"] for row in rows], [1, 2])
+            self.assertEqual(
+                [row["transaction_expected_event_count"] for row in rows], [2, 2]
+            )
+
+    def test_read_page_refuses_to_split_a_transaction_group(self):
+        first = self.event("evt_test_0001", "txn_batch_0001")
+        second = self.event("evt_test_0002", "txn_batch_0001")
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            AuditEventRepository(
+                uow, self.registry, clock=lambda: "2026-12-10T00:00:00.000Z"
+            ).append((first, second))
+            uow.commit()
+
+        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
+            repository = AuditEventRepository(uow, self.registry)
+            with self.assertRaises(AuditEventStoreError):
+                repository.read_after(0, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
