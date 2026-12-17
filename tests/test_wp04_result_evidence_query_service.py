@@ -536,7 +536,7 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
             first_row = db.execute(
-                "SELECT task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
                 (first.record_id,),
             ).fetchone()
             event = {"payload": {"conflicting_evidence_ids": [second.record_id]}}
@@ -586,7 +586,7 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
             first_row = db.execute(
-                "SELECT task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
+                "SELECT evidence_id,task_id,execution_attempt_id,result_id FROM evidence WHERE evidence_id=?",
                 (first.record_id,),
             ).fetchone()
             ResultEvidenceQueryService._assert_conflict_evidence_scope(
