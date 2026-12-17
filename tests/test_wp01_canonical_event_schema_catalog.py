@@ -21,7 +21,7 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
 
 
 
- def test_manifest_digest_debug_value(self):
+ def test_manifest_digest_matches_pinned_value(self):
   import hashlib, json
   from importlib import resources
   from host.clea_host.domain.immutable_json import ImmutableJsonObject
@@ -33,7 +33,7 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
 
 
 
- def test_schema_digest_debug_first_mismatch(self):
+ def test_every_schema_digest_matches_manifest(self):
   import hashlib, json
   from importlib import resources
   from host.clea_host.domain.immutable_json import ImmutableJsonObject
