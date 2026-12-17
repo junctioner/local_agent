@@ -23,7 +23,7 @@ class AuditResultEvidenceProjectionReducer:
         "result.verification_failed": (2, "rejected"),
     }
     EVIDENCE_EVENTS = {
-        "evidence.registered": (1, "unverified"),
+        "evidence.registered": (2, "unverified"),
         "evidence.digest_verified": (1, None),
         "evidence.source_untrusted": (1, "unverified"),
         "evidence.conflict_detected": (1, None),
@@ -69,7 +69,11 @@ class AuditResultEvidenceProjectionReducer:
             return self._apply_result(db, event, payload, target_state)
         if event_type in self.EVIDENCE_EVENTS:
             expected_version, target_state = self.EVIDENCE_EVENTS[event_type]
-            if event["event_schema_version"] != expected_version:
+            actual_version = event["event_schema_version"]
+            # Registration v1 remains readable for historical projection replay;
+            # all new registrations are emitted as v2 and attested with result_id.
+            supported_versions = (1, 2) if event_type == "evidence.registered" else (expected_version,)
+            if actual_version not in supported_versions:
                 raise ProjectionReducerError("evidence event version is unsupported")
             return self._apply_evidence(db, event, payload, target_state)
         raise ProjectionReducerError("event type is not a result/evidence projection event")
