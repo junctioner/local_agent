@@ -289,6 +289,35 @@ class AuditResultEvidenceProjectionReducer:
                         "conflicting evidence reference lacks exactly one authoritative registration event"
                     )
                 registration_row, registration_payload = registrations[0]
+                transaction = db.execute(
+                    """SELECT purpose,expected_event_count,first_sequence,last_sequence
+                       FROM audit_transactions WHERE transaction_id=?""",
+                    (registration_row["transaction_id"],),
+                ).fetchone()
+                transaction_rows = db.execute(
+                    """SELECT event_id,transaction_ordinal,sequence_no
+                       FROM audit_events WHERE transaction_id=?
+                       ORDER BY transaction_ordinal ASC""",
+                    (registration_row["transaction_id"],),
+                ).fetchall()
+                if (
+                    transaction is None
+                    or transaction["purpose"] != "evidence_verification"
+                    or not transaction_rows
+                    or len(transaction_rows) != transaction["expected_event_count"]
+                    or [row["transaction_ordinal"] for row in transaction_rows]
+                       != list(range(1, len(transaction_rows) + 1))
+                    or transaction_rows[0]["sequence_no"] != transaction["first_sequence"]
+                    or transaction_rows[-1]["sequence_no"] != transaction["last_sequence"]
+                    or any(
+                        transaction_rows[index]["sequence_no"] + 1
+                        != transaction_rows[index + 1]["sequence_no"]
+                        for index in range(len(transaction_rows) - 1)
+                    )
+                ):
+                    raise ProjectionReducerError(
+                        "conflicting evidence registration transaction group is incomplete or inconsistent"
+                    )
                 try:
                     self._registry.validate_payload(
                         "evidence.registered",

@@ -253,3 +253,50 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    
+    def test_conflict_registration_rejects_incomplete_peer_registration_transaction_atomically(self):
+        primary = self.service.register_evidence(
+            content=b"primary evidence for transaction integrity",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.service.register_evidence(
+            content=b"peer evidence for transaction integrity",
+            evidence_type="result", source_type="native_host", task_id=self.task_id,
+        )
+        with __import__("contextlib").closing(__import__("sqlite3").connect(self.database)) as db:
+            db.row_factory = __import__("sqlite3").Row
+            peer_tx = db.execute(
+                "SELECT transaction_id FROM audit_events "
+                "WHERE event_type='evidence.registered' AND payload_json LIKE ?",
+                ("%" + peer.record_id + "%",),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_transactions'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute("PRAGMA ignore_check_constraints=ON")
+            db.execute(
+                "UPDATE audit_transactions SET expected_event_count=2 WHERE transaction_id=?",
+                (peer_tx["transaction_id"],),
+            )
+            db.commit()
+
+        with self.assertRaisesRegex(Exception, "transaction group"):
+            self.service.record_evidence_conflict(
+                evidence_id=primary.record_id,
+                conflicting_evidence_ids=[peer.record_id],
+                conflict_type="evidence_conflict",
+            )
+        self.assertEqual(
+            len(self.read(
+                "SELECT * FROM audit_events WHERE event_type='evidence.conflict_detected'"
+            )),
+            0,
+        )
+        primary_projection = self.read(
+            "SELECT verification_state FROM evidence_state_projection WHERE evidence_id=?",
+            (primary.record_id,),
+        )[0]
+        self.assertEqual(primary_projection["verification_state"], "unverified")
