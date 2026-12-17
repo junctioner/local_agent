@@ -422,6 +422,56 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.assertEqual(found["verification_state"], "rejected")
         self.assertTrue(found["projection_available"])
 
+    def test_evidence_query_rejects_projection_cursor_behind_authoritative_conflict_event(self):
+        primary = self.registration.register_evidence(
+            content=b"projection cursor primary", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.registration.register_evidence(
+            content=b"projection cursor peer", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        self.registration.record_evidence_conflict(
+            evidence_id=primary.record_id,
+            conflicting_evidence_ids=[peer.record_id],
+            conflict_type="evidence_conflict",
+            outcome="unverified",
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            registered = db.execute(
+                """SELECT event_id,sequence_no FROM audit_events
+                   WHERE event_type='evidence.registered' AND payload_json LIKE ?""",
+                ("%" + primary.record_id + "%",),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' "
+                "AND tbl_name='evidence_state_projection'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute(
+                """UPDATE evidence_state_projection
+                   SET last_event_id=?,last_sequence_no=? WHERE evidence_id=?""",
+                (registered["event_id"], registered["sequence_no"], primary.record_id),
+            )
+            db.commit()
+
+        with self.assertRaisesRegex(
+            ResultEvidenceQueryError, "projection disagrees with authoritative audit events"
+        ):
+            self.query.get_evidence(evidence_id=primary.record_id)
+
+    def test_evidence_lifecycle_rejects_events_after_rejected_conflict(self):
+        events = [
+            {"event_type": "evidence.registered", "outcome": "accepted", "sequence_no": 1},
+            {"event_type": "evidence.conflict_detected", "outcome": "rejected", "sequence_no": 2},
+            {"event_type": "evidence.source_untrusted", "outcome": "unverified", "sequence_no": 3},
+        ]
+        with self.assertRaisesRegex(ResultEvidenceQueryError, "after terminal verification"):
+            ResultEvidenceQueryService._assert_evidence_lifecycle(events)
+
     def test_result_query_rejects_incomplete_registration_transaction_group(self):
         result = self.registration.register_result(
             task_id=self.task_id, payload={"ok": True}, result_kind="observation"

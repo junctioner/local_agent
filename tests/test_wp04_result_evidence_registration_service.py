@@ -207,6 +207,72 @@ class ResultEvidenceRegistrationServiceTests(unittest.TestCase):
         self.assertTrue(queried["found"])
         self.assertEqual(queried["verification_state"], "unverified")
 
+    def test_rejected_conflict_is_terminal_and_later_verification_attempts_roll_back(self):
+        primary = self.service.register_evidence(
+            content=b"terminal conflict primary", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        peer = self.service.register_evidence(
+            content=b"terminal conflict peer", evidence_type="result",
+            source_type="native_host", task_id=self.task_id,
+        )
+        conflict = self.service.record_evidence_conflict(
+            evidence_id=primary.record_id,
+            conflicting_evidence_ids=[peer.record_id],
+            conflict_type="evidence_conflict",
+            outcome="rejected",
+        )
+        self.assertEqual(conflict.status, "conflict_recorded")
+        projection = self.read(
+            """SELECT verification_state,last_event_id,last_sequence_no
+               FROM evidence_state_projection WHERE evidence_id=?""",
+            (primary.record_id,),
+        )[0]
+        self.assertEqual(projection["verification_state"], "rejected")
+        event_counts_before = (
+            self.read(
+                "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.digest_verified'"
+            )[0]["count"],
+            self.read(
+                "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.conflict_detected'"
+            )[0]["count"],
+        )
+
+        with self.assertRaisesRegex(Exception, "terminal"):
+            self.service.verify_evidence_digest(
+                evidence_id=primary.record_id,
+                content=b"terminal conflict primary",
+                expected_digest=primary.digest,
+            )
+        with self.assertRaisesRegex(Exception, "terminal"):
+            self.service.record_evidence_conflict(
+                evidence_id=primary.record_id,
+                conflicting_evidence_ids=[peer.record_id],
+                conflict_type="state_transition_conflict",
+                outcome="unverified",
+            )
+
+        event_counts_after = (
+            self.read(
+                "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.digest_verified'"
+            )[0]["count"],
+            self.read(
+                "SELECT COUNT(*) AS count FROM audit_events WHERE event_type='evidence.conflict_detected'"
+            )[0]["count"],
+        )
+        self.assertEqual(event_counts_after, event_counts_before)
+        final_projection = self.read(
+            """SELECT verification_state,last_event_id,last_sequence_no
+               FROM evidence_state_projection WHERE evidence_id=?""",
+            (primary.record_id,),
+        )[0]
+        self.assertEqual(tuple(final_projection), tuple(projection))
+        queried = ResultEvidenceQueryService(
+            uow_factory=SQLiteReadOnlyUnitOfWorkFactory(self.database)
+        ).get_evidence(evidence_id=primary.record_id)
+        self.assertTrue(queried["found"])
+        self.assertEqual(queried["verification_state"], "rejected")
+
     def test_evidence_conflict_registration_rejects_self_duplicate_and_malformed_peers(self):
         evidence = self.service.register_evidence(
             content=b"conflict validation primary", evidence_type="result",
