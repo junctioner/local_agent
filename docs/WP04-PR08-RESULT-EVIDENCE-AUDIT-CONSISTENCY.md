@@ -49,3 +49,8 @@ Then run the full Windows test suite and verify the GitHub Windows CI run for th
 Result queries now re-canonicalize the stored JSON payload using the same RFC 8785/JCS representation as registration and recompute SHA-256. A payload whose stored bytes decode as valid JSON but no longer match the immutable `payload_digest` is rejected before the query returns data. This check is independent of audit-event digest agreement and does not mutate or repair the record.
 
 The focused regression test tampers with a valid stored JSON payload after disabling the immutability trigger in the test fixture, while leaving the immutable digest and audit events unchanged; the read must fail closed.
+
+
+## WP04-PR10 — Lifecycle terminal-state consistency
+
+Result and Evidence queries now validate lifecycle ordering against the result/evidence projection reducer contract. Result registration must precede normalization, and no lifecycle event may follow a terminal result verification event. Evidence registration must be the first event; a successful/failed digest verification or rejected conflict is terminal, while untrusted-source and unverified-conflict outcomes remain non-terminal. Duplicate terminal events fail closed. This is read-only validation and does not rebuild projections or mutate the audit ledger.

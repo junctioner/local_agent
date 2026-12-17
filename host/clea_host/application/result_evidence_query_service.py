@@ -91,6 +91,42 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError(f"{label} projection disagrees with authoritative audit events")
 
     @staticmethod
+    def _assert_result_lifecycle(events):
+        received = [event for event in events if event["event_type"] == "result.received"]
+        normalized = [event for event in events if event["event_type"] == "result.normalized"]
+        ResultEvidenceQueryService._assert_result_lifecycle(events)
+        received_event, normalized_event = received[0], normalized[0]
+        if received_event["sequence_no"] >= normalized_event["sequence_no"]:
+            raise ResultEvidenceQueryError("result registration event order is invalid")
+        terminal = [
+            event for event in events
+            if event["event_type"] in ("result.verification_passed", "result.verification_failed")
+        ]
+        if len(terminal) > 1:
+            raise ResultEvidenceQueryError("result has duplicated terminal verification events")
+        if terminal and terminal[0] is not events[-1]:
+            raise ResultEvidenceQueryError("result lifecycle contains events after terminal verification")
+
+    @staticmethod
+    def _assert_evidence_lifecycle(events):
+        registered = [event for event in events if event["event_type"] == "evidence.registered"]
+        if len(registered) != 1:
+            raise ResultEvidenceQueryError("evidence registration audit event is missing or duplicated")
+        if events[0] is not registered[0]:
+            raise ResultEvidenceQueryError("evidence lifecycle event precedes registration")
+        terminal = [
+            event for event in events
+            if (event["event_type"] == "evidence.digest_verified"
+                and event["outcome"] in ("verified", "rejected"))
+            or (event["event_type"] == "evidence.conflict_detected"
+                and event["outcome"] == "rejected")
+        ]
+        if len(terminal) > 1:
+            raise ResultEvidenceQueryError("evidence has duplicated terminal verification events")
+        if terminal and terminal[0] is not events[-1]:
+            raise ResultEvidenceQueryError("evidence lifecycle contains events after terminal verification")
+
+    @staticmethod
     def _assert_result_audit_consistency(db, row, registry):
         events = ResultEvidenceQueryService._events_for_record(
             db, ResultEvidenceQueryService._RESULT_EVENT_TYPES,
@@ -137,9 +173,7 @@ class ResultEvidenceQueryService:
             db, ResultEvidenceQueryService._EVIDENCE_EVENT_TYPES,
             "evidence_id", row["evidence_id"], registry
         )
-        registered = [event for event in events if event["event_type"] == "evidence.registered"]
-        if len(registered) != 1:
-            raise ResultEvidenceQueryError("evidence registration audit event is missing or duplicated")
+        ResultEvidenceQueryService._assert_evidence_lifecycle(events)
         registration = registered[0]
         payload = registration["payload"]
         if (registration["task_id"] != row["task_id"]

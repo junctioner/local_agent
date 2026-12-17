@@ -164,6 +164,43 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.assertEqual(found["verification_state"], "rejected")
         self.assertTrue(found["projection_available"])
 
+    def test_result_lifecycle_rejects_events_after_terminal_verification(self):
+        received = {"event_type":"result.received","sequence_no":1}
+        normalized = {"event_type":"result.normalized","sequence_no":2}
+        passed = {"event_type":"result.verification_passed","sequence_no":3}
+        late_normalized = {"event_type":"result.normalized","sequence_no":4}
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_result_lifecycle(
+                [received, normalized, passed, late_normalized]
+            )
+
+    def test_result_lifecycle_rejects_duplicate_terminal_events(self):
+        events = [
+            {"event_type":"result.received","sequence_no":1},
+            {"event_type":"result.normalized","sequence_no":2},
+            {"event_type":"result.verification_failed","sequence_no":3},
+            {"event_type":"result.verification_passed","sequence_no":4},
+        ]
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_result_lifecycle(events)
+
+    def test_evidence_lifecycle_rejects_events_after_terminal_verification(self):
+        events = [
+            {"event_type":"evidence.registered","outcome":"accepted","sequence_no":1},
+            {"event_type":"evidence.digest_verified","outcome":"verified","sequence_no":2},
+            {"event_type":"evidence.source_untrusted","outcome":"unverified","sequence_no":3},
+        ]
+        with self.assertRaises(ResultEvidenceQueryError):
+            ResultEvidenceQueryService._assert_evidence_lifecycle(events)
+
+    def test_evidence_lifecycle_allows_nonterminal_untrusted_and_conflict_events(self):
+        events = [
+            {"event_type":"evidence.registered","outcome":"accepted","sequence_no":1},
+            {"event_type":"evidence.source_untrusted","outcome":"unverified","sequence_no":2},
+            {"event_type":"evidence.conflict_detected","outcome":"unverified","sequence_no":3},
+        ]
+        ResultEvidenceQueryService._assert_evidence_lifecycle(events)
+
     def test_identifiers_reject_padding_and_invalid_values(self):
         for value in ("", " ", " padded ", None, 123):
             with self.assertRaises(ResultEvidenceQueryError):
