@@ -235,6 +235,21 @@ class AuditProjectionReducerTests(unittest.TestCase):
             # Roll back the intentionally inconsistent fixture.
             uow.rollback()
 
+    def test_projection_cursor_at_transaction_start_conflicts(self):
+        with SQLiteUnitOfWorkFactory(self.database)() as uow:
+            txid, task_id, _, _, event_ids, _ = self._seed_complete_consumption_group(uow)
+            # A cursor that has reached the first event sequence but does not
+            # represent the transaction's exact completed state is a conflict.
+            uow.connection.execute(
+                """UPDATE task_state_projection
+                   SET last_event_id=?,last_sequence_no=2
+                   WHERE task_id=?""",
+                (event_ids[0], task_id),
+            )
+            with self.assertRaisesRegex(ProjectionReducerError, "conflicts with transaction replay"):
+                AuditProjectionReducer(uow, self.registry).apply_transaction(txid)
+            uow.rollback()
+
     def test_projection_updates_roll_back_with_caller_uow(self):
         # Commit the authoritative source records first. The following UoW
         # must roll back only the projection changes, not the test fixture.
