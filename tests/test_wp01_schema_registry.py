@@ -1,6 +1,9 @@
 import hashlib
 import json
 import unittest
+from pathlib import Path
+
+from host.clea_host.contracts.catalog import EXPECTED_MANIFEST_SHA256
 
 from host.clea_host.domain.immutable_json import ImmutableJsonObject
 from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
@@ -27,7 +30,7 @@ class EventSchemaRegistryTests(unittest.TestCase):
         self.entry = {
             "event_type": "task.received",
             "schema_version": 1,
-            "schema_resource_path": "events/task.received.v1.schema.json",
+            "schema_resource_path": "events/v1/task.received.v1.schema.json",
             "schema_sha256": hashlib.sha256(self.schema_bytes).hexdigest(),
             "read_allowed": True,
             "write_allowed": True,
@@ -51,12 +54,53 @@ class EventSchemaRegistryTests(unittest.TestCase):
             enforce_canonical_counts=enforce_counts,
         )
 
+    def test_default_manifest_digest_pin_matches_package_resource(self):
+        manifest_path = (
+            Path(__file__).parents[1]
+            / "host"
+            / "clea_host"
+            / "contracts"
+            / "events"
+            / "manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        canonical = self.canonicalizer.canonicalize(ImmutableJsonObject(manifest))
+        actual = hashlib.sha256(canonical).hexdigest()
+        self.assertEqual(actual, EXPECTED_MANIFEST_SHA256, f"actual manifest digest: {actual}")
+
     def test_load_and_lookup_registered_schema(self):
         registry = self.make_registry()
         registry.load()
         result = registry.get("task.received", 1, for_write=True)
         self.assertEqual(result.entry.event_type, "task.received")
         self.assertEqual(result.schema["event_schema_version"], 1)
+
+    def test_noncanonical_schema_resource_path_is_rejected(self):
+        bad_paths = [
+            "events/task.received.v1.schema.json",
+            "events/v2/task.received.v1.schema.json",
+            "events/v1/../task.received.v1.schema.json",
+            "events/v1/other.event.v1.schema.json",
+        ]
+        for path in bad_paths:
+            with self.subTest(path=path):
+                entry = dict(self.entry, schema_resource_path=path)
+                manifest = {"manifest_version": 1, "entries": [entry]}
+                manifest_bytes = self.canonicalizer.canonicalize(ImmutableJsonObject(manifest))
+                digest = hashlib.sha256(manifest_bytes).hexdigest()
+                resources = {
+                    "events/manifest.json": manifest_bytes,
+                    path: self.schema_bytes,
+                }
+                registry = EventSchemaRegistry(
+                    package="unused.package",
+                    manifest_resource="events/manifest.json",
+                    expected_manifest_sha256=digest,
+                    resource_reader=lambda name: resources[name],
+                    enforce_canonical_counts=False,
+                )
+                with self.assertRaises(EventSchemaRegistryError):
+                    registry.load()
 
     def test_unknown_event_or_version_fails_closed(self):
         registry = self.make_registry()

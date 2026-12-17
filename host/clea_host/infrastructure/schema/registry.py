@@ -107,8 +107,11 @@ class EventSchemaRegistry:
             raise EventSchemaRegistryError("invalid event_type")
         if type(version) is not int or version <= 0:
             raise EventSchemaRegistryError("schema_version must be a positive integer")
-        if not isinstance(path, str) or not path.endswith(".schema.json"):
-            raise EventSchemaRegistryError("invalid schema_resource_path")
+        expected_path = f"events/v{version}/{event_type}.v{version}.schema.json"
+        if not isinstance(path, str) or path != expected_path:
+            raise EventSchemaRegistryError(
+                "schema_resource_path must match the canonical versioned package path"
+            )
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise EventSchemaRegistryError("invalid schema_sha256")
         if type(raw["read_allowed"]) is not bool or type(raw["write_allowed"]) is not bool:
