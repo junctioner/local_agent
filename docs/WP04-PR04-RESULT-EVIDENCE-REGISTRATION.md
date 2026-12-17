@@ -75,3 +75,21 @@ Get-Content .\\artifacts\\unittest-wp04-pr04.log -Tail 30
 
 Acceptance remains pending until the local Windows results and GitHub Actions
 Windows job both pass.
+
+
+## Native Host runtime integration
+
+The current `NativeHostTaskIntakeRuntime` now composes the result/evidence
+registration service over the same current-schema SQLite Unit of Work factory.
+It exposes internal Host methods for:
+
+- Host-originated result registration (source is fixed to `host_internal`).
+- Evidence registration from bytes received by the Host (source is fixed to
+  `native_host`; the Host computes the digest).
+- Evidence byte-digest verification (the caller must provide the bytes again).
+
+These are runtime integration methods, not newly negotiated Native Messaging
+capabilities. No new wire message type is exposed to the Firefox extension in
+this change. Existing task submit/query and legacy result-read behavior remain
+unchanged. Every returned result explicitly keeps `execution_verified=false`
+and `execution_enabled=false`; digest verification proves byte integrity only.
