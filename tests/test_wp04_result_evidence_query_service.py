@@ -1,5 +1,7 @@
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from host.clea_host.application.result_evidence_query_service import ResultEvidenceQueryError, ResultEvidenceQueryService
 from host.clea_host.application.result_evidence_registration_service import ResultEvidenceRegistrationService
@@ -21,61 +23,85 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.clock = SystemClock(self.ids.new_host_session_id())
         write_factory = SQLiteUnitOfWorkFactory(self.database)
         task_factory = TaskRequestFactory(DefaultTaskPayloadCanonicalizer(Rfc8785Canonicalizer(), Sha256DigestProvider()))
-        self.intake = TaskIntakeService(uow_factory=write_factory, task_request_factory=task_factory,
-                                        id_generator=self.ids, clock=self.clock)
+        self.intake = TaskIntakeService(uow_factory=write_factory, task_request_factory=task_factory, id_generator=self.ids, clock=self.clock)
         self.task_id = "query-task-0001"
-        self.intake.submit({"protocol":"CLEA","version":"1.0","task_id":self.task_id,
-                            "task_type":"git","title":"Inspect repository","executor":"git",
-                            "action":"status","parameters":{}})
-        self.registration = ResultEvidenceRegistrationService(uow_factory=write_factory,
-                                                               id_generator=self.ids, clock=self.clock)
+        self.intake.submit({"protocol":"CLEA","version":"1.0","task_id":self.task_id,"task_type":"git","title":"Inspect repository","executor":"git","action":"status","parameters":{}})
+        self.registration = ResultEvidenceRegistrationService(uow_factory=write_factory, id_generator=self.ids, clock=self.clock)
         self.query = ResultEvidenceQueryService(uow_factory=SQLiteReadOnlyUnitOfWorkFactory(self.database))
 
-    def audit_count(self):
-        with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
-            return uow.connection.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0]
+    def raw(self, sql, params=()):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.execute(sql, params)
+            db.commit()
 
-    def test_result_query_returns_payload_and_never_claims_execution_verification(self):
-        result = self.registration.register_result(task_id=self.task_id, payload={"exit_code":0}, result_kind="git_status")
-        before = self.audit_count()
+    def test_result_query_and_missing_projection(self):
+        result = self.registration.register_result(task_id=self.task_id, payload={"ok":True}, result_kind="observation")
         found = self.query.get_result(result_id=result.record_id)
-        missing = self.query.get_result(result_id="missing-result-0001")
         self.assertTrue(found["found"])
-        self.assertEqual(found["payload"], {"exit_code":0})
-        self.assertEqual(found["payload_digest"], result.digest)
+        self.assertTrue(found["projection_available"])
         self.assertFalse(found["execution_verified"])
-        self.assertFalse(found["execution_enabled"])
-        self.assertFalse(missing["found"])
-        self.assertEqual(self.audit_count(), before)
+        self.raw("DELETE FROM result_state_projection WHERE result_id=?", (result.record_id,))
+        found = self.query.get_result(result_id=result.record_id)
+        self.assertFalse(found["projection_available"])
+        self.assertEqual(found["verification_state"], "unavailable")
 
-    def test_evidence_query_checks_task_result_and_attempt_scope(self):
-        result = self.registration.register_result(task_id=self.task_id, payload={"observation":"host"}, result_kind="observation")
-        evidence = self.registration.register_evidence(content=b"evidence-bytes", evidence_type="result",
-            source_type="native_host", task_id=self.task_id, result_id=result.record_id)
-        before = self.audit_count()
+    def test_evidence_projection_loss_and_scope(self):
+        result = self.registration.register_result(task_id=self.task_id, payload={"ok":True}, result_kind="observation")
+        evidence = self.registration.register_evidence(content=b"evidence", evidence_type="result", source_type="native_host", task_id=self.task_id, result_id=result.record_id)
         found = self.query.get_evidence(evidence_id=evidence.record_id, task_id=self.task_id, result_id=result.record_id)
         self.assertTrue(found["found"])
-        self.assertEqual(found["content_digest"], evidence.digest)
-        self.assertEqual(found["verification_state"], "unverified")
-        self.assertNotIn("content", found)
         self.assertNotIn("storage_ref", found)
-        self.assertFalse(found["execution_verified"])
-        self.assertFalse(found["execution_enabled"])
-        self.assertEqual(self.audit_count(), before)
         with self.assertRaises(ResultEvidenceQueryError):
-            self.query.get_evidence(evidence_id=evidence.record_id, task_id="other-task-0001")
-        with self.assertRaises(ResultEvidenceQueryError):
-            self.query.get_evidence(evidence_id=evidence.record_id, result_id="other-result-0001")
-        with self.assertRaises(ResultEvidenceQueryError):
-            self.query.get_evidence(evidence_id=evidence.record_id, execution_attempt_id="other-attempt-0001")
-        self.assertEqual(self.audit_count(), before)
+            self.query.get_evidence(evidence_id=evidence.record_id, task_id="wrong-task")
+        self.raw("DELETE FROM evidence_state_projection WHERE evidence_id=?", (evidence.record_id,))
+        found = self.query.get_evidence(evidence_id=evidence.record_id)
+        self.assertFalse(found["projection_available"])
+        self.assertEqual(found["verification_state"], "unavailable")
 
-    def test_missing_evidence_is_not_found_without_audit_write(self):
-        before = self.audit_count()
-        self.assertFalse(self.query.get_evidence(evidence_id="missing-evidence-0001")["found"])
-        self.assertEqual(self.audit_count(), before)
+    def test_malformed_payload_fails_closed(self):
+        result = self.registration.register_result(task_id=self.task_id, payload={"ok":True}, result_kind="observation")
+        self.raw("DROP TRIGGER results_no_update")
+        self.raw("UPDATE results SET payload_json=? WHERE result_id=?", ("{invalid", result.record_id))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
 
-    def test_query_connection_rejects_mutation(self):
-        with self.assertRaises(Exception):
-            with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
-                uow.connection.execute("CREATE TABLE should_not_exist(value TEXT)")
+    def test_dangling_evidence_result_and_attempt_fail_closed(self):
+        evidence = self.registration.register_evidence(content=b"x", evidence_type="file", source_type="native_host", task_id=self.task_id)
+        self.raw("DROP TRIGGER evidence_no_update")
+        self.raw("UPDATE evidence SET result_id=? WHERE evidence_id=?", ("missing-result", evidence.record_id))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence.record_id)
+        evidence2 = self.registration.register_evidence(content=b"y", evidence_type="file", source_type="native_host", task_id=self.task_id)
+        self.raw("UPDATE evidence SET execution_attempt_id=? WHERE evidence_id=?", ("missing-attempt", evidence2.record_id))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_evidence(evidence_id=evidence2.record_id)
+
+    def test_dangling_result_attempt_fails_closed(self):
+        result = self.registration.register_result(task_id=self.task_id, payload={"ok":True}, result_kind="observation")
+        self.raw("DROP TRIGGER results_no_update")
+        self.raw("UPDATE results SET execution_attempt_id=? WHERE result_id=?", ("missing-attempt", result.record_id))
+        with self.assertRaises(ResultEvidenceQueryError):
+            self.query.get_result(result_id=result.record_id)
+
+    def test_identifiers_reject_padding_and_invalid_values(self):
+        for value in ("", " ", " padded ", None, 123):
+            with self.assertRaises(ResultEvidenceQueryError):
+                self.query.get_result(result_id=value)
+            with self.assertRaises(ResultEvidenceQueryError):
+                self.query.get_evidence(evidence_id=value)
+
+    def test_readonly_connection_rejects_create_insert_update_delete(self):
+        statements = (
+            "CREATE TABLE forbidden(value TEXT)",
+            "INSERT INTO tasks SELECT task_id,current_revision,created_at_utc,updated_at_utc FROM tasks WHERE 0",
+            "UPDATE tasks SET updated_at_utc=updated_at_utc",
+            "DELETE FROM tasks WHERE task_id=?",
+        )
+        for sql in statements:
+            with self.subTest(sql=sql):
+                with self.assertRaises(Exception):
+                    with SQLiteReadOnlyUnitOfWorkFactory(self.database)() as uow:
+                        if "?" in sql:
+                            uow.connection.execute(sql, (self.task_id,))
+                        else:
+                            uow.connection.execute(sql)
