@@ -32,6 +32,7 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
   self.assertEqual(actual, EXPECTED_MANIFEST_SHA256, f"ACTUAL_MANIFEST_SHA256={actual}")
 
 
+
  def test_schema_digest_debug_first_mismatch(self):
   import hashlib, json
   from importlib import resources
@@ -39,10 +40,11 @@ class CanonicalEventSchemaCatalogTests(unittest.TestCase):
   from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
   package=resources.files("host.clea_host.contracts")
   manifest=json.loads(package.joinpath("events/manifest.json").read_bytes())
-  canon=Rfc8785Canonicalizer()
+  canon=Rfc8785Canonicalizer(); mismatches=[]
   for entry in manifest["entries"]:
    schema=json.loads(package.joinpath(entry["schema_resource_path"]).read_bytes())
    actual=hashlib.sha256(canon.canonicalize(ImmutableJsonObject(schema))).hexdigest()
-   self.assertEqual(actual, entry["schema_sha256"], f"SCHEMA_DIGEST_MISMATCH {entry['event_type']}@{entry['schema_version']} actual={actual} expected={entry['schema_sha256']}")
+   if actual != entry["schema_sha256"]: mismatches.append({"path":entry["schema_resource_path"],"actual":actual})
+  self.assertEqual(mismatches, [], f"SCHEMA_DIGEST_MISMATCHES={json.dumps(mismatches,sort_keys=True)}")
 
 if __name__=='__main__': unittest.main()
