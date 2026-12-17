@@ -70,7 +70,7 @@ class ResultEvidenceQueryService:
             params.extend(("$." + id_field, record_id, task_id))
         rows = db.execute(
             f"""SELECT event_id,event_type,event_schema_version,task_id,
-                       execution_attempt_id,transaction_id,outcome,reason_code,sequence_no,payload_json
+                       execution_attempt_id,transaction_id,transaction_ordinal,outcome,reason_code,sequence_no,payload_json
                 FROM audit_events
                 WHERE {where}
                 ORDER BY sequence_no ASC""",
@@ -119,6 +119,39 @@ class ResultEvidenceQueryService:
             raise ResultEvidenceQueryError(f"{label} projection disagrees with authoritative audit events")
 
     @staticmethod
+    def _assert_transaction_group(db, events, expected_purpose):
+        if not events:
+            raise ResultEvidenceQueryError("audit transaction group is empty")
+        transaction_ids = {event["transaction_id"] for event in events}
+        if len(transaction_ids) != 1 or not next(iter(transaction_ids)):
+            raise ResultEvidenceQueryError("audit lifecycle events do not share one transaction")
+        transaction_id = next(iter(transaction_ids))
+        transaction = db.execute(
+            """SELECT purpose,expected_event_count,first_sequence,last_sequence
+               FROM audit_transactions WHERE transaction_id=?""",
+            (transaction_id,),
+        ).fetchone()
+        if transaction is None or transaction["purpose"] != expected_purpose:
+            raise ResultEvidenceQueryError("audit transaction purpose or metadata is missing")
+        rows = db.execute(
+            """SELECT event_id,transaction_ordinal,sequence_no
+               FROM audit_events WHERE transaction_id=?
+               ORDER BY transaction_ordinal ASC""",
+            (transaction_id,),
+        ).fetchall()
+        expected_ids = [event["event_id"] for event in events]
+        if (len(rows) != transaction["expected_event_count"]
+                or len(rows) != len(events)
+                or [row["event_id"] for row in rows] != expected_ids
+                or [row["transaction_ordinal"] for row in rows] != list(range(1, len(rows) + 1))
+                or not rows
+                or rows[0]["sequence_no"] != transaction["first_sequence"]
+                or rows[-1]["sequence_no"] != transaction["last_sequence"]
+                or any(rows[index]["sequence_no"] + 1 != rows[index + 1]["sequence_no"]
+                       for index in range(len(rows) - 1))):
+            raise ResultEvidenceQueryError("audit transaction group is incomplete or inconsistent")
+
+    @staticmethod
     def _assert_result_lifecycle(events):
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
@@ -165,6 +198,9 @@ class ResultEvidenceQueryService:
         received = [event for event in events if event["event_type"] == "result.received"]
         normalized = [event for event in events if event["event_type"] == "result.normalized"]
         received_event, normalized_event = received[0], normalized[0]
+        ResultEvidenceQueryService._assert_transaction_group(
+            db, (received_event, normalized_event), "result_ingestion"
+        )
         for event in (received_event, normalized_event):
             if (event["task_id"] != row["task_id"]
                     or event["execution_attempt_id"] != row["execution_attempt_id"]
@@ -247,6 +283,11 @@ class ResultEvidenceQueryService:
         ResultEvidenceQueryService._assert_evidence_source_trust(events, row["source_type"])
         registered = [event for event in events if event["event_type"] == "evidence.registered"]
         registration = registered[0]
+        registration_group = [event for event in events
+                              if event["transaction_id"] == registration["transaction_id"]]
+        ResultEvidenceQueryService._assert_transaction_group(
+            db, registration_group, "evidence_verification"
+        )
         payload = registration["payload"]
         if (registration["task_id"] != row["task_id"]
                 or registration["execution_attempt_id"] != row["execution_attempt_id"]

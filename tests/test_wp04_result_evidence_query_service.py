@@ -422,6 +422,31 @@ class ResultEvidenceQueryServiceTests(unittest.TestCase):
         self.assertEqual(found["verification_state"], "rejected")
         self.assertTrue(found["projection_available"])
 
+    def test_result_query_rejects_incomplete_registration_transaction_group(self):
+        result = self.registration.register_result(
+            task_id=self.task_id, payload={"ok": True}, result_kind="observation"
+        )
+        with closing(sqlite3.connect(self.database)) as db:
+            db.row_factory = sqlite3.Row
+            tx = db.execute(
+                "SELECT transaction_id FROM audit_events "
+                "WHERE event_type='result.received' AND payload_json LIKE ?",
+                ("%" + result.record_id + "%",),
+            ).fetchone()
+            triggers = db.execute(
+                "SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit_transactions'"
+            ).fetchall()
+            for trigger in triggers:
+                name = trigger["name"].replace('"', '""')
+                db.execute('DROP TRIGGER "' + name + '"')
+            db.execute(
+                "UPDATE audit_transactions SET expected_event_count=1 WHERE transaction_id=?",
+                (tx["transaction_id"],),
+            )
+            db.commit()
+        with self.assertRaisesRegex(ResultEvidenceQueryError, "transaction group"):
+            self.query.get_result(result_id=result.record_id)
+
     def test_result_lifecycle_rejects_events_after_terminal_verification(self):
         received = {"event_type":"result.received","sequence_no":1}
         normalized = {"event_type":"result.normalized","sequence_no":2}
