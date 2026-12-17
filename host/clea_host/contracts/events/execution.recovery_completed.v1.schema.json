@@ -9,12 +9,12 @@
     "scanned_count": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9223372036854776000
+      "maximum": 9007199254740991
     },
     "classified_count": {
       "type": "integer",
       "minimum": 1,
-      "maximum": 9223372036854776000
+      "maximum": 9007199254740991
     },
     "unresolved_count": {
       "type": "integer",
