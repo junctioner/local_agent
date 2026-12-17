@@ -300,7 +300,7 @@ class AuditProjectionReducerTests(unittest.TestCase):
                     request_revision,actor_type,actor_id,source,outcome,reason_code,
                     payload_json,previous_event_hash,event_hash)
                    VALUES('evt_result_received','result.received',2,?,?,?,7,'txn_result_received',
-                          1,?,1,?,'host','test','test','observed',NULL,?,?,?)""",
+                          1,?,1,'host','test','test','observed',NULL,?,?,?)""",
                 (recorded, recorded, "host_projection_test", task_id, result_id,
                  json.dumps({"result_id":result_id,"source_type":"mock","payload_digest":digest},separators=(",",":")),
                  "3" * 64, "4" * 64),
