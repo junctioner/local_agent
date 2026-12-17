@@ -71,6 +71,15 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.result_evidence_registration_service import (
+            ResultEvidenceRegistrationService,
+        )
+        self._result_evidence_service = ResultEvidenceRegistrationService(
+            uow_factory=self._write_uow_factory,
+            id_generator=self._ids,
+            clock=self._clock,
+        )
+
     def _verify_schema(self) -> None:
         try:
             with self._read_uow_factory() as uow:
@@ -117,6 +126,63 @@ class NativeHostTaskIntakeRuntime:
             "status": "rejected",
             "code": result.reason_code or "TASK_REJECTED",
             "message": "Task failed CLEA Task Protocol validation",
+            "execution_enabled": False,
+        }
+
+    def register_result(self, *, task_id: str, payload: dict[str, Any],
+                        result_kind: str = "host_observation") -> dict[str, Any]:
+        """Register a Host-originated observation; never marks execution verified."""
+        result = self._result_evidence_service.register_result(
+            task_id=task_id,
+            payload=payload,
+            result_kind=result_kind,
+            source_type="host_internal",
+        )
+        return {
+            "registered": True,
+            "result_id": result.record_id,
+            "digest": result.digest,
+            "execution_verified": False,
+            "execution_enabled": False,
+        }
+
+    def register_evidence(self, *, content: bytes, evidence_type: str,
+                          task_id: str | None = None,
+                          execution_attempt_id: str | None = None,
+                          result_id: str | None = None,
+                          storage_ref: str | None = None) -> dict[str, Any]:
+        """Register bytes supplied to the Host, with Host-owned source attribution."""
+        result = self._result_evidence_service.register_evidence(
+            content=content,
+            evidence_type=evidence_type,
+            source_type="native_host",
+            task_id=task_id,
+            execution_attempt_id=execution_attempt_id,
+            result_id=result_id,
+            storage_ref=storage_ref,
+        )
+        return {
+            "registered": True,
+            "evidence_id": result.record_id,
+            "digest": result.digest,
+            "execution_verified": False,
+            "execution_enabled": False,
+        }
+
+    def verify_evidence_digest(self, *, evidence_id: str, content: bytes,
+                               expected_digest: str) -> dict[str, Any]:
+        """Verify byte integrity only; this is not execution verification."""
+        result = self._result_evidence_service.verify_evidence_digest(
+            evidence_id=evidence_id,
+            content=content,
+            expected_digest=expected_digest,
+        )
+        return {
+            "verified": result.status == "verified",
+            "evidence_id": result.record_id,
+            "digest": result.digest,
+            "verification_status": result.status,
+            "execution_verified": False,
             "execution_enabled": False,
         }
 
