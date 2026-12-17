@@ -1,6 +1,9 @@
 import hashlib
 import json
 import unittest
+from pathlib import Path
+
+from host.clea_host.contracts.catalog import EXPECTED_MANIFEST_SHA256
 
 from host.clea_host.domain.immutable_json import ImmutableJsonObject
 from host.clea_host.infrastructure.jcs_canonicalizer import Rfc8785Canonicalizer
@@ -50,6 +53,20 @@ class EventSchemaRegistryTests(unittest.TestCase):
             resource_reader=lambda name: source[name],
             enforce_canonical_counts=enforce_counts,
         )
+
+    def test_default_manifest_digest_pin_matches_package_resource(self):
+        manifest_path = (
+            Path(__file__).parents[1]
+            / "host"
+            / "clea_host"
+            / "contracts"
+            / "events"
+            / "manifest.json"
+        )
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        canonical = self.canonicalizer.canonicalize(ImmutableJsonObject(manifest))
+        actual = hashlib.sha256(canonical).hexdigest()
+        self.assertEqual(actual, EXPECTED_MANIFEST_SHA256, f"actual manifest digest: {actual}")
 
     def test_load_and_lookup_registered_schema(self):
         registry = self.make_registry()
