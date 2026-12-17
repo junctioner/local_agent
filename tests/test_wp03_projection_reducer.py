@@ -4,7 +4,9 @@ import unittest
 from pathlib import Path
 
 from host.clea_host.contracts.catalog import build_default_event_schema_registry
-from host.clea_host.infrastructure.audit import (\n    AuditProjectionReducer, AuditResultEvidenceProjectionReducer, ProjectionReducerError,\n)
+from host.clea_host.infrastructure.audit import (
+    AuditProjectionReducer, AuditResultEvidenceProjectionReducer, ProjectionReducerError,
+)
 from host.clea_host.infrastructure.sqlite.bootstrap import SQLiteFreshInstallBootstrap
 from host.clea_host.infrastructure.sqlite.unit_of_work import (
     SQLiteReadOnlyUnitOfWorkFactory,
