@@ -1,6 +1,6 @@
 (() => {
-  const BEGIN = "<!-- CLEA:BEGIN -->";
-  const END = "<!-- CLEA:END -->";
+  const BEGIN = "[[CLEA:BEGIN]]";
+  const END = "[[CLEA:END]]";
   const MAX_BLOCK_LENGTH = 64 * 1024;
   const REQUIRED = ["protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"];
   const ALLOWED = new Set([...REQUIRED, "description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"]);
@@ -35,7 +35,7 @@
 
   function parseResponse(record) {
     if (record?.role !== "assistant" || !Array.isArray(record.content)) return [];
-    const source = record.content.filter(item => item.type === "text").map(item => item.text || "").join("\n");
+    const source = record.content.filter(item => item && (item.type === "text" || item.type === "code")).map(item => typeof item.text === "string" ? item.text : "").filter(Boolean).join("\n");
     const results = [];
     let cursor = 0;
     while (true) {
