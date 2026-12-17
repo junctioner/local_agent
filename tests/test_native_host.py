@@ -392,6 +392,48 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertFalse(database.exists())
             self.assertEqual(stderr.getvalue(), "")
 
+    def test_production_native_host_routes_submit_and_query_through_task_intake(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "CLEA" / "state-v2.sqlite3"
+            incoming = (
+                frame(envelope("hello", "hello-current-runtime", {
+                    "supported_versions": [1],
+                    "extension_build": "test",
+                    "requested_capabilities": ["health_check", "task_submit", "task_query"],
+                }))
+                + frame(envelope("task_submit", "submit-current-runtime", {"task": self.valid_task()}))
+                + frame(envelope("task_get", "query-current-runtime", {"task_id": "clea-task-0001"}))
+            )
+            stdout = io.BytesIO()
+            stderr = io.StringIO()
+            with patch("host.clea_native_host.default_database_path", return_value=database):
+                result = serve(io.BytesIO(incoming), stdout, stderr)
+            self.assertEqual(result, 0)
+            self.assertEqual(stderr.getvalue(), "")
+            output = io.BytesIO(stdout.getvalue())
+            self.assertEqual(read_frame(output)["message_type"], "hello_ack")
+            submitted = read_frame(output)
+            self.assertEqual(submitted["message_type"], "task_ack")
+            self.assertTrue(submitted["payload"]["accepted"])
+            self.assertEqual(submitted["payload"]["status"], "received")
+            self.assertIn("task_digest", submitted["payload"])
+            queried = read_frame(output)
+            self.assertEqual(queried["message_type"], "task_query_ack")
+            self.assertTrue(queried["payload"]["found"])
+            self.assertEqual(queried["payload"]["status"], "received")
+            self.assertNotIn("payload_json", queried["payload"])
+            self.assertFalse(queried["payload"]["execution_enabled"])
+
+            from host.clea_host.infrastructure.sqlite.unit_of_work import SQLiteReadOnlyUnitOfWorkFactory
+            with SQLiteReadOnlyUnitOfWorkFactory(database)() as uow:
+                events = uow.connection.execute(
+                    "SELECT event_type FROM audit_events ORDER BY sequence_no"
+                ).fetchall()
+            self.assertEqual(
+                [row["event_type"] for row in events],
+                ["task.received", "task.schema_validated"],
+            )
+
     def test_production_serve_lazily_creates_database_on_task_submit(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "CLEA" / "state.sqlite3"
