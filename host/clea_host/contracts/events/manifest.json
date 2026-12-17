@@ -566,7 +566,7 @@
       "event_type": "policy.evaluated",
       "schema_version": 2,
       "schema_resource_path": "events/v2/policy.evaluated.v2.schema.json",
-      "schema_sha256": "6bde95205639489ade702874165e8c03b3a21586e96a761db30fcf4bd13b2982",
+      "schema_sha256": "64b27101c049f6c1796bb4fd005533d52bcfbed852f9bc6c42bde75366866c7c",
       "read_allowed": true,
       "write_allowed": true,
       "introduced_in": "M2.7.3"

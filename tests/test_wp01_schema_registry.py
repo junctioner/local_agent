@@ -157,6 +157,28 @@ class EventSchemaRegistryTests(unittest.TestCase):
                 checked += 1
         self.assertEqual(checked, 10)
 
+    def test_policy_evaluated_schema_closes_binding_digest_and_opaque_ids(self):
+        root = Path(__file__).parents[1] / "host" / "clea_host" / "contracts"
+        schema = json.loads(
+            (root / "events" / "v2" / "policy.evaluated.v2.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        opaque_id_pattern = r"^[\x21-\x7E]+$"
+        self.assertEqual(schema["properties"]["evaluation_id"]["pattern"], opaque_id_pattern)
+        self.assertEqual(
+            schema["properties"]["resource_summary"]["properties"]["root_id"]["pattern"],
+            opaque_id_pattern,
+        )
+        binding_rule = next(
+            rule for rule in schema["allOf"]
+            if set(rule.get("if", {}).get("required", [])) == {
+                "policy_digest", "resource_digest", "effective_parameters_digest"
+            }
+        )
+        self.assertEqual(binding_rule["then"]["required"], ["policy_binding_digest"])
+        self.assertEqual(binding_rule["else"]["not"]["required"], ["policy_binding_digest"])
+
     def test_default_registry_loads_all_77_packaged_schema_resources(self):
         registry = build_default_event_schema_registry()
         manifest_path = (
