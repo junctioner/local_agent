@@ -44,7 +44,7 @@ function createHarness(initialStatus = "observed", sendMessage) {
     requestAnimationFrame: callback => queueMicrotask(callback),
     window: {
       setTimeout: (callback, delay) => {
-        const timer = { callback, delay, cancelled: false };
+        const timer = { callback, delay, cancelled: false, fired: false };
         timers.push(timer);
         return timer;
       },
@@ -70,7 +70,7 @@ function createHarness(initialStatus = "observed", sendMessage) {
     get record() { return record; },
     set record(value) { record = value; },
     mutate: callback => { callback(record); mutationCallback([]); },
-    runTimer: timer => { if (!timer.cancelled) timer.callback(); },
+    runTimer: timer => { if (!timer.cancelled && !timer.fired) { timer.fired = true; timer.callback(); } },
     flush: () => new Promise(resolve => setImmediate(resolve))
   };
 }
@@ -132,12 +132,12 @@ test("failed upsert retries after backoff and successful retry remains deduplica
   h.runTimer(h.timers[0]);
   await h.flush();
   assert.equal(h.sendCount, 1);
-  const retryTimer = h.timers.find(timer => timer.delay === 500 && !timer.cancelled);
+  const retryTimer = h.timers.find(timer => timer.delay === 500 && !timer.cancelled && !timer.fired);
   assert.ok(retryTimer, "failed upsert should schedule the existing 500ms retry");
 
   h.runTimer(retryTimer);
   await h.flush();
-  const retryStabilityTimer = h.timers.filter(timer => timer.delay === 500 && !timer.cancelled).at(-1);
+  const retryStabilityTimer = h.timers.filter(timer => timer.delay === 500 && !timer.cancelled && !timer.fired).at(-1);
   assert.ok(retryStabilityTimer, "retry scan must pass through stability gate again");
   h.runTimer(retryStabilityTimer);
   await h.flush();
