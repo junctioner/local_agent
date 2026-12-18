@@ -68,3 +68,14 @@ h2{font-size:14px;margin:0 0 6px}
 #refresh-generation-diagnostic{justify-self:start;font:inherit;font-size:12px;padding:5px 8px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer;margin-top:8px}
 #refresh-generation-diagnostic:disabled{opacity:.55;cursor:wait}
 .diagnostics h3{font-size:12px;margin:10px 0 5px}
+
+/* Collapsible protocol diagnostics and conversation records */
+.protocol-logs{margin-top:10px;border-top:1px solid color-mix(in srgb,CanvasText 12%,transparent);padding-top:8px}
+.protocol-logs summary{font-size:12px;color:GrayText;cursor:pointer}
+#protocol-log-count{margin-left:4px}
+.protocol-log{padding:7px 0;border-top:1px solid color-mix(in srgb,CanvasText 10%,transparent);display:grid;gap:3px;font-size:11px}
+.protocol-log strong{overflow-wrap:anywhere}
+.record-details>summary{cursor:pointer;list-style:disclosure-closed}
+.record-details[open]>summary{list-style:disclosure-open}
+.record-details .record-title{display:inline;font-weight:600}
+.record-details .record-content{padding-top:7px}
