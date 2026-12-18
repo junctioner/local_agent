@@ -19,7 +19,10 @@
     <button id="native-check" type="button">检查 Windows Native Host</button>
     <p id="native-status" role="status">尚未检查 Native Host</p>
   </section>
-  <section class="summary"><strong id="count">0</strong><span>条已采集响应</span></section>
+  <details class="summary response-records" open>
+    <summary><strong id="count">0</strong><span>条已采集响应</span></summary>
+    <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
+  </details>
   <section class="backup-section" aria-label="本地数据备份">
     <button id="export-backup" type="button">导出本地数据备份（JSON）</button>
     <p id="backup-status" role="status">仅导出本扩展的响应记录、协议任务和冲突记录；不会上传数据。</p>
@@ -31,6 +34,10 @@
       <p class="empty">等待诊断数据…</p>
     </div>
     <h3>生成状态 DOM 证据（不包含回复正文）</h3>
+    <div class="generation-diagnostic-tools">
+      <button id="copy-generation-diagnostic" type="button" disabled>复制诊断数据</button>
+      <span id="generation-diagnostic-copy-status" role="status">尚未读取诊断数据</span>
+    </div>
     <pre id="generation-diagnostic" class="result-output">尚未读取</pre>
   </details>
   <section class="protocol-section">
@@ -43,8 +50,6 @@
       <div id="protocol-logs" aria-live="polite"><p class="empty">等待协议识别记录…</p></div>
     </details>
   </section>
-  <h2>响应记录</h2>
-  <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
   <script src="../extension/message-contract.js"></script>
   <script src="../extension/build-info.js"></script>
   <script src="sidebar.js"></script>
