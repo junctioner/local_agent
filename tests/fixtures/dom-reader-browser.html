@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLEA DOM Reader Browser Fixture</title>
+  <style>
+    body { font: 16px system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    pre { padding: 1rem; background: #f3f4f6; overflow: auto; }
+    .toolbar { color: #555; font-size: .9rem; }
+    #result { white-space: pre-wrap; padding: 1rem; border: 1px solid #aaa; }
+    .pass { color: #087a38; } .fail { color: #b42318; }
+  </style>
+</head>
+<body>
+  <h1>CLEA DOM Reader native-browser fixture</h1>
+  <p>This fixture uses the browser's real DOM implementation. It is a local compatibility smoke test, not a capture of ChatGPT's live DOM.</p>
+  <main id="assistant-message" data-dil-response data-dil-message-id="fixture-assistant-001">
+    <p>Before the first code block.</p>
+    <div data-testid="code-block">
+      <div class="toolbar" data-testid="code-toolbar">
+        <span data-language="javascript">javascript</span>
+        <button type="button" aria-label="Copy code">Copy code</button>
+      </div>
+      <pre><code class="language-javascript">function hello() {
+    return "CLEA";
+}</code></pre>
+    </div>
+    <p>Between code and writing block.</p>
+    <section data-testid="writing-block">
+      <h2>Writing Block title</h2>
+      <p>First paragraph of the draft.</p>
+      <ul><li>First item</li><li>Second item</li></ul>
+      <button type="button" aria-label="Copy writing block">Copy writing block</button>
+      <div data-markdown-copy="exclude">Toolbar-only content</div>
+      <div aria-hidden="true">Hidden duplicate content</div>
+    </section>
+    <p>After the Writing Block.</p>
+    <pre><code class="language-powershell">$value = 1
+Write-Output $value</code></pre>
+  </main>
+  <h2>Result</h2>
+  <pre id="result">Running…</pre>
+  <script src="../../content/adapters/chatgpt/target-block-extractor.js"></script>
+  <script src="./dom-reader-browser-fixture.js"></script>
+</body>
+</html>

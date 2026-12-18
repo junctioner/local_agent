@@ -116,3 +116,78 @@ test("message reader attaches target_blocks to the stored message record", () =>
   assert.deepEqual(targetBlocks.map(block => block.type), ["text", "code"]);
   assert.equal(targetBlocks[1].text, "print(1)");
 });
+
+
+test("extracts multiple Writing Blocks independently without swallowing surrounding text", () => {
+  const root = el("div", {},
+    el("p", {}, txt("Before first")),
+    el("section", { "data-testid": "writing-block" }, el("h2", {}, txt("First")), el("p", {}, txt("First body"))),
+    el("p", {}, txt("Between blocks")),
+    el("article", { "data-type": "writing_block" }, el("p", {}, txt("Second body"))),
+    el("p", {}, txt("After second")));
+  const result = extract(root);
+  assert.deepEqual(result.blocks.map(block => block.type), [
+    "text", "writing_block", "text", "writing_block", "text"
+  ]);
+  assert.equal(result.blocks[1].text, "First\nFirst body");
+  assert.equal(result.blocks[3].text, "Second body");
+  assert.equal(result.blocks[0].text, "Before first");
+  assert.equal(result.blocks[2].text, "Between blocks");
+  assert.equal(result.blocks[4].text, "After second");
+});
+
+test("treats a nested semantic marker as part of its outer Writing Block, not a duplicate", () => {
+  const root = el("div", {},
+    el("section", { "data-testid": "writing-block" },
+      el("div", { "data-block-type": "document-block" },
+        el("p", {}, txt("Nested document content")))));
+  const result = extract(root);
+  assert.equal(result.blocks.length, 1);
+  assert.equal(result.blocks[0].type, "writing_block");
+  assert.equal(result.blocks[0].text, "Nested document content");
+});
+
+test("excludes controls, hidden content, and copy-toolbar text from Writing Block body", () => {
+  const root = el("div", {},
+    el("section", { "data-testid": "writing-block" },
+      el("p", {}, txt("Visible body")),
+      el("button", {}, txt("Copy writing block")),
+      el("div", { "aria-hidden": "true" }, txt("Hidden duplicate")),
+      el("div", { "data-markdown-copy": "exclude" }, txt("Toolbar copy text")),
+      el("script", {}, txt("script payload"))));
+  const result = extract(root);
+  assert.equal(result.blocks.length, 1);
+  assert.equal(result.blocks[0].text, "Visible body");
+  assert.equal(result.blocks[0].text.includes("Copy writing block"), false);
+  assert.equal(result.blocks[0].text.includes("Hidden duplicate"), false);
+  assert.equal(result.blocks[0].text.includes("Toolbar copy text"), false);
+  assert.equal(result.blocks[0].text.includes("script payload"), false);
+});
+
+test("does not promote generic editor and document labels to Writing Blocks", () => {
+  const root = el("div", {},
+    el("div", { "data-testid": "editor-toolbar" }, txt("Editor controls")),
+    el("div", { "data-kind": "document" }, txt("Ordinary document label")),
+    el("div", { "data-testid": "writing-toolbar" }, txt("Writing controls")));
+  const result = extract(root);
+  assert.deepEqual(result.blocks.map(block => block.type), ["text"]);
+  assert.match(result.blocks[0].text, /Editor controls/);
+  assert.match(result.blocks[0].text, /Ordinary document label/);
+  assert.match(result.blocks[0].text, /Writing controls/);
+});
+
+test("preserves mixed code and Writing Block order and exact code whitespace", () => {
+  const code = "function test() {\n    return 42;\n}";
+  const root = el("div", {},
+    el("p", {}, txt("Intro")),
+    el("pre", {}, el("code", { class: "language-javascript" }, txt(code))),
+    el("section", { "data-testid": "writing-block" }, el("p", {}, txt("Draft body"))),
+    el("pre", {}, el("code", { class: "language-powershell" }, txt("$value = 1\nWrite-Output $value"))));
+  const result = extract(root);
+  assert.deepEqual(result.blocks.map(block => block.type), ["text", "code", "writing_block", "code"]);
+  assert.equal(result.blocks[1].text, code);
+  assert.equal(result.blocks[1].language, "javascript");
+  assert.equal(result.blocks[2].text, "Draft body");
+  assert.equal(result.blocks[3].language, "powershell");
+  assert.equal(result.blocks[3].text, "$value = 1\nWrite-Output $value");
+});
