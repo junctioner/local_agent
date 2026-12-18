@@ -7,7 +7,11 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../extension/protocol-parser.js"), "utf8");
 const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp };
 vm.runInNewContext(source, sandbox);
-const parseResponse = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE;
+const parseResponseInSandbox = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE;
+// Normalize the VM-realm return value into the Node.js test realm.
+function parseResponse(record) {
+  return Array.from(parseResponseInSandbox(record));
+}
 
 function validTask(overrides = {}) {
   return {
