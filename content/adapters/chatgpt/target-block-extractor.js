@@ -36,7 +36,12 @@
     const flushText = () => {
       const text = textBuffer.replace(/\\r\\n?/g, "\\n").trim();
       textBuffer = "";
-      if (text) blocks.push({ type: "text", text });
+      if (text) blocks.push({
+        block_id: "dom:" + blocks.length,
+        type: "text",
+        text,
+        source: { tag_name: "TEXT", marker: null }
+      });
     };
     const push = (type, data, node, marker = null) => {
       blocks.push({
