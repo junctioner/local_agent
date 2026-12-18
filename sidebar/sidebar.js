@@ -226,20 +226,22 @@ nativeCheckButton?.addEventListener("click", checkNativeHost);
 
 globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections, checkNativeHost });
 
-function textContentOf(record) {
-  return record.content.find(item => item.type === "text")?.text || "";
+function contentItemsOf(record) {
+  return Array.isArray(record.target_blocks) && record.target_blocks.length
+    ? record.target_blocks
+    : (Array.isArray(record.content) ? record.content : []);
 }
 
 function fullContentOf(record) {
   const sections = [];
-  const text = textContentOf(record);
-  if (text) sections.push(text);
-  for (const item of record.content) {
-    if (item.type === "code" && item.text) sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
-    else if (item.type === "link" && item.url) sections.push(`\n链接：${item.label || item.url}\n${item.url}`);
-    else if (item.type === "image") sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
-    else if (item.type === "file") sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
-    else if (item.type === "table" && Array.isArray(item.rows)) sections.push("\n[表格]\n" + item.rows.map(row => row.join(" | ")).join("\n"));
+  for (const item of contentItemsOf(record)) {
+    if (item.type === "text" && item.text) sections.push(item.text);
+    else if (item.type === "code" && item.text) sections.push(`\\n\\n${item.language ? "[" + item.language + "]" : "[代码]"}\\n${item.text}`);
+    else if (item.type === "writing_block" && item.text) sections.push(`\\n\\n[WritingBlock]\\n${item.text}`);
+    else if (item.type === "link" && item.url) sections.push(`\\n链接：${item.label || item.url}\\n${item.url}`);
+    else if (item.type === "image") sections.push(`\\n[图片] ${item.alt || item.source || "未提供描述"}`);
+    else if (item.type === "file") sections.push(`\\n[附件] ${item.name || "未命名文件"}${item.url ? "\\n" + item.url : ""}${item.mime_type ? "\\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\\n大小： " + item.size_bytes + " bytes" : ""}\\n采集状态： ${item.acquisition_status || "metadata_only"}`);
+    else if (item.type === "table" && Array.isArray(item.rows)) sections.push("\\n[表格]\\n" + item.rows.map(row => row.join(" | ")).join("\\n"));
   }
   return sections.join("");
 }
@@ -541,7 +543,7 @@ function renderRecords(records) {
     const meta = document.createElement("div");
     meta.className = "meta";
     meta.textContent = new Date(record.captured_at).toLocaleString() +
-      " · " + record.content.length + " 个内容片段 · " + [...body].length + " 字";
+      " · " + contentItemsOf(record).length + " 个目标数据块 · " + [...body].length + " 字";
     article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });
