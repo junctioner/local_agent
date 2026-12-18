@@ -10,13 +10,13 @@
         attr(node, "data-markdown-copy") === "exclude") return "";
     return [...(node.childNodes || [])].map(nodeText).join("");
   };
-  const visibleText = node => nodeText(node).replace(/[\\t\\f\\v ]+/g, " ").trim();
-  const codeText = node => nodeText(node).replace(/\\r\\n?/g, "\\n");
+  const visibleText = node => nodeText(node).replace(/[\t\f\v ]+/g, " ").trim();
+  const codeText = node => nodeText(node).replace(/\r\n?/g, "\n");
   function languageOf(pre, code) {
     for (let node = code || pre; node; node = node.parentElement) {
       const declared = attr(node, "data-language");
       if (declared) return declared.trim().toLowerCase();
-      const match = (node.className || "").match(/(?:^|\\s)language-([A-Za-z0-9_+-]+)/);
+      const match = (node.className || "").match(/(?:^|\s)language-([A-Za-z0-9_+-]+)/);
       if (match) return match[1].toLowerCase();
     }
     return null;
@@ -24,7 +24,7 @@
   function writingMarker(node) {
     for (const name of ["data-block-type", "data-kind", "data-type", "data-testid"]) {
       const value = (attr(node, name) || "").toLowerCase().replace(/_/g, "-");
-      if (/(^|[\\s-])(writing-block|writingblock|document-block|documentblock)([\\s-]|$)/.test(value)) {
+      if (/(^|[\s-])(writing-block|writingblock|document-block|documentblock)([\s-]|$)/.test(value)) {
         return { attribute: name, value };
       }
     }
@@ -34,7 +34,7 @@
     const blocks = [];
     let textBuffer = "";
     const flushText = () => {
-      const text = textBuffer.replace(/\\r\\n?/g, "\\n").trim();
+      const text = textBuffer.replace(/\r\n?/g, "\n").trim();
       textBuffer = "";
       if (text) blocks.push({
         block_id: "dom:" + blocks.length,
@@ -85,12 +85,12 @@
         flushText();
         const link = tag === "A" ? node : node.querySelector?.("a[href],a[download]");
         const size = attr(node, "data-file-size") || attr(node, "data-size") || attr(node, "data-bytes");
-        const normalized = size == null ? "" : String(size).replace(/[,\\s]/g, "");
+        const normalized = size == null ? "" : String(size).replace(/[,\s]/g, "");
         push("file", {
           name: attr(node, "data-file-name") || attr(node, "download") || attr(link, "download") || visibleText(node) || null,
           url: link?.href || attr(node, "data-url") || attr(node, "data-download-url") || null,
           mime_type: attr(node, "data-mime-type") || attr(node, "data-content-type") || attr(node, "type") || attr(link, "type") || null,
-          size_bytes: /^\\d+(?:\\.\\d+)?$/.test(normalized) ? Number(normalized) : null,
+          size_bytes: /^\d+(?:\.\d+)?$/.test(normalized) ? Number(normalized) : null,
           attachment_id: attr(node, "data-attachment-id") || attr(node, "data-file-id") || null,
           acquisition_status: "metadata_only"
         }, node);
@@ -114,9 +114,9 @@
         push("link", { url: node.href, label: visibleText(node) || node.href }, node);
         return;
       }
-      if (BLOCK_TAGS.has(tag) && textBuffer && !/\\n$/.test(textBuffer)) textBuffer += "\\n";
+      if (BLOCK_TAGS.has(tag) && textBuffer && !/\n$/.test(textBuffer)) textBuffer += "\n";
       for (const child of node.childNodes || []) visit(child);
-      if (BLOCK_TAGS.has(tag) && textBuffer && !/\\n$/.test(textBuffer)) textBuffer += "\\n";
+      if (BLOCK_TAGS.has(tag) && textBuffer && !/\n$/.test(textBuffer)) textBuffer += "\n";
     }
     for (const child of root?.childNodes || []) visit(child);
     flushText();
