@@ -47,9 +47,9 @@ function read(root) {
 test("captures text and code in original DOM order and excludes code-block toolbar", () => {
   const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a1" },
     el("p", {}, txt("Before")),
-    el("div", { "data-code-block": "true" },
+    el("div", { "data-code-block": "true", "data-language": "json" },
       el("div", { "data-markdown-copy": "exclude" }, txt("JSON toolbar")),
-      el("pre", { "data-language": "json" }, el("code", {}, txt('{"protocol":"CLEA-RESPONSE"}')))),
+      el("pre", {}, el("code", {}, txt('{"protocol":"CLEA-RESPONSE"}')))),
     el("p", {}, txt("After")));
   assert.deepEqual(JSON.parse(JSON.stringify(read(root).content)), [
     { type: "text", text: "Before" },
