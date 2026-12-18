@@ -39,9 +39,9 @@
           attr(node, "aria-hidden") === "true" ||
           attr(node, "data-markdown-copy") === "exclude") return;
       const isBlock = BLOCK_TAGS.has(node.tagName || "");
-      if (isBlock && output && !/\n$/.test(output)) output += "\\n";
+      if (isBlock && output && !/\n$/.test(output)) output += "\n";
       for (const child of node.childNodes || []) visit(child);
-      if (isBlock && output && !/\n$/.test(output)) output += "\\n";
+      if (isBlock && output && !/\n$/.test(output)) output += "\n";
     }
     visit(root);
     return output.trim();
