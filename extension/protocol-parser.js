@@ -1,10 +1,41 @@
 (() => {
   const MAX_RESPONSE_LENGTH = 64 * 1024;
+  const MAX_TASK_BYTES = 64 * 1024;
+  const MAX_DEPTH = 16;
+  const MAX_NODES = 10000;
+  const MAX_ARRAY_ITEMS = 256;
+  const MAX_STRING_BYTES = 8 * 1024;
   const REQUIRED_TASK = ["protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"];
   const ALLOWED_TASK = new Set([...REQUIRED_TASK, "description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"]);
   const TASK_TYPES = new Set(["command", "file", "code", "git", "data", "workflow", "python"]);
   const EXECUTORS = new Set(["powershell", "git", "python", "file", "data", "workflow"]);
   const ENVELOPE_KEYS = ["protocol", "version", "message_type", "task"];
+
+  function utf8Length(value) {
+    try { return new TextEncoder().encode(value).length; }
+    catch (_error) { return Infinity; }
+  }
+  function characterLength(value) { return [...value].length; }
+
+  function validateJsonTree(root) {
+    let nodes = 0;
+    function visit(value, depth) {
+      nodes++;
+      if (nodes > MAX_NODES || depth > MAX_DEPTH) return false;
+      if (value === null || typeof value === "boolean") return true;
+      if (typeof value === "number") return Number.isFinite(value);
+      if (typeof value === "string") return utf8Length(value) <= MAX_STRING_BYTES;
+      if (Array.isArray(value)) {
+        return value.length <= MAX_ARRAY_ITEMS && value.every(item => visit(item, depth + 1));
+      }
+      if (value && typeof value === "object") {
+        return Object.entries(value).every(([key, child]) =>
+          utf8Length(key) <= MAX_STRING_BYTES && visit(child, depth + 1));
+      }
+      return false;
+    }
+    return visit(root, 0);
+  }
 
   function validateTask(task) {
     if (!task || typeof task !== "object" || Array.isArray(task)) return "任务必须是 JSON 对象";
@@ -17,16 +48,18 @@
     if (task.version !== "1.0") return "不支持的 Task Protocol 版本";
     if (typeof task.task_id !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(task.task_id)) return "task_id 格式无效";
     if (!TASK_TYPES.has(task.task_type)) return "未知 task_type";
-    if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 160) return "title 必须为 1-160 字符";
+    if (typeof task.title !== "string" || !task.title.trim() || characterLength(task.title) > 160) return "title 必须为 1-160 字符";
     if (typeof task.executor !== "string" || !EXECUTORS.has(task.executor)) return "未知 executor";
-    if (typeof task.action !== "string" || !task.action.trim() || task.action.length > 80) return "action 必须为 1-80 字符";
+    if (typeof task.action !== "string" || !task.action.trim() || characterLength(task.action) > 80) return "action 必须为 1-80 字符";
     if (!task.parameters || typeof task.parameters !== "object" || Array.isArray(task.parameters)) return "parameters 必须为对象";
-    if (task.description !== undefined && (typeof task.description !== "string" || task.description.length > 2000)) return "description 格式无效";
+    if (task.description !== undefined && (typeof task.description !== "string" || characterLength(task.description) > 2000)) return "description 格式无效";
     if (task.confirmation !== undefined && !["required", "recommended", "none"].includes(task.confirmation)) return "confirmation 格式无效";
     if (task.result_mode !== undefined && task.result_mode !== "draft") return "result_mode 只能为 draft";
     if (task.timeout_seconds !== undefined && (!Number.isInteger(task.timeout_seconds) || task.timeout_seconds < 1 || task.timeout_seconds > 600)) return "timeout_seconds 必须为 1-600 的整数";
-    if (task.depends_on !== undefined && (!Array.isArray(task.depends_on) || !task.depends_on.every(x => typeof x === "string") || new Set(task.depends_on).size !== task.depends_on.length)) return "depends_on 格式无效";
+    if (task.depends_on !== undefined && (!Array.isArray(task.depends_on) || task.depends_on.length > 100 || !task.depends_on.every(x => typeof x === "string" && characterLength(x) <= 128) || new Set(task.depends_on).size !== task.depends_on.length)) return "depends_on 格式无效";
     if (task.metadata !== undefined && (!task.metadata || typeof task.metadata !== "object" || Array.isArray(task.metadata))) return "metadata 必须为对象";
+    if (!validateJsonTree(task)) return "任务 JSON 复杂度、字符串或数值超出限制";
+    if (utf8Length(JSON.stringify(task)) > MAX_TASK_BYTES) return "任务超过 64 KiB 限制";
     if (task.task_type === "git" && task.executor !== "git") return "git task_type 必须使用 git executor";
     if (task.task_type === "python" && task.executor !== "python") return "python task_type 必须使用 python executor";
     return null;
@@ -98,7 +131,7 @@
     const item = record.content[0];
     if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") return [];
     const raw = item.text.trim();
-    if (!raw || raw.length > MAX_RESPONSE_LENGTH || raw[0] !== "{" || raw[raw.length - 1] !== "}") return [];
+    if (!raw || utf8Length(raw) > MAX_RESPONSE_LENGTH || raw[0] !== "{" || raw[raw.length - 1] !== "}") return [];
 
     try {
       if (hasDuplicateKeys(raw)) return [];
