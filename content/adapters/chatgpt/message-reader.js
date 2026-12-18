@@ -269,7 +269,12 @@
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
-    const serialized = JSON.stringify(content);
+    const targetBlockResult = globalThis.CLEA_EXTRACT_TARGET_BLOCKS?.(element) || {
+      schema_version: 1,
+      blocks: []
+    };
+    const targetBlocks = targetBlockResult.blocks;
+    const serialized = JSON.stringify({ content, target_blocks: targetBlocks });
     let hash = 2166136261;
     for (let i = 0; i < serialized.length; i++) {
       hash ^= serialized.charCodeAt(i);
@@ -286,7 +291,11 @@
       status: isGenerating ? "streaming" : "observed",
       completion_status: role !== "assistant" ? "not_applicable" : isGenerating ? "streaming" : "unconfirmed",
       captured_at: new Date().toISOString(),
-      content, content_hash: (hash >>> 0).toString(16), source_url: location.href
+      content,
+      target_blocks_schema_version: targetBlockResult.schema_version,
+      target_blocks: targetBlocks,
+      content_hash: (hash >>> 0).toString(16),
+      source_url: location.href
     };
   }
   globalThis.CLEA_READ_MESSAGE = readMessage;
