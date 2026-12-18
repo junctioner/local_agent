@@ -8,14 +8,14 @@ const source = fs.readFileSync(
   "utf8"
 );
 
-test("response upsert retries after a failed acknowledgement and deduplicates after success", async () => {
+function createHarness(initialStatus = "observed", sendMessage) {
   const timers = [];
   let sendCount = 0;
   let mutationCallback;
-  const record = {
-    response_id: "assistant:e2e-retry-001",
+  let record = {
+    response_id: "assistant:stability-test-001",
     role: "assistant",
-    status: "observed",
+    status: initialStatus,
     content_hash: "hash-001",
     content: [{ type: "text", text: "hello" }]
   };
@@ -25,64 +25,125 @@ test("response upsert retries after a failed acknowledgement and deduplicates af
     querySelectorAll() { return []; }
   }
   const element = new FakeElement();
-
   class FakeMutationObserver {
     constructor(callback) { mutationCallback = callback; }
     observe() {}
   }
-
   const contract = {
     TYPES: { CONTENT_PING: "CLEA_CONTENT_PING", RESPONSE_UPSERT: "CLEA_RESPONSE_UPSERT" },
     isRequest: () => true,
     success: (_request, data) => ({ ok: true, data }),
     request: (type, payload) => ({ type, payload })
   };
-
   const sandbox = {
     console: { error() {} },
     Element: FakeElement,
     MutationObserver: FakeMutationObserver,
     location: { origin: "https://chatgpt.com" },
-    document: {
-      querySelectorAll: () => [element],
-      documentElement: {}
-    },
+    document: { querySelectorAll: () => [element], documentElement: {} },
     requestAnimationFrame: callback => queueMicrotask(callback),
     window: {
       setTimeout: (callback, delay) => {
-        timers.push({ callback, delay });
-        return timers.length;
-      }
+        const timer = { callback, delay, cancelled: false };
+        timers.push(timer);
+        return timer;
+      },
+      clearTimeout: timer => { if (timer) timer.cancelled = true; }
     },
     browser: {
       runtime: {
         onMessage: { addListener() {} },
-        sendMessage: () => {
+        sendMessage: request => {
           sendCount += 1;
-          if (sendCount === 1) return Promise.reject(new Error("temporary background failure"));
-          return Promise.resolve({ ok: true });
+          return sendMessage ? sendMessage(request, sendCount) : Promise.resolve({ ok: true });
         }
       }
     },
     CLEA_MESSAGE_CONTRACT: contract,
     CLEA_CHATGPT_SELECTORS: { message: "[data-message]" },
-    CLEA_READ_MESSAGE: () => record
+    CLEA_READ_MESSAGE: () => ({ ...record, content: [...record.content] })
   };
-
   vm.runInNewContext(source, sandbox, { filename: "content.js" });
-  await new Promise(resolve => setImmediate(resolve));
+  return {
+    timers, element,
+    get sendCount() { return sendCount; },
+    get record() { return record; },
+    set record(value) { record = value; },
+    mutate: callback => { callback(record); mutationCallback([]); },
+    runTimer: timer => { if (!timer.cancelled) timer.callback(); },
+    flush: () => new Promise(resolve => setImmediate(resolve))
+  };
+}
 
-  assert.equal(sendCount, 1, "initial response upsert should be attempted once");
-  assert.equal(timers.length, 1, "failed upsert should schedule one retry");
-  assert.equal(timers[0].delay, 500, "first retry should use the initial backoff delay");
+test("streaming responses are not published; observed responses wait for the stability window", async () => {
+  const h = createHarness("streaming");
+  await h.flush();
+  assert.equal(h.sendCount, 0);
+  assert.equal(h.timers.length, 0);
 
-  timers[0].callback();
-  await new Promise(resolve => setImmediate(resolve));
+  h.mutate(record => { record.status = "observed"; });
+  await h.flush();
+  assert.equal(h.sendCount, 0);
+  assert.equal(h.timers.length, 1);
+  assert.equal(h.timers[0].delay, 500);
 
-  assert.equal(sendCount, 2, "failed upsert should be retried");
-  assert.equal(timers.length, 1, "successful retry should not schedule another retry");
+  h.runTimer(h.timers[0]);
+  await h.flush();
+  assert.equal(h.sendCount, 1);
+});
 
-  mutationCallback([]);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(sendCount, 2, "acknowledged fingerprint should not be sent again");
+test("content changes during the stability window cancel the old snapshot", async () => {
+  const h = createHarness();
+  await h.flush();
+  assert.equal(h.timers.length, 1);
+
+  h.mutate(record => {
+    record.content_hash = "hash-002";
+    record.content = [{ type: "text", text: "updated" }];
+  });
+  await h.flush();
+  assert.equal(h.timers.length, 2);
+  assert.equal(h.timers[0].cancelled, true);
+
+  h.runTimer(h.timers[0]);
+  await h.flush();
+  assert.equal(h.sendCount, 0, "cancelled timer must not publish the old snapshot");
+
+  h.runTimer(h.timers[1]);
+  await h.flush();
+  assert.equal(h.sendCount, 1);
+});
+
+test("the response is re-read at timer expiry and a reverted streaming state blocks publication", async () => {
+  const h = createHarness();
+  await h.flush();
+  h.record.status = "streaming";
+  h.runTimer(h.timers[0]);
+  await h.flush();
+  assert.equal(h.sendCount, 0);
+});
+
+test("failed upsert retries after backoff and successful retry remains deduplicated", async () => {
+  const h = createHarness("observed", (_request, count) =>
+    count === 1 ? Promise.reject(new Error("temporary background failure")) : Promise.resolve({ ok: true })
+  );
+  await h.flush();
+  assert.equal(h.sendCount, 0, "initial scan must wait for stability");
+  h.runTimer(h.timers[0]);
+  await h.flush();
+  assert.equal(h.sendCount, 1);
+  const retryTimer = h.timers.find(timer => timer.delay === 500 && !timer.cancelled);
+  assert.ok(retryTimer, "failed upsert should schedule the existing 500ms retry");
+
+  h.runTimer(retryTimer);
+  await h.flush();
+  const retryStabilityTimer = h.timers.filter(timer => timer.delay === 500 && !timer.cancelled).at(-1);
+  assert.ok(retryStabilityTimer, "retry scan must pass through stability gate again");
+  h.runTimer(retryStabilityTimer);
+  await h.flush();
+  assert.equal(h.sendCount, 2);
+
+  h.mutate(() => {});
+  await h.flush();
+  assert.equal(h.sendCount, 2, "acknowledged fingerprint should not be sent again");
 });
