@@ -66,7 +66,7 @@
       textBuffer = "";
       if (!text) return;
       const previous = content[content.length - 1];
-      if (previous?.type === "text") previous.text += "\\n" + text;
+      if (previous?.type === "text") previous.text += "\n" + text;
       else content.push({ type: "text", text });
     }
     function boundary() { if (textBuffer && !/\n$/.test(textBuffer)) textBuffer += "\n"; }
