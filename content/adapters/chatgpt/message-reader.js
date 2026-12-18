@@ -41,7 +41,6 @@
       if (declared) return declared.trim().toLowerCase();
       const match = (node.className || "").match(/(?:^|\s)language-([A-Za-z0-9_+-]+)/);
       if (match) return match[1].toLowerCase();
-      if (node === pre) break;
     }
     return null;
   }
