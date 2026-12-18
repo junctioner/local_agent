@@ -28,7 +28,10 @@
     if (role === "assistant") return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
     return fallbackId(element, role);
   }
-  function attr(element, name) { return element?.getAttribute?.(name) || null; }
+  function attr(element, name) {
+    const value = element?.getAttribute?.(name);
+    return value == null ? null : value;
+  }
   function nodeText(node) {
     if (!node) return "";
     if (node.nodeType === 3) return node.nodeValue || "";
@@ -142,7 +145,7 @@
   function diagnoseGenerationState() {
     const assistants = [...document.querySelectorAll(SELECTORS.assistantMessage)];
     const last = assistants[assistants.length - 1] || null;
-    const attributeNames = ["data-testid", "data-state", "data-dil-response", "data-dil-message-id", "data-language", "data-block-type", "data-kind", "data-type", "aria-label", "aria-busy", "aria-expanded", "aria-haspopup", "data-tooltip-content", "role", "title", "type"];
+    const attributeNames = ["data-testid", "data-state", "data-dil-response", "data-dil-message-id", "data-language", "data-block-type", "data-kind", "data-type", "data-status", "data-is-streaming", "aria-label", "aria-busy", "aria-live", "aria-expanded", "aria-haspopup", "aria-disabled", "data-tooltip-content", "role", "title", "type"];
     function summarize(element) {
       if (!element) return null;
       const attributes = {};
@@ -155,13 +158,17 @@
     }
     const ancestors = [];
     let scope = last;
-    for (let depth = 0; scope && depth < 4; depth++, scope = scope.parentElement) ancestors.push(summarize(scope));
+    for (let depth = 0; scope && depth < 8; depth++, scope = scope.parentElement) ancestors.push(summarize(scope));
     let controlScope = last;
-    for (let depth = 0; controlScope?.parentElement && depth < 2; depth++) controlScope = controlScope.parentElement;
-    const controls = [];
-    for (const control of controlScope?.querySelectorAll?.("button,[role=button]") || []) {
-      if (controls.length >= 30) break;
-      controls.push(summarize(control));
+    let controlScopeDepth = 0;
+    let controls = [];
+    for (let depth = 0; controlScope && depth < 8; depth++, controlScope = controlScope.parentElement) {
+      const found = [...(controlScope.querySelectorAll?.("button,[role=button]") || [])].slice(0, 30);
+      if (found.length) {
+        controlScopeDepth = depth;
+        controls = found.map(summarize);
+        break;
+      }
     }
     const indicators = (SELECTORS.generatingIndicators || []).map(selector => ({ selector, present: Boolean(document.querySelector(selector)) }));
 
@@ -257,6 +264,7 @@
       last_assistant: summarize(last),
       ancestor_chain: ancestors,
       nearby_controls: controls,
+      nearby_controls_scope_depth: controls.length ? controlScopeDepth : null,
       content_blocks: contentBlocks
     };
   }
