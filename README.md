@@ -8,7 +8,7 @@ The Firefox extension currently:
 - Observes visible ChatGPT messages on chatgpt.com and chat.openai.com.
 - Extracts visible text, code blocks, links, images, tables, and file metadata.
 - Stores up to 500 response records locally.
-- Detects only explicitly marked `<!-- CLEA:BEGIN --> ... <!-- CLEA:END -->` blocks in assistant text.
+- Identifies assistant responses through ChatGPT's response DOM metadata (`data-dil-message-id` / `data-dil-response`) and processes the captured response content.
 - Parses and structurally validates CLEA 1.0 task envelopes.
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
