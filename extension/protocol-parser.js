@@ -1,21 +1,20 @@
 (() => {
-  const BEGIN = "[[CLEA:BEGIN]]";
-  const END = "[[CLEA:END]]";
-  const MAX_BLOCK_LENGTH = 64 * 1024;
-  const REQUIRED = ["protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"];
-  const ALLOWED = new Set([...REQUIRED, "description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"]);
+  const MAX_RESPONSE_LENGTH = 64 * 1024;
+  const REQUIRED_TASK = ["protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"];
+  const ALLOWED_TASK = new Set([...REQUIRED_TASK, "description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"]);
   const TASK_TYPES = new Set(["command", "file", "code", "git", "data", "workflow", "python"]);
   const EXECUTORS = new Set(["powershell", "git", "python", "file", "data", "workflow"]);
+  const ENVELOPE_KEYS = ["protocol", "version", "message_type", "task"];
 
-  function validate(task) {
+  function validateTask(task) {
     if (!task || typeof task !== "object" || Array.isArray(task)) return "任务必须是 JSON 对象";
-    const unknown = Object.keys(task).filter(key => !ALLOWED.has(key));
-    if (unknown.length) return "存在未知字段：" + unknown.join(", ");
-    for (const key of REQUIRED) {
-      if (!Object.prototype.hasOwnProperty.call(task, key)) return "缺少必需字段：" + key;
+    const unknown = Object.keys(task).filter(key => !ALLOWED_TASK.has(key));
+    if (unknown.length) return "任务存在未知字段：" + unknown.join(", ");
+    for (const key of REQUIRED_TASK) {
+      if (!Object.prototype.hasOwnProperty.call(task, key)) return "任务缺少必需字段：" + key;
     }
-    if (task.protocol !== "CLEA") return "protocol 必须为 CLEA";
-    if (task.version !== "1.0") return "不支持的协议版本";
+    if (task.protocol !== "CLEA") return "task.protocol 必须为 CLEA";
+    if (task.version !== "1.0") return "不支持的 Task Protocol 版本";
     if (typeof task.task_id !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(task.task_id)) return "task_id 格式无效";
     if (!TASK_TYPES.has(task.task_type)) return "未知 task_type";
     if (typeof task.title !== "string" || !task.title.trim() || task.title.length > 160) return "title 必须为 1-160 字符";
@@ -33,53 +32,95 @@
     return null;
   }
 
-  function parseResponse(record) {
-    if (record?.role !== "assistant" || !Array.isArray(record.content)) return [];
-    const source = record.content.filter(item => item && (item.type === "text" || item.type === "code")).map(item => typeof item.text === "string" ? item.text : "").filter(Boolean).join("\n");
-    const results = [];
-    let cursor = 0;
-    while (true) {
-      let start = source.indexOf(BEGIN, cursor);
-      if (start < 0) break;
-      let bodyStart = start + BEGIN.length;
-      let end = source.indexOf(END, bodyStart);
-      let nestedStart = source.indexOf(BEGIN, bodyStart);
-
-      // Ignore marker mentions in explanatory prose when a real block begins
-      // before the first following END marker.
-      while (nestedStart >= 0 && (end < 0 || nestedStart < end)) {
-        start = nestedStart;
-        bodyStart = start + BEGIN.length;
-        end = source.indexOf(END, bodyStart);
-        nestedStart = source.indexOf(BEGIN, bodyStart);
+  // Walk JSON structure before JSON.parse so duplicate object keys are rejected.
+  function hasDuplicateKeys(source) {
+    let i = 0;
+    const whitespace = () => { while (/\s/.test(source[i] || "") && i < source.length) i++; };
+    function stringToken() {
+      const start = i++;
+      while (i < source.length) {
+        if (source[i] === "\\\\") { i += 2; continue; }
+        if (source[i++] === '"') break;
       }
-
-      if (end < 0) {
-        results.push({ status: "rejected", error: "CLEA 协议块缺少结束标记", raw: source.slice(bodyStart, bodyStart + MAX_BLOCK_LENGTH) });
-        break;
-      }
-      const raw = source.slice(bodyStart, end).trim();
-      cursor = end + END.length;
-      if (raw.length > MAX_BLOCK_LENGTH) {
-        results.push({ status: "rejected", error: "协议块超过 64 KB 限制", raw: raw.slice(0, MAX_BLOCK_LENGTH) });
-        continue;
-      }
-      try {
-        const task = JSON.parse(raw);
-        const error = validate(task);
-        results.push({
-          task_id: typeof task?.task_id === "string" ? task.task_id : null,
-          title: typeof task?.title === "string" ? task.title : "未命名任务",
-          status: error ? "rejected" : "validated",
-          error,
-          task: error ? null : task,
-          raw
-        });
-      } catch (error) {
-        results.push({ status: "rejected", error: "JSON 解析失败：" + error.message, raw });
-      }
+      return JSON.parse(source.slice(start, i));
     }
-    return results;
+    function value() {
+      whitespace();
+      if (source[i] === "{") {
+        i++;
+        whitespace();
+        const keys = new Set();
+        if (source[i] === "}") { i++; return false; }
+        while (i < source.length) {
+          whitespace();
+          if (source[i] !== '"') throw new Error("JSON 对象键无效");
+          const key = stringToken();
+          if (keys.has(key)) return true;
+          keys.add(key);
+          whitespace();
+          if (source[i++] !== ":") throw new Error("JSON 对象缺少冒号");
+          if (value()) return true;
+          whitespace();
+          if (source[i] === "}") { i++; return false; }
+          if (source[i++] !== ",") throw new Error("JSON 对象分隔符无效");
+        }
+        throw new Error("JSON 对象未闭合");
+      }
+      if (source[i] === "[") {
+        i++;
+        whitespace();
+        if (source[i] === "]") { i++; return false; }
+        while (i < source.length) {
+          if (value()) return true;
+          whitespace();
+          if (source[i] === "]") { i++; return false; }
+          if (source[i++] !== ",") throw new Error("JSON 数组分隔符无效");
+        }
+        throw new Error("JSON 数组未闭合");
+      }
+      if (source[i] === '"') { stringToken(); return false; }
+      const start = i;
+      while (i < source.length && !/[\\s,\\]}]/.test(source[i])) i++;
+      if (start === i) throw new Error("JSON 值无效");
+      return false;
+    }
+    const duplicate = value();
+    whitespace();
+    if (i !== source.length) throw new Error("JSON 存在尾随内容");
+    return duplicate;
+  }
+
+  function parseResponse(record) {
+    if (record?.role !== "assistant" ||
+        typeof record.response_id !== "string" || !record.response_id.trim() ||
+        !Array.isArray(record.content) || record.content.length !== 1) return [];
+
+    const item = record.content[0];
+    if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") return [];
+    const raw = item.text.trim();
+    if (!raw || raw.length > MAX_RESPONSE_LENGTH || raw[0] !== "{" || raw[raw.length - 1] !== "}") return [];
+
+    try {
+      if (hasDuplicateKeys(raw)) return [];
+      const envelope = JSON.parse(raw);
+      if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) return [];
+      const keys = Object.keys(envelope);
+      if (keys.length !== ENVELOPE_KEYS.length || ENVELOPE_KEYS.some(key => !Object.prototype.hasOwnProperty.call(envelope, key))) return [];
+      if (envelope.protocol !== "CLEA-RESPONSE" || envelope.version !== "1.0" || envelope.message_type !== "task_proposal") return [];
+
+      const task = envelope.task;
+      if (validateTask(task)) return [];
+      return [{
+        status: "validated",
+        task_id: task.task_id,
+        title: task.title,
+        task,
+        response_id: record.response_id,
+        raw
+      }];
+    } catch (_error) {
+      return [];
+    }
   }
 
   globalThis.CLEA_PROTOCOL_PARSE_RESPONSE = parseResponse;
