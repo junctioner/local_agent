@@ -47,7 +47,7 @@ function extract(root) {
 }
 
 test("extracts mixed text, code, WritingBlock, and trailing text in DOM order", () => {
-  const code = 'print("你好")\\n    print("indent")';
+  const code = 'print("你好")\n    print("indent")';
   const root = el("div", {},
     el("p", {}, txt("前置说明")),
     el("pre", {}, el("code", { class: "language-python" }, txt(code))),
@@ -68,7 +68,7 @@ test("extracts mixed text, code, WritingBlock, and trailing text in DOM order", 
 });
 
 test("extracts code blocks without language labels and preserves indentation", () => {
-  const code = "line one\\n    line two\\n        line three";
+  const code = "line one\n    line two\n        line three";
   const result = extract(el("div", {}, el("pre", {}, el("code", {}, txt(code)))));
   assert.deepEqual(result.blocks.map(({ type, language, text }) => ({ type, language, text })), [
     { type: "code", language: null, text: code }
