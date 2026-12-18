@@ -92,3 +92,26 @@ test("does not classify toolbar-like labels as WritingBlocks", () => {
   assert.deepEqual(result.blocks.map(block => block.type), ["text"]);
   assert.equal(result.blocks[0].text, "Toolbar text");
 });
+
+test("message reader attaches target_blocks to the stored message record", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "integration-1" },
+    el("p", {}, txt("Before")),
+    el("pre", {}, el("code", { class: "language-python" }, txt("print(1)"))));
+  root.matches = selector => selector === "[data-dil-response][data-dil-message-id]";
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: {
+      userMessage: "[data-accepted-prompt-id]",
+      assistantMessage: "[data-dil-response][data-dil-message-id]",
+      generatingIndicators: []
+    },
+    document: { querySelectorAll: () => [root], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const readerSource = fs.readFileSync(path.join(__dirname, "../content/adapters/chatgpt/message-reader.js"), "utf8");
+  vm.runInNewContext(readerSource, sandbox);
+  const record = sandbox.CLEA_READ_MESSAGE(root);
+  assert.equal(record.target_blocks_schema_version, 1);
+  assert.deepEqual(record.target_blocks.map(block => block.type), ["text", "code"]);
+  assert.equal(record.target_blocks[1].text, "print(1)");
+});
