@@ -8,13 +8,15 @@ h1{font-size:18px;margin:0}
 .build-info>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px}
 .build-info strong{color:GrayText;font-weight:500}
 .build-info span,.build-info code{overflow-wrap:anywhere;white-space:pre-wrap;font:inherit}
-.summary{display:flex;align-items:baseline;gap:8px;padding:14px 0}
-.summary strong{font-size:25px}
-.summary span,.meta{color:GrayText}
+.summary{padding:14px 0}
+.response-records>summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:disclosure-closed}
+.response-records[open]>summary{list-style:disclosure-open}
+.response-records>summary strong{font-size:25px}
+.response-records>summary span,.meta{color:GrayText}
+.response-records>main{padding-top:4px}
 .record{padding:10px 0;border-top:1px solid color-mix(in srgb,CanvasText 14%,transparent)}
 .record-title{font-weight:600;margin-bottom:4px}
-.preview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:90px;overflow:hidden}
-.preview.expanded{max-height:none;overflow:visible}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere}
 .record-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .action-button{font:inherit;font-size:12px;padding:4px 9px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
 .action-button:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
@@ -66,7 +68,10 @@ h2{font-size:14px;margin:0 0 6px}
 #backup-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
 
 #refresh-generation-diagnostic{justify-self:start;font:inherit;font-size:12px;padding:5px 8px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer;margin-top:8px}
-#refresh-generation-diagnostic:disabled{opacity:.55;cursor:wait}
+#refresh-generation-diagnostic:disabled,#copy-generation-diagnostic:disabled{opacity:.55;cursor:wait}
+.generation-diagnostic-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+#copy-generation-diagnostic{font:inherit;font-size:12px;padding:5px 8px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
+#generation-diagnostic-copy-status{font-size:11px;color:GrayText;overflow-wrap:anywhere}
 .diagnostics h3{font-size:12px;margin:10px 0 5px}
 
 /* Collapsible protocol diagnostics and conversation records */
@@ -75,7 +80,4 @@ h2{font-size:14px;margin:0 0 6px}
 #protocol-log-count{margin-left:4px}
 .protocol-log{padding:7px 0;border-top:1px solid color-mix(in srgb,CanvasText 10%,transparent);display:grid;gap:3px;font-size:11px}
 .protocol-log strong{overflow-wrap:anywhere}
-.record-details>summary{cursor:pointer;list-style:disclosure-closed}
-.record-details[open]>summary{list-style:disclosure-open}
-.record-details .record-title{display:inline;font-weight:600}
-.record-details .record-content{padding-top:7px}
+.record-title{font-weight:600;margin-bottom:5px;overflow-wrap:anywhere}
