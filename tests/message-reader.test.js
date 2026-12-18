@@ -1,0 +1,108 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const source = fs.readFileSync(path.join(__dirname, "../content/adapters/chatgpt/message-reader.js"), "utf8");
+
+class Node {
+  constructor(tagName, children = [], attributes = {}, text = "") {
+    this.nodeType = tagName === "#text" ? 3 : 1;
+    this.tagName = tagName === "#text" ? undefined : tagName.toUpperCase();
+    this.nodeValue = tagName === "#text" ? text : null;
+    this.childNodes = children; this.attributes = attributes; this.className = attributes.class || "";
+    this.href = attributes.href || ""; this.src = attributes.src || ""; this.currentSrc = this.src;
+    for (const child of children) child.parentElement = this;
+  }
+  getAttribute(name) { return this.attributes[name] ?? null; }
+  matches(selector) {
+    if (selector === "[data-accepted-prompt-id]") return Boolean(this.attributes["data-accepted-prompt-id"]);
+    if (selector === "[data-dil-response][data-dil-message-id]") return "data-dil-response" in this.attributes && Boolean(this.attributes["data-dil-message-id"]);
+    return false;
+  }
+  closest() { return null; }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+  querySelectorAll(selector) {
+    const result = [];
+    const matches = n => selector === "code" ? n.tagName === "CODE" :
+      selector === "tr" ? n.tagName === "TR" :
+      selector === "th,td" ? n.tagName === "TH" || n.tagName === "TD" :
+      selector === "a[href],a[download]" ? n.tagName === "A" && Boolean(n.href) : false;
+    const walk = n => { for (const child of n.childNodes || []) { if (child.nodeType === 1 && matches(child)) result.push(child); walk(child); } };
+    walk(this); return result;
+  }
+}
+const el = (tag, attrs, ...children) => new Node(tag, children, attrs || {});
+const txt = value => new Node("#text", [], {}, value);
+function read(root) {
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: [] },
+    document: { querySelectorAll: () => [root], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  return sandbox.CLEA_READ_MESSAGE(root);
+}
+
+test("captures text and code in original DOM order and excludes code-block toolbar", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a1" },
+    el("p", {}, txt("Before")),
+    el("div", { "data-code-block": "true" },
+      el("div", { "data-markdown-copy": "exclude" }, txt("JSON toolbar")),
+      el("pre", { "data-language": "json" }, el("code", {}, txt('{"protocol":"CLEA-RESPONSE"}')))),
+    el("p", {}, txt("After")));
+  assert.deepEqual(JSON.parse(JSON.stringify(read(root).content)), [
+    { type: "text", text: "Before" },
+    { type: "code", language: "json", text: '{"protocol":"CLEA-RESPONSE"}' },
+    { type: "text", text: "After" }
+  ]);
+});
+
+test("supports multiple code blocks with and without language labels", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a2" },
+    el("pre", {}, el("code", { class: "language-json" }, txt('{"a":1}'))),
+    el("pre", {}, el("code", {}, txt('{"b":2}'))));
+  assert.deepEqual(JSON.parse(JSON.stringify(read(root).content)), [
+    { type: "code", language: "json", text: '{"a":1}' },
+    { type: "code", language: null, text: '{"b":2}' }
+  ]);
+});
+
+test("preserves links, images, tables, and text in relative order", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a3" },
+    el("p", {}, txt("Intro")), el("a", { href: "https://example.com" }, txt("Docs")),
+    el("img", { src: "https://example.com/image.png", alt: "Preview" }),
+    el("table", {}, el("tr", {}, el("th", {}, txt("Key")), el("td", {}, txt("Value")))),
+    el("p", {}, txt("End")));
+  assert.deepEqual(JSON.parse(JSON.stringify(read(root).content)), [
+    { type: "text", text: "Intro" },
+    { type: "link", url: "https://example.com", label: "Docs" },
+    { type: "image", alt: "Preview", source: "https://example.com/image.png" },
+    { type: "table", rows: [["Key", "Value"]] },
+    { type: "text", text: "End" }
+  ]);
+});
+
+test("excludes page controls and preserves inline text", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a4" },
+    el("p", {}, txt("Use "), el("code", {}, txt("status")), txt(" now.")),
+    el("div", { "data-markdown-copy": "exclude" }, txt("Copy code")),
+    el("button", {}, txt("Run")));
+  assert.deepEqual(JSON.parse(JSON.stringify(read(root).content)), [{ type: "text", text: "Use status now." }]);
+});
+
+test("captures attachment metadata in its DOM position", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a5" },
+    el("p", {}, txt("Before")),
+    el("div", { "data-testid": "file-chip", "data-file-name": "notes.txt" }, txt("notes.txt")),
+    el("p", {}, txt("After")));
+  const items = JSON.parse(JSON.stringify(read(root).content));
+  assert.equal(items[1].type, "file");
+  assert.equal(items[1].name, "notes.txt");
+  assert.equal(items[2].text, "After");
+});
+
+test("does not treat a user message as an assistant response", () => {
+  const root = el("div", { "data-accepted-prompt-id": "u1" }, el("p", {}, txt("hello")));
+  assert.equal(read(root), null);
+});
