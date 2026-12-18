@@ -39,7 +39,7 @@
     function stringToken() {
       const start = i++;
       while (i < source.length) {
-        if (source[i] === "\\\\") { i += 2; continue; }
+        if (source[i] === "\\") { i += 2; continue; }
         if (source[i++] === '"') break;
       }
       return JSON.parse(source.slice(start, i));
@@ -80,7 +80,7 @@
       }
       if (source[i] === '"') { stringToken(); return false; }
       const start = i;
-      while (i < source.length && !/[\\s,\\]}]/.test(source[i])) i++;
+      while (i < source.length && !/[\s,}\]]/.test(source[i])) i++;
       if (start === i) throw new Error("JSON 值无效");
       return false;
     }
