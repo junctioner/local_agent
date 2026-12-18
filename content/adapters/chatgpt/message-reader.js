@@ -36,10 +36,14 @@
   }
   function visibleText(node) { return nodeText(node).replace(/[\\t\\f\\v ]+/g, " ").trim(); }
   function languageOf(pre, code) {
-    const declared = attr(pre, "data-language") || attr(code, "data-language");
-    if (declared) return declared.trim().toLowerCase();
-    const classes = [code?.className || "", pre?.className || ""].join(" ");
-    return classes.match(/(?:^|\\s)language-([A-Za-z0-9_+-]+)/)?.[1]?.toLowerCase() || null;
+    for (let node = code || pre; node; node = node.parentElement) {
+      const declared = attr(node, "data-language");
+      if (declared) return declared.trim().toLowerCase();
+      const match = (node.className || "").match(/(?:^|\s)language-([A-Za-z0-9_+-]+)/);
+      if (match) return match[1].toLowerCase();
+      if (node === pre) break;
+    }
+    return null;
   }
   function isExcluded(element) {
     const tag = element.tagName || "";
