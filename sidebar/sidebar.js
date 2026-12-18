@@ -161,6 +161,34 @@ async function exportLocalBackup() {
   }
 }
 exportBackupButton?.addEventListener("click", exportLocalBackup);
+
+const clearProtocolResultsButton = document.getElementById("clear-protocol-results");
+const clearProtocolStatusNode = document.getElementById("clear-protocol-status");
+
+async function clearProtocolResults() {
+  if (!clearProtocolResultsButton || !clearProtocolStatusNode) return;
+  const confirmed = window.confirm(
+    "确定清空 CLEA 协议识别结果和冲突记录？\n\n将删除本地协议任务及冲突缓存；保留原始对话响应记录、扩展配置和 Windows Native Host 中已登记的数据。此操作不能撤销。"
+  );
+  if (!confirmed) return;
+
+  clearProtocolResultsButton.disabled = true;
+  clearProtocolStatusNode.textContent = "正在清空…";
+  try {
+    await browser.storage.local.set({
+      [TASK_STORAGE_KEY]: [],
+      [TASK_CONFLICT_KEY]: []
+    });
+    clearProtocolStatusNode.textContent = "已清空；原始响应记录仍保留。刷新 ChatGPT 页面可重新采集。";
+    await load();
+  } catch (error) {
+    clearProtocolStatusNode.textContent = "清空失败 · " + (error?.message || String(error));
+    console.error("CLEA protocol result clearing failed", error);
+  } finally {
+    clearProtocolResultsButton.disabled = false;
+  }
+}
+clearProtocolResultsButton?.addEventListener("click", clearProtocolResults);
 refreshGenerationDiagnosticButton?.addEventListener("click", async () => {
   refreshGenerationDiagnosticButton.disabled = true;
   if (generationDiagnosticNode) generationDiagnosticNode.textContent = "正在读取页面 DOM 证据…";
