@@ -102,6 +102,18 @@ test("captures attachment metadata in its DOM position", () => {
   assert.equal(items[2].text, "After");
 });
 
+test("captures generic attachment wrappers and download links as files", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a6" },
+    el("div", { "data-testid": "file-attachment", "data-file-size": "2,048" },
+      el("a", { href: "https://example.com/report.pdf", download: "report.pdf" }, txt("report.pdf"))));
+  const items = JSON.parse(JSON.stringify(read(root).content));
+  assert.equal(items.length, 1);
+  assert.equal(items[0].type, "file");
+  assert.equal(items[0].name, "report.pdf");
+  assert.equal(items[0].url, "https://example.com/report.pdf");
+  assert.equal(items[0].size_bytes, 2048);
+});
+
 test("does not treat a user message as an assistant response", () => {
   const root = el("div", { "data-accepted-prompt-id": "u1" }, el("p", {}, txt("hello")));
   assert.equal(read(root), null);
