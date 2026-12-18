@@ -53,8 +53,8 @@
   }
   function numberOf(value) {
     if (value == null || value === "") return null;
-    const normalized = String(value).replace(/[ ,\\t]/g, "");
-    if (!/^\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
+    const normalized = String(value).replace(/[,\s]/g, "");
+    if (!/^\d+(?:\.\d+)?$/.test(normalized)) return null;
     const number = Number(normalized);
     return Number.isFinite(number) ? number : null;
   }
