@@ -25,6 +25,11 @@ h1{font-size:18px;margin:0}
 h2{font-size:14px;margin:0 0 6px}
 #protocol-count{font-size:12px;color:GrayText;font-weight:400}
 .protocol-note{font-size:11px;color:GrayText;margin:0 0 8px}
+.protocol-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 8px}
+#clear-protocol-results{font:inherit;font-size:12px;padding:5px 9px;border:1px solid color-mix(in srgb,CanvasText 30%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
+#clear-protocol-results:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
+#clear-protocol-results:disabled{opacity:.55;cursor:wait}
+#clear-protocol-status{font-size:11px;color:GrayText;overflow-wrap:anywhere}
 .protocol-task{padding:8px 0;border-top:1px solid color-mix(in srgb,CanvasText 12%,transparent);display:grid;gap:4px}
 .protocol-task strong{overflow-wrap:anywhere}
 .protocol-status{font-size:11px;font-weight:600}
