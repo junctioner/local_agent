@@ -2,24 +2,22 @@
   const SELECTORS = globalThis.CLEA_CHATGPT_SELECTORS;
   const fallbackIds = new WeakMap();
   let fallbackSequence = 0;
+  const BLOCK_TAGS = new Set([
+    "ADDRESS", "ARTICLE", "BLOCKQUOTE", "DD", "DIV", "DL", "DT", "FIELDSET",
+    "FIGCAPTION", "FIGURE", "FOOTER", "FORM", "H1", "H2", "H3", "H4", "H5",
+    "H6", "HEADER", "HR", "LI", "MAIN", "OL", "P", "SECTION", "UL"
+  ]);
+  const EXCLUDED_TAGS = new Set(["BUTTON", "SCRIPT", "STYLE", "SVG", "NOSCRIPT"]);
 
   function roleOf(element) {
     if (element.matches(SELECTORS.userMessage)) return "user";
     if (element.matches(SELECTORS.assistantMessage)) return "assistant";
     return "unknown";
   }
-
-  function textOf(element) {
-    return (element.innerText || element.textContent || "").trim();
-  }
-
   function fallbackId(element, role) {
-    if (!fallbackIds.has(element)) {
-      fallbackIds.set(element, "session-" + role + "-" + (++fallbackSequence));
-    }
+    if (!fallbackIds.has(element)) fallbackIds.set(element, "session-" + role + "-" + (++fallbackSequence));
     return fallbackIds.get(element);
   }
-
   function messageIdOf(element, role) {
     if (role === "user") {
       const acceptedId = element.getAttribute("data-accepted-prompt-id");
@@ -27,55 +25,109 @@
       const unitKeyId = (element.getAttribute("data-chatgpt-search-unit-key") || "").split(":")[0];
       return acceptedId || searchIds || unitKeyId || fallbackId(element, role);
     }
-    if (role === "assistant") {
-      return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
-    }
+    if (role === "assistant") return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
     return fallbackId(element, role);
   }
-
+  function attr(element, name) { return element.getAttribute?.(name) || null; }
+  function nodeText(node) {
+    if (!node) return "";
+    if (node.nodeType === 3) return node.nodeValue || "";
+    return [...(node.childNodes || [])].map(nodeText).join("");
+  }
+  function visibleText(node) { return nodeText(node).replace(/[\\t\\f\\v ]+/g, " ").trim(); }
+  function languageOf(pre, code) {
+    const declared = attr(pre, "data-language") || attr(code, "data-language");
+    if (declared) return declared.trim().toLowerCase();
+    const classes = [code?.className || "", pre?.className || ""].join(" ");
+    return classes.match(/(?:^|\\s)language-([A-Za-z0-9_+-]+)/)?.[1]?.toLowerCase() || null;
+  }
+  function isExcluded(element) {
+    const tag = element.tagName || "";
+    return EXCLUDED_TAGS.has(tag) ||
+      attr(element, "aria-hidden") === "true" ||
+      attr(element, "data-markdown-copy") === "exclude" ||
+      Boolean(element.closest?.('[data-markdown-copy="exclude"], [data-testid*="toolbar"]'));
+  }
   function collectContent(root) {
     const content = [];
-
-    for (const pre of root.querySelectorAll("pre")) {
-      const code = pre.querySelector("code");
-      const language = (code?.className || "").match(/language-([A-Za-z0-9_+-]+)/)?.[1] || null;
-      const text = textOf(code || pre);
-      if (text) content.push({ type: "code", language, text });
+    let textBuffer = "";
+    function flushText() {
+      const text = textBuffer.replace(/\\r\\n?/g, "\\n").trim();
+      textBuffer = "";
+      if (!text) return;
+      const previous = content[content.length - 1];
+      if (previous?.type === "text") previous.text += "\\n" + text;
+      else content.push({ type: "text", text });
     }
-
-    for (const anchor of root.querySelectorAll("a[href]")) {
-      const url = anchor.href;
-      if (url && /^https?:/i.test(url)) {
-        content.push({ type: "link", url, label: textOf(anchor) || url });
+    function boundary() { if (textBuffer && !/\\n$/.test(textBuffer)) textBuffer += "\\n"; }
+    function visit(node) {
+      if (!node) return;
+      if (node.nodeType === 3) { textBuffer += node.nodeValue || ""; return; }
+      if (node.nodeType !== 1) {
+        for (const child of node.childNodes || []) visit(child);
+        return;
       }
+      const tag = node.tagName || "";
+      if (isExcluded(node)) return;
+
+      const testId = (attr(node, "data-testid") || "").toLowerCase();
+      const isAttachment = attr(node, "data-file-name") || attr(node, "data-attachment-id") ||
+        attr(node, "data-file-id") || /file-attachment|file-chip/.test(testId);
+      if (isAttachment) {
+        flushText();
+        const link = node.querySelector?.("a[href],a[download]");
+        content.push({
+          type: "file",
+          name: attr(node, "data-file-name") || attr(node, "download") || attr(link, "download") || visibleText(node) || null,
+          url: link?.href || attr(node, "data-url") || attr(node, "data-download-url") || null,
+          mime_type: attr(node, "data-mime-type") || attr(node, "data-content-type") || null,
+          size_bytes: attr(node, "data-file-size") || attr(node, "data-size") || null,
+          attachment_id: attr(node, "data-attachment-id") || attr(node, "data-file-id") || null,
+          acquisition_status: "metadata_only"
+        });
+        boundary();
+        return;
+      }
+      if (tag === "PRE") {
+        flushText();
+        const code = node.querySelector?.("code") || node;
+        const text = visibleText(code);
+        if (text) content.push({ type: "code", language: languageOf(node, code), text });
+        boundary();
+        return;
+      }
+      if (tag === "TABLE") {
+        flushText();
+        const rows = [...(node.querySelectorAll?.("tr") || [])].map(row =>
+          [...(row.querySelectorAll?.("th,td") || [])].map(cell => visibleText(cell))
+        );
+        if (rows.length) content.push({ type: "table", rows });
+        boundary();
+        return;
+      }
+      if (tag === "IMG") {
+        flushText();
+        content.push({ type: "image", alt: attr(node, "alt") || "", source: node.currentSrc || node.src || null });
+        boundary();
+        return;
+      }
+      if (tag === "A" && node.href && /^https?:/i.test(node.href)) {
+        flushText();
+        content.push({ type: "link", url: node.href, label: visibleText(node) || node.href });
+        boundary();
+        return;
+      }
+      if (BLOCK_TAGS.has(tag)) boundary();
+      for (const child of node.childNodes || []) visit(child);
+      if (BLOCK_TAGS.has(tag)) boundary();
     }
-
-    for (const img of root.querySelectorAll("img")) {
-      content.push({ type: "image", alt: img.alt || "", source: img.currentSrc || img.src || null });
-    }
-
-    const attachments = globalThis.CLEA_READ_ATTACHMENTS?.(root) || [];
-    content.push(...attachments);
-
-    for (const table of root.querySelectorAll("table")) {
-      const rows = [...table.querySelectorAll("tr")].map(row =>
-        [...row.querySelectorAll("th,td")].map(cell => textOf(cell))
-      );
-      if (rows.length) content.push({ type: "table", rows });
-    }
-
-    const clone = root.cloneNode(true);
-    clone.querySelectorAll('pre, a, img, table, button, svg, [aria-hidden="true"], h4.sr-only')
-      .forEach(node => node.remove());
-    const plainText = textOf(clone);
-    if (plainText) content.unshift({ type: "text", text: plainText });
+    for (const child of root.childNodes || []) visit(child);
+    flushText();
     return content;
   }
-
   function readMessage(element) {
     const role = roleOf(element);
     if (role === "unknown") return null;
-
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
@@ -85,27 +137,17 @@
       hash ^= serialized.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
     }
-
     const lastAssistant = [...document.querySelectorAll(SELECTORS.assistantMessage)].at(-1);
-    const isGenerating = role === "assistant" &&
-      element === lastAssistant &&
+    const isGenerating = role === "assistant" && element === lastAssistant &&
       SELECTORS.generatingIndicators.some(selector => document.querySelector(selector));
     const pathParts = location.pathname.split("/");
     const conversationIndex = pathParts.indexOf("c");
     const conversationId = conversationIndex >= 0 ? pathParts[conversationIndex + 1] || null : null;
-
     return {
-      response_id: responseId,
-      conversation_id: conversationId,
-      message_id: messageId,
-      role,
-      status: isGenerating ? "streaming" : "observed",
-      captured_at: new Date().toISOString(),
-      content,
-      content_hash: (hash >>> 0).toString(16),
-      source_url: location.href
+      response_id: responseId, conversation_id: conversationId, message_id: messageId, role,
+      status: isGenerating ? "streaming" : "observed", captured_at: new Date().toISOString(),
+      content, content_hash: (hash >>> 0).toString(16), source_url: location.href
     };
   }
-
   globalThis.CLEA_READ_MESSAGE = readMessage;
 })();
