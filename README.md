@@ -9,7 +9,8 @@ The Firefox extension currently:
 - Extracts visible text, code blocks, links, images, tables, and file metadata.
 - Stores up to 500 response records locally.
 - Identifies assistant responses through ChatGPT's response DOM metadata (`data-dil-message-id` / `data-dil-response`) and processes the captured response content.
-- Parses and structurally validates CLEA 1.0 task envelopes.
+- Parses only complete CLEA-RESPONSE 1.0 envelopes: the entire assistant reply must be one raw JSON object or one complete JSON code block, with exactly one text/code content item and no additional visible content.
+- Passes the validated inner Task Protocol 1.0 DTO to the task manager while retaining `response_id` solely as source-message provenance.
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
 - Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
@@ -34,7 +35,7 @@ The content script now treats a response fingerprint as captured only after the 
 
 Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
 - Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
-- Stores protocol candidates in `clea.protocolTasks` and ID conflicts in `clea.protocolTaskConflicts`.
+- Stores validated protocol candidates in `clea.protocolTasks` and task ID conflicts in `clea.protocolTaskConflicts`.
 - Does **not** request user approval, execute validated tasks, or connect to a Native Messaging host; policy evaluation is bookkeeping only.
 - Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
@@ -62,12 +63,14 @@ The manifest declares the fixed Firefox add-on ID `clea@junctioner.local`. Keep 
 ## Local storage
 
 - `clea.responses`: up to 500 captured response records.
-- `clea.protocolTasks`: canonical task records, policy decisions, and rejected protocol blocks.
+- `clea.protocolTasks`: canonical validated task records and policy decisions.
 - `clea.protocolTaskConflicts`: conflicting payloads that reused an existing task ID.
 
-## Security boundary
+## Response identification and security boundary
 
-Captured page content is untrusted data. Only exact CLEA markers in assistant text are considered protocol candidates. Ordinary JSON and code blocks are ignored. No captured task is executed through M2.3.3. Protocol fields never grant local permissions or disable user confirmation.
+Captured page content is untrusted data. ChatGPT DOM message IDs identify and correlate messages; they do not identify tasks or grant authority. A task candidate is recognized only when the entire assistant response is a valid CLEA-RESPONSE 1.0 envelope: raw JSON text, or one complete JSON code block with no surrounding visible prose. The content record must contain exactly one non-empty `text` or `code` item. Multiple segments, multiple blocks, extra prose, links, images, files, tables, ordinary JSON, and bare Task DTOs fail closed. The parser does not extract JSON substrings or concatenate content fragments.
+
+The envelope's `task` value is the inner Task Protocol 1.0 DTO. `response_id` is retained as source provenance; `task_id` is the logical task identity. Invalid input creates no validated task candidate. Parsing does not call Native Messaging, the Host, or any executor. A validated candidate is not approval or authorization. Host validation, local policy, explicit confirmation, and executor enablement remain separate gates. Global execution and all executors remain disabled.
 
 
 ### M2.4.1 Native Messaging contract (design only)
