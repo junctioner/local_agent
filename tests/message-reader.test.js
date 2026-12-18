@@ -12,6 +12,7 @@ class Node {
     this.nodeValue = tagName === "#text" ? text : null;
     this.childNodes = children; this.attributes = attributes; this.className = attributes.class || "";
     this.href = attributes.href || ""; this.src = attributes.src || ""; this.currentSrc = this.src;
+    this.parentElement = null;
     for (const child of children) child.parentElement = this;
   }
   getAttribute(name) { return this.attributes[name] ?? null; }
@@ -27,7 +28,8 @@ class Node {
     const matches = n => selector === "code" ? n.tagName === "CODE" :
       selector === "tr" ? n.tagName === "TR" :
       selector === "th,td" ? n.tagName === "TH" || n.tagName === "TD" :
-      selector === "a[href],a[download]" ? n.tagName === "A" && Boolean(n.href) : false;
+      selector === "a[href],a[download]" ? n.tagName === "A" && Boolean(n.href) :
+      selector === "button,[role=button]" ? n.tagName === "BUTTON" || n.getAttribute("role") === "button" : false;
     const walk = n => { for (const child of n.childNodes || []) { if (child.nodeType === 1 && matches(child)) result.push(child); walk(child); } };
     walk(this); return result;
   }
@@ -147,4 +149,24 @@ test("a visible generation control marks the assistant response as streaming", (
   const message = sandbox.CLEA_READ_MESSAGE(root);
   assert.equal(message.status, "streaming");
   assert.equal(message.completion_status, "streaming");
+});
+
+test("generation diagnostic reports bounded DOM evidence without response text", () => {
+  const assistant = el("div", { "data-dil-response": "", "data-dil-message-id": "diag-1", "aria-busy": "false" },
+    el("p", {}, txt("PRIVATE RESPONSE BODY")));
+  const container = el("section", { "data-testid": "conversation-turn" },
+    assistant,
+    el("button", { "data-testid": "regenerate-response", "aria-label": "Regenerate" }, txt("Regenerate")));
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["button[data-testid='stop-button']"] },
+    document: { querySelectorAll: () => [assistant], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const diagnostic = JSON.parse(JSON.stringify(sandbox.CLEA_DIAGNOSE_GENERATION_STATE()));
+  assert.equal(diagnostic.assistant_message_count, 1);
+  assert.equal(diagnostic.last_assistant_message_id, "diag-1");
+  assert.equal(diagnostic.completion_status, "unconfirmed");
+  assert.equal(diagnostic.nearby_controls[0].attributes["data-testid"], "regenerate-response");
+  assert.equal(JSON.stringify(diagnostic).includes("PRIVATE RESPONSE BODY"), false);
 });

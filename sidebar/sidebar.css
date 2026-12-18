@@ -59,3 +59,7 @@ h2{font-size:14px;margin:0 0 6px}
 #export-backup:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
 #export-backup:disabled{opacity:.55;cursor:wait}
 #backup-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
+
+#refresh-generation-diagnostic{justify-self:start;font:inherit;font-size:12px;padding:5px 8px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer;margin-top:8px}
+#refresh-generation-diagnostic:disabled{opacity:.55;cursor:wait}
+.diagnostics h3{font-size:12px;margin:10px 0 5px}

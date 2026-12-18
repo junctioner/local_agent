@@ -138,6 +138,46 @@
     flushText();
     return content;
   }
+  function diagnoseGenerationState() {
+    const assistants = [...document.querySelectorAll(SELECTORS.assistantMessage)];
+    const last = assistants[assistants.length - 1] || null;
+    const attributeNames = ["data-testid", "data-state", "data-dil-response", "data-dil-message-id", "aria-label", "aria-busy", "aria-expanded", "role", "title", "type"];
+    function summarize(element) {
+      if (!element) return null;
+      const attributes = {};
+      for (const name of attributeNames) {
+        const value = attr(element, name);
+        if (value !== null) attributes[name] = value.slice(0, 160);
+      }
+      const className = typeof element.className === "string" ? element.className.slice(0, 240) : "";
+      return { tag: element.tagName || "UNKNOWN", class_name: className, attributes, disabled: Boolean(element.disabled || attr(element, "disabled") !== null) };
+    }
+    const ancestors = [];
+    let scope = last;
+    for (let depth = 0; scope && depth < 4; depth++, scope = scope.parentElement) ancestors.push(summarize(scope));
+    let controlScope = last;
+    for (let depth = 0; controlScope?.parentElement && depth < 2; depth++) controlScope = controlScope.parentElement;
+    const controls = [];
+    for (const control of controlScope?.querySelectorAll?.("button,[role=button]") || []) {
+      if (controls.length >= 30) break;
+      controls.push(summarize(control));
+    }
+    const indicators = (SELECTORS.generatingIndicators || []).map(selector => ({ selector, present: Boolean(document.querySelector(selector)) }));
+    return {
+      diagnostic_version: 1,
+      captured_at: new Date().toISOString(),
+      assistant_message_count: assistants.length,
+      last_assistant_message_id: last ? attr(last, "data-dil-message-id") : null,
+      completion_status: last ? (indicators.some(item => item.present) ? "streaming" : "unconfirmed") : "no_assistant_message",
+      generating_indicators: indicators,
+      last_assistant: summarize(last),
+      ancestor_chain: ancestors,
+      nearby_controls: controls
+    };
+  }
+
+  globalThis.CLEA_DIAGNOSE_GENERATION_STATE = diagnoseGenerationState;
+
   function readMessage(element) {
     const role = roleOf(element);
     if (role === "unknown") return null;

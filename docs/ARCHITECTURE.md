@@ -50,7 +50,7 @@ Executor Plugins
 职责：
 - 识别 ChatGPT 页面消息容器及消息角色。
 - 监听 DOM 新增和变化，并采集生成状态证据；不得仅凭未发现生成中控件推断回复已完成。
-- 无明确、可验证的完成信号时，状态保持 `completion_unconfirmed`，协议识别必须 fail closed。
+- 无明确、可验证的完成信号时，状态保持 `completion_status=unconfirmed`，协议识别必须 fail closed。
 - 提取文本、代码块、链接、图片和附件元数据。附件由独立 attachment-reader 负责，只读取页面已暴露的元数据，不主动下载。
 - 为消息生成页面侧标识并将增量变化发送给 Background。
 

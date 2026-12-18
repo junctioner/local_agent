@@ -72,7 +72,8 @@
   browser.runtime.onMessage.addListener(message => {
     if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
       return Promise.resolve(contract.success(message, {
-        ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true
+        ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true,
+        generation_diagnostic: globalThis.CLEA_DIAGNOSE_GENERATION_STATE?.() || null
       }));
     }
     if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {

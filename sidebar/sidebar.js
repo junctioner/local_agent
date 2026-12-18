@@ -24,6 +24,8 @@ if (buildFields.branch) buildFields.branch.textContent = buildInfo.branch || "�
 if (buildFields.commit) buildFields.commit.textContent = buildInfo.commit || "未知";
 if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || "未知";
 const diagnosticsNode = document.getElementById("diagnostics-content");
+const generationDiagnosticNode = document.getElementById("generation-diagnostic");
+const refreshGenerationDiagnosticButton = document.getElementById("refresh-generation-diagnostic");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
   loadStatus: "尚未读取",
@@ -33,7 +35,8 @@ const diagnosticState = {
   targetFound: false,
   targetStatus: "未检查",
   targetHostStatus: "未检查",
-  renderedCards: 0
+  renderedCards: 0,
+  generationDiagnostic: null
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 
@@ -85,6 +88,12 @@ async function checkInternalConnections() {
     statusNode.textContent = page?.ok
       ? "后台已连接 · ChatGPT 页面已连接"
       : "后台已连接 · 页面未连接：" + (page?.error?.code || "UNKNOWN");
+    diagnosticState.generationDiagnostic = page?.data?.content?.generation_diagnostic || null;
+    if (generationDiagnosticNode) {
+      generationDiagnosticNode.textContent = diagnosticState.generationDiagnostic
+        ? JSON.stringify(diagnosticState.generationDiagnostic, null, 2)
+        : "未获取到页面诊断数据；请确认当前活动标签页为 ChatGPT 并刷新页面。";
+    }
   } catch (error) {
     statusNode.textContent = "扩展通信失败 · " + (error?.message || "未知错误");
     console.error("CLEA internal messaging check failed", error);
@@ -152,6 +161,15 @@ async function exportLocalBackup() {
   }
 }
 exportBackupButton?.addEventListener("click", exportLocalBackup);
+refreshGenerationDiagnosticButton?.addEventListener("click", async () => {
+  refreshGenerationDiagnosticButton.disabled = true;
+  if (generationDiagnosticNode) generationDiagnosticNode.textContent = "正在读取页面 DOM 证据…";
+  try {
+    await checkInternalConnections();
+  } finally {
+    refreshGenerationDiagnosticButton.disabled = false;
+  }
+});
 
 async function checkNativeHost() {
   nativeCheckButton.disabled = true;
