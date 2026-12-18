@@ -52,7 +52,7 @@ test("extracts mixed text, code, WritingBlock, and trailing text in DOM order", 
     el("p", {}, txt("前置说明")),
     el("pre", {}, el("code", { class: "language-python" }, txt(code))),
     el("section", { "data-testid": "writing-block" },
-      el("p", {}, txt("可复制的写作内容")),
+      el("p", {}, txt("这是一段正文内容")),
       el("button", {}, txt("复制")),
       el("div", { "data-markdown-copy": "exclude" }, txt("工具栏"))),
     el("p", {}, txt("后续说明")));
@@ -61,7 +61,7 @@ test("extracts mixed text, code, WritingBlock, and trailing text in DOM order", 
   assert.deepEqual(result.blocks.map(block => block.type), ["text", "code", "writing_block", "text"]);
   assert.equal(result.blocks[1].language, "python");
   assert.equal(result.blocks[1].text, code);
-  assert.equal(result.blocks[2].text, "可复制的写作内容");
+  assert.equal(result.blocks[2].text, "这是一段正文内容");
   assert.equal(result.blocks[2].text.includes("复制"), false);
   assert.equal(result.blocks[2].text.includes("工具栏"), false);
   assert.equal(result.blocks[3].text, "后续说明");
