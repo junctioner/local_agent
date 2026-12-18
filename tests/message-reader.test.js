@@ -36,7 +36,7 @@ const el = (tag, attrs, ...children) => new Node(tag, children, attrs || {});
 const txt = value => new Node("#text", [], {}, value);
 function read(root) {
   const sandbox = {
-    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: [] },
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["[data-testid='stop-button']"] },
     document: { querySelectorAll: () => [root], querySelector: () => null },
     location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
   };
@@ -126,4 +126,25 @@ test("captures user messages with the user role, never as assistant responses", 
   assert.equal(message.role, "user");
   assert.equal(message.response_id, "user:u1");
   assert.notEqual(message.role, "assistant");
+});
+
+
+test("assistant content without a positive completion signal remains unconfirmed", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a8" }, el("p", {}, txt("Finished-looking answer")));
+  const message = read(root);
+  assert.equal(message.status, "observed");
+  assert.equal(message.completion_status, "unconfirmed");
+});
+
+test("a visible generation control marks the assistant response as streaming", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "a9" }, el("p", {}, txt("Still generating")));
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["[data-testid='stop-button']"] },
+    document: { querySelectorAll: () => [root], querySelector: () => ({}) },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const message = sandbox.CLEA_READ_MESSAGE(root);
+  assert.equal(message.status, "streaming");
+  assert.equal(message.completion_status, "streaming");
 });

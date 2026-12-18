@@ -26,7 +26,7 @@ function envelope(task = validTask(), overrides = {}) {
   return { protocol: "CLEA-RESPONSE", version: "1.0", message_type: "task_proposal", task, ...overrides };
 }
 function response(content, role = "assistant", responseId = "assistant:parser-test") {
-  return { role, response_id: responseId, content };
+  return { role, response_id: responseId, status: "observed", completion_status: "confirmed", content };
 }
 function textResponse(text, role, responseId) {
   return response([{ type: "text", text }], role, responseId);
@@ -139,4 +139,19 @@ test("the parser returns only the inner Task DTO and preserves source response i
   assert.deepEqual(JSON.parse(JSON.stringify(candidate.task)), validTask());
   assert.equal(candidate.response_id, record.response_id);
   assert.equal(candidate.task_id, candidate.task.task_id);
+});
+
+
+test("unconfirmed or streaming assistant responses never create protocol candidates", () => {
+  const raw = JSON.stringify(envelope());
+  const unconfirmed = textResponse(raw);
+  unconfirmed.completion_status = "unconfirmed";
+  assert.deepEqual(parseResponse(unconfirmed), []);
+  const streaming = textResponse(raw);
+  streaming.status = "streaming";
+  streaming.completion_status = "streaming";
+  assert.deepEqual(parseResponse(streaming), []);
+  const missingSignal = textResponse(raw);
+  delete missingSignal.completion_status;
+  assert.deepEqual(parseResponse(missingSignal), []);
 });

@@ -78,7 +78,8 @@ content/adapters/chatgpt/
   "conversation_id": null,
   "message_id": null,
   "role": "assistant",
-  "status": "completion_unconfirmed",
+  "status": "observed",
+  "completion_status": "unconfirmed",
   "captured_at": "ISO-8601",
   "content": [
     { "type": "text", "text": "..." },
@@ -95,7 +96,8 @@ content/adapters/chatgpt/
 ### 3.4 Background
 职责：
 - 响应记录索引、去重和持久化。
-- 仅对完成门禁明确放行的助手回复执行 CLEA-RESPONSE 1.0 Envelope 解析及 Task Protocol 1.0 预检。
+- 仅当 `status=observed` 且 `completion_status=confirmed` 时执行 CLEA-RESPONSE 1.0 Envelope 解析及 Task Protocol 1.0 预检。
+- `status=observed` 仅表示内容已采集；停止生成控件消失时只能标记 `completion_status=unconfirmed`，不得推断为已完成。
 - 不从普通正文中提取 JSON 子串，不拼接多个 content 片段；只接受整条回复为原始 JSON 或唯一完整 JSON 代码块的情况。
 - Native Host 连接和重连。
 - 任务状态同步。
@@ -229,7 +231,8 @@ Response Parser
 
 采用多层防线：
 1. 来源层：只从受支持的 ChatGPT 页面适配器采集。
-2. 协议层：标记、JSON、Schema 和版本全部校验。
+2. 完成状态层：只有明确、可验证的完成证据才允许进入协议识别；缺少证据时 fail closed。停止生成控件缺失或短暂 DOM 静默本身不是完成证据。
+3. 协议层：完整 CLEA-RESPONSE 1.0 Envelope、JSON、Task DTO Schema 和版本全部校验。
 3. 动作层：executor/action 白名单。
 4. 参数层：路径、URL、文件类型和参数范围验证。
 5. 授权层：用户确认与本地策略共同决定。
@@ -258,8 +261,9 @@ Response Parser
 
 ### 单元测试
 - DOM Parser 静态 HTML fixtures。
-- 响应去重和状态判断。
-- CLEA 协议解析与 Schema 验证。
+- 响应去重和生成状态证据判断；覆盖 streaming、明确完成、信号缺失和信号变化。
+- 无可靠完成证据时不得将回复标记为已完成，也不得送入协议解析器。
+- CLEA-RESPONSE 1.0 完整 Envelope 解析与 Task Protocol Schema 验证。
 - Executor 参数验证。
 - 路径穿越、命令注入和权限策略。
 - 状态机与幂等。

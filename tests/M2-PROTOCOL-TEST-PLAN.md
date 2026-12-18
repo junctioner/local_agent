@@ -32,6 +32,9 @@
 - user role、未知 role 不触发。
 - 缺失或空 response_id 不触发。
 - streaming 状态不触发。
+- `status=observed` 但 `completion_status=unconfirmed` 不触发。
+- 缺失 `completion_status` 不触发；只有显式 `completion_status=confirmed` 才允许进入 Envelope 解析。
+- 停止生成控件消失只能得到 unconfirmed，不能升级为 confirmed。
 - 稳定窗口内内容指纹变化时取消旧计时。
 - 稳定窗口到期重新读取后，response_id、内容指纹或完成状态任一变化均不发布。
 - 空内容和无法确认完成的记录不触发。
@@ -69,6 +72,7 @@
 5. 让助手输出前后带说明的 Envelope，确认不产生候选。
 6. 让助手输出多个代码块或混合内容，确认不产生候选。
 7. 测试流式回复，确认完成且稳定之前不产生候选。
+8. 当前适配器没有正向完成证据时，确认助手回复即使稳定且停止生成控件已消失，也保持 unconfirmed，不产生候选；只有后续经验证的正向完成信号才能放行。
 8. 刷新扩展，确认候选去重和来源关联正确。
 9. 确认所有 executor 仍关闭，没有 Native Host 执行或本机副作用。
 

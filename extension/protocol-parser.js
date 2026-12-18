@@ -125,6 +125,8 @@
 
   function parseResponse(record) {
     if (record?.role !== "assistant" ||
+        record.status !== "observed" ||
+        record.completion_status !== "confirmed" ||
         typeof record.response_id !== "string" || !record.response_id.trim() ||
         !Array.isArray(record.content) || record.content.length !== 1) return [];
 

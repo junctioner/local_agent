@@ -158,7 +158,9 @@
     const conversationId = conversationIndex >= 0 ? pathParts[conversationIndex + 1] || null : null;
     return {
       response_id: responseId, conversation_id: conversationId, message_id: messageId, role,
-      status: isGenerating ? "streaming" : "observed", captured_at: new Date().toISOString(),
+      status: isGenerating ? "streaming" : "observed",
+      completion_status: role !== "assistant" ? "not_applicable" : isGenerating ? "streaming" : "unconfirmed",
+      captured_at: new Date().toISOString(),
       content, content_hash: (hash >>> 0).toString(16), source_url: location.href
     };
   }
