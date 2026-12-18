@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "../extension/protocol-parser.js"), "utf8");
-const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp };
+const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp, TextEncoder };
 vm.runInNewContext(source, sandbox);
 const parseResponseInSandbox = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE;
 // Normalize the VM-realm return value into the Node.js test realm.
@@ -102,7 +102,7 @@ test("invalid inner Task Protocol objects do not create candidates", () => {
   for (const task of invalidTasks) assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);
 });
 
-test("duplicate JSON object keys and malformed JSON are rejected", () => {
+test("extension preflight enforces Host dependency and JSON complexity limits", () => {\n  const invalidTasks = [\n    validTask({ depends_on: Array.from({ length: 101 }, (_, i) => "task-" + String(i).padStart(3, "0")) }),\n    validTask({ depends_on: ["x".repeat(129)] }),\n    validTask({ parameters: { values: Array.from({ length: 257 }, (_, i) => i) } }),\n    validTask({ parameters: { value: "x".repeat(8193) } }),\n    validTask({ parameters: { a: { b: { c: { d: { e: { f: { g: { h: { i: { j: { k: { l: { m: { n: { o: { p: { q: true } } } } } } } } } } } } } } } } })\n  ];\n  for (const task of invalidTasks) assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);\n});\n\ntest("extension preflight rejects non-finite parsed numbers and oversized task payloads", () => {\n  const nonFinite = JSON.stringify(envelope()).replace('"working_directory":"D:\\\\workspace\\\\demo"', '"working_directory":"D:\\\\workspace\\\\demo","overflow":1e400');\n  assert.deepEqual(parseResponse(textResponse(nonFinite)), []);\n  const oversizedTask = validTask({ parameters: { payload: "x".repeat(60 * 1024) } });\n  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(oversizedTask)))), []);\n});\ntest("duplicate JSON object keys and malformed JSON are rejected", () => {
   const duplicate = '{"protocol":"CLEA-RESPONSE","protocol":"CLEA-RESPONSE","version":"1.0","message_type":"task_proposal","task":{}}';
   assert.deepEqual(parseResponse(textResponse(duplicate)), []);
   assert.deepEqual(parseResponse(textResponse('{"protocol": }')), []);
