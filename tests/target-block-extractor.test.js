@@ -112,6 +112,7 @@ test("message reader attaches target_blocks to the stored message record", () =>
   vm.runInNewContext(readerSource, sandbox);
   const record = sandbox.CLEA_READ_MESSAGE(root);
   assert.equal(record.target_blocks_schema_version, 1);
-  assert.deepEqual(record.target_blocks.map(block => block.type), ["text", "code"]);
-  assert.equal(record.target_blocks[1].text, "print(1)");
+  const targetBlocks = JSON.parse(JSON.stringify(record.target_blocks));
+  assert.deepEqual(targetBlocks.map(block => block.type), ["text", "code"]);
+  assert.equal(targetBlocks[1].text, "print(1)");
 });
