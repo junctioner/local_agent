@@ -112,6 +112,12 @@ test("captures generic attachment wrappers and download links as files", () => {
   assert.equal(items[0].name, "report.pdf");
   assert.equal(items[0].url, "https://example.com/report.pdf");
   assert.equal(items[0].size_bytes, 2048);
+
+  const directLink = el("div", { "data-dil-response": "", "data-dil-message-id": "a7" },
+    el("a", { href: "https://example.com/direct.txt", download: "direct.txt" }, txt("direct.txt")));
+  const directItems = JSON.parse(JSON.stringify(read(directLink).content));
+  assert.equal(directItems[0].type, "file");
+  assert.equal(directItems[0].url, "https://example.com/direct.txt");
 });
 
 test("does not treat a user message as an assistant response", () => {
