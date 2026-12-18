@@ -120,7 +120,10 @@ test("captures generic attachment wrappers and download links as files", () => {
   assert.equal(directItems[0].url, "https://example.com/direct.txt");
 });
 
-test("does not treat a user message as an assistant response", () => {
+test("captures user messages with the user role, never as assistant responses", () => {
   const root = el("div", { "data-accepted-prompt-id": "u1" }, el("p", {}, txt("hello")));
-  assert.equal(read(root), null);
+  const message = read(root);
+  assert.equal(message.role, "user");
+  assert.equal(message.response_id, "user:u1");
+  assert.notEqual(message.role, "assistant");
 });
