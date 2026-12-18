@@ -34,7 +34,7 @@
     if (node.nodeType === 3) return node.nodeValue || "";
     return [...(node.childNodes || [])].map(nodeText).join("");
   }
-  function visibleText(node) { return nodeText(node).replace(/[\\t\\f\\v ]+/g, " ").trim(); }
+  function visibleText(node) { return nodeText(node).replace(/[\t\f\v ]+/g, " ").trim(); }
   function languageOf(pre, code) {
     for (let node = code || pre; node; node = node.parentElement) {
       const declared = attr(node, "data-language");
@@ -56,14 +56,14 @@
     const content = [];
     let textBuffer = "";
     function flushText() {
-      const text = textBuffer.replace(/\\r\\n?/g, "\\n").trim();
+      const text = textBuffer.replace(/\r\n?/g, "\n").trim();
       textBuffer = "";
       if (!text) return;
       const previous = content[content.length - 1];
       if (previous?.type === "text") previous.text += "\\n" + text;
       else content.push({ type: "text", text });
     }
-    function boundary() { if (textBuffer && !/\\n$/.test(textBuffer)) textBuffer += "\\n"; }
+    function boundary() { if (textBuffer && !/\n$/.test(textBuffer)) textBuffer += "\n"; }
     function visit(node) {
       if (!node) return;
       if (node.nodeType === 3) { textBuffer += node.nodeValue || ""; return; }
