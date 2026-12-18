@@ -1,10 +1,13 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
 const taskCountNode = document.getElementById("protocol-count");
+const protocolLogsNode = document.getElementById("protocol-logs");
+const protocolLogCountNode = document.getElementById("protocol-log-count");
 const statusNode = document.getElementById("status");
 const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
 const nativeCheckButton = document.getElementById("native-check");
@@ -494,6 +497,37 @@ function renderTasks(tasks) {
   renderDiagnostics();
 }
 
+function renderProtocolLogs(logs) {
+  if (!protocolLogsNode) return;
+  const entries = Array.isArray(logs) ? [...logs].reverse() : [];
+  if (protocolLogCountNode) protocolLogCountNode.textContent = String(entries.length);
+  protocolLogsNode.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚无协议识别运行日志";
+    protocolLogsNode.append(empty);
+    return;
+  }
+  for (const entry of entries) {
+    const row = document.createElement("article");
+    row.className = "protocol-log";
+    const heading = document.createElement("strong");
+    heading.textContent = [entry.outcome || "unknown", entry.code || "NO_CODE", entry.role || "unknown"].join(" · ");
+    const detail = document.createElement("div");
+    detail.textContent = [
+      entry.checked_at ? new Date(entry.checked_at).toLocaleString() : "时间未知",
+      entry.response_id || "无 response_id",
+      entry.completion_status || "完成状态未知",
+      entry.task_id || "无 task_id"
+    ].join(" · ");
+    const reason = document.createElement("div");
+    reason.textContent = entry.reason || "无详细原因";
+    row.append(heading, detail, reason);
+    protocolLogsNode.append(row);
+  }
+}
+
 function renderRecords(records) {
   diagnosticState.responseCount = records.length;
   countNode.textContent = String(records.length);
@@ -508,9 +542,16 @@ function renderRecords(records) {
   [...records].reverse().forEach(record => {
     const article = document.createElement("article");
     article.className = "record";
-    const title = document.createElement("div");
+    const details = document.createElement("details");
+    details.className = "record-details";
+    const summary = document.createElement("summary");
+    const title = document.createElement("span");
     title.className = "record-title";
-    title.textContent = (record.role || "unknown") + " · " + (record.status || "captured");
+    title.textContent = (record.role || "unknown") + " · " + (record.status || "captured") +
+      " · " + (record.completion_status || "完成状态未知");
+    summary.append(title);
+    const content = document.createElement("div");
+    content.className = "record-content";
     const body = fullContentOf(record);
     const preview = document.createElement("div");
     preview.className = "preview";
@@ -547,7 +588,9 @@ function renderRecords(records) {
       (record.protocol_diagnostic
         ? " · 协议：" + record.protocol_diagnostic.code + "（" + record.protocol_diagnostic.reason + "）"
         : " · 协议：尚无诊断记录");
-    article.append(title, preview, actions, meta);
+    content.append(preview, actions, meta);
+    details.append(summary, content);
+    article.append(details);
     recordsNode.append(article);
   });
 }
@@ -557,8 +600,11 @@ async function load() {
   diagnosticState.error = "";
   renderDiagnostics();
   try {
-    const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+    const stored = await browser.storage.local.get([
+      STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY
+    ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+    renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
     const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
     diagnosticState.loadStatus = "成功";
@@ -581,6 +627,7 @@ async function load() {
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
+  if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
   if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
     Promise.all([
       browser.storage.local.get(TASK_STORAGE_KEY),
