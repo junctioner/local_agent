@@ -35,6 +35,7 @@
     return [...(node.childNodes || [])].map(nodeText).join("");
   }
   function visibleText(node) { return nodeText(node).replace(/[\t\f\v ]+/g, " ").trim(); }
+  function codeText(node) { return nodeText(node).replace(/\r\n?/g, "\n"); }
   function languageOf(pre, code) {
     for (let node = code || pre; node; node = node.parentElement) {
       const declared = attr(node, "data-language");
@@ -104,8 +105,8 @@
       if (tag === "PRE") {
         flushText();
         const code = node.querySelector?.("code") || node;
-        const text = visibleText(code);
-        if (text) content.push({ type: "code", language: languageOf(node, code), text });
+        const text = codeText(code);
+        if (text.trim()) content.push({ type: "code", language: languageOf(node, code), text });
         boundary();
         return;
       }
@@ -197,7 +198,7 @@
       return {
         block_index: index,
         language: languageOf(pre, code),
-        code_character_count: visibleText(code).length,
+        code_character_count: codeText(code).length,
         pre: summarize(pre),
         code: code === pre ? null : summarize(code),
         ancestor_chain: chainToMessage(pre),

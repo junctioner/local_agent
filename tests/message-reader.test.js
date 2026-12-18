@@ -153,17 +153,18 @@ test("a visible generation control marks the assistant response as streaming", (
   assert.equal(message.completion_status, "streaming");
 });
 
-test("preserves separate Java and Python Hello World code blocks in order", () => {
+test("preserves separate Java and Python Hello World code blocks and indentation in order", () => {
+  const javaCode = 'public class HelloWorld {\n    public static void main(String[] args) {\n        System.out.println("Hello, World!");\n    }\n}';
+  const pythonCode = 'print("Hello, World!")';
   const root = el("div", { "data-dil-response": "", "data-dil-message-id": "hello-world-1" },
     el("h3", {}, txt("Java")),
-    el("pre", {}, el("code", { class: "language-java" },
-      txt('public class HelloWorld {\\n    public static void main(String[] args) {\\n        System.out.println("Hello, World!");\\n    }\\n}'))),
+    el("pre", {}, el("code", { class: "language-java" }, txt(javaCode))),
     el("h3", {}, txt("Python")),
-    el("pre", {}, el("code", { class: "language-python" }, txt('print("Hello, World!")'))));
+    el("pre", {}, el("code", { class: "language-python" }, txt(pythonCode))));
   const content = JSON.parse(JSON.stringify(read(root).content));
   assert.deepEqual(content.filter(item => item.type === "code"), [
-    { type: "code", language: "java", text: 'public class HelloWorld {\\n    public static void main(String[] args) {\\n        System.out.println("Hello, World!");\\n    }\\n}' },
-    { type: "code", language: "python", text: 'print("Hello, World!")' }
+    { type: "code", language: "java", text: javaCode },
+    { type: "code", language: "python", text: pythonCode }
   ]);
 });
 
