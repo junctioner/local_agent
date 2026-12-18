@@ -236,12 +236,12 @@ function fullContentOf(record) {
   const sections = [];
   for (const item of contentItemsOf(record)) {
     if (item.type === "text" && item.text) sections.push(item.text);
-    else if (item.type === "code" && item.text) sections.push(`\\n\\n${item.language ? "[" + item.language + "]" : "[代码]"}\\n${item.text}`);
-    else if (item.type === "writing_block" && item.text) sections.push(`\\n\\n[WritingBlock]\\n${item.text}`);
-    else if (item.type === "link" && item.url) sections.push(`\\n链接：${item.label || item.url}\\n${item.url}`);
-    else if (item.type === "image") sections.push(`\\n[图片] ${item.alt || item.source || "未提供描述"}`);
-    else if (item.type === "file") sections.push(`\\n[附件] ${item.name || "未命名文件"}${item.url ? "\\n" + item.url : ""}${item.mime_type ? "\\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\\n大小： " + item.size_bytes + " bytes" : ""}\\n采集状态： ${item.acquisition_status || "metadata_only"}`);
-    else if (item.type === "table" && Array.isArray(item.rows)) sections.push("\\n[表格]\\n" + item.rows.map(row => row.join(" | ")).join("\\n"));
+    else if (item.type === "code" && item.text) sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
+    else if (item.type === "writing_block" && item.text) sections.push(`\n\n[WritingBlock]\n${item.text}`);
+    else if (item.type === "link" && item.url) sections.push(`\n链接：${item.label || item.url}\n${item.url}`);
+    else if (item.type === "image") sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
+    else if (item.type === "file") sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
+    else if (item.type === "table" && Array.isArray(item.rows)) sections.push("\n[表格]\n" + item.rows.map(row => row.join(" | ")).join("\n"));
   }
   return sections.join("");
 }
