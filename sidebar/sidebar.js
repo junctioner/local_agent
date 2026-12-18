@@ -29,6 +29,8 @@ if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || 
 const diagnosticsNode = document.getElementById("diagnostics-content");
 const generationDiagnosticNode = document.getElementById("generation-diagnostic");
 const refreshGenerationDiagnosticButton = document.getElementById("refresh-generation-diagnostic");
+const copyGenerationDiagnosticButton = document.getElementById("copy-generation-diagnostic");
+const generationDiagnosticCopyStatusNode = document.getElementById("generation-diagnostic-copy-status");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
   loadStatus: "尚未读取",
@@ -96,6 +98,14 @@ async function checkInternalConnections() {
       generationDiagnosticNode.textContent = diagnosticState.generationDiagnostic
         ? JSON.stringify(diagnosticState.generationDiagnostic, null, 2)
         : "未获取到页面诊断数据；请确认当前活动标签页为 ChatGPT 并刷新页面。";
+    }
+    if (copyGenerationDiagnosticButton) {
+      copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
+    }
+    if (generationDiagnosticCopyStatusNode) {
+      generationDiagnosticCopyStatusNode.textContent = diagnosticState.generationDiagnostic
+        ? "诊断数据已就绪"
+        : "尚无可复制的诊断数据";
     }
   } catch (error) {
     statusNode.textContent = "扩展通信失败 · " + (error?.message || "未知错误");
@@ -199,6 +209,23 @@ refreshGenerationDiagnosticButton?.addEventListener("click", async () => {
     await checkInternalConnections();
   } finally {
     refreshGenerationDiagnosticButton.disabled = false;
+  }
+});
+
+copyGenerationDiagnosticButton?.addEventListener("click", async () => {
+  if (!diagnosticState.generationDiagnostic) return;
+  copyGenerationDiagnosticButton.disabled = true;
+  if (generationDiagnosticCopyStatusNode) generationDiagnosticCopyStatusNode.textContent = "正在复制…";
+  try {
+    await copyText(JSON.stringify(diagnosticState.generationDiagnostic, null, 2));
+    if (generationDiagnosticCopyStatusNode) generationDiagnosticCopyStatusNode.textContent = "已复制，可直接粘贴到对话中";
+  } catch (error) {
+    if (generationDiagnosticCopyStatusNode) {
+      generationDiagnosticCopyStatusNode.textContent = "复制失败 · " + (error?.message || String(error));
+    }
+    console.error("CLEA generation diagnostic clipboard copy failed", error);
+  } finally {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
   }
 });
 
@@ -542,30 +569,16 @@ function renderRecords(records) {
   [...records].reverse().forEach(record => {
     const article = document.createElement("article");
     article.className = "record";
-    const details = document.createElement("details");
-    details.className = "record-details";
-    const summary = document.createElement("summary");
-    const title = document.createElement("span");
+    const title = document.createElement("div");
     title.className = "record-title";
     title.textContent = (record.role || "unknown") + " · " + (record.status || "captured") +
       " · " + (record.completion_status || "完成状态未知");
-    summary.append(title);
-    const content = document.createElement("div");
-    content.className = "record-content";
     const body = fullContentOf(record);
     const preview = document.createElement("div");
     preview.className = "preview";
     preview.textContent = body || "（无可提取文本）";
     const actions = document.createElement("div");
     actions.className = "record-actions";
-    const expand = document.createElement("button");
-    expand.type = "button";
-    expand.className = "action-button";
-    expand.textContent = "展开全文";
-    expand.addEventListener("click", () => {
-      const expanded = preview.classList.toggle("expanded");
-      expand.textContent = expanded ? "收起内容" : "展开全文";
-    });
     const copy = document.createElement("button");
     copy.type = "button";
     copy.className = "action-button";
@@ -580,7 +593,7 @@ function renderRecords(records) {
       }
       window.setTimeout(() => { copy.textContent = "复制完整内容"; }, 1800);
     });
-    actions.append(expand, copy);
+    actions.append(copy);
     const meta = document.createElement("div");
     meta.className = "meta";
     meta.textContent = new Date(record.captured_at).toLocaleString() +
@@ -588,9 +601,7 @@ function renderRecords(records) {
       (record.protocol_diagnostic
         ? " · 协议：" + record.protocol_diagnostic.code + "（" + record.protocol_diagnostic.reason + "）"
         : " · 协议：尚无诊断记录");
-    content.append(preview, actions, meta);
-    details.append(summary, content);
-    article.append(details);
+    article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });
 }
