@@ -49,7 +49,8 @@ Executor Plugins
 ### 3.1 Content Script
 职责：
 - 识别 ChatGPT 页面消息容器及消息角色。
-- 监听 DOM 新增、变化和生成完成。
+- 监听 DOM 新增和变化，并采集生成状态证据；不得仅凭未发现生成中控件推断回复已完成。
+- 无明确、可验证的完成信号时，状态保持 `completion_unconfirmed`，协议识别必须 fail closed。
 - 提取文本、代码块、链接、图片和附件元数据。附件由独立 attachment-reader 负责，只读取页面已暴露的元数据，不主动下载。
 - 为消息生成页面侧标识并将增量变化发送给 Background。
 
@@ -77,7 +78,7 @@ content/adapters/chatgpt/
   "conversation_id": null,
   "message_id": null,
   "role": "assistant",
-  "status": "completed",
+  "status": "completion_unconfirmed",
   "captured_at": "ISO-8601",
   "content": [
     { "type": "text", "text": "..." },
@@ -85,8 +86,7 @@ content/adapters/chatgpt/
     { "type": "link", "url": "https://example.com", "label": "..." },
     { "type": "image", "source": "page-visible-reference" },
     { "type": "file", "name": "artifact.zip", "mime_type": "application/zip" }
-  ],
-  "protocol_candidates": []
+  ]
 }
 ```
 
@@ -95,7 +95,8 @@ content/adapters/chatgpt/
 ### 3.4 Background
 职责：
 - 响应记录索引、去重和持久化。
-- 协议块解析及初步 Schema 验证。
+- 仅对完成门禁明确放行的助手回复执行 CLEA-RESPONSE 1.0 Envelope 解析及 Task Protocol 1.0 预检。
+- 不从普通正文中提取 JSON 子串，不拼接多个 content 片段；只接受整条回复为原始 JSON 或唯一完整 JSON 代码块的情况。
 - Native Host 连接和重连。
 - 任务状态同步。
 - 侧边栏数据服务。
@@ -300,10 +301,11 @@ Response Parser
 
 ## 12. M2.1 protocol detection boundary
 
-The extension background loads `extension/protocol-parser.js` before its message/storage service. For each upserted assistant response, the parser scans only captured text segments for exact CLEA begin/end markers. It parses JSON and validates the common CLEA 1.0 envelope (required fields, allowed top-level fields, basic types, enumerations, and size limits).
+The extension background loads `extension/protocol-parser.js` before its message/storage service. Protocol recognition accepts only a complete CLEA-RESPONSE 1.0 envelope occupying the entire assistant response: raw JSON text or one complete JSON code block with no surrounding visible content. The response record must have role `assistant`, a non-empty `response_id`, and exactly one non-empty `text` or `code` content item. Multiple segments, extra prose, links, images, files, tables, multiple blocks, ordinary JSON, and bare Task DTOs fail closed. The parser does not extract JSON substrings or concatenate content segments.
 
-Candidates are stored separately under `clea.protocolTasks`, keyed by task ID plus source response. The sidebar distinguishes `validated` from `rejected` and shows the validation reason. This is structural validation only: it does not validate executor-specific parameters against local policy, grant permissions, request approval, invoke Native Messaging, or execute tasks. Ordinary JSON and unmarked code blocks are ignored.
+Before parsing, the capture pipeline must establish a reliable completed-response state and re-read the same response after the stability window. A quiet DOM or absence of a stop-generation control is not sufficient completion evidence. If the current ChatGPT DOM adapter cannot positively establish completion, the response remains in an unconfirmed state and is not passed to the protocol parser.
 
+A valid envelope contains the inner Task Protocol 1.0 DTO. `response_id` is source provenance; `task_id` is logical task identity. Validated candidates are stored separately under `clea.protocolTasks`. Invalid input creates no rejected task candidate. This is structural validation only: it does not validate executor-specific parameters against local policy, grant permissions, request approval, invoke Native Messaging, or execute tasks.
 
 ## 13. M2.2.1 extension-side task lifecycle and deduplication
 
@@ -313,7 +315,7 @@ Candidates are stored separately under `clea.protocolTasks`, keyed by task ID pl
 - Identical task payloads with the same ID merge source response IDs into one record.
 - A different payload reusing an existing ID is recorded in `clea.protocolTaskConflicts`; the original task is not overwritten.
 - Repeated response updates preserve an existing task's lifecycle state.
-- Rejected blocks without a valid task identity remain response/block-scoped.
+- Invalid response content does not create a rejected task record; parser diagnostics, if any, remain separate from task lifecycle data.
 - Accepted state transitions append a timestamped history entry; invalid transitions return an error without changing the task.
 
 M2.2.1 does not add execution, Native Messaging, approval controls, or local policy evaluation. Only `validated` and `rejected` records are currently created from parser output. Later lifecycle states are reserved for subsequent milestones.
