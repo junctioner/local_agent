@@ -28,7 +28,7 @@
     if (role === "assistant") return element.getAttribute("data-dil-message-id") || fallbackId(element, role);
     return fallbackId(element, role);
   }
-  function attr(element, name) { return element.getAttribute?.(name) || null; }
+  function attr(element, name) { return element?.getAttribute?.(name) || null; }
   function nodeText(node) {
     if (!node) return "";
     if (node.nodeType === 3) return node.nodeValue || "";
