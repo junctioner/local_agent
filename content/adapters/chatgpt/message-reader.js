@@ -86,7 +86,7 @@
         (tag === "A" && attr(node, "download") !== null);
       if (isAttachment) {
         flushText();
-        const link = node.querySelector?.("a[href],a[download]");
+        const link = tag === "A" ? node : node.querySelector?.("a[href],a[download]");
         content.push({
           type: "file",
           name: attr(node, "data-file-name") || attr(node, "download") || attr(link, "download") || visibleText(node) || null,
