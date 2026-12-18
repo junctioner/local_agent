@@ -141,7 +141,7 @@
   function diagnoseGenerationState() {
     const assistants = [...document.querySelectorAll(SELECTORS.assistantMessage)];
     const last = assistants[assistants.length - 1] || null;
-    const attributeNames = ["data-testid", "data-state", "data-dil-response", "data-dil-message-id", "aria-label", "aria-busy", "aria-expanded", "role", "title", "type"];
+    const attributeNames = ["data-testid", "data-state", "data-dil-response", "data-dil-message-id", "data-language", "data-block-type", "data-kind", "data-type", "aria-label", "aria-busy", "aria-expanded", "aria-haspopup", "data-tooltip-content", "role", "title", "type"];
     function summarize(element) {
       if (!element) return null;
       const attributes = {};
@@ -163,6 +163,84 @@
       controls.push(summarize(control));
     }
     const indicators = (SELECTORS.generatingIndicators || []).map(selector => ({ selector, present: Boolean(document.querySelector(selector)) }));
+
+    function controlInfo(control) {
+      const label = (attr(control, "aria-label") || attr(control, "title") ||
+        visibleText(control) || "").slice(0, 120);
+      const normalized = label.toLowerCase();
+      let action = "unknown";
+      if (/copy.*writing|writing.*copy|复制.*写作块|写作块.*复制/i.test(normalized)) action = "copy_writing_block";
+      else if (/open.*editor|editor.*open|打开编辑器/i.test(normalized)) action = "open_editor";
+      else if (/copy.*code|code.*copy|复制代码/i.test(normalized)) action = "copy_code";
+      else if (/wrap.*line|line.*wrap|自动换行|换行/i.test(normalized)) action = "toggle_line_wrap";
+      return { ...summarize(control), label, action };
+    }
+    function chainToMessage(element, maxDepth = 5) {
+      const chain = [];
+      for (let node = element, depth = 0; node && node !== last && depth < maxDepth; node = node.parentElement, depth++) {
+        chain.push(summarize(node));
+      }
+      return chain;
+    }
+    function controlsIn(scope, limit = 12) {
+      return [...(scope?.querySelectorAll?.("button,[role=button]") || [])]
+        .slice(0, limit).map(controlInfo);
+    }
+    const codeBlocks = [...(last?.querySelectorAll?.("pre") || [])].slice(0, 30).map((pre, index) => {
+      const code = pre.querySelector?.("code") || pre;
+      let toolbarScope = pre;
+      let toolbarControls = [];
+      for (let depth = 0; toolbarScope && depth < 5; depth++, toolbarScope = toolbarScope.parentElement) {
+        toolbarControls = controlsIn(toolbarScope);
+        if (toolbarControls.length) break;
+      }
+      return {
+        block_index: index,
+        language: languageOf(pre, code),
+        code_character_count: visibleText(code).length,
+        pre: summarize(pre),
+        code: code === pre ? null : summarize(code),
+        ancestor_chain: chainToMessage(pre),
+        toolbar_controls: toolbarControls
+      };
+    });
+    const allControls = controlsIn(last, 60);
+    const semanticCandidates = [...(last?.querySelectorAll?.("*") || [])]
+      .filter(element => {
+        const marker = [
+          attr(element, "data-testid"), attr(element, "data-block-type"),
+          attr(element, "data-kind"), attr(element, "data-type")
+        ].filter(Boolean).join(" ").toLowerCase();
+        return /writing|document|canvas|artifact|editor/.test(marker);
+      })
+      .slice(0, 30)
+      .map(element => ({
+        evidence: "semantic_attribute",
+        element: summarize(element),
+        ancestor_chain: chainToMessage(element),
+        controls: controlsIn(element)
+      }));
+    const writingActions = allControls.filter(control =>
+      control.action === "copy_writing_block" || control.action === "open_editor"
+    );
+    const writingCandidates = [
+      ...semanticCandidates,
+      ...writingActions.map(control => ({
+        evidence: "writing_block_action_control",
+        action: control.action,
+        control,
+        ancestor_chain: []
+      }))
+    ];
+    const contentBlocks = {
+      diagnostic_version: 1,
+      code_block_count: codeBlocks.length,
+      code_blocks: codeBlocks,
+      writing_block_candidate_count: writingCandidates.length,
+      writing_block_candidates: writingCandidates,
+      control_count: allControls.length,
+      controls: allControls
+    };
     return {
       diagnostic_version: 1,
       captured_at: new Date().toISOString(),
@@ -172,7 +250,8 @@
       generating_indicators: indicators,
       last_assistant: summarize(last),
       ancestor_chain: ancestors,
-      nearby_controls: controls
+      nearby_controls: controls,
+      content_blocks: contentBlocks
     };
   }
 

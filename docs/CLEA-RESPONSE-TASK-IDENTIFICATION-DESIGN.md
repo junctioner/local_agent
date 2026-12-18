@@ -106,3 +106,14 @@ Reader 有序采集、稳定内容发布门禁、严格 Envelope parser 和 Host
 3. 混合内容和多片段严格 fail-closed。
 4. response_id 与 task_id 分离并正确去重。
 5. Native Host 连接或执行能力不因识别成功而自动启用。
+
+
+## 10. M3.1 content-block DOM discovery diagnostics
+
+The read-only generation diagnostic now includes a bounded `content_blocks` section. It reports code-block containers discovered from `pre` elements, language metadata, code character counts (never code text), nearby toolbar controls, and bounded ancestor summaries. Control labels are taken only from control accessible labels, titles, or the control's own visible text; response-body text is never copied into diagnostics.
+
+Writing-block discovery is intentionally evidence-based. The diagnostic reports semantically marked candidate containers (`data-testid`, `data-block-type`, `data-kind`, or `data-type` values containing writing/document/canvas/artifact/editor terms) and controls whose accessible labels or visible labels identify copy-writing-block or open-editor actions. A candidate is not treated as a confirmed Writing Block until the real ChatGPT DOM sample establishes its container and content relationship.
+
+Code toolbar action labels are classified only when their own accessible/visible labels identify copy-code or line-wrap actions. Unknown controls remain `unknown`; no class-name-only inference is used. All control summaries are bounded and exclude code and writing-block body text.
+
+This milestone is diagnostic only. It does not click page controls, modify ChatGPT content, change completion-state semantics, parse tasks, or enable execution. The current sample fixtures cover PowerShell language metadata, copy-code, line-wrap, semantic Writing Block candidates, copy-writing-block, and open-editor controls. Real Firefox DOM confirmation remains required before promoting selectors or content extraction behavior.

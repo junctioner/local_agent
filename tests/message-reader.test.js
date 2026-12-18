@@ -25,7 +25,9 @@ class Node {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   querySelectorAll(selector) {
     const result = [];
-    const matches = n => selector === "code" ? n.tagName === "CODE" :
+    const matches = n => selector === "*" ? true :
+      selector === "pre" ? n.tagName === "PRE" :
+      selector === "code" ? n.tagName === "CODE" :
       selector === "tr" ? n.tagName === "TR" :
       selector === "th,td" ? n.tagName === "TH" || n.tagName === "TD" :
       selector === "a[href],a[download]" ? n.tagName === "A" && Boolean(n.href) :
@@ -149,6 +151,63 @@ test("a visible generation control marks the assistant response as streaming", (
   const message = sandbox.CLEA_READ_MESSAGE(root);
   assert.equal(message.status, "streaming");
   assert.equal(message.completion_status, "streaming");
+});
+
+test("preserves separate Java and Python Hello World code blocks in order", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "hello-world-1" },
+    el("h3", {}, txt("Java")),
+    el("pre", {}, el("code", { class: "language-java" },
+      txt('public class HelloWorld {\\n    public static void main(String[] args) {\\n        System.out.println("Hello, World!");\\n    }\\n}'))),
+    el("h3", {}, txt("Python")),
+    el("pre", {}, el("code", { class: "language-python" }, txt('print("Hello, World!")'))));
+  const content = JSON.parse(JSON.stringify(read(root).content));
+  assert.deepEqual(content.filter(item => item.type === "code"), [
+    { type: "code", language: "java", text: 'public class HelloWorld {\\n    public static void main(String[] args) {\\n        System.out.println("Hello, World!");\\n    }\\n}' },
+    { type: "code", language: "python", text: 'print("Hello, World!")' }
+  ]);
+});
+
+test("content block diagnostic identifies code languages and keeps toolbar controls separate", () => {
+  const codeBlock = el("div", { "data-testid": "code-block" },
+    el("div", { "data-testid": "code-toolbar" },
+      el("span", { "data-language": "powershell" }, txt("powershell")),
+      el("button", { "aria-label": "Toggle line wrap", "data-testid": "toggle-line-wrap" }, txt("")),
+      el("button", { "aria-label": "Copy code", "data-testid": "copy-code" }, txt(""))),
+    el("pre", {}, el("code", { class: "language-powershell" }, txt("Get-Location"))));
+  const assistant = el("div", { "data-dil-response": "", "data-dil-message-id": "blocks-1" }, codeBlock);
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["button[data-testid='stop-button']"] },
+    document: { querySelectorAll: () => [assistant], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const diagnostic = JSON.parse(JSON.stringify(sandbox.CLEA_DIAGNOSE_GENERATION_STATE()));
+  assert.equal(diagnostic.content_blocks.code_block_count, 1);
+  assert.equal(diagnostic.content_blocks.code_blocks[0].language, "powershell");
+  assert.equal(diagnostic.content_blocks.code_blocks[0].code_character_count, 12);
+  const actions = diagnostic.content_blocks.code_blocks[0].toolbar_controls.map(item => item.action);
+  assert.ok(actions.includes("toggle_line_wrap"));
+  assert.ok(actions.includes("copy_code"));
+  assert.equal(JSON.stringify(diagnostic).includes("Get-Location"), false);
+});
+
+test("writing block diagnostic reports semantic containers and recognized action controls", () => {
+  const writingBlock = el("section", { "data-testid": "writing-block" },
+    el("div", {}, txt("PRIVATE WRITING CONTENT")),
+    el("button", { "aria-label": "Copy writing block" }, txt("")),
+    el("button", { "aria-label": "Open editor" }, txt("")));
+  const assistant = el("div", { "data-dil-response": "", "data-dil-message-id": "blocks-2" }, writingBlock);
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: [] },
+    document: { querySelectorAll: () => [assistant], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const diagnostic = JSON.parse(JSON.stringify(sandbox.CLEA_DIAGNOSE_GENERATION_STATE()));
+  assert.equal(diagnostic.content_blocks.writing_block_candidate_count, 3);
+  assert.ok(diagnostic.content_blocks.writing_block_candidates.some(item => item.action === "copy_writing_block"));
+  assert.ok(diagnostic.content_blocks.writing_block_candidates.some(item => item.action === "open_editor"));
+  assert.equal(JSON.stringify(diagnostic).includes("PRIVATE WRITING CONTENT"), false);
 });
 
 test("generation diagnostic reports bounded DOM evidence without response text", () => {

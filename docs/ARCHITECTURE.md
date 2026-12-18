@@ -406,3 +406,8 @@ M2.4.2 新增 `host/clea_native_host.py`，提供仅支持握手与健康检查�
 自动化测试位于 `tests/test_native_host.py`，通过 Python 标准库运行：`python -m unittest discover -s tests -p "test_native_host.py" -v`。GitHub Actions 已加入 Python 3.12 测试步骤。
 
 此阶段尚未注册 Native Messaging Host manifest，扩展也尚未调用 `runtime.connectNative`；真实 Firefox 连接属于 M2.4.3。
+
+
+## 20. M3.1 content-block discovery diagnostics
+
+The ChatGPT adapter's read-only DOM diagnostic reports bounded code-block structure (language metadata, code length, ancestor chain, and associated toolbar controls) and Writing Block candidates based on semantic attributes or explicitly labeled copy/open-editor controls. Unknown controls remain unclassified. Diagnostics do not include code or Writing Block body text and do not interact with page controls. Candidate metadata is not proof of a confirmed container until validated against real Firefox DOM evidence. No completion gate or execution permission changes are part of M3.1.
