@@ -205,8 +205,9 @@
         toolbar_controls: toolbarControls
       };
     });
-    const allControls = controlsIn(last, 60);
-    const semanticCandidates = [...(last?.querySelectorAll?.("*") || [])]
+    const allControlElements = [...(last?.querySelectorAll?.("button,[role=button]") || [])].slice(0, 60);
+    const allControls = allControlElements.map(controlInfo);
+    const semanticCandidates = [...(last?.querySelectorAll?.("*") || [])].slice(0, 500)
       .filter(element => {
         const marker = [
           attr(element, "data-testid"), attr(element, "data-block-type"),
@@ -221,16 +222,20 @@
         ancestor_chain: chainToMessage(element),
         controls: controlsIn(element)
       }));
-    const writingActions = allControls.filter(control =>
-      control.action === "copy_writing_block" || control.action === "open_editor"
+    const writingActions = allControlElements.map((element, index) => ({
+      element,
+      control: allControls[index]
+    })).filter(item =>
+      item.control.action === "copy_writing_block" || item.control.action === "open_editor"
     );
     const writingCandidates = [
       ...semanticCandidates,
-      ...writingActions.map(control => ({
+      ...writingActions.map(item => ({
         evidence: "writing_block_action_control",
-        action: control.action,
-        control,
-        ancestor_chain: []
+        action: item.control.action,
+        control: item.control,
+        region: item.element.parentElement ? summarize(item.element.parentElement) : null,
+        ancestor_chain: chainToMessage(item.element)
       }))
     ];
     const contentBlocks = {

@@ -208,6 +208,8 @@ test("writing block diagnostic reports semantic containers and recognized action
   assert.equal(diagnostic.content_blocks.writing_block_candidate_count, 3);
   assert.ok(diagnostic.content_blocks.writing_block_candidates.some(item => item.action === "copy_writing_block"));
   assert.ok(diagnostic.content_blocks.writing_block_candidates.some(item => item.action === "open_editor"));
+  const copyCandidate = diagnostic.content_blocks.writing_block_candidates.find(item => item.action === "copy_writing_block");
+  assert.ok(copyCandidate.ancestor_chain.some(item => item.attributes["data-testid"] === "writing-block"));
   assert.equal(JSON.stringify(diagnostic).includes("PRIVATE WRITING CONTENT"), false);
 });
 
