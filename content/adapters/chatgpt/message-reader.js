@@ -51,6 +51,13 @@
       attr(element, "data-markdown-copy") === "exclude" ||
       Boolean(element.closest?.('[data-markdown-copy="exclude"], [data-testid*="toolbar"]'));
   }
+  function numberOf(value) {
+    if (value == null || value === "") return null;
+    const normalized = String(value).replace(/[ ,\\t]/g, "");
+    if (!/^\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
+    const number = Number(normalized);
+    return Number.isFinite(number) ? number : null;
+  }
   function collectContent(root) {
     const content = [];
     let textBuffer = "";
@@ -75,7 +82,8 @@
 
       const testId = (attr(node, "data-testid") || "").toLowerCase();
       const isAttachment = attr(node, "data-file-name") || attr(node, "data-attachment-id") ||
-        attr(node, "data-file-id") || /file-attachment|file-chip/.test(testId);
+        attr(node, "data-file-id") || /attachment|file-chip/.test(testId) ||
+        (tag === "A" && attr(node, "download") !== null);
       if (isAttachment) {
         flushText();
         const link = node.querySelector?.("a[href],a[download]");
@@ -83,10 +91,12 @@
           type: "file",
           name: attr(node, "data-file-name") || attr(node, "download") || attr(link, "download") || visibleText(node) || null,
           url: link?.href || attr(node, "data-url") || attr(node, "data-download-url") || null,
-          mime_type: attr(node, "data-mime-type") || attr(node, "data-content-type") || null,
-          size_bytes: attr(node, "data-file-size") || attr(node, "data-size") || null,
+          mime_type: attr(node, "data-mime-type") || attr(node, "data-content-type") ||
+            attr(node, "type") || attr(link, "type") || null,
+          size_bytes: numberOf(attr(node, "data-file-size") || attr(node, "data-size") || attr(node, "data-bytes")),
           attachment_id: attr(node, "data-attachment-id") || attr(node, "data-file-id") || null,
-          acquisition_status: "metadata_only"
+          acquisition_status: "metadata_only",
+          acquisition_method: "dom"
         });
         boundary();
         return;
