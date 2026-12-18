@@ -155,3 +155,28 @@ test("unconfirmed or streaming assistant responses never create protocol candida
   delete missingSignal.completion_status;
   assert.deepEqual(parseResponse(missingSignal), []);
 });
+
+
+test("detailed parser diagnostics explain completion and inner Task Protocol rejection", () => {
+  const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp, TextEncoder };
+  vm.runInNewContext(source, sandbox);
+  const detailed = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED;
+  const raw = JSON.stringify(envelope());
+  const unconfirmed = textResponse(raw);
+  unconfirmed.completion_status = "unconfirmed";
+  const blocked = detailed(unconfirmed);
+  assert.equal(blocked.outcome, "rejected");
+  assert.equal(blocked.code, "COMPLETION_UNCONFIRMED");
+  assert.equal(blocked.candidate, undefined);
+
+  const invalidTask = validTask({ protocol: "CLEA-TASK" });
+  const invalid = detailed(textResponse(JSON.stringify(envelope(invalidTask))));
+  assert.equal(invalid.outcome, "rejected");
+  assert.equal(invalid.code, "TASK_INVALID");
+  assert.match(invalid.reason, /task.protocol 必须为 CLEA/);
+
+  const accepted = detailed(textResponse(raw));
+  assert.equal(accepted.outcome, "validated");
+  assert.equal(accepted.code, "PROTOCOL_VALIDATED");
+  assert.equal(accepted.candidate.task_id, "clea-parser-test-001");
+});

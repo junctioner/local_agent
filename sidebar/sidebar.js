@@ -543,7 +543,10 @@ function renderRecords(records) {
     const meta = document.createElement("div");
     meta.className = "meta";
     meta.textContent = new Date(record.captured_at).toLocaleString() +
-      " · " + contentItemsOf(record).length + " 个目标数据块 · " + [...body].length + " 字";
+      " · " + contentItemsOf(record).length + " 个目标数据块 · " + [...body].length + " 字" +
+      (record.protocol_diagnostic
+        ? " · 协议：" + record.protocol_diagnostic.code + "（" + record.protocol_diagnostic.reason + "）"
+        : " · 协议：尚无诊断记录");
     article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });

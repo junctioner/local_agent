@@ -123,40 +123,54 @@
     return duplicate;
   }
 
-  function parseResponse(record) {
-    if (record?.role !== "assistant" ||
-        record.status !== "observed" ||
-        record.completion_status !== "confirmed" ||
-        typeof record.response_id !== "string" || !record.response_id.trim() ||
-        !Array.isArray(record.content) || record.content.length !== 1) return [];
-
+  function parseResponseDetailed(record) {
+    const reject = (code, reason) => ({ outcome: "rejected", code, reason });
+    if (!record || record.role !== "assistant") return reject("ROLE_NOT_ASSISTANT", "消息不是 assistant");
+    if (record.status !== "observed") return reject("MESSAGE_NOT_OBSERVED", "消息尚未达到 observed 状态");
+    if (record.completion_status !== "confirmed") return reject("COMPLETION_UNCONFIRMED", "生成完成状态未获可靠确认；为避免截取半条回复，暂不解析");
+    if (typeof record.response_id !== "string" || !record.response_id.trim()) return reject("RESPONSE_ID_MISSING", "缺少稳定 response_id");
+    if (!Array.isArray(record.content) || record.content.length !== 1) return reject("CONTENT_SEGMENT_COUNT", "协议识别要求恰好一个内容段");
     const item = record.content[0];
-    if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") return [];
+    if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") return reject("CONTENT_TYPE_UNSUPPORTED", "内容段必须是 text 或 code");
     const raw = item.text.trim();
-    if (!raw || utf8Length(raw) > MAX_RESPONSE_LENGTH || raw[0] !== "{" || raw[raw.length - 1] !== "}") return [];
-
+    if (!raw) return reject("CONTENT_EMPTY", "内容段为空");
+    if (utf8Length(raw) > MAX_RESPONSE_LENGTH) return reject("RESPONSE_TOO_LARGE", "响应超过 64 KiB 限制");
+    if (raw[0] !== "{" || raw[raw.length - 1] !== "}") return reject("RAW_JSON_REQUIRED", "整段内容必须是原始 JSON，不能混入说明文字或 Markdown 代码围栏");
     try {
-      if (hasDuplicateKeys(raw)) return [];
-      const envelope = JSON.parse(raw);
-      if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) return [];
+      if (hasDuplicateKeys(raw)) return reject("DUPLICATE_JSON_KEYS", "JSON 存在重复对象键");
+      let envelope;
+      try { envelope = JSON.parse(raw); }
+      catch (_error) { return reject("JSON_INVALID", "JSON 语法无效"); }
+      if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) return reject("ENVELOPE_NOT_OBJECT", "外层封套必须是 JSON 对象");
       const keys = Object.keys(envelope);
-      if (keys.length !== ENVELOPE_KEYS.length || ENVELOPE_KEYS.some(key => !Object.prototype.hasOwnProperty.call(envelope, key))) return [];
-      if (envelope.protocol !== "CLEA-RESPONSE" || envelope.version !== "1.0" || envelope.message_type !== "task_proposal") return [];
-
+      if (keys.length !== ENVELOPE_KEYS.length || ENVELOPE_KEYS.some(key => !Object.prototype.hasOwnProperty.call(envelope, key))) return reject("ENVELOPE_KEYS_INVALID", "外层封套必须且只能包含 protocol、version、message_type、task");
+      if (envelope.protocol !== "CLEA-RESPONSE" || envelope.version !== "1.0" || envelope.message_type !== "task_proposal") return reject("ENVELOPE_CONSTANTS_INVALID", "外层协议标识、版本或消息类型不匹配");
       const task = envelope.task;
-      if (validateTask(task)) return [];
-      return [{
-        status: "validated",
-        task_id: task.task_id,
-        title: task.title,
-        task,
-        response_id: record.response_id,
-        raw
-      }];
+      const taskError = validateTask(task);
+      if (taskError) return reject("TASK_INVALID", taskError);
+      return {
+        outcome: "validated",
+        code: "PROTOCOL_VALIDATED",
+        reason: "Response Envelope 与 Task Protocol 均通过扩展侧结构校验",
+        candidate: {
+          status: "validated",
+          task_id: task.task_id,
+          title: task.title,
+          task,
+          response_id: record.response_id,
+          raw
+        }
+      };
     } catch (_error) {
-      return [];
+      return reject("PARSER_INTERNAL_ERROR", "解析器处理异常；详细异常未写入诊断记录");
     }
   }
 
+  function parseResponse(record) {
+    const result = parseResponseDetailed(record);
+    return result.outcome === "validated" ? [result.candidate] : [];
+  }
+
   globalThis.CLEA_PROTOCOL_PARSE_RESPONSE = parseResponse;
+  globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED = parseResponseDetailed;
 })();

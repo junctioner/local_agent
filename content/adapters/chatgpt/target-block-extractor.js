@@ -30,6 +30,22 @@
     }
     return null;
   }
+  function writingBlockText(root) {
+    let output = "";
+    function visit(node) {
+      if (!node) return;
+      if (node.nodeType === 3) { output += node.nodeValue || ""; return; }
+      if (node.nodeType !== 1 || EXCLUDED.has(node.tagName || "") ||
+          attr(node, "aria-hidden") === "true" ||
+          attr(node, "data-markdown-copy") === "exclude") return;
+      const isBlock = BLOCK_TAGS.has(node.tagName || "");
+      if (isBlock && output && !/\\n$/.test(output)) output += "\\n";
+      for (const child of node.childNodes || []) visit(child);
+      if (isBlock && output && !/\\n$/.test(output)) output += "\\n";
+    }
+    visit(root);
+    return output.trim();
+  }
   function extract(root) {
     const blocks = [];
     let textBuffer = "";
@@ -68,7 +84,7 @@
       const marker = writingMarker(node);
       if (marker) {
         flushText();
-        push("writing_block", { text: codeText(node).trim() }, node, marker);
+        push("writing_block", { text: writingBlockText(node) }, node, marker);
         return;
       }
       if (tag === "PRE") {

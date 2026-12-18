@@ -1,6 +1,7 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
@@ -94,17 +95,39 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }
 
     const operation = writeQueue.then(async () => {
-      const stored = await browser.storage.local.get(STORAGE_KEY);
+      // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
+      const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
+        outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
+      };
+      const diagnosticRecord = {
+        response_id: record.response_id,
+        role: record.role,
+        status: record.status || null,
+        completion_status: record.completion_status || null,
+        outcome: diagnostic.outcome,
+        code: diagnostic.code,
+        reason: diagnostic.reason,
+        task_id: diagnostic.candidate?.task_id || null,
+        checked_at: new Date().toISOString()
+      };
+      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY]);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
-      if (index >= 0) records[index] = { ...records[index], ...record };
-      else records.push(record);
+      const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
+      if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
+      else records.push(enrichedRecord);
       records.sort((a, b) =>
         String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
-      await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
-
-      // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
-      const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
+      const diagnostics = Array.isArray(stored[PROTOCOL_DIAGNOSTIC_KEY])
+        ? stored[PROTOCOL_DIAGNOSTIC_KEY] : [];
+      const diagnosticIndex = diagnostics.findIndex(item => item.response_id === record.response_id);
+      if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
+      else diagnostics.push(diagnosticRecord);
+      await browser.storage.local.set({
+        [STORAGE_KEY]: records.slice(-MAX_RECORDS),
+        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics.slice(-MAX_RECORDS)
+      });
+      const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
         taskStore[TASK_STORAGE_KEY] || [],
