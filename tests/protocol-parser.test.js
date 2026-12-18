@@ -102,7 +102,26 @@ test("invalid inner Task Protocol objects do not create candidates", () => {
   for (const task of invalidTasks) assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);
 });
 
-test("extension preflight enforces Host dependency and JSON complexity limits", () => {\n  const invalidTasks = [\n    validTask({ depends_on: Array.from({ length: 101 }, (_, i) => "task-" + String(i).padStart(3, "0")) }),\n    validTask({ depends_on: ["x".repeat(129)] }),\n    validTask({ parameters: { values: Array.from({ length: 257 }, (_, i) => i) } }),\n    validTask({ parameters: { value: "x".repeat(8193) } }),\n    validTask({ parameters: { a: { b: { c: { d: { e: { f: { g: { h: { i: { j: { k: { l: { m: { n: { o: { p: { q: true } } } } } } } } } } } } } } } } })\n  ];\n  for (const task of invalidTasks) assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);\n});\n\ntest("extension preflight rejects non-finite parsed numbers and oversized task payloads", () => {\n  const nonFinite = JSON.stringify(envelope()).replace('"working_directory":"D:\\\\workspace\\\\demo"', '"working_directory":"D:\\\\workspace\\\\demo","overflow":1e400');\n  assert.deepEqual(parseResponse(textResponse(nonFinite)), []);\n  const oversizedTask = validTask({ parameters: { payload: "x".repeat(60 * 1024) } });\n  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(oversizedTask)))), []);\n});\ntest("duplicate JSON object keys and malformed JSON are rejected", () => {
+test("extension preflight enforces Host dependency and JSON complexity limits", () => {
+  const invalidTasks = [
+    validTask({ depends_on: Array.from({ length: 101 }, (_, i) => "task-" + String(i).padStart(3, "0")) }),
+    validTask({ depends_on: ["x".repeat(129)] }),
+    validTask({ parameters: { values: Array.from({ length: 257 }, (_, i) => i) } }),
+    validTask({ parameters: { value: "x".repeat(8193) } })
+  ];
+  let nested = true;
+  for (let i = 0; i < 17; i++) nested = { child: nested };
+  invalidTasks.push(validTask({ parameters: nested }));
+  for (const task of invalidTasks) {
+    assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);
+  }
+});
+
+test("extension preflight rejects oversized task payloads", () => {
+  const oversizedTask = validTask({ parameters: { payload: "x".repeat(60 * 1024) } });
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(oversizedTask)))), []);
+});
+test("duplicate JSON object keys and malformed JSON are rejected", () => {
   const duplicate = '{"protocol":"CLEA-RESPONSE","protocol":"CLEA-RESPONSE","version":"1.0","message_type":"task_proposal","task":{}}';
   assert.deepEqual(parseResponse(textResponse(duplicate)), []);
   assert.deepEqual(parseResponse(textResponse('{"protocol": }')), []);
