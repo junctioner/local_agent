@@ -232,3 +232,30 @@ test("generation diagnostic reports bounded DOM evidence without response text",
   assert.equal(diagnostic.nearby_controls[0].attributes["data-testid"], "regenerate-response");
   assert.equal(JSON.stringify(diagnostic).includes("PRIVATE RESPONSE BODY"), false);
 });
+
+
+test("generation diagnostic preserves empty marker attributes and searches surrounding controls", () => {
+  const assistant = el("div", { "data-dil-response": "", "data-dil-message-id": "diag-context-1" },
+    el("p", {}, txt("A complete-looking response")));
+  const inner = el("div", {}, assistant);
+  const middle = el("div", {}, inner);
+  const turn = el("section", { "data-testid": "conversation-turn" },
+    middle,
+    el("button", { "data-testid": "regenerate-response", "aria-label": "Regenerate" }, txt("Regenerate")));
+  const main = el("main", {}, turn);
+  const sandbox = {
+    CLEA_CHATGPT_SELECTORS: {
+      userMessage: "[data-accepted-prompt-id]",
+      assistantMessage: "[data-dil-response][data-dil-message-id]",
+      generatingIndicators: ["button[data-testid='stop-button']"]
+    },
+    document: { querySelectorAll: () => [assistant], querySelector: () => null },
+    location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
+  };
+  vm.runInNewContext(source, sandbox);
+  const diagnostic = JSON.parse(JSON.stringify(sandbox.CLEA_DIAGNOSE_GENERATION_STATE()));
+  assert.equal(diagnostic.last_assistant.attributes["data-dil-response"], "");
+  assert.equal(diagnostic.nearby_controls_scope_depth, 3);
+  assert.equal(diagnostic.nearby_controls[0].attributes["data-testid"], "regenerate-response");
+  assert.equal(diagnostic.completion_status, "unconfirmed");
+});
