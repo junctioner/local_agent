@@ -9,69 +9,111 @@ const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegE
 vm.runInNewContext(source, sandbox);
 const parseResponse = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE;
 
-function validTask() {
+function validTask(overrides = {}) {
   return {
     protocol: "CLEA", version: "1.0", task_id: "clea-parser-test-001",
     task_type: "git", title: "验证协议解析", executor: "git", action: "status",
     parameters: { working_directory: "D:\\workspace\\demo" },
-    confirmation: "required", result_mode: "draft", timeout_seconds: 30
+    confirmation: "required", result_mode: "draft",
+    ...overrides
   };
 }
-
-function response(content, role = "assistant") {
-  return { role, response_id: "assistant:parser-test", content };
+function envelope(task = validTask(), overrides = {}) {
+  return { protocol: "CLEA-RESPONSE", version: "1.0", message_type: "task_proposal", task, ...overrides };
+}
+function response(content, role = "assistant", responseId = "assistant:parser-test") {
+  return { role, response_id: responseId, content };
+}
+function textResponse(text, role, responseId) {
+  return response([{ type: "text", text }], role, responseId);
 }
 
-test("parses a visible-boundary block in assistant text", () => {
-  const text = "说明文字 [[CLEA:BEGIN]] 只是提及。\n[[CLEA:BEGIN]]\n" + JSON.stringify(validTask(), null, 2) + "\n[[CLEA:END]]";
-  const result = parseResponse(response([{ type: "text", text }]));
+test("valid raw JSON Response Envelope produces exactly one validated candidate", () => {
+  const raw = JSON.stringify(envelope(), null, 2);
+  const result = parseResponse(textResponse(raw));
   assert.equal(result.length, 1);
   assert.equal(result[0].status, "validated");
+  assert.equal(result[0].task_id, "clea-parser-test-001");
   assert.equal(result[0].task.task_id, "clea-parser-test-001");
+  assert.equal(result[0].response_id, "assistant:parser-test");
+  assert.equal(result[0].raw, raw);
 });
 
-test("parses a visible-boundary block from a fenced code segment", () => {
-  const result = parseResponse(response([{ type: "code", language: "text", text: "[[CLEA:BEGIN]]\n" + JSON.stringify(validTask()) + "\n[[CLEA:END]]" }]));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].status, "validated");
+test("one complete code segment is accepted without depending on its language label", () => {
+  for (const language of [null, "json", "python", "text"]) {
+    const item = { type: "code", text: JSON.stringify(envelope()) };
+    if (language !== null) item.language = language;
+    const result = parseResponse(response([item]));
+    assert.equal(result.length, 1, String(language));
+    assert.equal(result[0].status, "validated");
+  }
 });
 
-test("parses a block whose boundaries and JSON span text/code segments", () => {
-  const task = validTask();
-  const result = parseResponse(response([
-    { type: "text", text: "[[CLEA:BEGIN]]" },
-    { type: "code", language: "json", text: JSON.stringify(task) },
-    { type: "text", text: "[[CLEA:END]]" }
-  ]));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].status, "validated");
+test("user messages and records without a non-empty response_id are ignored", () => {
+  const raw = JSON.stringify(envelope());
+  assert.deepEqual(parseResponse(textResponse(raw, "user")), []);
+  assert.deepEqual(parseResponse(textResponse(raw, "assistant", "")), []);
+  assert.deepEqual(parseResponse({ role: "assistant", content: [{ type: "text", text: raw }] }), []);
 });
 
-test("does not parse ordinary JSON or a code block without markers", () => {
-  const result = parseResponse(response([{ type: "text", text: JSON.stringify(validTask()) }, { type: "code", language: "json", text: JSON.stringify(validTask()) }]));
-  assert.equal(result.length, 0);
+test("ordinary prose, ordinary JSON, and bare Task Protocol objects do not trigger", () => {
+  assert.deepEqual(parseResponse(textResponse("请检查仓库状态")), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify({ hello: "world" }))), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(validTask()))), []);
 });
 
-test("ignores legacy HTML-comment boundaries", () => {
-  const text = "<!-- CLEA:BEGIN -->\n" + JSON.stringify(validTask()) + "\n<!-- CLEA:END -->";
-  assert.equal(parseResponse(response([{ type: "text", text }])).length, 0);
+test("mixed prose, Markdown fences, trailing text, and multiple content segments fail closed", () => {
+  const raw = JSON.stringify(envelope());
+  const fence = String.fromCharCode(96).repeat(3);
+  assert.deepEqual(parseResponse(textResponse("任务如下：\\n" + raw)), []);
+  assert.deepEqual(parseResponse(textResponse(fence + "json\\n" + raw + "\\n" + fence)), []);
+  assert.deepEqual(parseResponse(textResponse(raw + "\\n完成。")), []);
+  assert.deepEqual(parseResponse(response([{ type: "text", text: raw }, { type: "text", text: "额外正文" }])), []);
+  assert.deepEqual(parseResponse(response([{ type: "code", text: raw }, { type: "code", text: raw }])), []);
 });
 
-test("rejects a visible block with malformed JSON", () => {
-  const result = parseResponse(response([{ type: "text", text: "[[CLEA:BEGIN]]\n{ invalid json }\n[[CLEA:END]]" }]));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].status, "rejected");
-  assert.match(result[0].error, /JSON 解析失败/);
+test("non-text content alongside a proposal is never silently discarded", () => {
+  const raw = JSON.stringify(envelope());
+  for (const type of ["link", "image", "file", "table"]) {
+    assert.deepEqual(parseResponse(response([{ type: "text", text: raw }, { type, label: "extra", rows: [] }])), [], type);
+  }
 });
 
-test("rejects a visible block missing its END marker", () => {
-  const result = parseResponse(response([{ type: "text", text: "[[CLEA:BEGIN]]\n" + JSON.stringify(validTask()) }]));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].status, "rejected");
-  assert.match(result[0].error, /缺少结束标记/);
+test("outer envelope requires exactly the four defined fields and exact constants", () => {
+  const valid = envelope();
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(valid.task, { extra: true })))), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(valid.task, { protocol: "CLEA" })))), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(valid.task, { version: "2.0" })))), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(valid.task, { message_type: "execution_result" })))), []);
+  assert.deepEqual(parseResponse(textResponse(JSON.stringify({ protocol: valid.protocol, version: valid.version, message_type: valid.message_type }))), []);
 });
 
-test("never parses protocol blocks from user messages", () => {
-  const text = "[[CLEA:BEGIN]]\n" + JSON.stringify(validTask()) + "\n[[CLEA:END]]";
-  assert.equal(parseResponse(response([{ type: "text", text }], "user")).length, 0);
+test("invalid inner Task Protocol objects do not create candidates", () => {
+  const invalidTasks = [
+    validTask({ protocol: "OTHER" }), validTask({ version: "2.0" }),
+    validTask({ task_id: "bad id" }), validTask({ executor: "unknown" }),
+    validTask({ task_type: "git", executor: "python" }), validTask({ parameters: [] }),
+    validTask({ extra: true }), validTask({ confirmation: "approved" })
+  ];
+  for (const task of invalidTasks) assert.deepEqual(parseResponse(textResponse(JSON.stringify(envelope(task)))), []);
+});
+
+test("duplicate JSON object keys and malformed JSON are rejected", () => {
+  const duplicate = '{"protocol":"CLEA-RESPONSE","protocol":"CLEA-RESPONSE","version":"1.0","message_type":"task_proposal","task":{}}';
+  assert.deepEqual(parseResponse(textResponse(duplicate)), []);
+  assert.deepEqual(parseResponse(textResponse('{"protocol": }')), []);
+});
+
+test("oversized response and unsupported content structures fail closed", () => {
+  assert.deepEqual(parseResponse(textResponse("{" + " ".repeat(70 * 1024) + "}")), []);
+  assert.deepEqual(parseResponse(response([{ type: "unknown", text: JSON.stringify(envelope()) }])), []);
+  assert.deepEqual(parseResponse(response([])), []);
+});
+
+test("the parser returns only the inner Task DTO and preserves source response identity", () => {
+  const record = response([{ type: "text", text: JSON.stringify(envelope()) }], "assistant", "assistant:stable-source-42");
+  const [candidate] = parseResponse(record);
+  assert.deepEqual(JSON.parse(JSON.stringify(candidate.task)), validTask());
+  assert.equal(candidate.response_id, record.response_id);
+  assert.equal(candidate.task_id, candidate.task.task_id);
 });
