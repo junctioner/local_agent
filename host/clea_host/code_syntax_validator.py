@@ -8,6 +8,7 @@ from __future__ import annotations
 import ast
 import base64
 import json
+import os
 import shutil
 import subprocess
 from typing import Any
@@ -186,6 +187,10 @@ def validate_javascript(source: str) -> dict[str, Any]:
             "execution_performed": False,
         }
 
+    parser_environment = os.environ.copy()
+    # 防止继承的 Node 启动注入参数在语法检查前加载外部代码。
+    parser_environment.pop("NODE_OPTIONS", None)
+    parser_environment.pop("NODE_PATH", None)
     try:
         completed = subprocess.run(
             [executable, "--check", "--input-type=module"],
@@ -194,6 +199,7 @@ def validate_javascript(source: str) -> dict[str, Any]:
             stderr=subprocess.PIPE,
             timeout=PARSER_TIMEOUT_SECONDS,
             check=False,
+            env=parser_environment,
         )
     except subprocess.TimeoutExpired:
         return {
