@@ -88,7 +88,7 @@ async function pingActiveChatGPTTab(request) {
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!contract?.isRequest(message)) return undefined;
 
-  // 响应采集入口：只允许 ChatGPT content script 上报，并将存储操作放入串行队列。
+  // 响应采集入口：只做内容格式分析与原始响应持久化，不解析专用任务协议。
   if (message.type === contract.TYPES.RESPONSE_UPSERT) {
     if (!isChatGPTContentSender(sender)) {
       return Promise.resolve(contract.failure(message, "UNTRUSTED_RESPONSE_SOURCE",
@@ -102,108 +102,43 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }
 
     const operation = writeQueue.then(async () => {
-      // 本段只做解析、诊断和候选登记；不会调用 Native Host 或任何任务执行器。
-      // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
-      // 解析器缺失时显式记录 unavailable，不能把解析失败误判为通过。
-      // 记录进入解析器前的内容结构摘要；不输出响应正文。
-      console.info("[CLEA][Trace][background:before-parse]", {
+      // 内容格式分析只标注每个片段的格式，不推断任务意图，也不触发执行。
+      const contentAnalysis = globalThis.CLEA_ANALYZE_RESPONSE_CONTENT?.(record) || {
+        schema_version: 1,
         response_id: record.response_id,
-        status: record.status,
-        completion_status: record.completion_status,
-        content_count: Array.isArray(record.content) ? record.content.length : null,
-        segments: Array.isArray(record.content) ? record.content.map((item, index) => ({
-          index, type: item?.type,
-          text_length: typeof item?.text === "string" ? item.text.length : null,
-          starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
-        })) : []
-      });
-      const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
-        outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
+        segment_count: Array.isArray(record.content) ? record.content.length : 0,
+        truncated: false,
+        formats: [],
+        segments: []
       };
-      // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
-      console.info("[CLEA][Trace][background:parse-result]", {
+      console.info("[CLEA][ContentAnalysis]", {
         response_id: record.response_id,
-        outcome: diagnostic.outcome,
-        code: diagnostic.code,
-        reason: diagnostic.reason
+        segment_count: contentAnalysis.segment_count,
+        formats: contentAnalysis.formats,
+        segments: contentAnalysis.segments.map(item => ({
+          index: item.index,
+          source_type: item.source_type,
+          format: item.format,
+          subtype: item.subtype,
+          language: item.language,
+          character_count: item.character_count
+        }))
       });
-      const diagnosticRecord = {
-        response_id: record.response_id,
-        role: record.role,
-        status: record.status || null,
-        completion_status: record.completion_status || null,
-        outcome: diagnostic.outcome,
-        code: diagnostic.code,
-        reason: diagnostic.reason,
-        task_id: diagnostic.candidate?.task_id || diagnostic.observation?.task_id || null,
-        title: diagnostic.candidate?.title || diagnostic.observation?.title || null,
-        checked_at: new Date().toISOString()
-      };
-      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY]);
+
+      const stored = await browser.storage.local.get(STORAGE_KEY);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
-      const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
+      const enrichedRecord = { ...record, content_analysis: contentAnalysis };
       if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
       else records.push(enrichedRecord);
       records.sort((a, b) =>
         String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
-      const diagnostics = Array.isArray(stored[PROTOCOL_DIAGNOSTIC_KEY])
-        ? stored[PROTOCOL_DIAGNOSTIC_KEY] : [];
-      const diagnosticIndex = diagnostics.findIndex(item => item.response_id === record.response_id);
-      if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
-      else diagnostics.push(diagnosticRecord);
-      // 待确认观察与正式任务分开保存；它们不会进入任务候选或执行链路。
-      const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY])
-        ? stored[PROTOCOL_OBSERVATION_KEY] : [];
-      if (diagnostic.outcome === "pending_confirmation" && diagnostic.observation) {
-        const observation = {
-          response_id: record.response_id,
-          role: record.role,
-          completion_status: record.completion_status || "unconfirmed",
-          outcome: diagnostic.outcome,
-          code: diagnostic.code,
-          reason: diagnostic.reason,
-          task_id: diagnostic.observation.task_id,
-          title: diagnostic.observation.title,
-          checked_at: diagnosticRecord.checked_at
-        };
-        const observationIndex = observations.findIndex(item => item.response_id === record.response_id);
-        if (observationIndex >= 0) observations[observationIndex] = observation;
-        else observations.push(observation);
-      } else {
-        const observationIndex = observations.findIndex(item => item.response_id === record.response_id);
-        if (observationIndex >= 0) observations.splice(observationIndex, 1);
-      }
-      await browser.storage.local.set({
-        [STORAGE_KEY]: records,
-        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
-        [PROTOCOL_OBSERVATION_KEY]: observations
-      });
-      // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
-      const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
-      const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
-      const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
-        taskStore[TASK_STORAGE_KEY] || [],
-        taskStore[TASK_CONFLICT_KEY] || [],
-        candidates,
-        record
-      );
-      if (result) {
-        if (typeof globalThis.CLEA_POLICY_APPLY_TO_TASKS !== "function") {
-          throw new Error("CLEA policy task bridge unavailable; refusing to persist unreviewed validated tasks");
-        }
-        const policyTasks = globalThis.CLEA_POLICY_APPLY_TO_TASKS(result.tasks);
-        await browser.storage.local.set({
-          [TASK_STORAGE_KEY]: policyTasks,
-          [TASK_CONFLICT_KEY]: result.conflicts
-        });
-      }
+      await browser.storage.local.set({ [STORAGE_KEY]: records });
     });
 
     // 单次写入失败不污染后续队列；当前请求仍会收到失败回执。
-    // Keep the queue usable after an individual write fails, while returning that failure to its sender.
     writeQueue = operation.catch(error => {
-      console.error("CLEA response/task storage failed", error);
+      console.error("CLEA response storage failed", error);
     });
     return operation
       .then(() => contract.success(message, { stored: true, response_id: record.response_id }))
