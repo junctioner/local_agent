@@ -1,0 +1,105 @@
+import json
+import shutil
+import unittest
+from unittest.mock import patch
+
+from host.clea_host.code_syntax_validator import (
+    MAX_SOURCE_CHARS,
+    validate_code_syntax,
+    validate_powershell,
+    validate_python,
+)
+
+
+class PythonAstValidationTests(unittest.TestCase):
+    def test_valid_python_source_reports_ast_structure(self):
+        result = validate_python(
+            "import os\n"
+            "class Worker:\n"
+            "    async def run(self):\n"
+            "        return os.getcwd()\n"
+            "def helper():\n"
+            "    return 1\n"
+        )
+        self.assertTrue(result["available"])
+        self.assertTrue(result["syntax_valid"])
+        self.assertEqual(result["parser"], "python_ast")
+        self.assertEqual(result["structure"], {
+            "imports": 1, "functions": 2, "classes": 1,
+        })
+        self.assertFalse(result["execution_performed"])
+
+    def test_invalid_python_source_returns_location_without_execution(self):
+        result = validate_python("def broken(:\n    pass\n")
+        self.assertFalse(result["syntax_valid"])
+        self.assertEqual(result["error_count"], 1)
+        self.assertIsNotNone(result["errors"][0]["line"])
+        self.assertFalse(result["execution_performed"])
+
+    def test_python_source_is_parsed_but_never_executed(self):
+        marker = "CLEA_VALIDATOR_SHOULD_NOT_RUN"
+        result = validate_python(
+            "raise RuntimeError('" + marker + "')\n"
+            "open('should-not-be-created.txt', 'w').write('bad')\n"
+        )
+        self.assertTrue(result["syntax_valid"])
+        self.assertFalse(result["execution_performed"])
+
+    def test_source_size_limit_is_enforced(self):
+        result = validate_python("x" * (MAX_SOURCE_CHARS + 1))
+        self.assertEqual(result["error"], "SOURCE_TOO_LARGE")
+        self.assertFalse(result["execution_performed"])
+
+    def test_dispatch_rejects_unsupported_languages(self):
+        result = validate_code_syntax("ruby", "puts 1")
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["syntax_valid"])
+        self.assertEqual(result["error"], "LANGUAGE_NOT_SUPPORTED")
+
+
+class PowerShellParserValidationTests(unittest.TestCase):
+    def test_parser_unavailable_is_not_reported_as_syntax_success(self):
+        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value=None):
+            result = validate_powershell("Get-Location")
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["syntax_valid"])
+        self.assertEqual(result["error"], "POWERSHELL_PARSER_UNAVAILABLE")
+        self.assertFalse(result["execution_performed"])
+
+    def test_fixed_parser_receives_source_on_stdin_and_reports_errors(self):
+        fake_output = {
+            "syntax_valid": False,
+            "error_count": 1,
+            "token_count": 4,
+            "errors": [{"message": "Unexpected token", "line": 2, "column": 3}],
+        }
+        class Completed:
+            returncode = 0
+            stdout = json.dumps(fake_output).encode("utf-8")
+            stderr = b""
+
+        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="pwsh"), \
+             patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()) as run:
+            result = validate_powershell("Write-Output 'hello'")
+
+        self.assertFalse(result["syntax_valid"])
+        self.assertEqual(result["error_count"], 1)
+        self.assertEqual(result["errors"][0]["line"], 2)
+        self.assertFalse(result["execution_performed"])
+        args, kwargs = run.call_args
+        self.assertIn("-EncodedCommand", args[0])
+        self.assertEqual(kwargs["input"], b"Write-Output 'hello'")
+
+    def test_parser_timeout_is_reported_as_unknown(self):
+        import subprocess
+        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="pwsh"), \
+             patch("host.clea_host.code_syntax_validator.subprocess.run",
+                   side_effect=subprocess.TimeoutExpired("pwsh", 5)):
+            result = validate_powershell("Get-Location")
+        self.assertIsNone(result["syntax_valid"])
+        self.assertEqual(result["error"], "PARSER_TIMEOUT")
+        self.assertFalse(result["execution_performed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
