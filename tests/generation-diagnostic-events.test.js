@@ -173,3 +173,67 @@ test("accepts content_ping as a source for page-level observation events", () =>
   assert.equal(recorded.response_id, null);
   assert.equal(recorded.signal_assessment, "observation");
 });
+
+
+test("unchanged attribute values are dropped and counted without consuming event capacity", () => {
+  const store = createStore();
+  const dropped = store.record(event({
+    change: { attribute_name: "data-dil-message-id", old_value: "same", new_value: "same" }
+  }));
+  assert.equal(dropped, null);
+  const snapshot = store.snapshot();
+  assert.equal(snapshot.event_count, 0);
+  assert.equal(snapshot.no_op_attribute_events_dropped, 1);
+});
+
+test("response activity timeline preserves content-change timestamps independently of event ring buffer", () => {
+  const store = createStore();
+  store.record(event({ event_kind: "observer_attached", change: {} }));
+  store.record(event({ event_kind: "response_content_fingerprint_changed", content_hash: "hash-2", change: {} }));
+  store.record(event({ event_kind: "response_content_fingerprint_changed", content_hash: "hash-3", change: {} }));
+  for (let index = 0; index < 205; index++) {
+    store.record(event({
+      response_id: "assistant:noise-" + index,
+      event_kind: "dom_child_list_changed",
+      change: { added_element_count: 1 }
+    }));
+  }
+  const snapshot = JSON.parse(JSON.stringify(store.snapshot()));
+  const timeline = snapshot.response_activity_timeline.find(item => item.response_id === "assistant:r1");
+  assert.ok(timeline);
+  assert.equal(timeline.content_change_count, 2);
+  assert.equal(timeline.content_change_timestamps.length, 2);
+  assert.ok(timeline.first_seen_at);
+  assert.ok(timeline.last_content_change_at);
+});
+
+test("page state correlation is explicitly temporal inference and never completion evidence", () => {
+  const store = createStore();
+  store.record(event({
+    event_kind: "response_content_fingerprint_changed",
+    content_hash: "hash-latest",
+    change: {}
+  }));
+  store.record({
+    response_id: null,
+    conversation_id: null,
+    content_hash: null,
+    event_kind: "chatgpt_generation_state_changed",
+    source: "mutation_observer",
+    scope: { relation: "page", depth: 0, element: null },
+    change: {
+      previous_state: "generating",
+      current_state: "waiting_for_user",
+      stop_button_present: false,
+      voice_button_present: true
+    }
+  });
+  const snapshot = JSON.parse(JSON.stringify(store.snapshot()));
+  assert.equal(snapshot.page_state_correlations.length, 1);
+  const correlation = snapshot.page_state_correlations[0];
+  assert.equal(correlation.response_id, "assistant:r1");
+  assert.equal(correlation.correlation_type, "temporal_proximity_only");
+  assert.equal(correlation.is_response_completion_evidence, false);
+  assert.match(correlation.note, /not bound to a response/i);
+  assert.equal(snapshot.events.find(item => item.scope.relation === "page").response_id, null);
+});
