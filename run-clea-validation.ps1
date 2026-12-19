@@ -89,7 +89,7 @@ if (-not $SkipFullPython) {
 }
 
 if (-not $SkipBuild) {
-    Invoke-NativeLogged -Title "Build Firefox extension" -Executable "node" -Arguments @(".\\scripts\\build-extension.mjs") -LogPath (Join-Path $LogDir "$LogName-build-$Timestamp.log")
+    Invoke-NativeLogged -Title "Build Firefox extension" -Executable "node" -Arguments @("scripts/build-extension.mjs") -LogPath (Join-Path $LogDir "$LogName-build-$Timestamp.log")
 }
 
 Write-Host ""
