@@ -186,7 +186,7 @@
     if (!(element instanceof Element)) return null;
     const attributes = {};
     for (const name of diagnosticAttributeNames) {
-      const value = element.getAttribute(name);
+      const value = element.getAttribute?.(name) ?? null;
       if (value !== null) attributes[name] = value.slice(0, 160);
     }
     return { tag: element.tagName || "UNKNOWN", attributes };
