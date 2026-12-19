@@ -91,6 +91,7 @@
       return Promise.resolve(contract.success(message, {
         ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true,
         generation_diagnostic: globalThis.CLEA_DIAGNOSE_GENERATION_STATE?.() || null,
+        composer_diagnostic: sampleComposerDiagnostics("content_ping"),
         generation_diagnostic_events: globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.snapshot() || null
       }));
     }
@@ -125,6 +126,12 @@
         voice_button_present: observation.evidence.voice_button_present
       }
     });
+  }
+
+  function sampleComposerDiagnostics(source = "content_ping") {
+    const sample = globalThis.CLEA_CHATGPT_GENERATION_STATE?.inspect?.(document) || null;
+    recordGenerationStateObservation(source);
+    return sample?.composer_diagnostic || null;
   }
 
   recordGenerationStateObservation("initial_snapshot");
