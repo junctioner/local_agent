@@ -8,7 +8,7 @@
     "dom_attribute_changed", "response_content_fingerprint_changed",
     "response_identity_changed", "related_control_snapshot",
     "response_detached", "response_reattached", "observer_disconnected",
-    "diagnostic_overflow"
+    "diagnostic_overflow", "chatgpt_generation_state_snapshot", "chatgpt_generation_state_changed"
   ]);
   const ALLOWED_SOURCES = new Set([
     "mutation_observer", "initial_snapshot", "rescan", "lifecycle"
@@ -69,6 +69,13 @@
     }
     for (const key of ["added_element_count", "removed_element_count"]) {
       if (Number.isInteger(change[key]) && change[key] >= 0) result[key] = Math.min(change[key], 1000);
+    }
+    for (const key of ["previous_state", "current_state"]) {
+      if (["generating", "waiting_for_user", "unknown", "conflict"].includes(change[key]) ||
+          (key === "previous_state" && change[key] === null)) result[key] = change[key];
+    }
+    for (const key of ["stop_button_present", "voice_button_present"]) {
+      if (typeof change[key] === "boolean") result[key] = change[key];
     }
     return result;
   }
