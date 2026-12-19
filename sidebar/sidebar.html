@@ -30,19 +30,21 @@
     <button id="export-backup" type="button">导出本地数据备份（JSON）</button>
     <p id="backup-status" role="status">仅导出本扩展的响应记录、协议任务和冲突记录；不会上传数据。</p>
   </section>
-  <details class="diagnostics">
-    <summary>侧边栏诊断信息（只读）</summary>
-    <button id="refresh-generation-diagnostic" type="button">重新读取 ChatGPT 页面状态</button>
-    <div id="diagnostics-content" class="diagnostics-content">
-      <p class="empty">等待诊断数据…</p>
+  <fieldset class="data-fieldset diagnostics">
+    <legend><button class="fieldset-toggle" type="button" aria-expanded="true" aria-controls="diagnostics-fieldset-content"><span class="collapse-icon" aria-hidden="true"></span><span>诊断信息（只读）</span></button></legend>
+    <div id="diagnostics-fieldset-content" class="fieldset-content">
+      <button id="refresh-generation-diagnostic" type="button">重新读取 ChatGPT 页面状态</button>
+      <div id="diagnostics-content" class="diagnostics-content">
+        <p class="empty">等待诊断数据…</p>
+      </div>
+      <h3>生成状态诊断历史（按 Assistant 响应关联，不包含回复正文）</h3>
+      <div class="generation-diagnostic-tools">
+        <button id="copy-generation-diagnostic" type="button" disabled>复制诊断数据</button>
+        <span id="generation-diagnostic-copy-status" role="status">尚未读取诊断数据</span>
+      </div>
+      <pre id="generation-diagnostic" class="result-output">尚未读取</pre>
     </div>
-    <h3>生成状态诊断历史（按 Assistant 响应关联，不包含回复正文）</h3>
-    <div class="generation-diagnostic-tools">
-      <button id="copy-generation-diagnostic" type="button" disabled>复制诊断数据</button>
-      <span id="generation-diagnostic-copy-status" role="status">尚未读取诊断数据</span>
-    </div>
-    <pre id="generation-diagnostic" class="result-output">尚未读取</pre>
-  </details>
+  </fieldset>
   <section class="protocol-section">
     <fieldset class="data-fieldset protocol-results">
       <legend><button class="fieldset-toggle" type="button" aria-expanded="true" aria-controls="protocol-results-content"><span class="collapse-icon" aria-hidden="true"></span><span>协议识别结果 <span id="protocol-count">0</span></span></button></legend>
