@@ -136,6 +136,7 @@
       session_id: state.sessionId,
       event_count: state.events.length,
       discarded_event_count: state.discarded,
+      overflow: state.discarded > 0 ? { event_kind: "diagnostic_overflow", discarded_event_count: state.discarded } : null,
       events: state.events.map(event => ({
         ...event,
         scope: { ...event.scope, element: event.scope.element ? { ...event.scope.element, attributes: { ...event.scope.element.attributes } } : null },
