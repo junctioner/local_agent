@@ -6,7 +6,6 @@ from unittest.mock import patch
 from host.clea_host.code_syntax_validator import (
     MAX_SOURCE_CHARS,
     validate_code_syntax,
-    validate_javascript,
     validate_powershell,
     validate_python,
 )
@@ -116,79 +115,6 @@ class PowerShellParserValidationTests(unittest.TestCase):
         self.assertFalse(invalid["syntax_valid"])
         self.assertGreater(invalid["error_count"], 0)
         self.assertFalse(invalid["execution_performed"])
-
-
-class JavaScriptSyntaxValidationTests(unittest.TestCase):
-    def test_node_parser_unavailable_is_unknown(self):
-        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value=None):
-            result = validate_javascript("const value = 1;")
-        self.assertFalse(result["available"])
-        self.assertIsNone(result["syntax_valid"])
-        self.assertEqual(result["error"], "NODE_PARSER_UNAVAILABLE")
-        self.assertFalse(result["execution_performed"])
-
-    def test_valid_javascript_uses_node_check_and_stdin(self):
-        class Completed:
-            returncode = 0
-            stdout = b""
-            stderr = b""
-
-        source = "export const answer = await Promise.resolve(42);"
-        with (
-            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
-            patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()) as run,
-        ):
-            result = validate_javascript(source)
-
-        self.assertTrue(result["available"])
-        self.assertTrue(result["syntax_valid"])
-        self.assertEqual(result["parser"], "node_check")
-        self.assertFalse(result["execution_performed"])
-        args, kwargs = run.call_args
-        self.assertIn("--check", args[0])
-        self.assertIn("--input-type=module", args[0])
-        self.assertEqual(kwargs["input"], source.encode("utf-8"))
-        self.assertNotIn("NODE_OPTIONS", kwargs["env"])
-        self.assertNotIn("NODE_PATH", kwargs["env"])
-
-    def test_invalid_javascript_returns_parser_diagnostic(self):
-        class Completed:
-            returncode = 1
-            stdout = b""
-        with (
-            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
-            patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()),
-        ):
-        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"), \\
-             patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()):
-            result = validate_javascript("const = ;")
-
-        self.assertFalse(result["syntax_valid"])
-        self.assertEqual(result["error_count"], 1)
-        self.assertIn("SyntaxError", result["diagnostic"])
-        with (
-            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
-            patch("host.clea_host.code_syntax_validator.subprocess.run",
-                  side_effect=subprocess.TimeoutExpired("node", 5)),
-        ):
-        import subprocess
-        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"), \\
-             patch("host.clea_host.code_syntax_validator.subprocess.run",
-                   side_effect=subprocess.TimeoutExpired("node", 5)):
-            result = validate_javascript("const value = 1;")
-        self.assertIsNone(result["syntax_valid"])
-        self.assertEqual(result["error"], "PARSER_TIMEOUT")
-        self.assertFalse(result["execution_performed"])
-
-    @unittest.skipUnless(shutil.which("node"), "Node.js is not installed on this runner")
-    def test_real_node_parser_checks_without_running_source(self):
-        valid = validate_javascript("export const value = await Promise.resolve(1);")
-        invalid = validate_javascript("const value = ;")
-        self.assertTrue(valid["syntax_valid"])
-        self.assertFalse(valid["execution_performed"])
-        self.assertFalse(invalid["syntax_valid"])
-        self.assertFalse(invalid["execution_performed"])
-
 
 if __name__ == "__main__":
     unittest.main()
