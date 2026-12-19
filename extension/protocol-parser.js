@@ -154,7 +154,27 @@
   // 依次执行响应资格、内容形态、原始 JSON、封套、任务和完成证据校验，并返回明确分类。
   function parseResponseDetailed(record) {
     // 统一拒绝结果格式，便于运行日志和侧边栏展示具体失败阶段。
-    const reject = (code, reason) => ({ outcome: "rejected", code, reason });
+    const reject = (code, reason) => {
+      console.info("[CLEA][Trace][protocol-parser]", {
+        response_id: record?.response_id || null,
+        outcome: "rejected", code, reason,
+        content_count: Array.isArray(record?.content) ? record.content.length : null,
+        segment_types: Array.isArray(record?.content) ? record.content.map(item => item?.type || null) : []
+      });
+      return { outcome: "rejected", code, reason };
+    };
+    console.info("[CLEA][Trace][protocol-parser:start]", {
+      response_id: record?.response_id || null,
+      role: record?.role || null,
+      status: record?.status || null,
+      completion_status: record?.completion_status || null,
+      content_count: Array.isArray(record?.content) ? record.content.length : null,
+      segments: Array.isArray(record?.content) ? record.content.map((item, index) => ({
+        index, type: item?.type,
+        text_length: typeof item?.text === "string" ? item.text.length : null,
+        starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
+      })) : []
+    });
     if (!record || record.role !== "assistant") return reject("ROLE_NOT_ASSISTANT", "消息不是 assistant");
     if (record.status !== "observed") return reject("MESSAGE_NOT_OBSERVED", "消息尚未达到 observed 状态");
     if (record.completion_status === "confirmed" && !hasConfirmedCompletionEvidence(record)) {
@@ -182,6 +202,9 @@
       if (taskError) return reject("TASK_INVALID", taskError);
       // 结构有效但完成状态未确认：只返回待确认观察，绝不生成 candidate/task。
       if (!hasConfirmedCompletionEvidence(record)) {
+        console.info("[CLEA][Trace][protocol-parser]", {
+          response_id: record.response_id, outcome: "pending_confirmation", code: "COMPLETION_UNCONFIRMED"
+        });
         return {
           outcome: "pending_confirmation",
           code: "COMPLETION_UNCONFIRMED",
@@ -193,6 +216,9 @@
           }
         };
       }
+      console.info("[CLEA][Trace][protocol-parser]", {
+        response_id: record.response_id, outcome: "validated", code: "PROTOCOL_VALIDATED"
+      });
       return {
         outcome: "validated",
         code: "PROTOCOL_VALIDATED",
