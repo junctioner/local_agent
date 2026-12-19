@@ -8,7 +8,6 @@ from __future__ import annotations
 import ast
 import base64
 import json
-import os
 import shutil
 import subprocess
 from typing import Any
@@ -16,7 +15,6 @@ from typing import Any
 MAX_SOURCE_CHARS = 256 * 1024
 MAX_ERRORS = 50
 PARSER_TIMEOUT_SECONDS = 5
-MAX_DIAGNOSTIC_CHARS = 4000
 
 _POWERSHELL_PARSER_SCRIPT = r"""
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -172,74 +170,6 @@ def validate_powershell(source: str) -> dict[str, Any]:
     }
 
 
-def validate_javascript(source: str) -> dict[str, Any]:
-    """使用 Node.js --check 解析 JavaScript；仅传入 stdin，不执行源码。"""
-    text, failure = _validate_source(source)
-    if failure:
-        return failure
-    executable = shutil.which("node.exe") or shutil.which("node")
-    if not executable:
-        return {
-            "available": False,
-            "syntax_valid": None,
-            "parser": "node_check",
-            "error": "NODE_PARSER_UNAVAILABLE",
-            "execution_performed": False,
-        }
-
-    parser_environment = os.environ.copy()
-    # 防止继承的 Node 启动注入参数在语法检查前加载外部代码。
-    parser_environment.pop("NODE_OPTIONS", None)
-    parser_environment.pop("NODE_PATH", None)
-    try:
-        completed = subprocess.run(
-            [executable, "--check", "--input-type=module"],
-            input=text.encode("utf-8"),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=PARSER_TIMEOUT_SECONDS,
-            check=False,
-            env=parser_environment,
-        )
-    except subprocess.TimeoutExpired:
-        return {
-            "available": True,
-            "syntax_valid": None,
-            "parser": "node_check",
-            "error": "PARSER_TIMEOUT",
-            "execution_performed": False,
-        }
-    except OSError:
-        return {
-            "available": False,
-            "syntax_valid": None,
-            "parser": "node_check",
-            "error": "PARSER_START_FAILED",
-            "execution_performed": False,
-        }
-
-    diagnostic = (completed.stderr or completed.stdout).decode(
-        "utf-8", errors="replace"
-    ).strip()[:MAX_DIAGNOSTIC_CHARS]
-    if completed.returncode == 0:
-        return {
-            "available": True,
-            "syntax_valid": True,
-            "parser": "node_check",
-            "error_count": 0,
-            "diagnostic": None,
-            "execution_performed": False,
-        }
-    return {
-        "available": True,
-        "syntax_valid": False,
-        "parser": "node_check",
-        "error_count": 1,
-        "diagnostic": diagnostic or "JAVASCRIPT_SYNTAX_ERROR",
-        "execution_performed": False,
-    }
-
-
 def validate_code_syntax(language: str, source: str) -> dict[str, Any]:
     """按语言分派语法验证；不支持的语言返回明确的不可用状态。"""
     normalized = language.strip().lower() if isinstance(language, str) else ""
@@ -247,8 +177,6 @@ def validate_code_syntax(language: str, source: str) -> dict[str, Any]:
         return validate_python(source)
     if normalized in {"powershell", "pwsh", "ps1"}:
         return validate_powershell(source)
-    if normalized in {"javascript", "js", "mjs", "cjs", "jsx"}:
-        return validate_javascript(source)
     return {
         "available": False,
         "syntax_valid": None,
