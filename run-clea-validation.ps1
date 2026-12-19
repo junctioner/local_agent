@@ -1,10 +1,11 @@
 [CmdletBinding()]
 param(
     [string]$RepoPath = "D:\workspace.git\local_agent",
-    [string]$Branch = "impl/development-after-c1-abandonment",
+    [string]$Branch = "fix/wp05-04.4.2-persist-unconfirmed-observations",
     [string]$FocusedTest = "",
-    [string[]]$NodeFocusedTests = @(),
+    [string[]]$NodeFocusedTests = @("tests/protocol-parser.test.js"),
     [switch]$SkipFullPython,
+    [switch]$SkipBuild,
     [string]$LogName = "clea-validation"
 )
 
@@ -63,6 +64,7 @@ function Invoke-NativeLogged {
 }
 
 Invoke-NativeLogged -Title "Git fetch" -Executable "git" -Arguments @("fetch", "origin", $Branch) -LogPath $UpdateLog
+Invoke-NativeLogged -Title "Switch to target branch" -Executable "git" -Arguments @("switch", $Branch) -LogPath $UpdateLog
 Invoke-NativeLogged -Title "Git fast-forward update" -Executable "git" -Arguments @("pull", "--ff-only", "origin", $Branch) -LogPath $UpdateLog
 
 if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
@@ -86,11 +88,16 @@ if (-not $SkipFullPython) {
     Invoke-NativeLogged -Title "Full Windows unittest suite" -Executable "py" -Arguments @("-3.12", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v") -LogPath $FullLog
 }
 
+if (-not $SkipBuild) {
+    Invoke-NativeLogged -Title "Build Firefox extension" -Executable "node" -Arguments @(".\\scripts\\build-extension.mjs") -LogPath (Join-Path $LogDir "$LogName-build-$Timestamp.log")
+}
+
 Write-Host ""
 Write-Host "========== VALIDATION COMPLETE ==========" -ForegroundColor Green
 Write-Host "Branch:       $Branch"
 Write-Host "Python focus: $FocusedTest"
 Write-Host "Node focus:   $($NodeFocusedTests -join ', ')"
+Write-Host "Build:        $(-not $SkipBuild)"
 Write-Host "Update log:   $UpdateLog"
 if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
     Write-Host "Focused log:  $FocusedLog"
