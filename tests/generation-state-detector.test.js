@@ -16,12 +16,17 @@ function createDetector() {
 }
 
 function fakeDocument({ stop = false, voice = false } = {}) {
+  const stopElement = { tagName: "BUTTON", disabled: false, getAttribute: () => null, getClientRects: () => [{}] };
+  const voiceElement = { tagName: "BUTTON", disabled: false, getAttribute: () => null, getClientRects: () => [{}] };
   return {
-    querySelector(selector) {
+    readyState: "complete",
+    defaultView: { getComputedStyle: () => ({ display: "block", visibility: "visible", opacity: "1" }) },
+    querySelectorAll(selector) {
       if (selector.includes('aria-label="停止"') || selector.includes('aria-label="Stop"') ||
-          selector.includes('data-testid="stop-button"')) return stop ? {} : null;
-      if (selector === 'button[data-composer-voice-start="true"]') return voice ? {} : null;
-      return null;
+          selector.includes('data-testid="stop-button"')) return stop ? [stopElement] : [];
+      if (selector === 'button[data-composer-voice-start="true"]') return voice ? [voiceElement] : [];
+      if (selector === "iframe") return [];
+      return [];
     }
   };
 }
@@ -66,4 +71,24 @@ test("state tracker does not invent a response identity", () => {
   tracker.observe(fakeDocument({ stop: true }));
   const transition = tracker.observe(fakeDocument({ voice: true }));
   assert.equal(transition.response_id, undefined);
+});
+
+
+test("inspect reports selector matches, visibility, and frame context without page text", () => {
+  const result = createDetector().inspect(fakeDocument({ stop: true, voice: true }));
+  assert.equal(result.state, "conflict");
+  assert.equal(result.composer_diagnostic.stop_button.match_count, 1);
+  assert.equal(result.composer_diagnostic.voice_start_button.match_count, 1);
+  assert.equal(result.composer_diagnostic.stop_button.matches[0].visibility, "visible_or_layouted");
+  assert.equal(result.composer_diagnostic.frame_context, "top_document");
+  assert.equal(JSON.stringify(result).includes("PRIVATE"), false);
+});
+
+test("inspect tolerates documents without layout APIs", () => {
+  const doc = { querySelectorAll: () => [], readyState: "loading" };
+  const result = createDetector().inspect(doc);
+  assert.equal(result.state, "unknown");
+  assert.equal(result.composer_diagnostic.stop_button.match_count, 0);
+  assert.equal(result.composer_diagnostic.voice_start_button.match_count, 0);
+  assert.equal(result.composer_diagnostic.stop_button.matches.length, 0);
 });
