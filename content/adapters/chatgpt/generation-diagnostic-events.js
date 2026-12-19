@@ -11,7 +11,7 @@
     "diagnostic_overflow", "chatgpt_generation_state_snapshot", "chatgpt_generation_state_changed"
   ]);
   const ALLOWED_SOURCES = new Set([
-    "mutation_observer", "initial_snapshot", "rescan", "lifecycle"
+    "mutation_observer", "initial_snapshot", "rescan", "lifecycle", "content_ping"
   ]);
   const ALLOWED_RELATIONS = new Set([
     "response", "response_ancestor", "response_action_region", "page"
