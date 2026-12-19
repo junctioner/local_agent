@@ -185,7 +185,12 @@
     };
     const scopeElement = diagnosticElementSummary(inventory.region);
     if (scopeElement) delete scopeElement.attributes["aria-label"];
-    const signature = JSON.stringify({ depth: inventory.depth, scopeElement, change });
+    const signature = JSON.stringify({
+      content_hash: record.content_hash,
+      depth: inventory.depth,
+      scopeElement,
+      change
+    });
     if (diagnosticControlSignatures.get(record.response_id) === signature) return;
     diagnosticControlSignatures.set(record.response_id, signature);
     while (diagnosticControlSignatures.size > 50) {
@@ -275,6 +280,7 @@
           }
         });
         diagnosticHashes.delete(previousResponseId);
+        diagnosticControlSignatures.delete(previousResponseId);
       }
     }
     let depth = 0;
@@ -304,6 +310,17 @@
       change
     });
     recordRelatedControlSnapshot(record, message, "mutation_observer");
+  }
+
+  function findUniqueAssistantResponseForTarget(target) {
+    for (let region = target, depth = 0; region && depth <= 8; region = region.parentElement, depth++) {
+      const candidates = [...(region.querySelectorAll?.(SELECTORS.assistantMessage) || [])];
+      if (region.matches?.(SELECTORS.assistantMessage)) candidates.unshift(region);
+      const unique = [...new Set(candidates)];
+      if (unique.length === 1) return unique[0];
+      if (unique.length > 1) return null;
+    }
+    return null;
   }
 
   function recordDetachedResponse(node) {
@@ -454,6 +471,15 @@
       if (message) {
         recordDiagnosticMutation(mutation, message);
         publish(message);
+      } else {
+        // A response action toolbar may be a sibling of the response node.
+        // Associate it only when a bounded ancestor contains exactly one
+        // identifiable Assistant response; shared conversation regions fail closed.
+        const associatedResponse = findUniqueAssistantResponseForTarget(target);
+        if (associatedResponse) {
+          const associatedRecord = globalThis.CLEA_READ_MESSAGE(associatedResponse);
+          recordRelatedControlSnapshot(associatedRecord, associatedResponse, "mutation_observer");
+        }
       }
 
       for (const node of mutation.removedNodes || []) recordDetachedResponse(node);
