@@ -147,7 +147,8 @@
     const change = sanitizeChange(input.change);
 
     if (input.event_kind === "dom_attribute_changed" &&
-        change.attribute_name && change.old_value === change.new_value) {
+        change.attribute_name && change.old_value !== null && change.new_value !== null &&
+        change.old_value === change.new_value) {
       state.noOpAttributesDropped++;
       return null;
     }
