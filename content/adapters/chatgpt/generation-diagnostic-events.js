@@ -102,6 +102,13 @@
   }
 
   function cloneEvent(event) {
+    const change = { ...event.change };
+    if (Array.isArray(event.change.controls)) {
+      change.controls = event.change.controls.map(control => ({
+        ...control,
+        attributes: { ...control.attributes }
+      }));
+    }
     return {
       ...event,
       scope: {
@@ -110,7 +117,7 @@
           ? { ...event.scope.element, attributes: { ...event.scope.element.attributes } }
           : null
       },
-      change: { ...event.change }
+      change
     };
   }
 

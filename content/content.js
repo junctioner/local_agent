@@ -184,9 +184,13 @@
       controls_truncated: inventory.controls.length > controls.length
     };
     const scopeElement = diagnosticElementSummary(inventory.region);
+    if (scopeElement) delete scopeElement.attributes["aria-label"];
     const signature = JSON.stringify({ depth: inventory.depth, scopeElement, change });
     if (diagnosticControlSignatures.get(record.response_id) === signature) return;
     diagnosticControlSignatures.set(record.response_id, signature);
+    while (diagnosticControlSignatures.size > 50) {
+      diagnosticControlSignatures.delete(diagnosticControlSignatures.keys().next().value);
+    }
     globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
       response_id: record.response_id,
       conversation_id: record.conversation_id || null,

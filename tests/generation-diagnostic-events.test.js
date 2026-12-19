@@ -323,3 +323,29 @@ test("related control snapshots are not suppressed when controls change under th
   assert.ok(make("regenerate"));
   assert.equal(store.snapshot().event_count, 2);
 });
+
+
+test("nested control metadata is cloned so callers cannot mutate retained event history", () => {
+  const store = createStore();
+  const recorded = store.record({
+    response_id: "assistant:immutable",
+    conversation_id: null,
+    content_hash: "hash-immutable",
+    event_kind: "related_control_snapshot",
+    source: "initial_snapshot",
+    scope: {
+      relation: "response_action_region",
+      depth: 1,
+      element: { tag: "DIV", attributes: {} }
+    },
+    change: {
+      control_count: 1,
+      controls: [{ tag: "BUTTON", attributes: { "data-testid": "copy" } }]
+    }
+  });
+  recorded.change.controls[0].attributes["data-testid"] = "caller-mutated";
+  const snapshot = store.snapshot();
+  assert.equal(snapshot.events[0].change.controls[0].attributes["data-testid"], "copy");
+  snapshot.events[0].change.controls[0].attributes["data-testid"] = "snapshot-mutated";
+  assert.equal(store.snapshot().events[0].change.controls[0].attributes["data-testid"], "copy");
+});
