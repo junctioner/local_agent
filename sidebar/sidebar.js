@@ -1,6 +1,7 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const recordsNode = document.getElementById("records");
@@ -266,7 +267,8 @@ async function clearProtocolResults() {
   try {
     await browser.storage.local.set({
       [TASK_STORAGE_KEY]: [],
-      [TASK_CONFLICT_KEY]: []
+      [TASK_CONFLICT_KEY]: [],
+      [PROTOCOL_OBSERVATION_KEY]: []
     });
     clearProtocolStatusNode.textContent = "已清空；原始响应记录仍保留。刷新 ChatGPT 页面可重新采集。";
     await load();
@@ -365,14 +367,15 @@ async function copyText(value) {
   if (!copied) throw new Error("浏览器未能访问剪贴板");
 }
 
-function renderTasks(tasks) {
-  taskCountNode.textContent = String(tasks.length);
-  diagnosticState.taskCount = tasks.length;
+function renderTasks(tasks, observations = []) {
+  const resultCount = tasks.length + observations.length;
+  taskCountNode.textContent = String(resultCount);
+  diagnosticState.taskCount = resultCount;
   tasksNode.replaceChildren();
-  if (!tasks.length) {
+  if (!tasks.length && !observations.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
-    empty.textContent = "尚未发现 CLEA 协议任务";
+    empty.textContent = "尚未发现 CLEA 协议响应";
     tasksNode.append(empty);
     diagnosticState.targetFound = false;
     diagnosticState.targetStatus = "无记录";
@@ -381,6 +384,24 @@ function renderTasks(tasks) {
     renderDiagnostics();
     return;
   }
+  [...observations].reverse().forEach(observation => {
+    const card = document.createElement("article");
+    card.className = "protocol-task protocol-observation";
+    const title = document.createElement("strong");
+    title.textContent = observation.title || "发现 CLEA 协议响应";
+    const status = document.createElement("span");
+    status.className = "protocol-status pending-policy";
+    status.textContent = "待完成确认 · 不可执行";
+    const detail = document.createElement("div");
+    detail.className = "meta";
+    detail.textContent = [
+      observation.task_id || "任务 ID 未读取",
+      observation.response_id || "无 response_id",
+      observation.reason || "生成完成状态尚未确认"
+    ].join(" · ");
+    card.append(title, status, detail);
+    tasksNode.append(card);
+  });
   [...tasks].reverse().forEach(task => {
     const card = document.createElement("article");
     card.className = "protocol-task";
@@ -691,15 +712,17 @@ async function load() {
   try {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
-      GENERATION_DIAGNOSTIC_KEY
+      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY
     ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
     diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
     renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
     const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
+    const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY])
+      ? stored[PROTOCOL_OBSERVATION_KEY] : [];
     diagnosticState.loadStatus = "成功";
-    renderTasks([...tasks, ...conflicts]);
+    renderTasks([...tasks, ...conflicts], observations);
     renderDiagnostics();
   } catch (error) {
     diagnosticState.loadStatus = "失败";
@@ -723,16 +746,12 @@ browser.storage.onChanged.addListener((changes, area) => {
     diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
     refreshGenerationDiagnosticExport();
   }
-  if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
-    Promise.all([
-      browser.storage.local.get(TASK_STORAGE_KEY),
-      browser.storage.local.get(TASK_CONFLICT_KEY)
-    ]).then(([taskData, conflictData]) => {
-      renderTasks([
-        ...(taskData[TASK_STORAGE_KEY] || []),
-        ...(conflictData[TASK_CONFLICT_KEY] || [])
-      ]);
-    });
+  if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY] || changes[PROTOCOL_OBSERVATION_KEY]) {
+    browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])
+      .then(stored => renderTasks([
+        ...(stored[TASK_STORAGE_KEY] || []),
+        ...(stored[TASK_CONFLICT_KEY] || [])
+      ], stored[PROTOCOL_OBSERVATION_KEY] || []));
   }
 });
 load();
