@@ -105,8 +105,9 @@
 
   const diagnosticHashes = new Map();
   const detachedDiagnosticResponses = new Set();
+  const diagnosticResponseIds = new WeakMap();
   const diagnosticAttributeNames = [
-    "data-testid", "data-state", "data-status", "data-is-streaming",
+    "data-testid", "data-state", "data-status", "data-is-streaming", "data-dil-response", "data-dil-message-id",
     "aria-busy", "aria-live", "aria-label", "aria-disabled",
     "disabled", "role", "type"
   ];
@@ -125,6 +126,7 @@
     if (!record || record.role !== "assistant" || !record.response_id ||
         typeof record.content_hash !== "string") return;
     const previousHash = diagnosticHashes.get(record.response_id);
+    diagnosticResponseIds.set(element, record.response_id);
     const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
     if (!previousHash) {
       if (detachedDiagnosticResponses.has(record.response_id)) {
@@ -173,6 +175,27 @@
     if (!eventStore || !message) return;
     if (mutation.type !== "attributes" && mutation.type !== "childList") return;
     const target = mutation.target instanceof Element ? mutation.target : mutation.target?.parentElement;
+    if (mutation.type === "attributes" && target &&
+        (mutation.attributeName === "data-dil-message-id" || mutation.attributeName === "data-dil-response") &&
+        target.matches?.("[data-dil-response]")) {
+      const previousResponseId = diagnosticResponseIds.get(target);
+      const currentMessageId = target.getAttribute("data-dil-message-id");
+      if (previousResponseId && currentMessageId && previousResponseId !== "assistant:" + currentMessageId) {
+        eventStore.record({
+          response_id: previousResponseId,
+          content_hash: diagnosticHashes.get(previousResponseId) || null,
+          event_kind: "response_identity_changed",
+          source: "mutation_observer",
+          scope: { relation: "response", depth: 0, element: diagnosticElementSummary(target) },
+          change: {
+            attribute_name: mutation.attributeName,
+            old_value: mutation.oldValue,
+            new_value: target.getAttribute(mutation.attributeName)
+          }
+        });
+        diagnosticHashes.delete(previousResponseId);
+      }
+    }
     let depth = 0;
     for (let node = target; node && node !== message && depth <= 8; node = node.parentElement) depth++;
     if (depth > 8) return;
