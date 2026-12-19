@@ -66,3 +66,21 @@ test("export does not copy unapproved protocol log fields", () => {
   })));
   assert.equal(JSON.stringify(result).includes("must-not-export"), false);
 });
+
+
+test("exports Composer selector diagnostics as a separate page-level snapshot", () => {
+  const composerDiagnostic = {
+    sampled_at: "2026-12-19T00:00:00.000Z",
+    frame_context: "top_document",
+    stop_button: { match_count: 0, matches: [] },
+    voice_start_button: { match_count: 1, matches: [{ visibility: "visible_or_layouted" }] }
+  };
+  const result = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT.build({
+    pageState: { completion_status: "unconfirmed" },
+    composerDiagnostic,
+    eventSnapshot: { diagnostic_version: 1, events: [] },
+    protocolLogs: []
+  });
+  assert.deepEqual(result.composer_diagnostic, composerDiagnostic);
+  assert.equal(result.page_state.completion_status, "unconfirmed");
+});
