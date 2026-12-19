@@ -11,6 +11,7 @@ const source = fs.readFileSync(
 function createHarness(initialStatus = "observed", sendMessage) {
   const timers = [];
   let sendCount = 0;
+  let lastRequest = null;
   let mutationCallback;
   let record = {
     response_id: "assistant:stability-test-001",
@@ -63,6 +64,7 @@ function createHarness(initialStatus = "observed", sendMessage) {
         onMessage: { addListener() {} },
         sendMessage: request => {
           sendCount += 1;
+          lastRequest = request;
           return sendMessage ? sendMessage(request, sendCount) : Promise.resolve({ ok: true });
         }
       }
@@ -75,6 +77,7 @@ function createHarness(initialStatus = "observed", sendMessage) {
   return {
     timers, element,
     get sendCount() { return sendCount; },
+    get lastRequest() { return lastRequest; },
     get record() { return record; },
     set record(value) { record = value; },
     mutate: callback => { callback(record); mutationCallback([]); },
@@ -169,7 +172,7 @@ test("failed upsert retries after backoff and successful retry remains deduplica
 });
 
 
-test("observed but unconfirmed responses are never published after the quiet window", async () => {
+test("observed but unconfirmed responses are persisted as observations without completion evidence", async () => {
   const h = createHarness("streaming");
   h.mutate(record => {
     record.status = "observed";
@@ -177,8 +180,13 @@ test("observed but unconfirmed responses are never published after the quiet win
     record.completion_evidence = null;
   });
   await h.flush();
-  assert.equal(h.timers.length, 0, "quiet time must not substitute for completion evidence");
-  assert.equal(h.sendCount, 0);
+  assert.equal(h.timers.length, 1, "observed content should pass through the capture stability window");
+  h.runTimer(h.timers[0]);
+  await h.flush();
+  assert.equal(h.sendCount, 1, "unconfirmed observation should be sent for storage");
+  assert.equal(h.lastRequest.type, "CLEA_RESPONSE_UPSERT");
+  assert.equal(h.lastRequest.payload.record.completion_status, "unconfirmed");
+  assert.equal(h.lastRequest.payload.record.completion_evidence, null);
 });
 
 test("confirmed evidence bound to another response or content hash must not be published", async () => {
