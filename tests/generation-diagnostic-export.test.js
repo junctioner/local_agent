@@ -75,12 +75,12 @@ test("exports Composer selector diagnostics as a separate page-level snapshot", 
     stop_button: { match_count: 0, matches: [] },
     voice_start_button: { match_count: 1, matches: [{ visibility: "visible_or_layouted" }] }
   };
-  const result = createBuilder().build({
+  const result = JSON.parse(JSON.stringify(createBuilder().build({
     pageState: { completion_status: "unconfirmed" },
     composerDiagnostic,
     eventSnapshot: { diagnostic_version: 1, events: [] },
     protocolLogs: []
-  });
+  })));
   assert.deepEqual(result.composer_diagnostic, composerDiagnostic);
   assert.equal(result.page_state.completion_status, "unconfirmed");
 });
