@@ -277,6 +277,16 @@
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
+    // 仅记录内容结构摘要，不输出响应正文，便于追踪 DOM 提取阶段的数据形态。
+    if (role === "assistant") console.info("[CLEA][Trace][message-reader]", {
+      response_id: responseId,
+      content_count: content.length,
+      segments: content.map((item, index) => ({
+        index, type: item?.type,
+        text_length: typeof item?.text === "string" ? item.text.length : null,
+        starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
+      }))
+    });
     const targetBlockResult = globalThis.CLEA_EXTRACT_TARGET_BLOCKS?.(element) || {
       schema_version: 1,
       blocks: []
