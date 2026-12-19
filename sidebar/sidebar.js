@@ -710,11 +710,11 @@ function renderRecords(records) {
     actions.append(copy);
     const meta = document.createElement("div");
     meta.className = "meta";
+    const formats = Array.isArray(record.content_analysis?.formats)
+      ? record.content_analysis.formats.join("、") : "尚未分析";
     meta.textContent = new Date(record.captured_at).toLocaleString() +
-      " · " + contentItemsOf(record).length + " 个目标数据块 · " + [...body].length + " 字" +
-      (record.protocol_diagnostic
-        ? " · 协议：" + record.protocol_diagnostic.code + "（" + record.protocol_diagnostic.reason + "）"
-        : " · 协议：尚无诊断记录");
+      " · " + contentItemsOf(record).length + " 个内容片段 · " + [...body].length + " 字" +
+      " · 内容格式：" + formats;
     article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });
