@@ -24,7 +24,7 @@ ChatGPT DOM
   -> authorized local capability
 ```
 
-The current implementation completes capture, classification, and local persistence. Format-specific operation handlers are subsequent work and must not be simulated by the classifier.
+The current implementation completes capture, classification, safe per-format metadata analysis, and local persistence. Handlers do not create tasks, access files, or execute code.
 
 ## 3. Fragment formats
 
@@ -63,15 +63,16 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 
 - `content/adapters/chatgpt/message-reader.js` captures ordered text, code, link, image, table, and file metadata fragments.
 - `extension/content-type-router.js` classifies each fragment and reports distinct formats and language subtypes.
-- `extension/background.js` stores the original response plus `content_analysis`; it does not parse a task envelope or create a task from the response.
+- `extension/content-handler-registry.js` dispatches each segment to an isolated, non-executing handler and returns safe analysis metadata.
+- `extension/background.js` stores the original response, `content_analysis`, and `content_handler_results`; it does not parse a task envelope or create a task from the response.
 - `sidebar/sidebar.js` displays the detected content formats beside each captured response.
 - `tests/content-type-router.test.js` covers prose, Markdown, JSON, HTML, XML, language-labelled code, mixed fragments, segment order, bounds, and the no-execution rule.
+- `tests/content-handler-registry.test.js` covers handler dispatch, metadata-only media/file/link processing, malformed JSON, unknown types, and the no-execution rule.
 
 ## 7. Next implementation stages
 
 1. Expand the reader's typed-fragment contract and document every supported DOM fragment shape.
-2. Add a handler registry with one isolated handler per format family.
-3. Add safe, non-executing operations first: validate, inspect, preview, and draft files.
-4. Add language-specific code handlers that only prepare proposals; execution remains unavailable until separately authorized.
-5. Add mixed-response grouping and provenance links between handler outputs and source fragments.
-6. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
+2. Add richer safe validators and previews to each format handler.
+3. Add language-specific code handlers that only prepare proposals; execution remains unavailable until separately authorized.
+4. Add mixed-response grouping and provenance links between handler outputs and source fragments.
+5. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
