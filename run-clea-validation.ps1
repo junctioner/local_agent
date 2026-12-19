@@ -3,7 +3,7 @@ param(
     [string]$RepoPath = "D:\workspace.git\local_agent",
     [string]$Branch = "refactor/content-type-driven-response-processing",
     [string]$FocusedTest = "",
-    [string[]]$NodeFocusedTests = @("tests/content-type-router.test.js"),
+    [string[]]$NodeFocusedTests = @("tests/content-type-router.test.js", "tests/content-handler-registry.test.js"),
     [switch]$SkipFullPython,
     [switch]$SkipBuild,
     [string]$LogName = "clea-validation"
