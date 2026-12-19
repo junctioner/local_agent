@@ -32,9 +32,9 @@ test("dispatches mixed response fragments to independent format handlers in sour
 });
 
 test("JSON handler reports invalid JSON without throwing or creating a task", () => {
-  const result = process([{ type: "text", text: '{"incomplete":' }]);
-  assert.equal(result.results[0].handler, "plain_text");
-  assert.equal(result.results[0].status, "analyzed");
+  const result = process([{ type: "code", language: "json", text: '{"incomplete":' }]);
+  assert.equal(result.results[0].handler, "json");
+  assert.equal(result.results[0].result.valid, false);
   assert.equal(Object.hasOwn(result.results[0], "task"), false);
 });
 
