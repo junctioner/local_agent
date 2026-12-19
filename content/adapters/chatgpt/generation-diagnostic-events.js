@@ -17,7 +17,7 @@
     "response", "response_ancestor", "response_action_region", "page"
   ]);
   const ALLOWED_ATTRIBUTES = new Set([
-    "data-testid", "data-state", "data-status", "data-is-streaming",
+    "data-testid", "data-state", "data-status", "data-is-streaming", "data-dil-response", "data-dil-message-id",
     "aria-busy", "aria-live", "aria-label", "aria-disabled",
     "disabled", "role", "type"
   ]);
