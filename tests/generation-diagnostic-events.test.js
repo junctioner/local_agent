@@ -349,3 +349,26 @@ test("nested control metadata is cloned so callers cannot mutate retained event 
   snapshot.events[0].change.controls[0].attributes["data-testid"] = "snapshot-mutated";
   assert.equal(store.snapshot().events[0].change.controls[0].attributes["data-testid"], "copy");
 });
+
+
+test("empty response action-region inventories are retained as observations", () => {
+  const store = createStore();
+  const recorded = store.record({
+    response_id: "assistant:no-controls",
+    conversation_id: null,
+    content_hash: "hash-no-controls",
+    event_kind: "related_control_snapshot",
+    source: "mutation_observer",
+    scope: {
+      relation: "response_action_region",
+      depth: 1,
+      element: { tag: "DIV", attributes: {} }
+    },
+    change: { control_count: 0, controls: [], controls_truncated: false }
+  });
+  assert.ok(recorded);
+  assert.equal(recorded.change.control_count, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(recorded.change.controls)), []);
+  assert.equal(recorded.signal_assessment, "observation");
+  assert.equal(recorded.completion_status, undefined);
+});
