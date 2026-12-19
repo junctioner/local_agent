@@ -90,7 +90,8 @@
     if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
       return Promise.resolve(contract.success(message, {
         ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true,
-        generation_diagnostic: globalThis.CLEA_DIAGNOSE_GENERATION_STATE?.() || null
+        generation_diagnostic: globalThis.CLEA_DIAGNOSE_GENERATION_STATE?.() || null,
+        generation_diagnostic_events: globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.snapshot() || null
       }));
     }
     if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {
@@ -103,6 +104,7 @@
   });
 
   const diagnosticHashes = new Map();
+  const detachedDiagnosticResponses = new Set();
   const diagnosticAttributeNames = [
     "data-testid", "data-state", "data-status", "data-is-streaming",
     "aria-busy", "aria-live", "aria-label", "aria-disabled",
@@ -119,19 +121,30 @@
     return { tag: element.tagName || "UNKNOWN", attributes };
   }
 
-  function recordDiagnosticSnapshot(record) {
+  function recordDiagnosticSnapshot(record, element) {
     if (!record || record.role !== "assistant" || !record.response_id ||
         typeof record.content_hash !== "string") return;
     const previousHash = diagnosticHashes.get(record.response_id);
     const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
     if (!previousHash) {
+      if (detachedDiagnosticResponses.has(record.response_id)) {
+        eventStore?.record({
+          response_id: record.response_id,
+          conversation_id: record.conversation_id || null,
+          content_hash: record.content_hash,
+          event_kind: "response_reattached",
+          source: "lifecycle",
+          scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) }
+        });
+        detachedDiagnosticResponses.delete(record.response_id);
+      }
       eventStore?.record({
         response_id: record.response_id,
         conversation_id: record.conversation_id || null,
         content_hash: record.content_hash,
         event_kind: "observer_attached",
         source: "lifecycle",
-        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } }
+        scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) }
       });
       eventStore?.record({
         response_id: record.response_id,
@@ -139,7 +152,7 @@
         content_hash: record.content_hash,
         event_kind: "initial_snapshot",
         source: "initial_snapshot",
-        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } }
+        scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) }
       });
     } else if (previousHash !== record.content_hash) {
       eventStore?.record({
@@ -148,7 +161,7 @@
         content_hash: record.content_hash,
         event_kind: "response_content_fingerprint_changed",
         source: "rescan",
-        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } },
+        scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) },
         change: {}
       });
     }
@@ -204,6 +217,8 @@
         source: "lifecycle",
         scope: { relation: "response", depth: 0, element: diagnosticElementSummary(message) }
       });
+      diagnosticHashes.delete(record.response_id);
+      detachedDiagnosticResponses.add(record.response_id);
     }
   }
 
@@ -263,7 +278,7 @@
 
     const record = globalThis.CLEA_READ_MESSAGE(element);
     if (!record?.response_id) return;
-    recordDiagnosticSnapshot(record);
+    recordDiagnosticSnapshot(record, element);
 
     // Never publish a partial/streaming response. A transition back to
     // streaming invalidates any pending stability window for this response.
@@ -350,4 +365,16 @@
     attributeOldValue: true,
     attributeFilter: diagnosticAttributeNames
   });
+
+  window.addEventListener?.("pagehide", () => {
+    for (const [responseId, contentHash] of diagnosticHashes) {
+      globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+        response_id: responseId,
+        content_hash: contentHash,
+        event_kind: "observer_disconnected",
+        source: "lifecycle",
+        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } }
+      });
+    }
+  }, { once: true });
 })();
