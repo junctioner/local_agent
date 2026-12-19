@@ -101,5 +101,20 @@ class PowerShellParserValidationTests(unittest.TestCase):
         self.assertFalse(result["execution_performed"])
 
 
+    @unittest.skipUnless(
+        shutil.which("pwsh") or shutil.which("powershell.exe") or shutil.which("powershell"),
+        "PowerShell parser is not installed on this runner",
+    )
+    def test_real_powershell_parser_accepts_and_rejects_source_without_execution(self):
+        valid = validate_powershell("function Get-Thing { param($Name) Get-Item $Name }")
+        invalid = validate_powershell("function {")
+        self.assertTrue(valid["available"])
+        self.assertTrue(valid["syntax_valid"])
+        self.assertFalse(valid["execution_performed"])
+        self.assertTrue(invalid["available"])
+        self.assertFalse(invalid["syntax_valid"])
+        self.assertGreater(invalid["error_count"], 0)
+        self.assertFalse(invalid["execution_performed"])
+
 if __name__ == "__main__":
     unittest.main()
