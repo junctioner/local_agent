@@ -75,7 +75,7 @@ test("exports Composer selector diagnostics as a separate page-level snapshot", 
     stop_button: { match_count: 0, matches: [] },
     voice_start_button: { match_count: 1, matches: [{ visibility: "visible_or_layouted" }] }
   };
-  const result = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT.build({
+  const result = createBuilder().build({
     pageState: { completion_status: "unconfirmed" },
     composerDiagnostic,
     eventSnapshot: { diagnostic_version: 1, events: [] },
