@@ -179,9 +179,15 @@ test("observed but unconfirmed responses are never published after the quiet win
 });
 
 test("confirmed evidence bound to another response or content hash must not be published", async () => {
-  const h = createHarness("observed");
-  h.record.completion_evidence.response_id = "assistant:some-other-response";
-  await h.flush();
-  assert.equal(h.timers.length, 0);
-  assert.equal(h.sendCount, 0);
+  for (const mutateEvidence of [
+    evidence => { evidence.response_id = "assistant:some-other-response"; },
+    evidence => { evidence.content_hash = "hash-for-other-content"; },
+    evidence => { evidence.signals = []; }
+  ]) {
+    const h = createHarness("observed");
+    mutateEvidence(h.record.completion_evidence);
+    await h.flush();
+    assert.equal(h.timers.length, 0);
+    assert.equal(h.sendCount, 0);
+  }
 });
