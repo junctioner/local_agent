@@ -126,3 +126,33 @@ test("global ring buffer is bounded and reports discarded history", () => {
     discarded_event_count: 5
   });
 });
+
+test("page-level generation state events remain observations without response binding or completion promotion", () => {
+  const store = createStore();
+  const recorded = store.record({
+    response_id: null,
+    conversation_id: null,
+    content_hash: null,
+    event_kind: "chatgpt_generation_state_changed",
+    source: "mutation_observer",
+    scope: { relation: "page", depth: 0, element: null },
+    change: {
+      previous_state: "generating",
+      current_state: "waiting_for_user",
+      stop_button_present: false,
+      voice_button_present: true,
+      completion_status: "confirmed",
+      response_text: "must-not-be-captured"
+    }
+  });
+  assert.equal(recorded.response_id, null);
+  assert.deepEqual(recorded.change, {
+    previous_state: "generating",
+    current_state: "waiting_for_user",
+    stop_button_present: false,
+    voice_button_present: true
+  });
+  assert.equal(recorded.signal_assessment, "observation");
+  assert.equal(recorded.completion_status, undefined);
+  assert.equal(JSON.stringify(recorded).includes("must-not-be-captured"), false);
+});
