@@ -144,6 +144,7 @@
     const reject = (code, reason) => ({ outcome: "rejected", code, reason });
     if (!record || record.role !== "assistant") return reject("ROLE_NOT_ASSISTANT", "消息不是 assistant");
     if (record.status !== "observed") return reject("MESSAGE_NOT_OBSERVED", "消息尚未达到 observed 状态");
+    if (record.completion_status !== "confirmed") return reject("COMPLETION_UNCONFIRMED", "生成完成状态未获可靠确认；为避免截取半条回复，暂不解析");
     if (!hasConfirmedCompletionEvidence(record)) return reject("COMPLETION_EVIDENCE_INVALID", "生成完成证据缺失、无效或未绑定当前响应内容；拒绝解析");
     if (typeof record.response_id !== "string" || !record.response_id.trim()) return reject("RESPONSE_ID_MISSING", "缺少稳定 response_id");
     if (!Array.isArray(record.content) || record.content.length !== 1) return reject("CONTENT_SEGMENT_COUNT", "协议识别要求恰好一个内容段");
