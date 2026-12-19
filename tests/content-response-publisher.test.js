@@ -189,7 +189,7 @@ test("observed but unconfirmed responses are persisted as observations without c
   assert.equal(h.lastRequest.payload.record.completion_evidence, null);
 });
 
-test("confirmed evidence bound to another response or content hash must not be published", async () => {
+test("invalid completion evidence is downgraded but the response observation is still published", async () => {
   for (const mutateEvidence of [
     evidence => { evidence.response_id = "assistant:some-other-response"; },
     evidence => { evidence.content_hash = "hash-for-other-content"; },
@@ -209,7 +209,11 @@ test("confirmed evidence bound to another response or content hash must not be p
       mutateEvidence(record.completion_evidence);
     });
     await h.flush();
-    assert.equal(h.timers.length, 0);
-    assert.equal(h.sendCount, 0);
+    assert.equal(h.timers.length, 1);
+    h.runTimer(h.timers[0]);
+    await h.flush();
+    assert.equal(h.sendCount, 1);
+    assert.equal(h.lastRequest.payload.record.completion_status, "unconfirmed");
+    assert.equal(h.lastRequest.payload.record.completion_evidence, null);
   }
 });
