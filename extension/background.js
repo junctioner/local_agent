@@ -105,10 +105,28 @@ browser.runtime.onMessage.addListener((message, sender) => {
       // 本段只做解析、诊断和候选登记；不会调用 Native Host 或任何任务执行器。
       // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
       // 解析器缺失时显式记录 unavailable，不能把解析失败误判为通过。
+      // 记录进入解析器前的内容结构摘要；不输出响应正文。
+      console.info("[CLEA][Trace][background:before-parse]", {
+        response_id: record.response_id,
+        status: record.status,
+        completion_status: record.completion_status,
+        content_count: Array.isArray(record.content) ? record.content.length : null,
+        segments: Array.isArray(record.content) ? record.content.map((item, index) => ({
+          index, type: item?.type,
+          text_length: typeof item?.text === "string" ? item.text.length : null,
+          starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
+        })) : []
+      });
       const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
         outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
       };
       // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
+      console.info("[CLEA][Trace][background:parse-result]", {
+        response_id: record.response_id,
+        outcome: diagnostic.outcome,
+        code: diagnostic.code,
+        reason: diagnostic.reason
+      });
       const diagnosticRecord = {
         response_id: record.response_id,
         role: record.role,
