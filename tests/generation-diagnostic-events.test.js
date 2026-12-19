@@ -306,7 +306,9 @@ test("related control snapshots remain bound to their response and content hash"
   make("assistant:a", "hash-a1", "copy-a");
   make("assistant:b", "hash-b1", "copy-b");
   make("assistant:a", "hash-a2", "copy-a");
-  const events = store.snapshot().events;
+  // The store is evaluated in a VM context; normalize its snapshot into the
+  // test realm before using strict deep equality on arrays.
+  const events = JSON.parse(JSON.stringify(store.snapshot())).events;
   assert.deepEqual(events.map(item => item.response_id), ["assistant:a", "assistant:b", "assistant:a"]);
   assert.deepEqual(events.map(item => item.content_hash), ["hash-a1", "hash-b1", "hash-a2"]);
 });
