@@ -1,3 +1,4 @@
+// 页面内容脚本：从 ChatGPT DOM 采集消息与生成状态证据，并将响应观察安全地交给后台。
 (() => {
   if (globalThis.__CLEA_CAPTURE_STARTED__) return;
   globalThis.__CLEA_CAPTURE_STARTED__ = true;
@@ -5,6 +6,7 @@
   const contract = globalThis.CLEA_MESSAGE_CONTRACT;
   const SELECTORS = globalThis.CLEA_CHATGPT_SELECTORS;
 
+  // 只认可与当前 response_id 和 content_hash 绑定的完成证据；稳定窗口本身不算完成证据。
   function hasConfirmedCompletionEvidence(record) {
     const evidence = record?.completion_evidence;
     return record?.completion_status === "confirmed" &&
@@ -22,6 +24,7 @@
       Number.isFinite(Date.parse(evidence.confirmed_at));
   }
 
+  // 防止上游误标 confirmed：缺少有效证据时，将 assistant 响应降级为 unconfirmed。
   function normalizeObservationCompletion(record) {
     if (record?.role === "assistant" && record.completion_status === "confirmed" &&
         !hasConfirmedCompletionEvidence(record)) {
@@ -41,14 +44,17 @@
   const stabilityTimers = new Map();
   let scanQueued = false;
 
+  // 统一读取输入框文本，兼容普通 input/textarea 与 contenteditable。
   function composerText(element) {
     return "value" in element && typeof element.value === "string"
       ? element.value
       : (typeof element.innerText === "string" ? element.innerText : (element.textContent || ""));
   }
+  // 归一化空白字符，用于比较输入框内容而不受排版差异影响。
   function normalizedText(value) {
     return String(value).replace(/\r\n/g, "\n").replace(/\s+/g, " ").trim();
   }
+  // 判断输入框是否已有真实内容；空编辑器的占位换行不应被当作用户输入。
   function composerHasContent(element) {
     if ("value" in element && typeof element.value === "string") {
       return element.value.length > 0;
@@ -62,6 +68,7 @@
     }
     return composerText(element).length > 0;
   }
+  // 仅将结果写入空的 ChatGPT 输入框，不覆盖已有内容，也绝不自动发送。
   function insertDraft(draft) {
     if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) return { inserted: false, code: "DRAFT_INVALID" };
     const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
@@ -115,6 +122,7 @@
 
   let diagnosticPublishTimer = null;
 
+  // 合并短时间内的诊断变化，减少消息通信频率；快照仍然只是观察数据。
   function scheduleDiagnosticSnapshotPublish() {
     if (diagnosticPublishTimer !== null) return;
     diagnosticPublishTimer = window.setTimeout(async () => {
@@ -134,6 +142,7 @@
     }, 200);
   }
 
+  // 记录一条生成状态诊断事件，并安排异步同步到扩展后台。
   function recordDiagnosticEvent(input) {
     const event = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record?.(input) || null;
     if (event) scheduleDiagnosticSnapshotPublish();
@@ -142,6 +151,7 @@
 
   const generationStateTracker = globalThis.CLEA_CHATGPT_GENERATION_STATE?.createTracker?.();
 
+  // 采样 ChatGPT 页面级生成状态；这些 DOM 信号只作观察，不直接确认回复完成。
   function recordGenerationStateObservation(source = "mutation_observer") {
     if (!generationStateTracker) return;
     const observation = generationStateTracker.observe(document);
@@ -164,6 +174,7 @@
     });
   }
 
+  // 在握手或诊断请求时读取输入框/生成状态摘要，便于定位页面适配问题。
   function sampleComposerDiagnostics(source = "content_ping") {
     const sample = globalThis.CLEA_CHATGPT_GENERATION_STATE?.inspect?.(document) || null;
     recordGenerationStateObservation(source);
@@ -182,6 +193,7 @@
     "disabled", "role", "type", "data-composer-voice-start"
   ];
 
+  // 只保留有限的 DOM 标签和属性摘要，避免把整段页面 DOM 写入诊断数据。
   function diagnosticElementSummary(element) {
     if (!(element instanceof Element)) return null;
     const attributes = {};
@@ -192,6 +204,7 @@
     return { tag: element.tagName || "UNKNOWN", attributes };
   }
 
+  // 在唯一归属的响应区域内查找按钮等控件，避免把相邻消息的控件误关联。
   function collectResponseControlInventory(message) {
     if (!(message instanceof Element)) return null;
     let nearestUniqueRegion = null;
@@ -207,6 +220,7 @@
     return nearestUniqueRegion;
   }
 
+  // 保存响应附近控件的结构快照；签名未变化时跳过重复事件。
   function recordRelatedControlSnapshot(record, message, source = "rescan") {
     if (!record?.response_id || !record.content_hash || !(message instanceof Element)) return;
     const inventory = collectResponseControlInventory(message);
@@ -245,6 +259,7 @@
     });
   }
 
+  // 记录响应首次出现、内容指纹变化和重新挂载等生命周期观察。
   function recordDiagnosticSnapshot(record, element) {
     if (!record || record.role !== "assistant" || !record.response_id ||
         typeof record.content_hash !== "string") return;
@@ -294,6 +309,7 @@
     recordRelatedControlSnapshot(record, element, previousHash ? "rescan" : "initial_snapshot");
   }
 
+  // 将 MutationObserver 变化归属到具体响应，并记录属性或子节点变化摘要。
   function recordDiagnosticMutation(mutation, message) {
     const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
     if (!eventStore || !message) return;
@@ -350,6 +366,7 @@
     recordRelatedControlSnapshot(record, message, "mutation_observer");
   }
 
+  // 从变更节点向上查找唯一 assistant 响应；存在歧义时不猜测归属。
   function findUniqueAssistantResponseForTarget(target) {
     for (let region = target, depth = 0; region && depth <= 8; region = region.parentElement, depth++) {
       const candidates = [...(region.querySelectorAll?.(SELECTORS.assistantMessage) || [])];
@@ -361,6 +378,7 @@
     return null;
   }
 
+  // 响应节点从 DOM 移除时记录生命周期事件，并清理对应的临时指纹状态。
   function recordDetachedResponse(node) {
     if (!(node instanceof Element)) return;
     const messages = [];
@@ -383,6 +401,7 @@
     }
   }
 
+  // 取消指定响应尚未到期的稳定计时器，避免旧快照继续发布。
   function clearStabilityTimer(responseId) {
     const pending = stabilityTimers.get(responseId);
     if (!pending) return;
@@ -390,6 +409,7 @@
     stabilityTimers.delete(responseId);
   }
 
+  // 稳定窗口结束后发布响应观察；后台确认写入后才标记已确认收录。
   function publishStable(record, fingerprint) {
     if (!record || record.status !== "observed" ||
         !record.response_id || !record.content?.length || record.content_hash + ":observed" !== fingerprint ||
@@ -434,6 +454,7 @@
     });
   }
 
+  // 读取单条消息、记录诊断快照，并为内容稳定的响应安排发布。
   function publish(element) {
     if (!(element instanceof Element) || !element.matches(SELECTORS.message)) return;
 
@@ -483,11 +504,13 @@
     stabilityTimers.set(record.response_id, { fingerprint, timerId });
   }
 
+  // 扫描当前页面或指定 DOM 子树，发现并处理新增/更新的 ChatGPT 消息。
   function scan(root = document) {
     if (root.matches?.(SELECTORS.message)) publish(root);
     root.querySelectorAll?.(SELECTORS.message).forEach(publish);
   }
 
+  // 合并 MutationObserver 等来源触发的扫描请求，避免重复扫描页面。
   function scheduleScan() {
     if (scanQueued) return;
     scanQueued = true;
