@@ -1,6 +1,7 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 let writeQueue = Promise.resolve();
@@ -107,10 +108,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
         outcome: diagnostic.outcome,
         code: diagnostic.code,
         reason: diagnostic.reason,
-        task_id: diagnostic.candidate?.task_id || null,
+        task_id: diagnostic.candidate?.task_id || diagnostic.observation?.task_id || null,
+        title: diagnostic.candidate?.title || diagnostic.observation?.title || null,
         checked_at: new Date().toISOString()
       };
-      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY]);
+      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY]);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
       const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
@@ -123,9 +125,31 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const diagnosticIndex = diagnostics.findIndex(item => item.response_id === record.response_id);
       if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
       else diagnostics.push(diagnosticRecord);
+      const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY])
+        ? stored[PROTOCOL_OBSERVATION_KEY] : [];
+      if (diagnostic.outcome === "pending_confirmation" && diagnostic.observation) {
+        const observation = {
+          response_id: record.response_id,
+          role: record.role,
+          completion_status: record.completion_status || "unconfirmed",
+          outcome: diagnostic.outcome,
+          code: diagnostic.code,
+          reason: diagnostic.reason,
+          task_id: diagnostic.observation.task_id,
+          title: diagnostic.observation.title,
+          checked_at: diagnosticRecord.checked_at
+        };
+        const observationIndex = observations.findIndex(item => item.response_id === record.response_id);
+        if (observationIndex >= 0) observations[observationIndex] = observation;
+        else observations.push(observation);
+      } else {
+        const observationIndex = observations.findIndex(item => item.response_id === record.response_id);
+        if (observationIndex >= 0) observations.splice(observationIndex, 1);
+      }
       await browser.storage.local.set({
         [STORAGE_KEY]: records,
-        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics
+        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
+        [PROTOCOL_OBSERVATION_KEY]: observations
       });
       const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
