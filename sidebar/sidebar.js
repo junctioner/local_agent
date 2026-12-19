@@ -194,6 +194,63 @@ async function exportLocalBackup() {
 }
 exportBackupButton?.addEventListener("click", exportLocalBackup);
 
+const clearResponsesButton = document.getElementById("clear-responses");
+const clearResponsesStatusNode = document.getElementById("clear-responses-status");
+const clearProtocolLogsButton = document.getElementById("clear-protocol-logs");
+const clearProtocolLogsStatusNode = document.getElementById("clear-protocol-logs-status");
+
+async function clearStoredCollection({ button, statusNode, keys, confirmText, successText, failureLabel }) {
+  if (!button || !statusNode) return;
+  if (!window.confirm(confirmText)) return;
+  button.disabled = true;
+  statusNode.textContent = "正在清空…";
+  try {
+    await browser.storage.local.set(Object.fromEntries(keys.map(key => [key, []])));
+    statusNode.textContent = successText;
+    await load();
+  } catch (error) {
+    statusNode.textContent = failureLabel + " · " + (error?.message || String(error));
+    console.error("CLEA collection clearing failed", error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+clearResponsesButton?.addEventListener("click", () => clearStoredCollection({
+  button: clearResponsesButton,
+  statusNode: clearResponsesStatusNode,
+  keys: [STORAGE_KEY],
+  confirmText: "确定清空全部已采集响应数据？此操作不可撤销；不会清空协议任务、协议识别日志或扩展配置。",
+  successText: "已清空响应数据；后续页面采集仍可继续。",
+  failureLabel: "清空响应数据失败"
+}));
+
+clearProtocolLogsButton?.addEventListener("click", () => clearStoredCollection({
+  button: clearProtocolLogsButton,
+  statusNode: clearProtocolLogsStatusNode,
+  keys: [PROTOCOL_DIAGNOSTIC_KEY],
+  confirmText: "确定清空全部协议识别运行日志？此操作不可撤销；不会清空响应数据或协议识别结果。",
+  successText: "已清空协议识别运行日志。",
+  failureLabel: "清空协议识别运行日志失败"
+}));
+
+function initializeFieldsetToggles() {
+  document.querySelectorAll(".fieldset-toggle").forEach(toggle => {
+    const panelId = toggle.getAttribute("aria-controls");
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!panel) return;
+    const sync = expanded => {
+      toggle.setAttribute("aria-expanded", String(expanded));
+      panel.hidden = !expanded;
+    };
+    toggle.addEventListener("click", () => {
+      sync(toggle.getAttribute("aria-expanded") !== "true");
+    });
+    sync(toggle.getAttribute("aria-expanded") !== "false");
+  });
+}
+initializeFieldsetToggles();
+
 const clearProtocolResultsButton = document.getElementById("clear-protocol-results");
 const clearProtocolStatusNode = document.getElementById("clear-protocol-status");
 
