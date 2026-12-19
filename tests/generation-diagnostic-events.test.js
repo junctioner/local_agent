@@ -156,3 +156,20 @@ test("page-level generation state events remain observations without response bi
   assert.equal(recorded.completion_status, undefined);
   assert.equal(JSON.stringify(recorded).includes("must-not-be-captured"), false);
 });
+
+
+test("accepts content_ping as a source for page-level observation events", () => {
+  const store = createStore();
+  const recorded = store.record({
+    response_id: null, conversation_id: null, content_hash: null,
+    event_kind: "chatgpt_generation_state_changed", source: "content_ping",
+    scope: { relation: "page", depth: 0, element: null },
+    change: {
+      previous_state: "generating", current_state: "waiting_for_user",
+      stop_button_present: false, voice_button_present: true
+    }
+  });
+  assert.equal(recorded.source, "content_ping");
+  assert.equal(recorded.response_id, null);
+  assert.equal(recorded.signal_assessment, "observation");
+});
