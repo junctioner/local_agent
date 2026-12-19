@@ -1,9 +1,9 @@
 [CmdletBinding()]
 param(
     [string]$RepoPath = "D:\workspace.git\local_agent",
-    [string]$Branch = "fix/wp05-04.4.2-persist-unconfirmed-observations",
+    [string]$Branch = "refactor/content-type-driven-response-processing",
     [string]$FocusedTest = "",
-    [string[]]$NodeFocusedTests = @("tests/protocol-parser.test.js"),
+    [string[]]$NodeFocusedTests = @("tests/content-type-router.test.js"),
     [switch]$SkipFullPython,
     [switch]$SkipBuild,
     [string]$LogName = "clea-validation"
