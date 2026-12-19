@@ -66,7 +66,7 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 - `extension/content-type-router.js` classifies each fragment and reports distinct formats and language subtypes.
 - `extension/content-handler-registry.js` dispatches each segment to an isolated, non-executing handler and returns safe analysis metadata.
 - `extension/language-code-analyzers.js` provides language-specific static structure summaries for Java, Python, PowerShell, JavaScript, and TypeScript. These summaries are not compiler or syntax-validation results.
-- `host/clea_host/code_syntax_validator.py` adds Python AST, bounded PowerShell Parser API, and Node.js `--check` JavaScript syntax validation. It is currently a host-side library only; it is not automatically invoked by response capture or content handlers. TypeScript and Java syntax parsers remain unsupported until reviewed parser/compiler dependencies are selected.
+- `host/clea_host/code_syntax_validator.py` adds Python AST and bounded PowerShell Parser API syntax validation. It is currently a host-side library only; it is not automatically invoked by response capture or content handlers.
 - `extension/background.js` stores the original response, `content_analysis`, and `content_handler_results`; it does not parse a task envelope or create a task from the response.
 - `sidebar/sidebar.js` displays the detected content formats beside each captured response.
 - `tests/content-type-router.test.js` covers prose, Markdown, JSON, HTML, XML, language-labelled code, mixed fragments, segment order, bounds, and the no-execution rule.
@@ -75,7 +75,6 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 ## 7. Next implementation stages
 
 1. Expand the reader's typed-fragment contract and document every supported DOM fragment shape.
-2. Add reviewed TypeScript and Java parser/compiler tooling; keep each validator separately tested and never execute submitted source.
-3. Add an explicit, user-initiated review path to request host-side syntax validation. Do not connect validation to automatic response capture.
-4. Add mixed-response grouping and provenance links between handler outputs and source fragments.
-5. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
+2. Run and complete the basic Firefox response flow from DOM capture through sidebar display.
+3. Fix defects found in the basic flow before adding any new format-specific capabilities.
+4. Keep local operations disabled until the capture, review, policy, and confirmation boundaries have separate acceptance tests.
