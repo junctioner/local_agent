@@ -3,7 +3,7 @@ name: CLEA CI
 on:
   workflow_dispatch:
   push:
-    branches: [main, "impl/**"]
+    branches: [main, "impl/**", "refactor/**"]
   pull_request:
     branches: [main]
 
