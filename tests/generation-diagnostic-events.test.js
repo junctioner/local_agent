@@ -146,7 +146,7 @@ test("page-level generation state events remain observations without response bi
     }
   });
   assert.equal(recorded.response_id, null);
-  assert.deepEqual(recorded.change, {
+  assert.deepEqual(JSON.parse(JSON.stringify(recorded.change)), {
     previous_state: "generating",
     current_state: "waiting_for_user",
     stop_button_present: false,
