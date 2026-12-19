@@ -3,6 +3,9 @@
   const MAX_EVENTS_PER_RESPONSE = 40;
   const MAX_ATTRIBUTE_LENGTH = 160;
   const MAX_ANCESTOR_DEPTH = 8;
+  const MAX_TIMELINE_RESPONSES = 50;
+  const MAX_CONTENT_CHANGES_PER_RESPONSE = 40;
+  const CORRELATION_WINDOW_MS = 10000;
   const ALLOWED_EVENT_KINDS = new Set([
     "observer_attached", "initial_snapshot", "dom_child_list_changed",
     "dom_attribute_changed", "response_content_fingerprint_changed",
@@ -26,7 +29,9 @@
     sequence: 0,
     events: [],
     discarded: 0,
-    dedupe: new Set()
+    noOpAttributesDropped: 0,
+    dedupe: new Set(),
+    timelines: new Map()
   };
 
   function boundedString(value, limit = MAX_ATTRIBUTE_LENGTH) {
@@ -37,8 +42,7 @@
   function sanitizeElement(element) {
     if (!element || typeof element !== "object") return null;
     const attributes = {};
-    const source = element.attributes && typeof element.attributes === "object"
-      ? element.attributes : {};
+    const source = element.attributes && typeof element.attributes === "object" ? element.attributes : {};
     for (const name of Object.keys(source)) {
       if (!ALLOWED_ATTRIBUTES.has(name)) continue;
       const value = boundedString(source[name]);
@@ -52,11 +56,7 @@
   function sanitizeScope(scope) {
     if (!scope || !ALLOWED_RELATIONS.has(scope.relation)) return null;
     const depth = Number.isInteger(scope.depth) ? Math.max(0, Math.min(MAX_ANCESTOR_DEPTH, scope.depth)) : 0;
-    return {
-      relation: scope.relation,
-      depth,
-      element: sanitizeElement(scope.element)
-    };
+    return { relation: scope.relation, depth, element: sanitizeElement(scope.element) };
   }
 
   function sanitizeChange(change) {
@@ -80,9 +80,62 @@
     return result;
   }
 
+  function cloneEvent(event) {
+    return {
+      ...event,
+      scope: {
+        ...event.scope,
+        element: event.scope.element
+          ? { ...event.scope.element, attributes: { ...event.scope.element.attributes } }
+          : null
+      },
+      change: { ...event.change }
+    };
+  }
+
+  function updateTimeline(event) {
+    if (!event.response_id) return;
+    let timeline = state.timelines.get(event.response_id);
+    if (!timeline) {
+      timeline = {
+        response_id: event.response_id,
+        conversation_id: event.conversation_id,
+        first_seen_at: event.captured_at,
+        first_content_change_at: null,
+        last_content_change_at: null,
+        content_change_count: 0,
+        content_change_timestamps: [],
+        last_activity_at: event.captured_at,
+        detached_at: null,
+        reattached_at: null,
+        event_count: 0
+      };
+      state.timelines.set(event.response_id, timeline);
+    }
+    timeline.event_count++;
+    timeline.last_activity_at = event.captured_at;
+    if (event.event_kind === "observer_attached" || event.event_kind === "initial_snapshot") {
+      if (!timeline.first_seen_at) timeline.first_seen_at = event.captured_at;
+    }
+    if (event.event_kind === "response_content_fingerprint_changed") {
+      timeline.content_change_count++;
+      if (!timeline.first_content_change_at) timeline.first_content_change_at = event.captured_at;
+      timeline.last_content_change_at = event.captured_at;
+      timeline.content_change_timestamps.push(event.captured_at);
+      if (timeline.content_change_timestamps.length > MAX_CONTENT_CHANGES_PER_RESPONSE) {
+        timeline.content_change_timestamps.shift();
+      }
+    }
+    if (event.event_kind === "response_detached") timeline.detached_at = event.captured_at;
+    if (event.event_kind === "response_reattached") timeline.reattached_at = event.captured_at;
+    while (state.timelines.size > MAX_TIMELINE_RESPONSES) {
+      const oldestKey = state.timelines.keys().next().value;
+      state.timelines.delete(oldestKey);
+    }
+  }
+
   function record(input) {
-    if (!input || !ALLOWED_EVENT_KINDS.has(input.event_kind) ||
-        !ALLOWED_SOURCES.has(input.source)) return null;
+    if (!input || !ALLOWED_EVENT_KINDS.has(input.event_kind) || !ALLOWED_SOURCES.has(input.source)) return null;
     const responseId = typeof input.response_id === "string" && input.response_id.trim()
       ? input.response_id.slice(0, 256) : null;
     const conversationId = typeof input.conversation_id === "string"
@@ -92,6 +145,14 @@
     const scope = sanitizeScope(input.scope);
     if (!scope) return null;
     const change = sanitizeChange(input.change);
+
+    if (input.event_kind === "dom_attribute_changed" &&
+        change.attribute_name && change.old_value !== null &&
+        change.new_value !== null && change.old_value === change.new_value) {
+      state.noOpAttributesDropped++;
+      return null;
+    }
+
     const dedupeKey = input.event_kind === "initial_snapshot" || input.event_kind === "related_control_snapshot"
       ? [input.event_kind, responseId, contentHash, JSON.stringify(scope)].join("|") : null;
     if (dedupeKey && state.dedupe.has(dedupeKey)) return null;
@@ -113,6 +174,7 @@
       change,
       signal_assessment: "observation"
     };
+    updateTimeline(event);
     state.events.push(event);
     while (state.events.length > MAX_EVENTS) {
       const removed = state.events.shift();
@@ -134,21 +196,59 @@
         }
       }
     }
-    return { ...event, scope: { ...event.scope, element: event.scope.element ? { ...event.scope.element, attributes: { ...event.scope.element.attributes } } : null }, change: { ...event.change } };
+    return cloneEvent(event);
+  }
+
+  function buildCorrelations() {
+    const responseTimelines = [...state.timelines.values()];
+    const pageEvents = state.events.filter(event =>
+      event.scope.relation === "page" &&
+      event.event_kind === "chatgpt_generation_state_changed" &&
+      event.change.current_state === "waiting_for_user"
+    );
+    return pageEvents.map(pageEvent => {
+      const pageTime = Date.parse(pageEvent.captured_at);
+      const candidates = responseTimelines
+        .filter(item => {
+          const activityTime = Date.parse(item.last_content_change_at || item.last_activity_at);
+          return Number.isFinite(pageTime) && Number.isFinite(activityTime) &&
+            activityTime <= pageTime && pageTime - activityTime <= CORRELATION_WINDOW_MS;
+        })
+        .sort((a, b) =>
+          Date.parse(b.last_content_change_at || b.last_activity_at) -
+          Date.parse(a.last_content_change_at || a.last_activity_at)
+        );
+      const candidate = candidates[0] || null;
+      return {
+        page_event_id: pageEvent.event_id,
+        page_state: pageEvent.change.current_state,
+        page_state_at: pageEvent.captured_at,
+        response_id: candidate?.response_id || null,
+        response_last_activity_at: candidate?.last_content_change_at || candidate?.last_activity_at || null,
+        delta_ms: candidate
+          ? Math.max(0, pageTime - Date.parse(candidate.last_content_change_at || candidate.last_activity_at))
+          : null,
+        correlation_type: candidate ? "temporal_proximity_only" : "no_candidate_in_window",
+        is_response_completion_evidence: false,
+        note: "Page-level Composer state is not bound to a response; temporal proximity is diagnostic inference only."
+      };
+    });
   }
 
   function snapshot() {
     return {
-      diagnostic_version: 1,
+      diagnostic_version: 2,
       session_id: state.sessionId,
       event_count: state.events.length,
       discarded_event_count: state.discarded,
+      no_op_attribute_events_dropped: state.noOpAttributesDropped,
       overflow: state.discarded > 0 ? { event_kind: "diagnostic_overflow", discarded_event_count: state.discarded } : null,
-      events: state.events.map(event => ({
-        ...event,
-        scope: { ...event.scope, element: event.scope.element ? { ...event.scope.element, attributes: { ...event.scope.element.attributes } } : null },
-        change: { ...event.change }
-      }))
+      response_activity_timeline: [...state.timelines.values()].map(item => ({
+        ...item,
+        content_change_timestamps: [...item.content_change_timestamps]
+      })),
+      page_state_correlations: buildCorrelations(),
+      events: state.events.map(cloneEvent)
     };
   }
 
