@@ -33,6 +33,21 @@
     return record;
   }
 
+  // 输出响应内容结构摘要；不记录正文，供跨阶段 response_id 对照。
+  function traceContentShape(stage, record) {
+    if (record?.role !== "assistant") return;
+    console.info("[CLEA][Trace][" + stage + "]", {
+      response_id: record.response_id,
+      status: record.status,
+      content_count: Array.isArray(record.content) ? record.content.length : null,
+      segments: Array.isArray(record.content) ? record.content.map((item, index) => ({
+        index, type: item?.type,
+        text_length: typeof item?.text === "string" ? item.text.length : null,
+        starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
+      })) : []
+    });
+  }
+
   // A response is considered captured only after background acknowledges storage.
   const acknowledgedHashes = new Map();
   const inFlightResponses = new Set();
@@ -418,6 +433,7 @@
         inFlightResponses.has(record.response_id) ||
         retryScheduled.has(record.response_id)) return;
 
+    traceContentShape("publishStable:send", record);
     inFlightResponses.add(record.response_id);
     const retryKey = record.response_id + "\\u0000" + fingerprint;
     const request = contract.request(contract.TYPES.RESPONSE_UPSERT, { record });
@@ -460,6 +476,7 @@
 
     const record = normalizeObservationCompletion(globalThis.CLEA_READ_MESSAGE(element));
     if (!record?.response_id) return;
+    traceContentShape("publish:read", record);
     recordDiagnosticSnapshot(record, element);
 
     // Never publish a partial/streaming response. A transition back to
