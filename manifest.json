@@ -20,13 +20,13 @@
   "background": {
     "scripts": [
       "extension/message-contract.js",
-      "extension/protocol-parser.js",
       "extension/task-manager.js",
       "extension/policy-rules.js",
       "extension/policy-evaluator.js",
       "extension/policy-task-bridge.js",
       "extension/native-messaging.js",
       "extension/draft-builder.js",
+      "extension/content-type-router.js",
       "extension/background.js"
     ]
   },
