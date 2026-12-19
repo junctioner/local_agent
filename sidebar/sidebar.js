@@ -44,6 +44,7 @@ const diagnosticState = {
   generationDiagnostic: null,
   pageGenerationDiagnostic: null,
   generationDiagnosticEvents: null,
+  composerDiagnostic: null,
   protocolLogs: []
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
@@ -52,6 +53,7 @@ function refreshGenerationDiagnosticExport() {
   const builder = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT;
   diagnosticState.generationDiagnostic = builder?.build({
     pageState: diagnosticState.pageGenerationDiagnostic,
+    composerDiagnostic: diagnosticState.composerDiagnostic,
     eventSnapshot: diagnosticState.generationDiagnosticEvents,
     protocolLogs: diagnosticState.protocolLogs
   }) || null;
@@ -120,6 +122,7 @@ async function checkInternalConnections() {
       : "后台已连接 · 页面未连接：" + (page?.error?.code || "UNKNOWN");
     const pageContent = page?.data?.content || {};
     diagnosticState.pageGenerationDiagnostic = pageContent.generation_diagnostic || null;
+    diagnosticState.composerDiagnostic = pageContent.composer_diagnostic || null;
     diagnosticState.generationDiagnosticEvents = pageContent.generation_diagnostic_events || null;
     refreshGenerationDiagnosticExport();
   } catch (error) {
