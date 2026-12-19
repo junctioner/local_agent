@@ -5,11 +5,13 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const routerSource = fs.readFileSync(path.join(__dirname, "../extension/content-type-router.js"), "utf8");
+const analyzerSource = fs.readFileSync(path.join(__dirname, "../extension/language-code-analyzers.js"), "utf8");
 const registrySource = fs.readFileSync(path.join(__dirname, "../extension/content-handler-registry.js"), "utf8");
 
 function process(content) {
   const sandbox = { globalThis: {}, URL, Set, Array, Object, String, RegExp, JSON, Number, Math };
   vm.runInNewContext(routerSource, sandbox);
+  vm.runInNewContext(analyzerSource, sandbox);
   vm.runInNewContext(registrySource, sandbox);
   const record = { response_id: "assistant:handler-test", content };
   const analysis = sandbox.globalThis.CLEA_ANALYZE_RESPONSE_CONTENT(record);
@@ -65,4 +67,23 @@ test("unknown segment types are routed to the safe fallback handler", () => {
   assert.equal(result.results[0].handler, "other");
   assert.equal(result.results[0].result.supported, false);
   assert.equal(JSON.stringify(result).includes("not copied"), false);
+});
+
+test("uses language-specific static analyzers without claiming syntax validation", () => {
+  const result = process([
+    { type: "code", language: "java", text: "package demo;\nimport java.util.List;\npublic class Main { public static void main(String[] args) {} }" },
+    { type: "code", language: "python", text: "import os\nclass Worker:\n    async def run(self):\n        return os.getcwd()" },
+    { type: "code", language: "powershell", text: "function Get-Thing { param($Name) Get-Item $Name | Select-Object Name }" },
+    { type: "code", language: "javascript", text: "import fs from 'node:fs';\nexport async function run() { await fs.promises.readFile('x'); }" },
+    { type: "code", language: "typescript", text: "const value: string = 'ok';" }
+  ]);
+  const details = result.results.map(item => item.result);
+  assert.deepEqual(details.map(item => item.analyzer), ["java", "python", "powershell", "javascript", "typescript"]);
+  assert.equal(details[0].structure.type_declarations, 1);
+  assert.equal(details[1].structure.functions, 1);
+  assert.equal(details[2].structure.functions, 1);
+  assert.equal(details[3].structure.imports, 1);
+  assert.equal(details[4].structure.type_annotations_detected, true);
+  assert.equal(details.every(item => item.syntax_validation_performed === false), true);
+  assert.equal(details.every(item => item.execution_performed === false), true);
 });
