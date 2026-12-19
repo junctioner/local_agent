@@ -54,7 +54,8 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 - Content type is descriptive metadata, not task intent.
 - A code block never means "execute this code".
 - JSON, XML, HTML, and Markdown content never means "run a command".
-- The classifier does not create tasks, call Native Messaging, access files, or execute anything.
+- The classifier and extension content handlers do not create tasks, call Native Messaging, access files, or execute anything.
+- The host-side syntax validator parses source only. Python source is passed to `ast.parse`; PowerShell source is sent to a fixed Parser API script over stdin. The submitted source is never passed to an execution command. A missing parser or parser failure is reported as unavailable/unknown, never as syntax-valid.
 - Unknown content types remain classified as `other`; they are not silently discarded.
 - Mixed or ambiguous content remains available for review rather than being guessed into an executable action.
 - Completion-state evidence, user confirmation, policy authorization, and execution permission remain independent gates.
@@ -65,6 +66,7 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 - `extension/content-type-router.js` classifies each fragment and reports distinct formats and language subtypes.
 - `extension/content-handler-registry.js` dispatches each segment to an isolated, non-executing handler and returns safe analysis metadata.
 - `extension/language-code-analyzers.js` provides language-specific static structure summaries for Java, Python, PowerShell, JavaScript, and TypeScript. These summaries are not compiler or syntax-validation results.
+- `host/clea_host/code_syntax_validator.py` adds real Python AST syntax parsing and a bounded PowerShell Parser API adapter. It is currently a host-side library only; it is not automatically invoked by response capture or content handlers.
 - `extension/background.js` stores the original response, `content_analysis`, and `content_handler_results`; it does not parse a task envelope or create a task from the response.
 - `sidebar/sidebar.js` displays the detected content formats beside each captured response.
 - `tests/content-type-router.test.js` covers prose, Markdown, JSON, HTML, XML, language-labelled code, mixed fragments, segment order, bounds, and the no-execution rule.
@@ -73,6 +75,7 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 ## 7. Next implementation stages
 
 1. Expand the reader's typed-fragment contract and document every supported DOM fragment shape.
-2. Add dedicated validators and previews for each language, using real parser/compiler tooling only where dependencies and licensing are explicitly reviewed.
-3. Add mixed-response grouping and provenance links between handler outputs and source fragments.
-4. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
+2. Extend host-side syntax validation to JavaScript/TypeScript and Java with reviewed parser/compiler tooling; keep each validator separately tested and never execute submitted source.
+3. Add an explicit, user-initiated review path to request host-side syntax validation. Do not connect validation to automatic response capture.
+4. Add mixed-response grouping and provenance links between handler outputs and source fragments.
+5. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
