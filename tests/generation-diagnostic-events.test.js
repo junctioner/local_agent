@@ -193,7 +193,8 @@ test("response activity timeline preserves content-change timestamps independent
   store.record(event({ event_kind: "response_content_fingerprint_changed", content_hash: "hash-3", change: {} }));
   for (let index = 0; index < 205; index++) {
     store.record(event({
-      response_id: "assistant:noise-" + index,
+      response_id: "assistant:r1",
+      content_hash: "hash-noise-" + index,
       event_kind: "dom_child_list_changed",
       change: { added_element_count: 1 }
     }));
