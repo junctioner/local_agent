@@ -28,7 +28,7 @@ The content script now treats a response fingerprint as captured only after the 
 
 ### M2.3.3 policy-to-task lifecycle integration
 
-The legacy protocol candidate-ingestion path is being retired; `extension/content-type-router.js` now classifies response segments without creating tasks. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
+The legacy protocol candidate-ingestion path is being retired; `extension/content-type-router.js` now classifies response segments without creating tasks; `extension/language-code-analyzers.js` summarizes Java, Python, PowerShell, JavaScript, and TypeScript code structure without executing it. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
 
 ### M2.3.2 policy evaluation
 
