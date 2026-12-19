@@ -63,7 +63,7 @@ test("events for separate responses never cross-associate", () => {
   const store = createStore();
   store.record(event({ response_id: "assistant:r1", content_hash: "hash-a" }));
   store.record(event({ response_id: "assistant:r2", content_hash: "hash-b" }));
-  const snapshot = store.snapshot();
+  const snapshot = JSON.parse(JSON.stringify(store.snapshot()));
   assert.deepEqual(snapshot.events.map(item => item.response_id), ["assistant:r1", "assistant:r2"]);
   assert.deepEqual(snapshot.events.map(item => item.content_hash), ["hash-a", "hash-b"]);
 });
@@ -90,7 +90,7 @@ test("snapshots are deduplicated and per-response history is bounded", () => {
       change: { added_element_count: index + 1 }
     }));
   }
-  const snapshot = store.snapshot();
+  const snapshot = JSON.parse(JSON.stringify(store.snapshot()));
   assert.equal(snapshot.events.filter(item => item.response_id === "assistant:r1").length, 40);
   assert.equal(snapshot.discarded_event_count, 6);
 });
