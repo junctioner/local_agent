@@ -186,6 +186,17 @@ test("unchanged attribute values are dropped and counted without consuming event
   assert.equal(snapshot.no_op_attribute_events_dropped, 1);
 });
 
+test("attribute changes with unavailable old and new values are retained", () => {
+  const store = createStore();
+  const recorded = store.record(event({
+    change: { attribute_name: "aria-label", old_value: null, new_value: null }
+  }));
+  assert.ok(recorded);
+  const snapshot = store.snapshot();
+  assert.equal(snapshot.event_count, 1);
+  assert.equal(snapshot.no_op_attribute_events_dropped, 0);
+});
+
 test("response activity timeline preserves content-change timestamps independently of event ring buffer", () => {
   const store = createStore();
   store.record(event({ event_kind: "observer_attached", change: {} }));
