@@ -57,6 +57,10 @@
       return { source_type: type, ...inferred, language, character_count: text.length };
     }
     const known = {
+      json: ["json", "json_document"],
+      markdown: ["markdown", "markdown_document"],
+      html: ["html", "html_document"],
+      xml: ["xml", "xml_document"],
       table: ["table", "tabular_data"],
       image: ["image", "image_reference"],
       audio: ["audio", "audio_reference"],
