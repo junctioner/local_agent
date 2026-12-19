@@ -36,7 +36,7 @@
   // 输出响应内容结构摘要；不记录正文，供跨阶段 response_id 对照。
   function traceContentShape(stage, record) {
     if (record?.role !== "assistant") return;
-    console.info("[CLEA][Trace][" + stage + "]", {
+    console.info?.("[CLEA][Trace][" + stage + "]", {
       response_id: record.response_id,
       status: record.status,
       content_count: Array.isArray(record.content) ? record.content.length : null,
