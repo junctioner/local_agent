@@ -78,20 +78,49 @@ test("ordinary prose, ordinary JSON, and bare Task Protocol objects do not trigg
   assert.deepEqual(parseResponse(textResponse(JSON.stringify(validTask()))), []);
 });
 
-test("mixed prose, Markdown fences, trailing text, and multiple content segments fail closed", () => {
+test("协议 JSON 可从说明文字、Markdown 围栏和尾随文字中提取", () => {
   const raw = JSON.stringify(envelope());
   const fence = String.fromCharCode(96).repeat(3);
-  assert.deepEqual(parseResponse(textResponse("任务如下：\\n" + raw)), []);
-  assert.deepEqual(parseResponse(textResponse(fence + "json\\n" + raw + "\\n" + fence)), []);
-  assert.deepEqual(parseResponse(textResponse(raw + "\\n完成。")), []);
-  assert.deepEqual(parseResponse(response([{ type: "text", text: raw }, { type: "text", text: "额外正文" }])), []);
-  assert.deepEqual(parseResponse(response([{ type: "code", text: raw }, { type: "code", text: raw }])), []);
+  for (const text of [
+    "任务如下：\\n" + raw,
+    fence + "json\\n" + raw + "\\n" + fence,
+    raw + "\\n完成。"
+  ]) {
+    const result = parseResponse(textResponse(text));
+    assert.equal(result.length, 1);
+    assert.equal(result[0].status, "validated");
+  }
 });
 
-test("non-text content alongside a proposal is never silently discarded", () => {
+test("协议 JSON 可从多个混合内容段中唯一定位，其他段不会被拼接进协议", () => {
+  const raw = JSON.stringify(envelope());
+  const record = response([
+    { type: "text", text: "以下是任务提案：" },
+    { type: "table", rows: [["说明", "内容"]] },
+    { type: "code", language: "json", text: raw },
+    { type: "text", text: "提案结束。" }
+  ]);
+  const result = parseResponse(record);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].task_id, "clea-parser-test-001");
+});
+
+test("多个协议封套存在歧义时拒绝自动选择", () => {
+  const raw = JSON.stringify(envelope());
+  const record = textResponse(raw + "\\n另一个提案：" + raw);
+  assert.deepEqual(parseResponse(record), []);
+  const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp, TextEncoder };
+  vm.runInNewContext(source, sandbox);
+  const result = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED(record);
+  assert.equal(result.outcome, "rejected");
+  assert.equal(result.code, "PROTOCOL_CANDIDATE_AMBIGUOUS");
+});
+
+test("普通非文本内容不影响从其他段提取唯一协议，但不会被当作协议正文", () => {
   const raw = JSON.stringify(envelope());
   for (const type of ["link", "image", "file", "table"]) {
-    assert.deepEqual(parseResponse(response([{ type: "text", text: raw }, { type, label: "extra", rows: [] }])), [], type);
+    const result = parseResponse(response([{ type: "text", text: raw }, { type, label: "extra", rows: [] }]));
+    assert.equal(result.length, 1, type);
   }
 });
 
