@@ -173,7 +173,11 @@
     if (!record?.response_id || !record.content_hash || !(message instanceof Element)) return;
     const inventory = collectResponseControlInventory(message);
     if (!inventory) return;
-    const controls = inventory.controls.slice(0, 20).map(diagnosticElementSummary).filter(Boolean);
+    const controls = inventory.controls.slice(0, 20).map(element => {
+      const summary = diagnosticElementSummary(element);
+      if (summary) delete summary.attributes["aria-label"];
+      return summary;
+    }).filter(Boolean);
     const change = {
       control_count: inventory.controls.length,
       controls,
