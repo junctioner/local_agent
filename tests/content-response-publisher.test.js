@@ -16,7 +16,15 @@ function createHarness(initialStatus = "observed", sendMessage) {
     response_id: "assistant:stability-test-001",
     role: "assistant",
     status: initialStatus,
+    completion_status: initialStatus === "observed" ? "confirmed" : initialStatus,
     content_hash: "hash-001",
+    completion_evidence: initialStatus === "observed" ? {
+      schema_version: 1, decision: "confirmed",
+      response_id: "assistant:stability-test-001", content_hash: "hash-001",
+      rule_id: "test-positive-signal",
+      signals: [{ type: "verified_target_response_signal" }],
+      confirmed_at: "2026-12-19T00:00:00.000Z"
+    } : null,
     content: [{ type: "text", text: "hello" }]
   };
 
@@ -81,7 +89,17 @@ test("streaming responses are not published; observed responses wait for the sta
   assert.equal(h.sendCount, 0);
   assert.equal(h.timers.length, 0);
 
-  h.mutate(record => { record.status = "observed"; });
+  h.mutate(record => {
+    record.status = "observed";
+    record.completion_status = "confirmed";
+    record.completion_evidence = {
+      schema_version: 1, decision: "confirmed",
+      response_id: record.response_id, content_hash: record.content_hash,
+      rule_id: "test-positive-signal",
+      signals: [{ type: "verified_target_response_signal" }],
+      confirmed_at: "2026-12-19T00:00:00.000Z"
+    };
+  });
   await h.flush();
   assert.equal(h.sendCount, 0);
   assert.equal(h.timers.length, 1);
@@ -99,6 +117,7 @@ test("content changes during the stability window cancel the old snapshot", asyn
 
   h.mutate(record => {
     record.content_hash = "hash-002";
+    record.completion_evidence.content_hash = "hash-002";
     record.content = [{ type: "text", text: "updated" }];
   });
   await h.flush();
@@ -118,6 +137,7 @@ test("the response is re-read at timer expiry and a reverted streaming state blo
   const h = createHarness();
   await h.flush();
   h.record.status = "streaming";
+  h.record.completion_status = "streaming";
   h.runTimer(h.timers[0]);
   await h.flush();
   assert.equal(h.sendCount, 0);
@@ -146,4 +166,22 @@ test("failed upsert retries after backoff and successful retry remains deduplica
   h.mutate(() => {});
   await h.flush();
   assert.equal(h.sendCount, 2, "acknowledged fingerprint should not be sent again");
+});
+
+
+test("observed but unconfirmed responses are never published after the quiet window", async () => {
+  const h = createHarness("observed");
+  h.record.completion_status = "unconfirmed";
+  h.record.completion_evidence = null;
+  await h.flush();
+  assert.equal(h.timers.length, 0, "quiet time must not substitute for completion evidence");
+  assert.equal(h.sendCount, 0);
+});
+
+test("confirmed evidence bound to another response or content hash must not be published", async () => {
+  const h = createHarness("observed");
+  h.record.completion_evidence.response_id = "assistant:some-other-response";
+  await h.flush();
+  assert.equal(h.timers.length, 0);
+  assert.equal(h.sendCount, 0);
 });
