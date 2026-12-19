@@ -64,15 +64,15 @@ Example: prose + PowerShell code + JSON + table results in four independently cl
 - `content/adapters/chatgpt/message-reader.js` captures ordered text, code, link, image, table, and file metadata fragments.
 - `extension/content-type-router.js` classifies each fragment and reports distinct formats and language subtypes.
 - `extension/content-handler-registry.js` dispatches each segment to an isolated, non-executing handler and returns safe analysis metadata.
+- `extension/language-code-analyzers.js` provides language-specific static structure summaries for Java, Python, PowerShell, JavaScript, and TypeScript. These summaries are not compiler or syntax-validation results.
 - `extension/background.js` stores the original response, `content_analysis`, and `content_handler_results`; it does not parse a task envelope or create a task from the response.
 - `sidebar/sidebar.js` displays the detected content formats beside each captured response.
 - `tests/content-type-router.test.js` covers prose, Markdown, JSON, HTML, XML, language-labelled code, mixed fragments, segment order, bounds, and the no-execution rule.
-- `tests/content-handler-registry.test.js` covers handler dispatch, metadata-only media/file/link processing, malformed JSON, unknown types, and the no-execution rule.
+- `tests/content-handler-registry.test.js` covers handler dispatch, metadata-only media/file/link processing, malformed JSON, unknown types, language-specific code summaries, and the no-execution rule.
 
 ## 7. Next implementation stages
 
 1. Expand the reader's typed-fragment contract and document every supported DOM fragment shape.
-2. Add richer safe validators and previews to each format handler.
-3. Add language-specific code handlers that only prepare proposals; execution remains unavailable until separately authorized.
-4. Add mixed-response grouping and provenance links between handler outputs and source fragments.
-5. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
+2. Add dedicated validators and previews for each language, using real parser/compiler tooling only where dependencies and licensing are explicitly reviewed.
+3. Add mixed-response grouping and provenance links between handler outputs and source fragments.
+4. Add per-handler tests, policy tests, and Firefox acceptance tests before enabling any local operation.
