@@ -170,9 +170,12 @@ test("failed upsert retries after backoff and successful retry remains deduplica
 
 
 test("observed but unconfirmed responses are never published after the quiet window", async () => {
-  const h = createHarness("observed");
-  h.record.completion_status = "unconfirmed";
-  h.record.completion_evidence = null;
+  const h = createHarness("streaming");
+  h.mutate(record => {
+    record.status = "observed";
+    record.completion_status = "unconfirmed";
+    record.completion_evidence = null;
+  });
   await h.flush();
   assert.equal(h.timers.length, 0, "quiet time must not substitute for completion evidence");
   assert.equal(h.sendCount, 0);
@@ -184,8 +187,19 @@ test("confirmed evidence bound to another response or content hash must not be p
     evidence => { evidence.content_hash = "hash-for-other-content"; },
     evidence => { evidence.signals = []; }
   ]) {
-    const h = createHarness("observed");
-    mutateEvidence(h.record.completion_evidence);
+    const h = createHarness("streaming");
+    h.mutate(record => {
+      record.status = "observed";
+      record.completion_status = "confirmed";
+      record.completion_evidence = {
+        schema_version: 1, decision: "confirmed",
+        response_id: record.response_id, content_hash: record.content_hash,
+        rule_id: "test-positive-signal",
+        signals: [{ type: "verified_target_response_signal" }],
+        confirmed_at: "2026-12-19T00:00:00.000Z"
+      };
+      mutateEvidence(record.completion_evidence);
+    });
     await h.flush();
     assert.equal(h.timers.length, 0);
     assert.equal(h.sendCount, 0);
