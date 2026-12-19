@@ -1,3 +1,4 @@
+// 后台脚本：校验消息来源、串行化存储更新，并隔离观察记录与可进入策略流程的任务候选。
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
@@ -8,6 +9,7 @@ let writeQueue = Promise.resolve();
 
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
 
+// 仅允许来自本扩展自身页面（例如侧边栏）的请求访问扩展页面专用接口。
 function isExtensionPageSender(sender) {
   const extensionBaseUrl = browser.runtime.getURL("");
   return Boolean(
@@ -19,6 +21,7 @@ function isExtensionPageSender(sender) {
   );
 }
 
+// 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息。
 function isChatGPTContentSender(sender) {
   const pageUrl = sender?.url || sender?.tab?.url || "";
   if (sender?.id !== browser.runtime.id ||
@@ -32,6 +35,7 @@ function isChatGPTContentSender(sender) {
   }
 }
 
+// 对当前活动标签页执行握手，确认它是 ChatGPT 页面且 content script 正常响应。
 async function pingActiveChatGPTTab(request) {
   let tabs;
   try {
@@ -80,9 +84,11 @@ async function pingActiveChatGPTTab(request) {
   }
 }
 
+// 统一消息入口：先验证消息契约，再按消息类型和发送方权限分流。
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!contract?.isRequest(message)) return undefined;
 
+  // 响应采集入口：只允许 ChatGPT content script 上报，并将存储操作放入串行队列。
   if (message.type === contract.TYPES.RESPONSE_UPSERT) {
     if (!isChatGPTContentSender(sender)) {
       return Promise.resolve(contract.failure(message, "UNTRUSTED_RESPONSE_SOURCE",
@@ -96,10 +102,13 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }
 
     const operation = writeQueue.then(async () => {
+      // 本段只做解析、诊断和候选登记；不会调用 Native Host 或任何任务执行器。
       // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
+      // 解析器缺失时显式记录 unavailable，不能把解析失败误判为通过。
       const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
         outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
       };
+      // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
       const diagnosticRecord = {
         response_id: record.response_id,
         role: record.role,
@@ -125,6 +134,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const diagnosticIndex = diagnostics.findIndex(item => item.response_id === record.response_id);
       if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
       else diagnostics.push(diagnosticRecord);
+      // 待确认观察与正式任务分开保存；它们不会进入任务候选或执行链路。
       const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY])
         ? stored[PROTOCOL_OBSERVATION_KEY] : [];
       if (diagnostic.outcome === "pending_confirmation" && diagnostic.observation) {
@@ -151,6 +161,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
         [PROTOCOL_OBSERVATION_KEY]: observations
       });
+      // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
       const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
@@ -171,6 +182,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
       }
     });
 
+    // 单次写入失败不污染后续队列；当前请求仍会收到失败回执。
     // Keep the queue usable after an individual write fails, while returning that failure to its sender.
     writeQueue = operation.catch(error => {
       console.error("CLEA response/task storage failed", error);
@@ -181,6 +193,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         error?.message || "响应记录保存失败"));
   }
 
+  // 生成状态快照只接受观察型事件，并拒绝混入完成状态、响应正文等越权字段。
   if (message.type === contract.TYPES.DIAGNOSTIC_SNAPSHOT_UPSERT) {
     if (!isChatGPTContentSender(sender)) {
       return Promise.resolve(contract.failure(message, "UNTRUSTED_DIAGNOSTIC_SOURCE",
@@ -222,6 +235,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         error?.message || "诊断快照保存失败"));
   }
 
+  // 下面的 Native Host、任务查询和草稿操作仅对扩展页面开放，不接受网页脚本直接调用。
   if (!isExtensionPageSender(sender)) {
     return Promise.resolve(contract.failure(message, "UNTRUSTED_EXTENSION_MESSAGE",
       "该消息只允许由 CLEA 扩展页面发起"));
@@ -237,6 +251,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         : contract.failure(message, "NATIVE_HOST_UNAVAILABLE", result.error || "Native Host 连接失败", { stage: result.stage || null }));
   }
 
+  // 登记前再次检查本地策略状态；即使登记成功，也明确保持执行关闭。
   if (message.type === contract.TYPES.NATIVE_TASK_SUBMIT) {
     const taskId = message.payload?.task_id;
     if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
@@ -279,6 +294,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  // 只查询已经取得 Host 登记回执的任务，并把查询快照写回扩展存储。
   if (message.type === contract.TYPES.NATIVE_TASK_QUERY) {
     const taskId = message.payload?.task_id;
     if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
@@ -323,6 +339,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  // 只读取已登记任务的结果快照；结果不会因此被视为已验证执行。
   if (message.type === contract.TYPES.NATIVE_TASK_RESULT_QUERY) {
     const taskId = message.payload?.task_id;
     if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
@@ -370,6 +387,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  // 将可用结果整理为草稿并写入 ChatGPT 空输入框；不自动发送、不执行任务。
   if (message.type === contract.TYPES.DRAFT_PREPARE) {
     const taskId = message.payload?.task_id;
     if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
@@ -413,6 +431,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "DRAFT_PREPARE_FAILED", error?.message || "准备结果草稿失败"));
   }
 
+  // 返回后台脚本和消息契约版本，用于侧边栏内部连接诊断。
   if (message.type === contract.TYPES.BACKGROUND_PING) {
     return Promise.resolve(contract.success(message, {
       connected: true,
@@ -421,6 +440,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }));
   }
 
+  // 将活动标签页握手请求交给专用检查函数。
   if (message.type === contract.TYPES.ACTIVE_TAB_PING) {
     return pingActiveChatGPTTab(message);
   }
