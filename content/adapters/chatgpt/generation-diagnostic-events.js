@@ -21,8 +21,11 @@
   ]);
   const ALLOWED_ATTRIBUTES = new Set([
     "data-testid", "data-state", "data-status", "data-is-streaming", "data-dil-response", "data-dil-message-id",
-    "aria-busy", "aria-live", "aria-label", "aria-disabled", "title",
+    "aria-busy", "aria-live", "aria-label", "aria-disabled",
     "disabled", "role", "type"
+  ]);
+  const ALLOWED_CONTROL_ATTRIBUTES = new Set([
+    "data-testid", "data-state", "data-status", "aria-disabled", "disabled", "role", "type"
   ]);
   const state = {
     sessionId: "page-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
@@ -89,7 +92,7 @@
         const source = control.attributes && typeof control.attributes === "object"
           ? control.attributes : {};
         for (const name of Object.keys(source)) {
-          if (!ALLOWED_ATTRIBUTES.has(name)) continue;
+          if (!ALLOWED_CONTROL_ATTRIBUTES.has(name)) continue;
           const value = boundedString(source[name]);
           if (value !== null) attributes[name] = value;
         }
