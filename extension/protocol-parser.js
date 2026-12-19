@@ -151,7 +151,49 @@
       Number.isFinite(Date.parse(evidence.confirmed_at));
   }
 
-  // 依次执行响应资格、内容形态、原始 JSON、封套、任务和完成证据校验，并返回明确分类。
+  // 从多个 text/code 内容段中定位完整的 CLEA Response Envelope；不拼接跨段内容，避免制造伪 JSON。
+  function extractProtocolCandidates(content) {
+    const candidates = [];
+    if (!Array.isArray(content)) return candidates;
+    for (let segmentIndex = 0; segmentIndex < content.length; segmentIndex++) {
+      const item = content[segmentIndex];
+      if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") continue;
+      const source = item.text;
+      if (source.length > MAX_RESPONSE_LENGTH * 2) continue;
+      for (let start = 0; start < source.length; start++) {
+        if (source[start] !== "{") continue;
+        let depth = 0;
+        let inString = false;
+        let escaped = false;
+        let end = -1;
+        for (let index = start; index < source.length; index++) {
+          const char = source[index];
+          if (inString) {
+            if (escaped) escaped = false;
+            else if (char === "\\\\") escaped = true;
+            else if (char === '"') inString = false;
+            continue;
+          }
+          if (char === '"') { inString = true; continue; }
+          if (char === "{") depth++;
+          else if (char === "}") {
+            depth--;
+            if (depth === 0) { end = index + 1; break; }
+            if (depth < 0) break;
+          }
+        }
+        if (end < 0) continue;
+        const raw = source.slice(start, end).trim();
+        // 只将明确标记为 CLEA-RESPONSE 的 JSON 对象作为协议候选。
+        if (!/"protocol"\\s*:\\s*"CLEA-RESPONSE"/.test(raw)) continue;
+        candidates.push({ raw, segment_index: segmentIndex, segment_type: item.type });
+        start = end - 1;
+      }
+    }
+    return candidates;
+  }
+
+  // 依次执行响应资格、协议候选定位、原始 JSON、封套、任务和完成证据校验，并返回明确分类。
   function parseResponseDetailed(record) {
     // 统一拒绝结果格式，便于运行日志和侧边栏展示具体失败阶段。
     const reject = (code, reason) => {
@@ -181,13 +223,13 @@
       return reject("COMPLETION_EVIDENCE_INVALID", "生成完成证据缺失、无效或未绑定当前响应内容；拒绝解析");
     }
     if (typeof record.response_id !== "string" || !record.response_id.trim()) return reject("RESPONSE_ID_MISSING", "缺少稳定 response_id");
-    if (!Array.isArray(record.content) || record.content.length !== 1) return reject("CONTENT_SEGMENT_COUNT", "协议识别要求恰好一个内容段");
-    const item = record.content[0];
-    if (!item || (item.type !== "text" && item.type !== "code") || typeof item.text !== "string") return reject("CONTENT_TYPE_UNSUPPORTED", "内容段必须是 text 或 code");
-    const raw = item.text.trim();
-    if (!raw) return reject("CONTENT_EMPTY", "内容段为空");
-    if (utf8Length(raw) > MAX_RESPONSE_LENGTH) return reject("RESPONSE_TOO_LARGE", "响应超过 64 KiB 限制");
-    if (raw[0] !== "{" || raw[raw.length - 1] !== "}") return reject("RAW_JSON_REQUIRED", "整段内容必须是原始 JSON，不能混入说明文字或 Markdown 代码围栏");
+    if (!Array.isArray(record.content)) return reject("CONTENT_INVALID", "响应内容结构无效");
+    const candidates = extractProtocolCandidates(record.content);
+    if (!candidates.length) return reject("PROTOCOL_CANDIDATE_NOT_FOUND", "未在 text/code 内容段中找到完整的 CLEA-RESPONSE JSON 封套");
+    if (candidates.length > 1) return reject("PROTOCOL_CANDIDATE_AMBIGUOUS", "响应中发现多个 CLEA-RESPONSE JSON 封套，拒绝自动选择");
+    const raw = candidates[0].raw;
+    if (!raw) return reject("CONTENT_EMPTY", "协议内容为空");
+    if (utf8Length(raw) > MAX_RESPONSE_LENGTH) return reject("RESPONSE_TOO_LARGE", "协议 JSON 超过 64 KiB 限制");
     try {
       if (hasDuplicateKeys(raw)) return reject("DUPLICATE_JSON_KEYS", "JSON 存在重复对象键");
       let envelope;
