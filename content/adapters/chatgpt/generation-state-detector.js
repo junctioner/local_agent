@@ -15,7 +15,13 @@
     } catch (_) { return "unknown"; }
   }
   function inspect(doc = globalThis.document) {
-    const stopMatches = STOP_BUTTON_SELECTORS.flatMap(selector => queryAll(doc, selector).map(element => ({ selector, element })));
+    const stopByElement = new Map();
+    for (const selector of STOP_BUTTON_SELECTORS) {
+      for (const element of queryAll(doc, selector)) {
+        if (!stopByElement.has(element)) stopByElement.set(element, { selector, element });
+      }
+    }
+    const stopMatches = [...stopByElement.values()];
     const voiceMatches = queryAll(doc, VOICE_START_BUTTON_SELECTOR).map(element => ({ selector: VOICE_START_BUTTON_SELECTOR, element }));
     const stop = stopMatches.length > 0, voice = voiceMatches.length > 0;
     const state = stop && !voice ? "generating" : !stop && voice ? "waiting_for_user" : stop && voice ? "conflict" : "unknown";
