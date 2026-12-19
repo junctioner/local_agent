@@ -134,8 +134,10 @@ class JavaScriptSyntaxValidationTests(unittest.TestCase):
             stderr = b""
 
         source = "export const answer = await Promise.resolve(42);"
-        with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"), \\
-             patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()) as run:
+        with (
+            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
+            patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()) as run,
+        ):
             result = validate_javascript(source)
 
         self.assertTrue(result["available"])
@@ -153,8 +155,10 @@ class JavaScriptSyntaxValidationTests(unittest.TestCase):
         class Completed:
             returncode = 1
             stdout = b""
-            stderr = b"SyntaxError: Unexpected token"
-
+        with (
+            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
+            patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()),
+        ):
         with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"), \\
              patch("host.clea_host.code_syntax_validator.subprocess.run", return_value=Completed()):
             result = validate_javascript("const = ;")
@@ -162,9 +166,11 @@ class JavaScriptSyntaxValidationTests(unittest.TestCase):
         self.assertFalse(result["syntax_valid"])
         self.assertEqual(result["error_count"], 1)
         self.assertIn("SyntaxError", result["diagnostic"])
-        self.assertFalse(result["execution_performed"])
-
-    def test_timeout_is_unknown(self):
+        with (
+            patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"),
+            patch("host.clea_host.code_syntax_validator.subprocess.run",
+                  side_effect=subprocess.TimeoutExpired("node", 5)),
+        ):
         import subprocess
         with patch("host.clea_host.code_syntax_validator.shutil.which", return_value="node"), \\
              patch("host.clea_host.code_syntax_validator.subprocess.run",
