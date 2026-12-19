@@ -15,23 +15,6 @@
   const stabilityTimers = new Map();
   let scanQueued = false;
 
-  function hasConfirmedCompletionEvidence(record) {
-    const evidence = record?.completion_evidence;
-    return record?.completion_status === "confirmed" &&
-      typeof record.response_id === "string" && record.response_id.trim().length > 0 &&
-      typeof record.content_hash === "string" && record.content_hash.trim().length > 0 &&
-      evidence !== null && typeof evidence === "object" &&
-      evidence.schema_version === 1 &&
-      evidence.decision === "confirmed" &&
-      evidence.response_id === record.response_id &&
-      evidence.content_hash === record.content_hash &&
-      typeof evidence.rule_id === "string" && evidence.rule_id.trim().length > 0 &&
-      Array.isArray(evidence.signals) && evidence.signals.length > 0 &&
-      evidence.signals.every(signal => signal && typeof signal.type === "string" && signal.type.trim().length > 0) &&
-      typeof evidence.confirmed_at === "string" &&
-      Number.isFinite(Date.parse(evidence.confirmed_at));
-  }
-
   function composerText(element) {
     return "value" in element && typeof element.value === "string"
       ? element.value
@@ -382,7 +365,7 @@
   }
 
   function publishStable(record, fingerprint) {
-    if (!record || record.status !== "observed" || !hasConfirmedCompletionEvidence(record) ||
+    if (!record || record.status !== "observed" ||
         !record.response_id || !record.content?.length || record.content_hash + ":observed" !== fingerprint ||
         acknowledgedHashes.get(record.response_id) === fingerprint ||
         exhaustedHashes.get(record.response_id) === fingerprint ||
@@ -434,7 +417,7 @@
 
     // Never publish a partial/streaming response. A transition back to
     // streaming invalidates any pending stability window for this response.
-    if (record.status !== "observed" || !hasConfirmedCompletionEvidence(record) ||
+    if (record.status !== "observed" ||
         !record.content?.length || typeof record.content_hash !== "string" || !record.content_hash) {
       clearStabilityTimer(record.response_id);
       return;
@@ -462,7 +445,7 @@
       // without a useful mutation callback, so the captured snapshot is
       // never trusted on its own.
       const latest = globalThis.CLEA_READ_MESSAGE(element);
-      if (latest?.status !== "observed" || !hasConfirmedCompletionEvidence(latest) ||
+      if (latest?.status !== "observed" ||
           latest.response_id !== record.response_id ||
           latest.content_hash !== record.content_hash ||
           !latest.content?.length) {
