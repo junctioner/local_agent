@@ -40,6 +40,7 @@
         "content/adapters/chatgpt/selectors.js",
         "content/adapters/chatgpt/attachment-reader.js",
         "content/adapters/chatgpt/target-block-extractor.js",
+        "content/adapters/chatgpt/generation-diagnostic-events.js",
         "content/adapters/chatgpt/message-reader.js",
         "content/content.js"
       ],
