@@ -54,6 +54,8 @@ test("event envelope binds each observation to response identity and content has
   assert.equal(first.response_id, "assistant:r1");
   assert.equal(first.content_hash, "hash-1");
   assert.equal(first.signal_assessment, "observation");
+  assert.equal(first.completion_status, undefined);
+  assert.equal(first.completion_evidence, undefined);
   assert.equal(second.sequence, first.sequence + 1);
   assert.notEqual(second.event_id, first.event_id);
   assert.equal(store.snapshot().event_count, 2);
