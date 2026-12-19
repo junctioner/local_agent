@@ -106,3 +106,21 @@ test("invalid event kinds, sources, scopes, and unapproved attribute names are r
   assert.equal(recorded.change.attribute_name, undefined);
   assert.equal(recorded.signal_assessment, "observation");
 });
+
+test("global ring buffer is bounded and reports discarded history", () => {
+  const store = createStore();
+  for (let index = 0; index < 205; index++) {
+    store.record(event({
+      response_id: "assistant:unique-" + index,
+      event_kind: "dom_child_list_changed",
+      change: { added_element_count: 1 }
+    }));
+  }
+  const snapshot = JSON.parse(JSON.stringify(store.snapshot()));
+  assert.equal(snapshot.event_count, 200);
+  assert.equal(snapshot.discarded_event_count, 5);
+  assert.deepEqual(snapshot.overflow, {
+    event_kind: "diagnostic_overflow",
+    discarded_event_count: 5
+  });
+});
