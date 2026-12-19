@@ -712,9 +712,12 @@ function renderRecords(records) {
     meta.className = "meta";
     const formats = Array.isArray(record.content_analysis?.formats)
       ? record.content_analysis.formats.join("、") : "尚未分析";
+    const handlerNames = Array.isArray(record.content_handler_results?.results)
+      ? [...new Set(record.content_handler_results.results.map(item => item.handler))].join("、")
+      : "尚未处理";
     meta.textContent = new Date(record.captured_at).toLocaleString() +
       " · " + contentItemsOf(record).length + " 个内容片段 · " + [...body].length + " 字" +
-      " · 内容格式：" + formats;
+      " · 内容格式：" + formats + " · 处理器：" + handlerNames;
     article.append(title, preview, actions, meta);
     recordsNode.append(article);
   });
