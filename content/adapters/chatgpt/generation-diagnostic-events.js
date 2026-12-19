@@ -210,13 +210,12 @@
       const pageTime = Date.parse(pageEvent.captured_at);
       const candidates = responseTimelines
         .filter(item => {
-          const activityTime = Date.parse(item.last_content_change_at || item.last_activity_at);
+          const activityTime = Date.parse(item.last_content_change_at);
           return Number.isFinite(pageTime) && Number.isFinite(activityTime) &&
             activityTime <= pageTime && pageTime - activityTime <= CORRELATION_WINDOW_MS;
         })
         .sort((a, b) =>
-          Date.parse(b.last_content_change_at || b.last_activity_at) -
-          Date.parse(a.last_content_change_at || a.last_activity_at)
+          Date.parse(b.last_content_change_at) - Date.parse(a.last_content_change_at)
         );
       const candidate = candidates[0] || null;
       return {
@@ -224,9 +223,9 @@
         page_state: pageEvent.change.current_state,
         page_state_at: pageEvent.captured_at,
         response_id: candidate?.response_id || null,
-        response_last_activity_at: candidate?.last_content_change_at || candidate?.last_activity_at || null,
+        response_last_content_change_at: candidate?.last_content_change_at || null,
         delta_ms: candidate
-          ? Math.max(0, pageTime - Date.parse(candidate.last_content_change_at || candidate.last_activity_at))
+          ? Math.max(0, pageTime - Date.parse(candidate.last_content_change_at))
           : null,
         correlation_type: candidate ? "temporal_proximity_only" : "no_candidate_in_window",
         is_response_completion_evidence: false,
