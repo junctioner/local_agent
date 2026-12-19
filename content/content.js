@@ -158,15 +158,17 @@
 
   function collectResponseControlInventory(message) {
     if (!(message instanceof Element)) return null;
+    let nearestUniqueRegion = null;
     for (let region = message, depth = 0; region && depth <= 8; region = region.parentElement, depth++) {
       const assistantMessages = region === message
         ? [message]
         : [...(region.querySelectorAll?.(SELECTORS.assistantMessage) || [])];
       if (assistantMessages.length !== 1 || assistantMessages[0] !== message) continue;
       const controls = [...(region.querySelectorAll?.("button,[role='button']") || [])];
+      if (!nearestUniqueRegion) nearestUniqueRegion = { region, depth, controls: [] };
       if (controls.length) return { region, depth, controls };
     }
-    return null;
+    return nearestUniqueRegion;
   }
 
   function recordRelatedControlSnapshot(record, message, source = "rescan") {
