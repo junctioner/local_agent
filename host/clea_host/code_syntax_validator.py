@@ -59,16 +59,16 @@ def validate_python(source: str) -> dict[str, Any]:
         return failure
     try:
         tree = ast.parse(text, mode="exec")
-    except SyntaxError as error:
+    except (SyntaxError, RecursionError, MemoryError) as error:
         return {
             "available": True,
             "syntax_valid": False,
             "parser": "python_ast",
             "error_count": 1,
             "errors": [{
-                "message": error.msg,
-                "line": error.lineno,
-                "column": error.offset,
+                "message": error.msg if isinstance(error, SyntaxError) else type(error).__name__,
+                "line": error.lineno if isinstance(error, SyntaxError) else None,
+                "column": error.offset if isinstance(error, SyntaxError) else None,
             }],
             "execution_performed": False,
         }
