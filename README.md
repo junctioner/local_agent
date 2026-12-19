@@ -9,8 +9,9 @@ The Firefox extension currently:
 - Extracts visible text, code blocks, links, images, tables, and file metadata.
 - Stores up to 500 response records locally.
 - Identifies assistant responses through ChatGPT's response DOM metadata (`data-dil-message-id` / `data-dil-response`) and processes the captured response content.
-- Parses only complete CLEA-RESPONSE 1.0 envelopes: the entire assistant reply must be one raw JSON object or one complete JSON code block, with exactly one text/code content item and no additional visible content.
-- Passes the validated inner Task Protocol 1.0 DTO to the task manager while retaining `response_id` solely as source-message provenance.
+- Analyzes each captured content segment independently by its actual content type: prose, Markdown, JSON, XML, HTML, language-labelled code, tables, images, links, and file metadata.
+- Does not require a CLEA-specific JSON envelope, protocol field, or special text marker. JSON remains an ordinary content format, not a task-transport protocol.
+- Keeps content-format classification separate from task-intent recognition; identifying a code block or JSON document never authorizes execution.
 - Maintains task lifecycle transition rules and state history.
 - Deduplicates identical task payloads globally by `task_id`, merging their source response IDs.
 - Evaluates validated tasks during ingestion and records the policy result in task state/history; evaluation never authorizes execution.
@@ -27,7 +28,7 @@ The content script now treats a response fingerprint as captured only after the 
 
 ### M2.3.3 policy-to-task lifecycle integration
 
-`extension/policy-task-bridge.js` runs after protocol candidate upsert. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
+The legacy protocol candidate-ingestion path is being retired; `extension/content-type-router.js` now classifies response segments without creating tasks. A denied task transitions from `validated` to `rejected` with its policy code, message, and timestamp persisted. A matching candidate transitions to `pending_policy`; this is not approval. Evaluator errors fail closed. Only `validated` tasks are evaluated, so repeated observations cannot re-evaluate or regress advanced states. Policy-rejected canonical tasks retain their task payload for correct task_id deduplication. No Native Host, executor, or local command is invoked. See `docs/M2.3.3-POLICY-TASK-INTEGRATION.md`.
 
 ### M2.3.2 policy evaluation
 
@@ -35,7 +36,7 @@ The content script now treats a response fingerprint as captured only after the 
 
 Run evaluator tests with `node --test tests/policy-evaluator.test.js`; do not mark them passed until actually executed.
 - Preserves the original task and records a visible conflict if a different payload reuses an existing `task_id`.
-- Stores validated protocol candidates in `clea.protocolTasks` and task ID conflicts in `clea.protocolTaskConflicts`.
+- Legacy task records remain available for compatibility; newly captured responses are not converted into tasks by a JSON envelope parser.
 - Does **not** request user approval, execute validated tasks, or connect to a Native Messaging host; policy evaluation is bookkeeping only.
 - Does not initiate attachment downloads; attachment data remains metadata-only. Firefox download-event observation is deferred and its permission is not requested.
 
