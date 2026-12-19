@@ -3,7 +3,6 @@ const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
-const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
@@ -125,8 +124,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
       if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
       else diagnostics.push(diagnosticRecord);
       await browser.storage.local.set({
-        [STORAGE_KEY]: records.slice(-MAX_RECORDS),
-        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics.slice(-MAX_RECORDS)
+        [STORAGE_KEY]: records,
+        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics
       });
       const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
