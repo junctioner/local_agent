@@ -137,6 +137,7 @@
   recordGenerationStateObservation("initial_snapshot");
 
   const diagnosticHashes = new Map();
+  const diagnosticControlSignatures = new Map();
   const detachedDiagnosticResponses = new Set();
   const diagnosticResponseIds = new WeakMap();
   const diagnosticAttributeNames = [
@@ -153,6 +154,44 @@
       if (value !== null) attributes[name] = value.slice(0, 160);
     }
     return { tag: element.tagName || "UNKNOWN", attributes };
+  }
+
+  function collectResponseControlInventory(message) {
+    if (!(message instanceof Element)) return null;
+    for (let region = message, depth = 0; region && depth <= 8; region = region.parentElement, depth++) {
+      const assistantMessages = region === message
+        ? [message]
+        : [...(region.querySelectorAll?.(SELECTORS.assistantMessage) || [])];
+      if (assistantMessages.length !== 1 || assistantMessages[0] !== message) continue;
+      const controls = [...(region.querySelectorAll?.("button,[role='button']") || [])];
+      if (controls.length) return { region, depth, controls };
+    }
+    return null;
+  }
+
+  function recordRelatedControlSnapshot(record, message, source = "rescan") {
+    if (!record?.response_id || !record.content_hash || !(message instanceof Element)) return;
+    const inventory = collectResponseControlInventory(message);
+    if (!inventory) return;
+    const controls = inventory.controls.slice(0, 20).map(diagnosticElementSummary).filter(Boolean);
+    const change = {
+      control_count: inventory.controls.length,
+      controls,
+      controls_truncated: inventory.controls.length > controls.length
+    };
+    const scopeElement = diagnosticElementSummary(inventory.region);
+    const signature = JSON.stringify({ depth: inventory.depth, scopeElement, change });
+    if (diagnosticControlSignatures.get(record.response_id) === signature) return;
+    diagnosticControlSignatures.set(record.response_id, signature);
+    globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+      response_id: record.response_id,
+      conversation_id: record.conversation_id || null,
+      content_hash: record.content_hash,
+      event_kind: "related_control_snapshot",
+      source,
+      scope: { relation: "response_action_region", depth: inventory.depth, element: scopeElement },
+      change
+    });
   }
 
   function recordDiagnosticSnapshot(record, element) {
@@ -201,6 +240,7 @@
       });
     }
     diagnosticHashes.set(record.response_id, record.content_hash);
+    recordRelatedControlSnapshot(record, element, previousHash ? "rescan" : "initial_snapshot");
   }
 
   function recordDiagnosticMutation(mutation, message) {
@@ -255,6 +295,7 @@
       },
       change
     });
+    recordRelatedControlSnapshot(record, message, "mutation_observer");
   }
 
   function recordDetachedResponse(node) {
@@ -274,6 +315,7 @@
         scope: { relation: "response", depth: 0, element: diagnosticElementSummary(message) }
       });
       diagnosticHashes.delete(record.response_id);
+      diagnosticControlSignatures.delete(record.response_id);
       detachedDiagnosticResponses.add(record.response_id);
     }
   }

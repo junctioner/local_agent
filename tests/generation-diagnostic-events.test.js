@@ -249,3 +249,77 @@ test("page state correlation is explicitly temporal inference and never completi
   assert.match(correlation.note, /not bound to a response/i);
   assert.equal(snapshot.events.find(item => item.scope.relation === "page").response_id, null);
 });
+
+
+test("response action-region snapshots retain only bounded allowlisted control metadata", () => {
+  const store = createStore();
+  const controls = Array.from({ length: 25 }, (_, index) => ({
+    tag: "BUTTON",
+    attributes: {
+      "data-testid": "response-action-" + index,
+      "aria-label": "private visible label",
+      title: "private title",
+      "data-secret": "must-not-be-captured"
+    },
+    text: "PRIVATE RESPONSE TEXT"
+  }));
+  const recorded = store.record({
+    response_id: "assistant:controls-1",
+    conversation_id: "conversation-1",
+    content_hash: "hash-controls-1",
+    event_kind: "related_control_snapshot",
+    source: "initial_snapshot",
+    scope: {
+      relation: "response_action_region",
+      depth: 2,
+      element: { tag: "DIV", attributes: { "data-testid": "response-actions" } }
+    },
+    change: { control_count: 25, controls, controls_truncated: true }
+  });
+  assert.equal(recorded.scope.relation, "response_action_region");
+  assert.equal(recorded.change.control_count, 25);
+  assert.equal(recorded.change.controls.length, 20);
+  assert.equal(recorded.change.controls_truncated, true);
+  const serialized = JSON.stringify(recorded);
+  assert.equal(serialized.includes("PRIVATE RESPONSE TEXT"), false);
+  assert.equal(serialized.includes("private visible label"), false);
+  assert.equal(serialized.includes("private title"), false);
+  assert.equal(serialized.includes("must-not-be-captured"), false);
+  assert.equal(recorded.change.controls[0].attributes["data-testid"], "response-action-0");
+});
+
+test("related control snapshots remain bound to their response and content hash", () => {
+  const store = createStore();
+  const make = (response_id, content_hash, testid) => store.record({
+    response_id, conversation_id: "conversation-1", content_hash,
+    event_kind: "related_control_snapshot", source: "rescan",
+    scope: {
+      relation: "response_action_region", depth: 1,
+      element: { tag: "DIV", attributes: {} }
+    },
+    change: {
+      control_count: 1,
+      controls: [{ tag: "BUTTON", attributes: { "data-testid": testid } }],
+      controls_truncated: false
+    }
+  });
+  make("assistant:a", "hash-a1", "copy-a");
+  make("assistant:b", "hash-b1", "copy-b");
+  make("assistant:a", "hash-a2", "copy-a");
+  const events = store.snapshot().events;
+  assert.deepEqual(events.map(item => item.response_id), ["assistant:a", "assistant:b", "assistant:a"]);
+  assert.deepEqual(events.map(item => item.content_hash), ["hash-a1", "hash-b1", "hash-a2"]);
+});
+
+test("related control snapshots are not suppressed when controls change under the same response hash", () => {
+  const store = createStore();
+  const make = testid => store.record({
+    response_id: "assistant:same", conversation_id: null, content_hash: "same-hash",
+    event_kind: "related_control_snapshot", source: "mutation_observer",
+    scope: { relation: "response_action_region", depth: 1, element: { tag: "DIV", attributes: {} } },
+    change: { control_count: 1, controls: [{ tag: "BUTTON", attributes: { "data-testid": testid } }] }
+  });
+  assert.ok(make("copy"));
+  assert.ok(make("regenerate"));
+  assert.equal(store.snapshot().event_count, 2);
+});

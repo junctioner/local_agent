@@ -21,7 +21,7 @@
   ]);
   const ALLOWED_ATTRIBUTES = new Set([
     "data-testid", "data-state", "data-status", "data-is-streaming", "data-dil-response", "data-dil-message-id",
-    "aria-busy", "aria-live", "aria-label", "aria-disabled",
+    "aria-busy", "aria-live", "aria-label", "aria-disabled", "title",
     "disabled", "role", "type"
   ]);
   const state = {
@@ -76,6 +76,27 @@
     }
     for (const key of ["stop_button_present", "voice_button_present"]) {
       if (typeof change[key] === "boolean") result[key] = change[key];
+    }
+    if (Number.isInteger(change.control_count) && change.control_count >= 0) {
+      result.control_count = Math.min(change.control_count, 1000);
+    }
+    if (Array.isArray(change.controls)) {
+      const controls = change.controls.slice(0, 20).map(control => {
+        if (!control || typeof control !== "object") return null;
+        const tag = boundedString(control.tag, 24);
+        if (!tag) return null;
+        const attributes = {};
+        const source = control.attributes && typeof control.attributes === "object"
+          ? control.attributes : {};
+        for (const name of Object.keys(source)) {
+          if (!ALLOWED_ATTRIBUTES.has(name)) continue;
+          const value = boundedString(source[name]);
+          if (value !== null) attributes[name] = value;
+        }
+        return { tag: tag.toUpperCase(), attributes };
+      }).filter(Boolean);
+      result.controls = controls;
+      result.controls_truncated = change.controls_truncated === true || change.controls.length > 20;
     }
     return result;
   }
@@ -153,7 +174,7 @@
       return null;
     }
 
-    const dedupeKey = input.event_kind === "initial_snapshot" || input.event_kind === "related_control_snapshot"
+    const dedupeKey = input.event_kind === "initial_snapshot"
       ? [input.event_kind, responseId, contentHash, JSON.stringify(scope)].join("|") : null;
     if (dedupeKey && state.dedupe.has(dedupeKey)) return null;
     if (dedupeKey) state.dedupe.add(dedupeKey);
@@ -179,7 +200,7 @@
     while (state.events.length > MAX_EVENTS) {
       const removed = state.events.shift();
       state.discarded++;
-      if (removed?.event_kind === "initial_snapshot" || removed?.event_kind === "related_control_snapshot") {
+      if (removed?.event_kind === "initial_snapshot") {
         state.dedupe.delete([removed.event_kind, removed.response_id, removed.content_hash, JSON.stringify(removed.scope)].join("|"));
       }
     }
@@ -191,7 +212,7 @@
         const [removed] = state.events.splice(index, 1);
         state.discarded++;
         count--;
-        if (removed?.event_kind === "initial_snapshot" || removed?.event_kind === "related_control_snapshot") {
+        if (removed?.event_kind === "initial_snapshot") {
           state.dedupe.delete([removed.event_kind, removed.response_id, removed.content_hash, JSON.stringify(removed.scope)].join("|"));
         }
       }
