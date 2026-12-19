@@ -9,10 +9,14 @@ h1{font-size:18px;margin:0}
 .build-info strong{color:GrayText;font-weight:500}
 .build-info span,.build-info code{overflow-wrap:anywhere;white-space:pre-wrap;font:inherit}
 .summary{padding:14px 0}
-.response-records>summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;list-style:disclosure-closed}
-.response-records[open]>summary{list-style:disclosure-open}
-.response-records>summary strong{font-size:25px}
-.response-records>summary span,.meta{color:GrayText}
+.collapsible-summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;user-select:none}
+.collapsible-summary::-webkit-details-marker{display:none}
+.collapse-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 14px;width:14px;color:GrayText;font-size:15px;line-height:1}
+.collapse-icon::before{content:"▸"}
+details[open]>.collapsible-summary .collapse-icon::before{content:"▾"}
+.response-records>summary strong{font-size:inherit;margin-left:4px}
+.response-records>summary>span:last-child,.meta{color:GrayText}
+.response-records>summary>span:last-child strong{color:CanvasText}
 .response-records>main{padding-top:4px}
 .record{padding:10px 0;border-top:1px solid color-mix(in srgb,CanvasText 14%,transparent)}
 .record-title{font-weight:600;margin-bottom:4px}
@@ -76,7 +80,7 @@ h2{font-size:14px;margin:0 0 6px}
 
 /* Collapsible protocol diagnostics and conversation records */
 .protocol-logs{margin-top:10px;border-top:1px solid color-mix(in srgb,CanvasText 12%,transparent);padding-top:8px}
-.protocol-logs summary{font-size:12px;color:GrayText;cursor:pointer}
+.protocol-logs summary{font-size:12px;color:GrayText}
 #protocol-log-count{margin-left:4px}
 .protocol-log{padding:7px 0;border-top:1px solid color-mix(in srgb,CanvasText 10%,transparent);display:grid;gap:3px;font-size:11px}
 .protocol-log strong{overflow-wrap:anywhere}
