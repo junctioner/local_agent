@@ -4,6 +4,32 @@
 
   const contract = globalThis.CLEA_MESSAGE_CONTRACT;
   const SELECTORS = globalThis.CLEA_CHATGPT_SELECTORS;
+
+  function hasConfirmedCompletionEvidence(record) {
+    const evidence = record?.completion_evidence;
+    return record?.completion_status === "confirmed" &&
+      typeof record.response_id === "string" && record.response_id.trim().length > 0 &&
+      typeof record.content_hash === "string" && record.content_hash.trim().length > 0 &&
+      evidence !== null && typeof evidence === "object" &&
+      evidence.schema_version === 1 &&
+      evidence.decision === "confirmed" &&
+      evidence.response_id === record.response_id &&
+      evidence.content_hash === record.content_hash &&
+      typeof evidence.rule_id === "string" && evidence.rule_id.trim().length > 0 &&
+      Array.isArray(evidence.signals) && evidence.signals.length > 0 &&
+      evidence.signals.every(signal => signal && typeof signal.type === "string" && signal.type.trim().length > 0) &&
+      typeof evidence.confirmed_at === "string" &&
+      Number.isFinite(Date.parse(evidence.confirmed_at));
+  }
+
+  function normalizeObservationCompletion(record) {
+    if (record?.role === "assistant" && record.completion_status === "confirmed" &&
+        !hasConfirmedCompletionEvidence(record)) {
+      return { ...record, completion_status: "unconfirmed", completion_evidence: null };
+    }
+    return record;
+  }
+
   // A response is considered captured only after background acknowledges storage.
   const acknowledgedHashes = new Map();
   const inFlightResponses = new Set();
@@ -411,7 +437,7 @@
   function publish(element) {
     if (!(element instanceof Element) || !element.matches(SELECTORS.message)) return;
 
-    const record = globalThis.CLEA_READ_MESSAGE(element);
+    const record = normalizeObservationCompletion(globalThis.CLEA_READ_MESSAGE(element));
     if (!record?.response_id) return;
     recordDiagnosticSnapshot(record, element);
 
@@ -444,7 +470,7 @@
       // Re-read at the end of the quiet window. The DOM may have changed
       // without a useful mutation callback, so the captured snapshot is
       // never trusted on its own.
-      const latest = globalThis.CLEA_READ_MESSAGE(element);
+      const latest = normalizeObservationCompletion(globalThis.CLEA_READ_MESSAGE(element));
       if (latest?.status !== "observed" ||
           latest.response_id !== record.response_id ||
           latest.content_hash !== record.content_hash ||
