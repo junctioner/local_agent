@@ -102,6 +102,111 @@
     return undefined;
   });
 
+  const diagnosticHashes = new Map();
+  const diagnosticAttributeNames = [
+    "data-testid", "data-state", "data-status", "data-is-streaming",
+    "aria-busy", "aria-live", "aria-label", "aria-disabled",
+    "disabled", "role", "type"
+  ];
+
+  function diagnosticElementSummary(element) {
+    if (!(element instanceof Element)) return null;
+    const attributes = {};
+    for (const name of diagnosticAttributeNames) {
+      const value = element.getAttribute(name);
+      if (value !== null) attributes[name] = value.slice(0, 160);
+    }
+    return { tag: element.tagName || "UNKNOWN", attributes };
+  }
+
+  function recordDiagnosticSnapshot(record) {
+    if (!record || record.role !== "assistant" || !record.response_id ||
+        typeof record.content_hash !== "string") return;
+    const previousHash = diagnosticHashes.get(record.response_id);
+    const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
+    if (!previousHash) {
+      eventStore?.record({
+        response_id: record.response_id,
+        conversation_id: record.conversation_id || null,
+        content_hash: record.content_hash,
+        event_kind: "observer_attached",
+        source: "lifecycle",
+        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } }
+      });
+      eventStore?.record({
+        response_id: record.response_id,
+        conversation_id: record.conversation_id || null,
+        content_hash: record.content_hash,
+        event_kind: "initial_snapshot",
+        source: "initial_snapshot",
+        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } }
+      });
+    } else if (previousHash !== record.content_hash) {
+      eventStore?.record({
+        response_id: record.response_id,
+        conversation_id: record.conversation_id || null,
+        content_hash: record.content_hash,
+        event_kind: "response_content_fingerprint_changed",
+        source: "rescan",
+        scope: { relation: "response", depth: 0, element: { tag: "UNKNOWN", attributes: {} } },
+        change: {}
+      });
+    }
+    diagnosticHashes.set(record.response_id, record.content_hash);
+  }
+
+  function recordDiagnosticMutation(mutation, message) {
+    const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
+    if (!eventStore || !message) return;
+    if (mutation.type !== "attributes" && mutation.type !== "childList") return;
+    const target = mutation.target instanceof Element ? mutation.target : mutation.target?.parentElement;
+    let depth = 0;
+    for (let node = target; node && node !== message && depth <= 8; node = node.parentElement) depth++;
+    if (depth > 8) return;
+    const record = globalThis.CLEA_READ_MESSAGE(message);
+    if (!record?.response_id) return;
+    const change = mutation.type === "attributes" ? {
+      attribute_name: mutation.attributeName,
+      old_value: mutation.oldValue,
+      new_value: mutation.attributeName ? target?.getAttribute(mutation.attributeName) : null
+    } : {
+      added_element_count: [...(mutation.addedNodes || [])].filter(node => node.nodeType === 1).length,
+      removed_element_count: [...(mutation.removedNodes || [])].filter(node => node.nodeType === 1).length
+    };
+    eventStore.record({
+      response_id: record.response_id,
+      conversation_id: record.conversation_id || null,
+      content_hash: record.content_hash,
+      event_kind: mutation.type === "attributes" ? "dom_attribute_changed" : "dom_child_list_changed",
+      source: "mutation_observer",
+      scope: {
+        relation: "response",
+        depth,
+        element: diagnosticElementSummary(target)
+      },
+      change
+    });
+  }
+
+  function recordDetachedResponse(node) {
+    if (!(node instanceof Element)) return;
+    const messages = [];
+    if (node.matches(SELECTORS.assistantMessage)) messages.push(node);
+    node.querySelectorAll?.(SELECTORS.assistantMessage).forEach(message => messages.push(message));
+    for (const message of messages) {
+      const record = globalThis.CLEA_READ_MESSAGE(message);
+      if (!record?.response_id) continue;
+      globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+        response_id: record.response_id,
+        conversation_id: record.conversation_id || null,
+        content_hash: record.content_hash || null,
+        event_kind: "response_detached",
+        source: "lifecycle",
+        scope: { relation: "response", depth: 0, element: diagnosticElementSummary(message) }
+      });
+    }
+  }
+
   function clearStabilityTimer(responseId) {
     const pending = stabilityTimers.get(responseId);
     if (!pending) return;
@@ -158,6 +263,7 @@
 
     const record = globalThis.CLEA_READ_MESSAGE(element);
     if (!record?.response_id) return;
+    recordDiagnosticSnapshot(record);
 
     // Never publish a partial/streaming response. A transition back to
     // streaming invalidates any pending stability window for this response.
@@ -223,8 +329,12 @@
         ? mutation.target
         : mutation.target.parentElement;
       const message = target?.closest(SELECTORS.message);
-      if (message) publish(message);
+      if (message) {
+        recordDiagnosticMutation(mutation, message);
+        publish(message);
+      }
 
+      for (const node of mutation.removedNodes || []) recordDetachedResponse(node);
       for (const node of mutation.addedNodes) {
         if (node instanceof Element) scan(node);
       }
@@ -235,6 +345,9 @@
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
-    characterData: true
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: diagnosticAttributeNames
   });
 })();
