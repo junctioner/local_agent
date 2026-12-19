@@ -103,13 +103,39 @@
     return undefined;
   });
 
+  const generationStateTracker = globalThis.CLEA_CHATGPT_GENERATION_STATE?.createTracker?.();
+
+  function recordGenerationStateObservation(source = "mutation_observer") {
+    if (!generationStateTracker) return;
+    const observation = generationStateTracker.observe(document);
+    if (!observation.first_observation && !observation.changed) return;
+    globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+      response_id: null,
+      conversation_id: null,
+      content_hash: null,
+      event_kind: observation.first_observation
+        ? "chatgpt_generation_state_snapshot"
+        : "chatgpt_generation_state_changed",
+      source: observation.first_observation ? "initial_snapshot" : source,
+      scope: { relation: "page", depth: 0, element: null },
+      change: {
+        previous_state: observation.previous_state,
+        current_state: observation.current_state,
+        stop_button_present: observation.evidence.stop_button_present,
+        voice_button_present: observation.evidence.voice_button_present
+      }
+    });
+  }
+
+  recordGenerationStateObservation("initial_snapshot");
+
   const diagnosticHashes = new Map();
   const detachedDiagnosticResponses = new Set();
   const diagnosticResponseIds = new WeakMap();
   const diagnosticAttributeNames = [
     "data-testid", "data-state", "data-status", "data-is-streaming", "data-dil-response", "data-dil-message-id",
     "aria-busy", "aria-live", "aria-label", "aria-disabled",
-    "disabled", "role", "type"
+    "disabled", "role", "type", "data-composer-voice-start"
   ];
 
   function diagnosticElementSummary(element) {
@@ -363,6 +389,7 @@
 
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
+      recordGenerationStateObservation("mutation_observer");
       const target = mutation.target instanceof Element
         ? mutation.target
         : mutation.target.parentElement;
