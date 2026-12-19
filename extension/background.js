@@ -2,6 +2,7 @@ const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
+const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
@@ -155,6 +156,47 @@ browser.runtime.onMessage.addListener((message, sender) => {
       .then(() => contract.success(message, { stored: true, response_id: record.response_id }))
       .catch(error => contract.failure(message, "RESPONSE_STORE_FAILED",
         error?.message || "响应记录保存失败"));
+  }
+
+  if (message.type === contract.TYPES.DIAGNOSTIC_SNAPSHOT_UPSERT) {
+    if (!isChatGPTContentSender(sender)) {
+      return Promise.resolve(contract.failure(message, "UNTRUSTED_DIAGNOSTIC_SOURCE",
+        "诊断快照必须来自受支持的 ChatGPT 页面 content script"));
+    }
+    const snapshot = message.payload?.snapshot;
+    const events = Array.isArray(snapshot?.events) ? snapshot.events : null;
+    const validEvents = events && events.length <= 200 && events.every(event =>
+      event && event.schema_version === 1 &&
+      typeof event.session_id === "string" &&
+      typeof event.event_id === "string" &&
+      typeof event.event_kind === "string" &&
+      typeof event.source === "string" &&
+      event.scope && typeof event.scope === "object" &&
+      event.signal_assessment === "observation" &&
+      !Object.prototype.hasOwnProperty.call(event, "completion_status") &&
+      !Object.prototype.hasOwnProperty.call(event, "completion_evidence") &&
+      !Object.prototype.hasOwnProperty.call(event, "response_text") &&
+      !Object.prototype.hasOwnProperty.call(event, "text"));
+    if (snapshot?.diagnostic_version !== 2 || !validEvents ||
+        JSON.stringify(snapshot).length > 1048576) {
+      return Promise.resolve(contract.failure(message, "DIAGNOSTIC_SNAPSHOT_INVALID",
+        "诊断快照结构无效或超出大小限制"));
+    }
+
+    const operation = writeQueue.then(() =>
+      browser.storage.local.set({ [GENERATION_DIAGNOSTIC_KEY]: snapshot })
+    );
+    writeQueue = operation.catch(error => {
+      console.error("CLEA generation diagnostic storage failed", error);
+    });
+    return operation
+      .then(() => contract.success(message, {
+        stored: true,
+        session_id: snapshot.session_id,
+        event_count: events.length
+      }))
+      .catch(error => contract.failure(message, "DIAGNOSTIC_STORE_FAILED",
+        error?.message || "诊断快照保存失败"));
   }
 
   if (!isExtensionPageSender(sender)) {

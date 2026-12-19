@@ -2,6 +2,7 @@ const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
+const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
@@ -632,9 +633,11 @@ async function load() {
   renderDiagnostics();
   try {
     const stored = await browser.storage.local.get([
-      STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY
+      STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
+      GENERATION_DIAGNOSTIC_KEY
     ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+    diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
     renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
     const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
@@ -659,6 +662,10 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
   if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
+  if (changes[GENERATION_DIAGNOSTIC_KEY]) {
+    diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
+    refreshGenerationDiagnosticExport();
+  }
   if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
     Promise.all([
       browser.storage.local.get(TASK_STORAGE_KEY),

@@ -104,13 +104,40 @@
     return undefined;
   });
 
+  let diagnosticPublishTimer = null;
+
+  function scheduleDiagnosticSnapshotPublish() {
+    if (diagnosticPublishTimer !== null) return;
+    diagnosticPublishTimer = window.setTimeout(async () => {
+      diagnosticPublishTimer = null;
+      const snapshot = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.snapshot?.();
+      if (!snapshot) return;
+      try {
+        const response = await browser.runtime.sendMessage(
+          contract.request(contract.TYPES.DIAGNOSTIC_SNAPSHOT_UPSERT, { snapshot })
+        );
+        if (!response?.ok) {
+          console.warn("CLEA diagnostic snapshot was not stored", response?.error?.code || "UNKNOWN");
+        }
+      } catch (error) {
+        console.warn("CLEA diagnostic snapshot publish failed", error?.message || String(error));
+      }
+    }, 200);
+  }
+
+  function recordDiagnosticEvent(input) {
+    const event = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record?.(input) || null;
+    if (event) scheduleDiagnosticSnapshotPublish();
+    return event;
+  }
+
   const generationStateTracker = globalThis.CLEA_CHATGPT_GENERATION_STATE?.createTracker?.();
 
   function recordGenerationStateObservation(source = "mutation_observer") {
     if (!generationStateTracker) return;
     const observation = generationStateTracker.observe(document);
     if (!observation.first_observation && !observation.changed) return;
-    globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+    recordDiagnosticEvent({
       response_id: null,
       conversation_id: null,
       content_hash: null,
@@ -198,7 +225,7 @@
     while (diagnosticControlSignatures.size > 50) {
       diagnosticControlSignatures.delete(diagnosticControlSignatures.keys().next().value);
     }
-    globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+    recordDiagnosticEvent({
       response_id: record.response_id,
       conversation_id: record.conversation_id || null,
       content_hash: record.content_hash,
@@ -217,7 +244,7 @@
     const eventStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
     if (!previousHash) {
       if (detachedDiagnosticResponses.has(record.response_id)) {
-        eventStore?.record({
+        recordDiagnosticEvent({
           response_id: record.response_id,
           conversation_id: record.conversation_id || null,
           content_hash: record.content_hash,
@@ -227,7 +254,7 @@
         });
         detachedDiagnosticResponses.delete(record.response_id);
       }
-      eventStore?.record({
+      recordDiagnosticEvent({
         response_id: record.response_id,
         conversation_id: record.conversation_id || null,
         content_hash: record.content_hash,
@@ -235,7 +262,7 @@
         source: "lifecycle",
         scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) }
       });
-      eventStore?.record({
+      recordDiagnosticEvent({
         response_id: record.response_id,
         conversation_id: record.conversation_id || null,
         content_hash: record.content_hash,
@@ -244,7 +271,7 @@
         scope: { relation: "response", depth: 0, element: diagnosticElementSummary(element) }
       });
     } else if (previousHash !== record.content_hash) {
-      eventStore?.record({
+      recordDiagnosticEvent({
         response_id: record.response_id,
         conversation_id: record.conversation_id || null,
         content_hash: record.content_hash,
@@ -269,7 +296,7 @@
       const previousResponseId = diagnosticResponseIds.get(target);
       const currentMessageId = target.getAttribute("data-dil-message-id");
       if (previousResponseId && currentMessageId && previousResponseId !== "assistant:" + currentMessageId) {
-        eventStore.record({
+        recordDiagnosticEvent({
           response_id: previousResponseId,
           content_hash: diagnosticHashes.get(previousResponseId) || null,
           event_kind: "response_identity_changed",
@@ -298,7 +325,7 @@
       added_element_count: [...(mutation.addedNodes || [])].filter(node => node.nodeType === 1).length,
       removed_element_count: [...(mutation.removedNodes || [])].filter(node => node.nodeType === 1).length
     };
-    eventStore.record({
+    recordDiagnosticEvent({
       response_id: record.response_id,
       conversation_id: record.conversation_id || null,
       content_hash: record.content_hash,
@@ -333,7 +360,7 @@
     for (const message of messages) {
       const record = globalThis.CLEA_READ_MESSAGE(message);
       if (!record?.response_id) continue;
-      globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+      recordDiagnosticEvent({
         response_id: record.response_id,
         conversation_id: record.conversation_id || null,
         content_hash: record.content_hash || null,
@@ -503,7 +530,7 @@
 
   window.addEventListener?.("pagehide", () => {
     for (const [responseId, contentHash] of diagnosticHashes) {
-      globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS?.record({
+      recordDiagnosticEvent({
         response_id: responseId,
         content_hash: contentHash,
         event_kind: "observer_disconnected",

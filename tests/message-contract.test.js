@@ -25,7 +25,8 @@ test("message contract exposes only the documented message types", () => {
       "CLEA_NATIVE_TASK_QUERY",
       "CLEA_NATIVE_TASK_SUBMIT",
       "CLEA_NATIVE_TASK_RESULT_QUERY",
-      "CLEA_RESPONSE_UPSERT"
+      "CLEA_RESPONSE_UPSERT",
+      "CLEA_DIAGNOSTIC_SNAPSHOT_UPSERT"
     ].sort()
   );
   assert.equal(Object.isFrozen(contract), true);
