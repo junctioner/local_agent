@@ -146,6 +146,8 @@ class JavaScriptSyntaxValidationTests(unittest.TestCase):
         self.assertIn("--check", args[0])
         self.assertIn("--input-type=module", args[0])
         self.assertEqual(kwargs["input"], source.encode("utf-8"))
+        self.assertNotIn("NODE_OPTIONS", kwargs["env"])
+        self.assertNotIn("NODE_PATH", kwargs["env"])
 
     def test_invalid_javascript_returns_parser_diagnostic(self):
         class Completed:
