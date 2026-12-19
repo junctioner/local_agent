@@ -1,3 +1,4 @@
+// 协议解析器：只负责识别和结构校验，不负责执行任务，也不授予本地执行权限。
 (() => {
   const MAX_RESPONSE_LENGTH = 64 * 1024;
   const MAX_TASK_BYTES = 64 * 1024;
@@ -11,14 +12,18 @@
   const EXECUTORS = new Set(["powershell", "git", "python", "file", "data", "workflow"]);
   const ENVELOPE_KEYS = ["protocol", "version", "message_type", "task"];
 
+  // 按 UTF-8 字节计算长度，避免多字节字符绕过协议大小限制。
   function utf8Length(value) {
     try { return new TextEncoder().encode(value).length; }
     catch (_error) { return Infinity; }
   }
+  // 按 Unicode 字符计算标题等字段长度，避免直接使用 UTF-16 code unit 数量。
   function characterLength(value) { return [...value].length; }
 
+  // 限制 JSON 的深度、节点数、数组长度和字符串大小，防止异常复杂数据消耗资源。
   function validateJsonTree(root) {
     let nodes = 0;
+    // 递归检查每个节点；任一资源限制超出即拒绝整个 JSON 树。
     function visit(value, depth) {
       nodes++;
       if (nodes > MAX_NODES || depth > MAX_DEPTH) return false;
@@ -37,6 +42,7 @@
     return visit(root, 0);
   }
 
+  // 校验任务字段白名单、必需字段、类型和值域；未知字段一律不接受。
   function validateTask(task) {
     if (!task || typeof task !== "object" || Array.isArray(task)) return "任务必须是 JSON 对象";
     const unknown = Object.keys(task).filter(key => !ALLOWED_TASK.has(key));
@@ -65,10 +71,13 @@
     return null;
   }
 
+  // 在 JSON.parse 前遍历原始文本，确保重复对象键不会被解析器静默覆盖。
   // Walk JSON structure before JSON.parse so duplicate object keys are rejected.
   function hasDuplicateKeys(source) {
     let i = 0;
+    // 跳过 JSON 允许的空白字符，供下面的轻量语法遍历器使用。
     const whitespace = () => { while (/\s/.test(source[i] || "") && i < source.length) i++; };
+    // 读取一个 JSON 字符串 token，并利用 JSON.parse 正确处理转义字符。
     function stringToken() {
       const start = i++;
       while (i < source.length) {
@@ -77,6 +86,7 @@
       }
       return JSON.parse(source.slice(start, i));
     }
+    // 递归遍历对象、数组和标量；发现重复键或语法结构错误时立即停止。
     function value() {
       whitespace();
       if (source[i] === "{") {
@@ -123,6 +133,7 @@
     return duplicate;
   }
 
+  // 完成证据必须绑定当前响应 ID 和内容哈希，且包含有效规则、信号与确认时间。
   function hasConfirmedCompletionEvidence(record) {
     const evidence = record?.completion_evidence;
     return record?.completion_status === "confirmed" &&
@@ -140,7 +151,9 @@
       Number.isFinite(Date.parse(evidence.confirmed_at));
   }
 
+  // 依次执行响应资格、内容形态、原始 JSON、封套、任务和完成证据校验，并返回明确分类。
   function parseResponseDetailed(record) {
+    // 统一拒绝结果格式，便于运行日志和侧边栏展示具体失败阶段。
     const reject = (code, reason) => ({ outcome: "rejected", code, reason });
     if (!record || record.role !== "assistant") return reject("ROLE_NOT_ASSISTANT", "消息不是 assistant");
     if (record.status !== "observed") return reject("MESSAGE_NOT_OBSERVED", "消息尚未达到 observed 状态");
@@ -167,6 +180,7 @@
       const task = envelope.task;
       const taskError = validateTask(task);
       if (taskError) return reject("TASK_INVALID", taskError);
+      // 结构有效但完成状态未确认：只返回待确认观察，绝不生成 candidate/task。
       if (!hasConfirmedCompletionEvidence(record)) {
         return {
           outcome: "pending_confirmation",
@@ -197,6 +211,7 @@
     }
   }
 
+  // 兼容旧接口：只有 fully validated 的结果才转换为候选数组。
   function parseResponse(record) {
     const result = parseResponseDetailed(record);
     return result.outcome === "validated" ? [result.candidate] : [];
