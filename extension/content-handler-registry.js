@@ -54,13 +54,16 @@
 
   function analyzeCode(segment, descriptor) {
     const text = getSegmentText(segment);
-    return {
+    const languageAnalysis = globalThis.CLEA_ANALYZE_LANGUAGE_CODE?.(text, descriptor.language) || {
       language: descriptor.language || null,
+      analyzer: "unavailable",
       character_count: text.length,
       line_count: text ? text.split(/\r?\n/).length : 0,
-      has_code: Boolean(text.trim()),
+      structure: {},
+      syntax_validation_performed: false,
       execution_performed: false
     };
+    return { ...languageAnalysis, has_code: Boolean(text.trim()) };
   }
 
   function analyzeTable(segment) {
