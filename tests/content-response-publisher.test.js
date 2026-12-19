@@ -30,7 +30,10 @@ function createHarness(initialStatus = "observed", sendMessage) {
   };
 
   class FakeElement {
+    tagName = "DIV";
+    parentElement = null;
     matches() { return true; }
+    getAttribute() { return null; }
     querySelectorAll() { return []; }
   }
   const element = new FakeElement();
