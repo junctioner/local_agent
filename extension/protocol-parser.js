@@ -185,7 +185,7 @@
         if (end < 0) continue;
         const raw = source.slice(start, end).trim();
         // 只将明确标记为 CLEA-RESPONSE 的 JSON 对象作为协议候选。
-        if (!/"protocol"\\s*:\\s*"CLEA-RESPONSE"/.test(raw)) continue;
+        if (!/"protocol"\s*:\s*"CLEA-RESPONSE"/.test(raw)) continue;
         candidates.push({ raw, segment_index: segmentIndex, segment_type: item.type });
         start = end - 1;
       }
