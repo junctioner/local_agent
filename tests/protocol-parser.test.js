@@ -26,7 +26,19 @@ function envelope(task = validTask(), overrides = {}) {
   return { protocol: "CLEA-RESPONSE", version: "1.0", message_type: "task_proposal", task, ...overrides };
 }
 function response(content, role = "assistant", responseId = "assistant:parser-test") {
-  return { role, response_id: responseId, status: "observed", completion_status: "confirmed", content };
+  const contentHash = "hash-for-" + responseId;
+  return {
+    role, response_id: responseId, status: "observed",
+    completion_status: "confirmed", content_hash: contentHash,
+    completion_evidence: {
+      schema_version: 1, decision: "confirmed",
+      response_id: responseId, content_hash: contentHash,
+      rule_id: "test-positive-signal",
+      signals: [{ type: "verified_target_response_signal" }],
+      confirmed_at: "2026-12-19T00:00:00.000Z"
+    },
+    content
+  };
 }
 function textResponse(text, role, responseId) {
   return response([{ type: "text", text }], role, responseId);
@@ -179,4 +191,25 @@ test("detailed parser diagnostics explain completion and inner Task Protocol rej
   assert.equal(accepted.outcome, "validated");
   assert.equal(accepted.code, "PROTOCOL_VALIDATED");
   assert.equal(accepted.candidate.task_id, "clea-parser-test-001");
+});
+
+
+test("a confirmed label without response-bound completion evidence is rejected", () => {
+  const raw = JSON.stringify(envelope());
+  const cases = [];
+  const missing = textResponse(raw);
+  delete missing.completion_evidence;
+  cases.push(missing);
+  const wrongResponse = textResponse(raw);
+  wrongResponse.completion_evidence.response_id = "assistant:other";
+  cases.push(wrongResponse);
+  const wrongHash = textResponse(raw);
+  wrongHash.completion_evidence.content_hash = "different-content";
+  cases.push(wrongHash);
+  const noSignals = textResponse(raw);
+  noSignals.completion_evidence.signals = [];
+  cases.push(noSignals);
+  for (const record of cases) {
+    assert.deepEqual(parseResponse(record), []);
+  }
 });
