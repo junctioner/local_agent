@@ -3,6 +3,8 @@ param(
     [string]$RepoPath = "D:\workspace.git\local_agent",
     [string]$Branch = "impl/development-after-c1-abandonment",
     [string]$FocusedTest = "",
+    [string[]]$NodeFocusedTests = @(),
+    [switch]$SkipFullPython,
     [string]$LogName = "clea-validation"
 )
 
@@ -21,6 +23,7 @@ if (-not (Test-Path -LiteralPath $LogDir)) {
 $Timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $UpdateLog = Join-Path $LogDir "$LogName-update-$Timestamp.log"
 $FocusedLog = Join-Path $LogDir "$LogName-focused-$Timestamp.log"
+$NodeLog = Join-Path $LogDir "$LogName-node-$Timestamp.log"
 $FullLog = Join-Path $LogDir "$LogName-full-$Timestamp.log"
 
 function Invoke-NativeLogged {
@@ -61,18 +64,39 @@ Invoke-NativeLogged -Title "Git fetch" -Executable "git" -Arguments @("fetch", "
 Invoke-NativeLogged -Title "Git fast-forward update" -Executable "git" -Arguments @("pull", "--ff-only", "origin", $Branch) -LogPath $UpdateLog
 
 if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
-    Invoke-NativeLogged -Title "Focused unittest" -Executable "py" -Arguments @("-3.12", "-m", "unittest", $FocusedTest, "-v") -LogPath $FocusedLog
+    Invoke-NativeLogged -Title "Focused Python unittest" -Executable "py" -Arguments @("-3.12", "-m", "unittest", $FocusedTest, "-v") -LogPath $FocusedLog
 }
 
-Invoke-NativeLogged -Title "Full Windows unittest suite" -Executable "py" -Arguments @("-3.12", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v") -LogPath $FullLog
+if ($NodeFocusedTests.Count -gt 0) {
+    foreach ($testPath in $NodeFocusedTests) {
+        if ($testPath -notmatch '^tests/[A-Za-z0-9._-]+\.test\.js$') {
+            throw "Node test path must be a tests/*.test.js relative path: $testPath"
+        }
+        if (-not (Test-Path -LiteralPath (Join-Path $RepoPath $testPath.Replace('/', '\')) -PathType Leaf)) {
+            throw "Node test file not found: $testPath"
+        }
+    }
+    $nodeArguments = @("--test") + $NodeFocusedTests
+    Invoke-NativeLogged -Title "Focused Node.js tests" -Executable "node" -Arguments $nodeArguments -LogPath $NodeLog
+}
+
+if (-not $SkipFullPython) {
+    Invoke-NativeLogged -Title "Full Windows unittest suite" -Executable "py" -Arguments @("-3.12", "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v") -LogPath $FullLog
+}
 
 Write-Host ""
 Write-Host "========== VALIDATION COMPLETE ==========" -ForegroundColor Green
-Write-Host "Branch:      $Branch"
-Write-Host "Focused:     $FocusedTest"
-Write-Host "Update log:  $UpdateLog"
+Write-Host "Branch:       $Branch"
+Write-Host "Python focus: $FocusedTest"
+Write-Host "Node focus:   $($NodeFocusedTests -join ', ')"
+Write-Host "Update log:   $UpdateLog"
 if (-not [string]::IsNullOrWhiteSpace($FocusedTest)) {
-    Write-Host "Focused log: $FocusedLog"
+    Write-Host "Focused log:  $FocusedLog"
 }
-Write-Host "Full log:    $FullLog"
-Write-Host "HEAD:        $(git rev-parse HEAD)"
+if ($NodeFocusedTests.Count -gt 0) {
+    Write-Host "Node log:     $NodeLog"
+}
+if (-not $SkipFullPython) {
+    Write-Host "Full log:     $FullLog"
+}
+Write-Host "HEAD:         $(git rev-parse HEAD)"
