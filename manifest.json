@@ -27,6 +27,7 @@
       "extension/native-messaging.js",
       "extension/draft-builder.js",
       "extension/content-type-router.js",
+      "extension/language-code-analyzers.js",
       "extension/content-handler-registry.js",
       "extension/background.js"
     ]
