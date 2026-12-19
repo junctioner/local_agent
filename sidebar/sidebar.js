@@ -1,3 +1,4 @@
+// 侧边栏 UI：从扩展本地存储读取响应、协议诊断和任务状态，并分别渲染各类记录。
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
@@ -51,6 +52,7 @@ const diagnosticState = {
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 
+// 根据当前诊断数据刷新可复制/导出的诊断内容，不参与协议判定。
 function refreshGenerationDiagnosticExport() {
   const builder = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT;
   diagnosticState.generationDiagnostic = builder?.build({
@@ -74,6 +76,7 @@ function refreshGenerationDiagnosticExport() {
   }
 }
 
+// 将内部连接、采集数量和目标任务等状态摘要显示在诊断区域。
 function renderDiagnostics() {
   if (!diagnosticsNode) return;
   const rows = [
@@ -103,6 +106,7 @@ function renderDiagnostics() {
   }
 }
 
+// 分别检查 content script、background 和必要组件的连接状态。
 async function checkInternalConnections() {
   if (!messageContract) {
     statusNode.textContent = "通信协议未加载";
@@ -133,6 +137,7 @@ async function checkInternalConnections() {
   }
 }
 
+// 导出当前本地诊断与记录备份，供用户离线检查。
 async function exportLocalBackup() {
   if (!exportBackupButton || !backupStatusNode) return;
   const confirmed = window.confirm(
@@ -200,6 +205,7 @@ const clearResponsesStatusNode = document.getElementById("clear-responses-status
 const clearProtocolLogsButton = document.getElementById("clear-protocol-logs");
 const clearProtocolLogsStatusNode = document.getElementById("clear-protocol-logs-status");
 
+// 执行用户明确发起的存储清理，并在界面显示确认、成功或失败状态。
 async function clearStoredCollection({ button, statusNode, keys, confirmText, successText, failureLabel }) {
   if (!button || !statusNode) return;
   if (!window.confirm(confirmText)) return;
@@ -235,6 +241,7 @@ clearProtocolLogsButton?.addEventListener("click", () => clearStoredCollection({
   failureLabel: "清空协议识别运行日志失败"
 }));
 
+// 初始化各数据分区的折叠/展开行为，不改变其中保存的数据。
 function initializeFieldsetToggles() {
   document.querySelectorAll(".fieldset-toggle").forEach(toggle => {
     const panelId = toggle.getAttribute("aria-controls");
@@ -255,6 +262,7 @@ initializeFieldsetToggles();
 const clearProtocolResultsButton = document.getElementById("clear-protocol-results");
 const clearProtocolStatusNode = document.getElementById("clear-protocol-status");
 
+// 清除协议结果相关存储；此操作与清空原始响应、生成诊断分开处理。
 async function clearProtocolResults() {
   if (!clearProtocolResultsButton || !clearProtocolStatusNode) return;
   const confirmed = window.confirm(
@@ -307,6 +315,7 @@ copyGenerationDiagnosticButton?.addEventListener("click", async () => {
   }
 });
 
+// 主动检查 Windows Native Host 连接；连接检查不代表允许执行任务。
 async function checkNativeHost() {
   nativeCheckButton.disabled = true;
   nativeStatusNode.textContent = "正在连接 Windows Native Host…";
@@ -334,12 +343,14 @@ nativeCheckButton?.addEventListener("click", checkNativeHost);
 
 globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections, checkNativeHost });
 
+// 统一取得响应中用于展示的内容块，优先使用已识别的目标块。
 function contentItemsOf(record) {
   return Array.isArray(record.target_blocks) && record.target_blocks.length
     ? record.target_blocks
     : (Array.isArray(record.content) ? record.content : []);
 }
 
+// 将不同类型的响应内容块转换为便于复制和预览的文本。
 function fullContentOf(record) {
   const sections = [];
   for (const item of contentItemsOf(record)) {
@@ -354,6 +365,7 @@ function fullContentOf(record) {
   return sections.join("");
 }
 
+// 优先使用 Clipboard API；不可用时回退到临时 textarea 复制。
 async function copyText(value) {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
   const textarea = document.createElement("textarea");
@@ -367,6 +379,7 @@ async function copyText(value) {
   if (!copied) throw new Error("浏览器未能访问剪贴板");
 }
 
+// 分开展示已进入任务管理流程的记录和待完成确认观察，后者始终标记为不可执行。
 function renderTasks(tasks, observations = []) {
   const resultCount = tasks.length + observations.length;
   taskCountNode.textContent = String(resultCount);
@@ -621,6 +634,7 @@ function renderTasks(tasks, observations = []) {
   renderDiagnostics();
 }
 
+// 按时间倒序展示每次协议解析的 outcome、code、原因和响应关联信息。
 function renderProtocolLogs(logs) {
   diagnosticState.protocolLogs = Array.isArray(logs) ? [...logs] : [];
   refreshGenerationDiagnosticExport();
@@ -654,6 +668,7 @@ function renderProtocolLogs(logs) {
   }
 }
 
+// 展示采集到的原始响应观察及其内容摘要、完成状态和协议诊断摘要。
 function renderRecords(records) {
   diagnosticState.responseCount = records.length;
   countNode.textContent = String(records.length);
@@ -705,6 +720,7 @@ function renderRecords(records) {
   });
 }
 
+// 首次打开或刷新时集中读取存储，再分别更新响应、协议日志、任务和诊断区域。
 async function load() {
   diagnosticState.loadStatus = "正在读取…";
   diagnosticState.error = "";
@@ -738,6 +754,7 @@ async function load() {
   }
 }
 
+// 监听本地存储变化，让后台新写入的响应和协议结果即时反映到侧边栏。
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
