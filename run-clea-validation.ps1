@@ -39,7 +39,9 @@ function Invoke-NativeLogged {
     $previousPreference = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        & $Executable @Arguments *> $LogPath
+        & $Executable @Arguments 2>&1 |
+            ForEach-Object { "$_" } |
+            Out-File -LiteralPath $LogPath -Encoding utf8
         $exitCode = $LASTEXITCODE
     }
     finally {
