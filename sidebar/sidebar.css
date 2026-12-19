@@ -85,3 +85,24 @@ h2{font-size:14px;margin:0 0 6px}
 .protocol-log{padding:7px 0;border-top:1px solid color-mix(in srgb,CanvasText 10%,transparent);display:grid;gap:3px;font-size:11px}
 .protocol-log strong{overflow-wrap:anywhere}
 .record-title{font-weight:600;margin-bottom:5px;overflow-wrap:anywhere}
+
+
+/* Fieldset sections with legend-driven collapse controls */
+.data-fieldset{min-width:0;margin:10px 0;padding:8px 10px 10px;border:1px solid color-mix(in srgb,CanvasText 20%,transparent);border-radius:7px}
+.data-fieldset>legend{padding:0 5px;margin-left:2px}
+.fieldset-toggle{display:inline-flex;align-items:center;gap:7px;padding:2px 3px;border:0;background:transparent;color:CanvasText;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.fieldset-toggle:focus-visible{outline:2px solid Highlight;outline-offset:3px;border-radius:3px}
+.fieldset-toggle .collapse-icon{font-size:14px}
+.fieldset-toggle[aria-expanded="true"] .collapse-icon::before{content:"▾"}
+.fieldset-toggle[aria-expanded="false"] .collapse-icon::before{content:"▸"}
+.fieldset-content[hidden]{display:none}
+.data-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+.data-tools button{font:inherit;font-size:12px;padding:5px 9px;border:1px solid color-mix(in srgb,CanvasText 30%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
+.data-tools button:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
+.data-tools button:disabled{opacity:.55;cursor:wait}
+.data-tools [role="status"]{font-size:11px;color:GrayText;overflow-wrap:anywhere}
+.response-records{padding-top:8px}
+.response-records #records{padding-top:2px}
+.protocol-section{border:0;padding:0;margin:0 0 14px}
+.protocol-results,.protocol-logs{margin-top:8px}
+.protocol-logs{border:1px solid color-mix(in srgb,CanvasText 20%,transparent);border-radius:7px;padding:8px 10px 10px}
