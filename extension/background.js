@@ -125,10 +125,28 @@ browser.runtime.onMessage.addListener((message, sender) => {
         }))
       });
 
+      const handlerResults = globalThis.CLEA_PROCESS_RESPONSE_CONTENT?.(record, contentAnalysis) || {
+        schema_version: 1,
+        response_id: record.response_id,
+        handler_count: 0,
+        results: []
+      };
+      console.info?.("[CLEA][ContentHandlers]", {
+        response_id: record.response_id,
+        handler_count: handlerResults.handler_count,
+        handlers: handlerResults.results.map(item => ({
+          index: item.index, format: item.format, handler: item.handler, status: item.status
+        }))
+      });
+
       const stored = await browser.storage.local.get(STORAGE_KEY);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
-      const enrichedRecord = { ...record, content_analysis: contentAnalysis };
+      const enrichedRecord = {
+        ...record,
+        content_analysis: contentAnalysis,
+        content_handler_results: handlerResults
+      };
       if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
       else records.push(enrichedRecord);
       records.sort((a, b) =>
