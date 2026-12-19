@@ -41,9 +41,34 @@ const diagnosticState = {
   targetStatus: "未检查",
   targetHostStatus: "未检查",
   renderedCards: 0,
-  generationDiagnostic: null
+  generationDiagnostic: null,
+  pageGenerationDiagnostic: null,
+  generationDiagnosticEvents: null,
+  protocolLogs: []
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
+
+function refreshGenerationDiagnosticExport() {
+  const builder = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT;
+  diagnosticState.generationDiagnostic = builder?.build({
+    pageState: diagnosticState.pageGenerationDiagnostic,
+    eventSnapshot: diagnosticState.generationDiagnosticEvents,
+    protocolLogs: diagnosticState.protocolLogs
+  }) || null;
+  if (generationDiagnosticNode) {
+    generationDiagnosticNode.textContent = diagnosticState.generationDiagnostic
+      ? JSON.stringify(diagnosticState.generationDiagnostic, null, 2)
+      : "未获取到诊断数据；请确认当前活动标签页为 ChatGPT 并刷新页面。";
+  }
+  if (copyGenerationDiagnosticButton) {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
+  }
+  if (generationDiagnosticCopyStatusNode) {
+    generationDiagnosticCopyStatusNode.textContent = diagnosticState.generationDiagnostic
+      ? "诊断数据已就绪"
+      : "尚无可复制的诊断数据";
+  }
+}
 
 function renderDiagnostics() {
   if (!diagnosticsNode) return;
@@ -93,20 +118,10 @@ async function checkInternalConnections() {
     statusNode.textContent = page?.ok
       ? "后台已连接 · ChatGPT 页面已连接"
       : "后台已连接 · 页面未连接：" + (page?.error?.code || "UNKNOWN");
-    diagnosticState.generationDiagnostic = page?.data?.content?.generation_diagnostic || null;
-    if (generationDiagnosticNode) {
-      generationDiagnosticNode.textContent = diagnosticState.generationDiagnostic
-        ? JSON.stringify(diagnosticState.generationDiagnostic, null, 2)
-        : "未获取到页面诊断数据；请确认当前活动标签页为 ChatGPT 并刷新页面。";
-    }
-    if (copyGenerationDiagnosticButton) {
-      copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
-    }
-    if (generationDiagnosticCopyStatusNode) {
-      generationDiagnosticCopyStatusNode.textContent = diagnosticState.generationDiagnostic
-        ? "诊断数据已就绪"
-        : "尚无可复制的诊断数据";
-    }
+    const pageContent = page?.data?.content || {};
+    diagnosticState.pageGenerationDiagnostic = pageContent.generation_diagnostic || null;
+    diagnosticState.generationDiagnosticEvents = pageContent.generation_diagnostic_events || null;
+    refreshGenerationDiagnosticExport();
   } catch (error) {
     statusNode.textContent = "扩展通信失败 · " + (error?.message || "未知错误");
     console.error("CLEA internal messaging check failed", error);
@@ -525,8 +540,10 @@ function renderTasks(tasks) {
 }
 
 function renderProtocolLogs(logs) {
+  diagnosticState.protocolLogs = Array.isArray(logs) ? [...logs] : [];
+  refreshGenerationDiagnosticExport();
   if (!protocolLogsNode) return;
-  const entries = Array.isArray(logs) ? [...logs].reverse() : [];
+  const entries = [...diagnosticState.protocolLogs].reverse();
   if (protocolLogCountNode) protocolLogCountNode.textContent = String(entries.length);
   protocolLogsNode.replaceChildren();
   if (!entries.length) {
