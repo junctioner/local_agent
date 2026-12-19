@@ -56,6 +56,7 @@
         unconfirmed_must_not_be_promoted: true
       },
       page_state: pageState,
+      composer_diagnostic: input.composerDiagnostic || null,
       event_history: {
         schema_version: snapshot?.diagnostic_version ?? null,
         session_id: snapshot?.session_id ?? null,
