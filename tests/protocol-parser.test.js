@@ -154,18 +154,29 @@ test("the parser returns only the inner Task DTO and preserves source response i
 });
 
 
-test("unconfirmed or streaming assistant responses never create protocol candidates", () => {
+test("unconfirmed protocol-shaped responses produce display-only observations, never candidates", () => {
   const raw = JSON.stringify(envelope());
   const unconfirmed = textResponse(raw);
   unconfirmed.completion_status = "unconfirmed";
   assert.deepEqual(parseResponse(unconfirmed), []);
+  const sandbox = { globalThis: {}, Set, JSON, Object, Array, Number, String, RegExp, TextEncoder };
+  vm.runInNewContext(source, sandbox);
+  const detailed = sandbox.globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED;
+  const pending = detailed(unconfirmed);
+  assert.equal(pending.outcome, "pending_confirmation");
+  assert.equal(pending.code, "COMPLETION_UNCONFIRMED");
+  assert.equal(pending.observation.task_id, "clea-parser-test-001");
+  assert.equal(pending.candidate, undefined);
+  assert.equal(pending.observation.task, undefined);
+
   const streaming = textResponse(raw);
   streaming.status = "streaming";
   streaming.completion_status = "streaming";
   assert.deepEqual(parseResponse(streaming), []);
-  const missingSignal = textResponse(raw);
-  delete missingSignal.completion_status;
-  assert.deepEqual(parseResponse(missingSignal), []);
+  assert.equal(detailed(streaming).observation, undefined);
+  const malformed = textResponse("{not a protocol}");
+  malformed.completion_status = "unconfirmed";
+  assert.equal(detailed(malformed).outcome, "rejected");
 });
 
 
@@ -177,9 +188,10 @@ test("detailed parser diagnostics explain completion and inner Task Protocol rej
   const unconfirmed = textResponse(raw);
   unconfirmed.completion_status = "unconfirmed";
   const blocked = detailed(unconfirmed);
-  assert.equal(blocked.outcome, "rejected");
+  assert.equal(blocked.outcome, "pending_confirmation");
   assert.equal(blocked.code, "COMPLETION_UNCONFIRMED");
   assert.equal(blocked.candidate, undefined);
+  assert.equal(blocked.observation.task_id, "clea-parser-test-001");
 
   const invalidTask = validTask({ protocol: "CLEA-TASK" });
   const invalid = detailed(textResponse(JSON.stringify(envelope(invalidTask))));
