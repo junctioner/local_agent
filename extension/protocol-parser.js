@@ -144,8 +144,9 @@
     const reject = (code, reason) => ({ outcome: "rejected", code, reason });
     if (!record || record.role !== "assistant") return reject("ROLE_NOT_ASSISTANT", "消息不是 assistant");
     if (record.status !== "observed") return reject("MESSAGE_NOT_OBSERVED", "消息尚未达到 observed 状态");
-    if (record.completion_status !== "confirmed") return reject("COMPLETION_UNCONFIRMED", "生成完成状态未获可靠确认；为避免截取半条回复，暂不解析");
-    if (!hasConfirmedCompletionEvidence(record)) return reject("COMPLETION_EVIDENCE_INVALID", "生成完成证据缺失、无效或未绑定当前响应内容；拒绝解析");
+    if (record.completion_status === "confirmed" && !hasConfirmedCompletionEvidence(record)) {
+      return reject("COMPLETION_EVIDENCE_INVALID", "生成完成证据缺失、无效或未绑定当前响应内容；拒绝解析");
+    }
     if (typeof record.response_id !== "string" || !record.response_id.trim()) return reject("RESPONSE_ID_MISSING", "缺少稳定 response_id");
     if (!Array.isArray(record.content) || record.content.length !== 1) return reject("CONTENT_SEGMENT_COUNT", "协议识别要求恰好一个内容段");
     const item = record.content[0];
@@ -166,6 +167,18 @@
       const task = envelope.task;
       const taskError = validateTask(task);
       if (taskError) return reject("TASK_INVALID", taskError);
+      if (!hasConfirmedCompletionEvidence(record)) {
+        return {
+          outcome: "pending_confirmation",
+          code: "COMPLETION_UNCONFIRMED",
+          reason: "发现结构有效的 CLEA 协议响应，但生成完成状态尚未获得可靠确认；仅记录待确认结果，不创建任务候选。",
+          observation: {
+            response_id: record.response_id,
+            task_id: task.task_id,
+            title: task.title
+          }
+        };
+      }
       return {
         outcome: "validated",
         code: "PROTOCOL_VALIDATED",
