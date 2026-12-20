@@ -12,7 +12,8 @@
     validated: ["pending_policy", "rejected", "cancelled"],
     pending_policy: ["pending_confirmation", "rejected", "cancelled"],
     pending_confirmation: ["review_approved", "rejected", "cancelled"],
-    review_approved: [],
+    // A second, explicit user action is required to authorize execution.
+    review_approved: ["approved"],
     approved: ["running", "cancelled"],
     running: ["succeeded", "failed", "timed_out", "partially_completed", "interrupted"],
     succeeded: ["result_ready"],

@@ -1,0 +1,120 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const source = fs.readFileSync(
+  path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
+);
+
+function harness(initialTasks = [], options = {}) {
+  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, queue: Promise.resolve() };
+  const browser = { storage: { local: {
+    async get(key) { return { [key]: state.tasks }; },
+    async set(values) {
+      state.writes += 1;
+      if (options.failWrite) throw new Error("storage unavailable");
+      state.tasks = values["clea.protocolTasks"];
+    }
+  } } };
+  const contract = {
+    success(message, data) { return { ok: true, data }; },
+    failure(message, code, messageText) { return { ok: false, error: { code, message: messageText } }; }
+  };
+  const sandbox = { globalThis: null, Date, Promise, console };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(source, sandbox);
+  const isExtensionPageSender = sender => Boolean(sender && sender.id === "clea@test" &&
+    !sender.tab && sender.url === "moz-extension://clea/sidebar/sidebar.html");
+  const handler = sandbox.CLEA_CREATE_TASK_EXECUTION_AUTHORIZATION_HANDLER({
+    browser, contract,
+    transition: (task, status, details) => {
+      if (task.status !== "review_approved" || status !== "approved") {
+        return { ok: false, error: "invalid transition" };
+      }
+      return { ok: true, task: { ...task, status,
+        state_history: [...(task.state_history || []), { to: status, details }] } };
+    },
+    isExtensionPageSender,
+    getWriteQueue: () => state.queue,
+    setWriteQueue: queue => { state.queue = queue; }
+  });
+  return { state, handler };
+}
+
+const sender = { id: "clea@test", url: "moz-extension://clea/sidebar/sidebar.html" };
+const validTask = (overrides = {}) => {
+  const script = "Get-Host | Select-Object Name, Version";
+  return {
+    task_id: "clea-ps-test-task-001", status: "review_approved",
+    source_kind: "powershell_code_block", language: "powershell",
+    review_decision: "approve", execution_started: false,
+    raw: script,
+    task: { executor: "powershell", action: "run_script", parameters: { script } },
+    ...overrides
+  };
+};
+const message = taskId => ({ payload: { task_id: taskId || "clea-ps-test-task-001" } });
+
+test("rejects execution authorization from non-extension senders", async () => {
+  const { handler, state } = harness([validTask()]);
+  const result = await handler(message(), { id: "clea@test", tab: { id: 1 }, url: "https://chatgpt.com/" });
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "UNTRUSTED_EXTENSION_MESSAGE");
+  assert.equal(state.writes, 0);
+});
+
+test("explicit authorization moves an approved PowerShell code block to approved without execution", async () => {
+  const { handler, state } = harness([validTask()]);
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "approved");
+  assert.equal(result.data.execution_started, false);
+  assert.equal(result.data.execution_enabled, false);
+  assert.equal(state.tasks[0].execution_authorization.actor, "user");
+  assert.equal(state.tasks[0].execution_started, false);
+  assert.equal(state.nativeCalls, 0);
+});
+
+test("rejects tasks that have not passed manual review or were rejected", async () => {
+  const { handler } = harness([validTask({ status: "pending_confirmation", review_decision: null })]);
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
+});
+
+test("rejects attachments and non-PowerShell tasks", async () => {
+  const attachment = validTask({ task_id: "clea-ps-attachment-task-001", source_kind: "powershell_file_attachment" });
+  const nonPowerShell = validTask({ task_id: "clea-non-ps-task-0001", task: { executor: "git", action: "status", parameters: {} } });
+  const { handler } = harness([attachment, nonPowerShell]);
+  assert.equal((await handler(message(attachment.task_id), sender)).ok, false);
+  assert.equal((await handler(message(nonPowerShell.task_id), sender)).ok, false);
+});
+
+test("rejects a changed script whose captured raw content no longer matches", async () => {
+  const changed = validTask({ raw: "Get-Date" });
+  const { handler } = harness([changed]);
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
+});
+
+test("rejects duplicate authorization after the first transition", async () => {
+  const { handler, state } = harness([validTask()]);
+  assert.equal((await handler(message(), sender)).ok, true);
+  const second = await handler(message(), sender);
+  assert.equal(second.ok, false);
+  assert.equal(second.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
+  assert.equal(state.writes, 1);
+});
+
+test("storage failure returns an error and does not poison the shared write queue", async () => {
+  const { handler, state } = harness([validTask()], { failWrite: true });
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_EXECUTION_AUTHORIZATION_FAILED");
+  await state.queue;
+  assert.equal(state.queue instanceof Promise, true);
+  assert.equal(state.tasks[0].status, "review_approved");
+});

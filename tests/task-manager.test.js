@@ -60,6 +60,28 @@ test("illegal state transitions are rejected", () => {
   assert.match(moved.error, /不允许的状态转换/);
 });
 
+test("PowerShell review approval requires a second explicit authorization before approved", () => {
+  const reviewed = {
+    task_id: "clea-ps-review-task-001",
+    status: "review_approved",
+    source_kind: "powershell_code_block",
+    review_decision: "approve",
+    task: { executor: "powershell", action: "run_script", parameters: { script: "Get-Date" } }
+  };
+  const authorized = manager.CLEA_TASK_TRANSITION(reviewed, "approved", {
+    actor: "user", action: "explicit_execution_authorization", execution_started: false
+  });
+  assert.equal(authorized.ok, true);
+  assert.equal(authorized.task.status, "approved");
+  assert.equal(authorized.task.state_history.at(-1).details.execution_started, false);
+});
+
+test("PowerShell review rejection cannot transition to approved", () => {
+  const rejected = { task_id: "clea-ps-rejected-task-001", status: "rejected" };
+  const result = manager.CLEA_TASK_TRANSITION(rejected, "approved");
+  assert.equal(result.ok, false);
+});
+
 test("rejected protocol blocks are retained as response-scoped records", () => {
   const rejected = { status: "rejected", task_id: "clea-bad-task-001", title: "无效协议", error: "缺少必需字段：executor", raw: "{ invalid" };
   const result = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [rejected], record("response-1"));
