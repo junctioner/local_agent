@@ -139,6 +139,31 @@ browser.runtime.onMessage.addListener((message, sender) => {
         reason: diagnostic.reason
       });
       // N04-N09：记录同一响应在后台识别链路中的数据形态；只诊断，不改变业务判断。
+      // 接收计数独立持久化，避免 500 条链路事件滚动后丢失累计次数。
+      const RECEIVE_DIAGNOSTIC_KEY = "clea.responseReceiveDiagnostics";
+      const stored = await browser.storage.local.get([
+        STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY,
+        RESPONSE_FLOW_DIAGNOSTIC_KEY, RECEIVE_DIAGNOSTIC_KEY
+      ]);
+      const receiveDiagnostics = Array.isArray(stored[RECEIVE_DIAGNOSTIC_KEY])
+        ? stored[RECEIVE_DIAGNOSTIC_KEY] : [];
+      const previousReceive = receiveDiagnostics.find(item => item.response_id === record.response_id) || null;
+      const receivedAt = new Date().toISOString();
+      const receiveDiagnostic = globalThis.CLEA_TRACK_RESPONSE_RECEIVE?.(
+        previousReceive, record.response_id, receivedAt
+      ) || {
+        response_id: record.response_id,
+        receive_count: (previousReceive?.receive_count || 0) + 1,
+        first_received_at: previousReceive?.first_received_at || receivedAt,
+        last_received_at: receivedAt,
+        duplicate_detected: Boolean(previousReceive),
+        duplicate_reason: previousReceive ? "SAME_RESPONSE_ID_RECEIVED_AGAIN" : null
+      };
+      const receiveIndex = receiveDiagnostics.findIndex(item => item.response_id === record.response_id);
+      if (receiveIndex >= 0) receiveDiagnostics[receiveIndex] = receiveDiagnostic;
+      else receiveDiagnostics.push(receiveDiagnostic);
+      receiveDiagnostics.splice(0, Math.max(0, receiveDiagnostics.length - 500));
+      console.info("[CLEA][Trace][background:receive-count]", receiveDiagnostic);
       const flowEvents = [];
       const flowPush = (node, input, output) => flowEvents.push({
         response_id: record.response_id, node, at: new Date().toISOString(), input, output
@@ -147,7 +172,15 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const codeSegments = segments.filter(item => item?.type === "code" && typeof item.text === "string");
       flowPush("N04_BACKGROUND_RECEIVE",
         { role: record.role, content_count: segments.length },
-        { accepted: true, response_id: record.response_id });
+        {
+          accepted: true,
+          response_id: record.response_id,
+          receive_count: receiveDiagnostic.receive_count,
+          first_received_at: receiveDiagnostic.first_received_at,
+          last_received_at: receiveDiagnostic.last_received_at,
+          duplicate_detected: receiveDiagnostic.duplicate_detected,
+          duplicate_reason: receiveDiagnostic.duplicate_reason
+        });
       flowPush("N05_RESPONSE_FORMAT",
         { segment_types: segments.map(item => item?.type || "unknown") },
         { has_code: codeSegments.length > 0, has_text: segments.some(item => item?.type === "text") });
@@ -186,7 +219,6 @@ browser.runtime.onMessage.addListener((message, sender) => {
         title: powershellCandidates[0]?.title || null,
         checked_at: new Date().toISOString()
       };
-      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY]);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
       const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
@@ -225,6 +257,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         [STORAGE_KEY]: records,
         [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
         [PROTOCOL_OBSERVATION_KEY]: observations,
+        [RECEIVE_DIAGNOSTIC_KEY]: receiveDiagnostics,
         [RESPONSE_FLOW_DIAGNOSTIC_KEY]: [
           ...(Array.isArray(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY]) ? stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] : []),
           ...flowEvents
