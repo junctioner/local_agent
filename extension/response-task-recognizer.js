@@ -43,9 +43,11 @@
           !["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()) ||
           typeof item.text !== "string") continue;
 
-      const script = item.text.trim();
+      // Preserve the captured code block byte-for-byte at the JavaScript string level.
+      // Use trim only to reject whitespace-only blocks; do not silently rewrite user-visible script.
+      const script = item.text;
       const currentIndex = blockIndex++;
-      if (!script || script.length > MAX_SCRIPT_LENGTH) continue;
+      if (!script.trim() || script.length > MAX_SCRIPT_LENGTH) continue;
 
       const taskId = makeTaskId(record.response_id, currentIndex, script);
       const title = titleFromScript(script, currentIndex);
