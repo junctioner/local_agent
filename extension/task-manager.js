@@ -1,7 +1,7 @@
 (() => {
   const TASK_STATES = new Set([
     "detected", "validating", "validated", "rejected", "pending_policy",
-    "pending_confirmation", "approved", "running", "succeeded", "failed",
+    "pending_confirmation", "review_approved", "approved", "running", "succeeded", "failed",
     "timed_out", "partially_completed", "cancelled", "interrupted",
     "result_ready", "draft_inserted", "user_review", "conflict"
   ]);
@@ -11,7 +11,8 @@
     validating: ["validated", "rejected"],
     validated: ["pending_policy", "rejected", "cancelled"],
     pending_policy: ["pending_confirmation", "rejected", "cancelled"],
-    pending_confirmation: ["approved", "rejected", "cancelled"],
+    pending_confirmation: ["review_approved", "rejected", "cancelled"],
+    review_approved: [],
     approved: ["running", "cancelled"],
     running: ["succeeded", "failed", "timed_out", "partially_completed", "interrupted"],
     succeeded: ["result_ready"],
