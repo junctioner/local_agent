@@ -47,7 +47,7 @@
     if (item.exists === false || typeof item.filename !== "string" || !item.filename.trim()) {
       return { failed: true, code: "DOWNLOADED_FILE_NOT_PRESENT" };
     }
-    if (Number.isFinite(item.fileSize) && item.fileSize <= 0) {
+    if (item.fileSize === 0) {
       return { failed: true, code: "DOWNLOADED_FILE_EMPTY" };
     }
     if (!/\.ps1$/i.test(item.filename)) {
