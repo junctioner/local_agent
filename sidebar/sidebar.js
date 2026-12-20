@@ -466,48 +466,57 @@ function renderTasks(tasks, observations = []) {
     ].join(" · ");
     card.append(title, status, detail);
 
-    // PowerShell code-block candidates must expose the exact captured script for human review.
-    // Render as textContent only; never interpret candidate content as HTML.
-    if (["pending_confirmation", "review_approved", "rejected"].includes(task.status) &&
-        task.source_kind === "powershell_code_block") {
+    // Both PowerShell code blocks and successfully saved .ps1 attachments use the same review controls.
+    // Any script/path text is rendered as textContent and is never interpreted as HTML.
+    const isPowerShellSource = ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
+    if (isPowerShellSource &&
+        ["pending_confirmation", "review_approved", "rejected"].includes(task.status)) {
       const provenance = document.createElement("div");
       provenance.className = "meta";
-      provenance.textContent = [
-        "响应：" + (task.response_id || "未知"),
-        "代码块：" + (Number.isInteger(task.block_index) ? task.block_index + 1 : "未知"),
-        "语言：" + (task.language || "PowerShell")
-      ].join(" · ");
+      provenance.textContent = task.source_kind === "powershell_code_block"
+        ? [
+            "响应：" + (task.response_id || "未知"),
+            "代码块：" + (Number.isInteger(task.block_index) ? task.block_index + 1 : "未知"),
+            "语言：" + (task.language || "PowerShell")
+          ].join(" · ")
+        : [
+            "来源：已保存的 .ps1 文件附件",
+            "文件：" + (task.source_file?.name || "未知文件名"),
+            "本地路径：" + (task.source_file?.local_path || task.task?.parameters?.script_path || "路径未读取")
+          ].join(" · ");
       card.append(provenance);
 
-      const scriptDetails = document.createElement("details");
-      scriptDetails.className = "powershell-script-details";
-      const scriptSummary = document.createElement("summary");
-      scriptSummary.textContent = "查看完整 PowerShell 脚本";
-      const scriptNode = document.createElement("pre");
-      scriptNode.className = "result-output";
-      scriptNode.textContent = typeof task.task?.parameters?.script === "string"
-        ? task.task.parameters.script
-        : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
-      scriptDetails.append(scriptSummary, scriptNode);
-      card.append(scriptDetails);
+      if (task.source_kind === "powershell_code_block") {
+        const scriptDetails = document.createElement("details");
+        scriptDetails.className = "powershell-script-details";
+        const scriptSummary = document.createElement("summary");
+        scriptSummary.textContent = "查看完整 PowerShell 脚本";
+        const scriptNode = document.createElement("pre");
+        scriptNode.className = "result-output";
+        scriptNode.textContent = typeof task.task?.parameters?.script === "string"
+          ? task.task.parameters.script
+          : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
+        scriptDetails.append(scriptSummary, scriptNode);
+        card.append(scriptDetails);
 
-      const copyScript = document.createElement("button");
-      copyScript.type = "button";
-      copyScript.className = "action-button";
-      copyScript.textContent = "复制脚本";
-      copyScript.addEventListener("click", async () => {
-        copyScript.disabled = true;
-        try {
-          await copyText(scriptNode.textContent);
-          copyScript.textContent = "已复制脚本";
-        } catch (error) {
-          copyScript.textContent = "复制失败";
-          console.error("CLEA PowerShell script copy failed", error);
-        } finally {
-          copyScript.disabled = false;
-        }
-      });
-      card.append(copyScript);
+        const copyScript = document.createElement("button");
+        copyScript.type = "button";
+        copyScript.className = "action-button";
+        copyScript.textContent = "复制脚本";
+        copyScript.addEventListener("click", async () => {
+          copyScript.disabled = true;
+          try {
+            await copyText(scriptNode.textContent);
+            copyScript.textContent = "已复制脚本";
+          } catch (error) {
+            copyScript.textContent = "复制失败";
+            console.error("CLEA PowerShell script copy failed", error);
+          } finally {
+            copyScript.disabled = false;
+          }
+        });
+        card.append(copyScript);
+      }
 
       if (task.status === "pending_confirmation") {
         const reviewActions = document.createElement("div");
