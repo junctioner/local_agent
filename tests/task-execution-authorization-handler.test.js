@@ -85,8 +85,8 @@ test("rejects tasks that have not passed manual review or were rejected", async 
 });
 
 test("rejects attachments and non-PowerShell tasks", async () => {
-  const attachment = validTask({ source_kind: "powershell_file_attachment" });
-  const nonPowerShell = validTask({ task: { executor: "git", action: "status", parameters: {} } });
+  const attachment = validTask({ task_id: "clea-ps-attachment-task-001", source_kind: "powershell_file_attachment" });
+  const nonPowerShell = validTask({ task_id: "clea-non-ps-task-0001", task: { executor: "git", action: "status", parameters: {} } });
   const { handler } = harness([attachment, nonPowerShell]);
   assert.equal((await handler(message(attachment.task_id), sender)).ok, false);
   assert.equal((await handler(message(nonPowerShell.task_id), sender)).ok, false);
