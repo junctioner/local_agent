@@ -160,3 +160,75 @@ test("one Assistant response can own independent code-block and saved-file tasks
   assert.ok(result.tasks.every(item => item.response_id === response.response_id));
   assert.ok(result.tasks.every(item => item.status === "pending_confirmation"));
 });
+
+
+test("PowerShell code blocks from one response persist independently and deduplicate on replay", () => {
+  const response = record("assistant:ps-multi-block");
+  const scripts = [
+    "Get-Host | Select-Object Name, Version",
+    "Get-Date"
+  ];
+  const candidates = scripts.map((script, blockIndex) => ({
+    status: "pending_confirmation",
+    task_id: "clea-ps-assistant-ps-multi-block-code-b" + blockIndex + "-fingerprint" + blockIndex,
+    title: "PowerShell block " + (blockIndex + 1),
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    block_index: blockIndex,
+    raw: script,
+    task: {
+      task_type: "command",
+      title: "PowerShell block " + (blockIndex + 1),
+      executor: "powershell",
+      action: "run_script",
+      parameters: { script },
+      confirmation: "required",
+      result_mode: "draft",
+      metadata: { source_kind: "powershell_code_block", response_id: response.response_id, block_index: blockIndex }
+    }
+  }));
+
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], candidates, response);
+  assert.equal(first.tasks.length, 2);
+  assert.equal(first.conflicts.length, 0);
+  assert.deepEqual(first.tasks.map(item => item.block_index), [0, 1]);
+  assert.deepEqual(first.tasks.map(item => item.task.parameters.script), scripts);
+  assert.ok(first.tasks.every(item => item.status === "pending_confirmation"));
+  assert.ok(first.tasks.every(item => item.source_kind === "powershell_code_block"));
+
+  const replay = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    first.tasks, first.conflicts, candidates,
+    record(response.response_id, "2026-12-09T10:01:00.000Z")
+  );
+  assert.equal(replay.tasks.length, 2);
+  assert.equal(replay.conflicts.length, 0);
+  assert.deepEqual(replay.tasks.map(item => item.seen_count), [1, 1]);
+  assert.deepEqual(replay.tasks.map(item => item.task.parameters.script), scripts);
+});
+
+test("revised PowerShell code in the same response creates a distinct task without overwriting the prior candidate", () => {
+  const response = record("assistant:ps-revised-block");
+  const makeCandidate = script => ({
+    status: "pending_confirmation",
+    task_id: "clea-ps-assistant-ps-revised-block-code-b0-" + script.length + "-" + script.replace(/\\W/g, ""),
+    title: "PowerShell script",
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    block_index: 0,
+    raw: script,
+    task: {
+      task_type: "command", title: "PowerShell script", executor: "powershell",
+      action: "run_script", parameters: { script }, confirmation: "required", result_mode: "draft"
+    }
+  });
+  const firstCandidate = makeCandidate("Get-Host");
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [firstCandidate], response);
+  const revisedCandidate = makeCandidate("Get-Date");
+  const second = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    first.tasks, first.conflicts, [revisedCandidate],
+    record(response.response_id, "2026-12-09T10:01:00.000Z")
+  );
+  assert.equal(second.tasks.length, 2);
+  assert.deepEqual(second.tasks.map(item => item.task.parameters.script).sort(), ["Get-Date", "Get-Host"]);
+  assert.ok(second.tasks.every(item => item.status === "pending_confirmation"));
+});
