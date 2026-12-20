@@ -7,6 +7,8 @@ const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
 const responseFlowNode = document.getElementById("response-flow-diagnostics");
+const clearResponseFlowDiagnosticsButton = document.getElementById("clear-response-flow-diagnostics");
+const responseFlowDiagnosticsStatusNode = document.getElementById("response-flow-diagnostics-status");
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
@@ -746,7 +748,28 @@ function renderResponseFlowDiagnostics(events) {
     card.className = "protocol-log";
     const heading = document.createElement("strong");
     heading.textContent = responseId;
-    card.append(heading);
+    const tools = document.createElement("div");
+    tools.className = "data-tools";
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "复制本组数据（" + items.length + " 条）";
+    copyButton.addEventListener("click", async () => {
+      copyButton.disabled = true;
+      try {
+        await copyText(JSON.stringify(items, null, 2));
+        copyButton.textContent = "已复制本组数据";
+      } catch (error) {
+        copyButton.textContent = "复制失败";
+        console.error("CLEA response flow diagnostic copy failed", error);
+      } finally {
+        window.setTimeout(() => {
+          copyButton.textContent = "复制本组数据（" + items.length + " 条）";
+          copyButton.disabled = false;
+        }, 1800);
+      }
+    });
+    tools.append(copyButton);
+    card.append(heading, tools);
     for (const event of items) {
       const line = document.createElement("div");
       line.className = "meta";
@@ -756,6 +779,28 @@ function renderResponseFlowDiagnostics(events) {
     responseFlowNode.append(card);
   }
 }
+
+clearResponseFlowDiagnosticsButton?.addEventListener("click", async () => {
+  if (!window.confirm("确定清空全部响应处理链路诊断数据吗？此操作不会清空原始响应数据或协议识别结果。")) return;
+  clearResponseFlowDiagnosticsButton.disabled = true;
+  if (responseFlowDiagnosticsStatusNode) {
+    responseFlowDiagnosticsStatusNode.textContent = "正在清空…";
+  }
+  try {
+    await browser.storage.local.set({ [RESPONSE_FLOW_DIAGNOSTIC_KEY]: [] });
+    renderResponseFlowDiagnostics([]);
+    if (responseFlowDiagnosticsStatusNode) {
+      responseFlowDiagnosticsStatusNode.textContent = "链路诊断数据已清空；其他数据未受影响";
+    }
+  } catch (error) {
+    if (responseFlowDiagnosticsStatusNode) {
+      responseFlowDiagnosticsStatusNode.textContent = "清空失败 · " + (error?.message || String(error));
+    }
+    console.error("CLEA response flow diagnostic clear failed", error);
+  } finally {
+    clearResponseFlowDiagnosticsButton.disabled = false;
+  }
+});
 
 async function load() {
   diagnosticState.loadStatus = "正在读取…";
