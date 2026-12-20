@@ -305,12 +305,14 @@ test("repeated response ingestion does not undo a PowerShell review decision", (
   const reviewed = manager.CLEA_TASK_TRANSITION(first.tasks[0], "review_approved", {
     actor: "user", action: "manual_review", decision: "approve", execution_started: false
   });
+  const reviewedTask = { ...reviewed.task, review_decision: "approve", execution_started: false };
   const replay = manager.CLEA_TASK_UPSERT_CANDIDATES(
-    [reviewed.task], [], [candidateRecord],
+    [reviewedTask], [], [candidateRecord],
     record("assistant:review-replay", "2026-12-09T10:01:00.000Z")
   );
   assert.equal(replay.tasks.length, 1);
   assert.equal(replay.tasks[0].status, "review_approved");
-  assert.equal(replay.tasks[0].review_decision, undefined);
+  assert.equal(replay.tasks[0].review_decision, "approve");
+  assert.equal(replay.tasks[0].execution_started, false);
   assert.equal(replay.tasks[0].task.parameters.script, "Get-Date");
 });
