@@ -7,6 +7,7 @@
     ACTIVE_TAB_PING: "CLEA_ACTIVE_TAB_PING",
     NATIVE_HOST_CHECK: "CLEA_NATIVE_HOST_CHECK",
     TASK_REVIEW: "CLEA_TASK_REVIEW",
+    TASK_EXECUTION_AUTHORIZE: "CLEA_TASK_EXECUTION_AUTHORIZE",
     NATIVE_TASK_SUBMIT: "CLEA_NATIVE_TASK_SUBMIT",
     NATIVE_TASK_QUERY: "CLEA_NATIVE_TASK_QUERY",
     NATIVE_TASK_RESULT_QUERY: "CLEA_NATIVE_TASK_RESULT_QUERY",
@@ -42,32 +43,21 @@
 
   function success(requestMessage, data = {}) {
     return {
-      version: VERSION,
-      type: "CLEA_MESSAGE_RESULT",
-      request_id: requestMessage.request_id,
-      request_type: requestMessage.type,
-      ok: true,
-      data
+      version: VERSION, type: "CLEA_MESSAGE_RESULT",
+      request_id: requestMessage.request_id, request_type: requestMessage.type,
+      ok: true, data
     };
   }
 
   function failure(requestMessage, code, message, details = {}) {
     return {
-      version: VERSION,
-      type: "CLEA_MESSAGE_RESULT",
-      request_id: requestMessage.request_id,
-      request_type: requestMessage.type,
-      ok: false,
-      error: { code, message, ...details }
+      version: VERSION, type: "CLEA_MESSAGE_RESULT",
+      request_id: requestMessage.request_id, request_type: requestMessage.type,
+      ok: false, error: { code, message, ...details }
     };
   }
 
   globalThis.CLEA_MESSAGE_CONTRACT = Object.freeze({
-    VERSION,
-    TYPES,
-    request,
-    isRequest,
-    success,
-    failure
+    VERSION, TYPES, request, isRequest, success, failure
   });
 })();
