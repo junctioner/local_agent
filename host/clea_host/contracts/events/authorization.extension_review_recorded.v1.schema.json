@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.extension_review_recorded/v1",
+  "title": "authorization.extension_review_recorded@1",
+  "type": "object",
+  "event_type": "authorization.extension_review_recorded",
+  "event_schema_version": 1,
+  "properties": {
+    "authorization_record_id": {"type": "string", "minLength": 16, "maxLength": 128},
+    "review_decision": {"const": "approve"},
+    "reviewer_id": {"type": "string", "minLength": 1, "maxLength": 128},
+    "reviewed_at_utc": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
+    "authorization_received_at_utc": {"type": "string", "format": "date-time", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"},
+    "review_evidence_source": {"const": "firefox_extension"},
+    "interaction_verification": {"const": "unverified_extension_assertion"},
+    "source_kind": {"const": "powershell_code_block"},
+    "script_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "task_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "execution_started": {"const": false},
+    "execution_enabled": {"const": false}
+  },
+  "required": ["authorization_record_id","review_decision","reviewer_id","reviewed_at_utc","authorization_received_at_utc","review_evidence_source","interaction_verification","source_kind","script_sha256","task_digest","execution_started","execution_enabled"],
+  "additionalProperties": false
+}
