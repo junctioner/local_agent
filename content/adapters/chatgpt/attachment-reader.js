@@ -26,8 +26,8 @@
 
   function numberOf(value) {
     if (value == null || value === "") return null;
-    const normalized = String(value).replace(/[,\\s]/g, "");
-    if (!/^\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
+    const normalized = String(value).replace(/[,\s]/g, "");
+    if (!/^\d+(?:\.\d+)?$/.test(normalized)) return null;
     const number = Number(normalized);
     return Number.isFinite(number) ? number : null;
   }
@@ -39,7 +39,7 @@
       node.getAttribute("aria-label") ||
       link?.getAttribute("aria-label") ||
       textOf(node);
-    return (raw || "").replace(/\\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH);
+    return (raw || "").replace(/\s+/g, " ").trim().slice(0, MAX_NAME_LENGTH);
   }
 
   function readAttachment(node) {
@@ -88,7 +88,7 @@
   }
 
   function fileNameHint(value) {
-    const match = String(value || "").match(/[A-Za-z0-9 _.-]+\\.ps1\\b/i);
+    const match = String(value || "").match(/[A-Za-z0-9 _.-]+\.ps1\b/i);
     return match ? match[0].trim().slice(0, MAX_NAME_LENGTH) : null;
   }
 
