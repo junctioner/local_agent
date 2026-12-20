@@ -108,6 +108,57 @@ class PowerShellExecutionEligibilityTests(unittest.TestCase):
         result = self.inspect(canonical_payload_json='[]')
         self.assertEqual(result.code, 'TASK_PAYLOAD_INVALID')
 
+class NativeHostPowerShellEligibilityIntegrationTests(unittest.TestCase):
+    def test_runtime_checks_the_persisted_current_task_revision(self):
+        import tempfile
+        from pathlib import Path
+        from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+
+        script = 'Get-Host | Select-Object Name, Version\n'
+        task = {
+            'protocol': 'CLEA',
+            'version': '1.0',
+            'task_id': 'clea-ps-host-0001',
+            'task_type': 'command',
+            'title': 'Inspect PowerShell host',
+            'executor': 'powershell',
+            'action': 'run_script',
+            'parameters': {'script': script},
+            'confirmation': 'required',
+            'result_mode': 'draft',
+            'metadata': {'source_kind': 'powershell_code_block'},
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = NativeHostTaskIntakeRuntime(Path(directory) / 'state.sqlite3')
+            receipt = runtime.submit(task)
+            self.assertTrue(receipt['accepted'])
+            script_digest = hashlib.sha256(script.encode('utf-8')).hexdigest()
+            result = runtime.inspect_powershell_execution_eligibility(
+                task_id=task['task_id'],
+                expected_task_digest=receipt['task_digest'],
+                expected_script_sha256=script_digest,
+            )
+            self.assertTrue(result['found'])
+            self.assertTrue(result['eligible'])
+            self.assertEqual(result['request_revision'], 1)
+            self.assertFalse(result['execution_enabled'])
+            self.assertFalse(result['execution_started'])
+
+    def test_runtime_rejects_missing_task_without_bootstrapping_new_database(self):
+        import tempfile
+        from pathlib import Path
+        from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = NativeHostTaskIntakeRuntime(Path(directory) / 'state.sqlite3')
+            result = runtime.inspect_powershell_execution_eligibility(
+                task_id='clea-ps-host-missing',
+                expected_task_digest='a' * 64,
+                expected_script_sha256='b' * 64,
+            )
+            self.assertFalse(result['found'])
+            self.assertEqual(result['code'], 'TASK_NOT_FOUND')
+
 
 if __name__ == '__main__':
     unittest.main()
