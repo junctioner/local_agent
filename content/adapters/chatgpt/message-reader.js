@@ -314,6 +314,16 @@
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
+    let attachmentDiscovery = null;
+    if (role === "assistant" && typeof globalThis.CLEA_DIAGNOSE_ATTACHMENTS === "function") {
+      try {
+        attachmentDiscovery = globalThis.CLEA_DIAGNOSE_ATTACHMENTS(element);
+      } catch (error) {
+        console.warn?.("[CLEA][AttachmentDiscovery] failed", {
+          message: String(error?.message || error).slice(0, 240)
+        });
+      }
+    }
     // 仅记录内容结构摘要，不输出响应正文，便于追踪 DOM 提取阶段的数据形态。
     if (role === "assistant") console.info("[CLEA][Trace][message-reader]", {
       response_id: responseId,
@@ -347,6 +357,7 @@
       completion_status: role !== "assistant" ? "not_applicable" : isGenerating ? "streaming" : "unconfirmed",
       captured_at: new Date().toISOString(),
       content,
+      attachment_discovery: attachmentDiscovery,
       target_blocks_schema_version: targetBlockResult.schema_version,
       target_blocks: targetBlocks,
       content_hash: (hash >>> 0).toString(16),
