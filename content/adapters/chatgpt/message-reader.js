@@ -154,7 +154,7 @@
             : "url:" + (item.url || "") + "|name:" + (item.name || "");
           const known = new Set(content.filter(item => item?.type === "file").map(identity));
           for (const item of attachments) {
-            if (item?.type !== "file" || !/\\.ps1$/i.test(String(item.name || ""))) continue;
+            if (item?.type !== "file" || !/\.ps1$/i.test(String(item.name || ""))) continue;
             if (!item.url && !item.attachment_id) continue;
             const key = identity(item);
             if (known.has(key)) continue;
