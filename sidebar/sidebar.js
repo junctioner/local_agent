@@ -461,6 +461,49 @@ function renderTasks(tasks, observations = []) {
     ].join(" · ");
     card.append(title, status, detail);
 
+    // PowerShell code-block candidates must expose the exact captured script for human review.
+    // Render as textContent only; never interpret candidate content as HTML.
+    if (task.status === "pending_confirmation" && task.source_kind === "powershell_code_block") {
+      const provenance = document.createElement("div");
+      provenance.className = "meta";
+      provenance.textContent = [
+        "响应：" + (task.response_id || "未知"),
+        "代码块：" + (Number.isInteger(task.block_index) ? task.block_index + 1 : "未知"),
+        "语言：" + (task.language || "PowerShell")
+      ].join(" · ");
+      card.append(provenance);
+
+      const scriptDetails = document.createElement("details");
+      scriptDetails.className = "powershell-script-details";
+      const scriptSummary = document.createElement("summary");
+      scriptSummary.textContent = "查看完整 PowerShell 脚本";
+      const scriptNode = document.createElement("pre");
+      scriptNode.className = "result-output";
+      scriptNode.textContent = typeof task.task?.parameters?.script === "string"
+        ? task.task.parameters.script
+        : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
+      scriptDetails.append(scriptSummary, scriptNode);
+      card.append(scriptDetails);
+
+      const copyScript = document.createElement("button");
+      copyScript.type = "button";
+      copyScript.className = "action-button";
+      copyScript.textContent = "复制脚本";
+      copyScript.addEventListener("click", async () => {
+        copyScript.disabled = true;
+        try {
+          await copyText(scriptNode.textContent);
+          copyScript.textContent = "已复制脚本";
+        } catch (error) {
+          copyScript.textContent = "复制失败";
+          console.error("CLEA PowerShell script copy failed", error);
+        } finally {
+          copyScript.disabled = false;
+        }
+      });
+      card.append(copyScript);
+    }
+
     if (task.host_receipt?.status === "received") {
       const receipt = document.createElement("div");
       receipt.className = "meta";
