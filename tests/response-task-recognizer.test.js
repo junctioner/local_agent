@@ -73,3 +73,14 @@ test("空代码块和超长代码块被忽略", () => {
   ]));
   assert.equal(result.candidates.length, 0);
 });
+
+
+test("不同内容的同一代码块位置生成不同 task_id，相同内容保持稳定", () => {
+  const first = recognize(record([{ type: "code", language: "powershell", text: "Get-Host" }])).candidates[0];
+  const repeated = recognize(record([{ type: "code", language: "powershell", text: "Get-Host" }])).candidates[0];
+  const revised = recognize(record([{ type: "code", language: "powershell", text: "Get-Date" }])).candidates[0];
+
+  assert.equal(first.task_id, repeated.task_id);
+  assert.notEqual(first.task_id, revised.task_id);
+  assert.match(first.task_id, /-code-b0-[a-f0-9]{8}$/);
+});
