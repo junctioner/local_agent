@@ -196,12 +196,27 @@ browser.runtime.onMessage.addListener((message, sender) => {
         { extracted_count: codeSegments.length,
           blocks: codeSegments.map((item, index) => ({ index, language: item.language || null, text_length: item.text.length })) });
       flowPush("N06A_PS1_ATTACHMENT_ACQUISITION",
-        { ps1_attachment_count: ps1Acquisition.results.length },
-        { results: ps1Acquisition.results.map(item => ({
-          name: item.name || null, status: item.status, code: item.code || null,
-          reused: Boolean(item.reused), download_id: item.download_id || null,
-          local_path: item.local_path || null
-        })), saved_candidate_count: fileCandidates.length });
+        {
+          ps1_attachment_count: ps1Acquisition.results.length,
+          attachment_discovery: record.attachment_discovery || null
+        },
+        {
+          results: ps1Acquisition.results.map(item => ({
+            name: item.name || null, status: item.status, code: item.code || null,
+            reused: Boolean(item.reused), download_id: item.download_id || null,
+            local_path: item.local_path || null
+          })),
+          discovery_summary: record.attachment_discovery ? {
+            anchor_count: record.attachment_discovery.anchor_count,
+            explicit_file_marker_count: record.attachment_discovery.explicit_file_marker_count,
+            download_anchor_count: record.attachment_discovery.download_anchor_count,
+            sandbox_anchor_count: record.attachment_discovery.sandbox_anchor_count,
+            ordinary_http_link_count: record.attachment_discovery.ordinary_http_link_count,
+            filename_text_only_count: record.attachment_discovery.filename_text_only_count,
+            code_block_filename_reference_count: record.attachment_discovery.code_block_filename_reference_count
+          } : null,
+          saved_candidate_count: fileCandidates.length
+        });
       const powershellBlocks = codeSegments.filter(item => ["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()));
       flowPush("N07_LANGUAGE_DETECTION",
         { code_block_count: codeSegments.length },
