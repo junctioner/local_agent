@@ -70,14 +70,21 @@
   }
 
   function collectAttachments(root) {
-    const found = new Map();
+    const found = [];
+    const identities = new Set();
     for (const node of root.querySelectorAll(FILE_SELECTORS)) {
       const item = readAttachment(node);
       if (!item) continue;
-      const key = item.attachment_id ? "id:" + item.attachment_id : item.url ? "url:" + item.url : "name:" + (item.name || "");
-      if (!found.has(key)) found.set(key, item);
+      const keys = [
+        item.attachment_id ? "id:" + item.attachment_id : null,
+        item.url ? "url:" + item.url : null,
+        item.name ? "name:" + item.name : null
+      ].filter(Boolean);
+      if (keys.some(key => identities.has(key))) continue;
+      found.push(item);
+      for (const key of keys) identities.add(key);
     }
-    return [...found.values()];
+    return found;
   }
 
   function fileNameHint(value) {
