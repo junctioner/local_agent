@@ -107,7 +107,8 @@
       const rawHref = anchor.getAttribute("href") || anchor.href || "";
       const parsed = parsedUrl(rawHref);
       const download = anchor.getAttribute("download");
-      const name = fileNameHint(download || anchor.getAttribute("aria-label") || textOf(anchor));
+      const name = fileNameHint(download) || fileNameHint(anchor.getAttribute("aria-label")) ||
+        fileNameHint(textOf(anchor)) || fileNameHint(parsed?.pathname);
       let classification = "ordinary_link";
       if (download !== null) classification = "download_anchor";
       else if (parsed?.protocol === "sandbox:") classification = "sandbox_anchor";
