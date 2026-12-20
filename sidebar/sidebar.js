@@ -436,9 +436,11 @@ function renderTasks(tasks, observations = []) {
         : "Windows 已登记（未执行）")
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-        : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
-          ? "PowerShell 候选 · 待人工审核（未执行）"
-          : task.status === "pending_policy"
+        : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
+          ? "PowerShell 文件候选 · 已保存 · 待人工审核（未执行）"
+          : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
+            ? "PowerShell 候选 · 待人工审核（未执行）"
+            : task.status === "pending_policy"
             ? "策略候选匹配（未获执行授权）"
             : task.status === "conflict"
             ? "task_id 冲突（禁止执行）"
@@ -449,9 +451,13 @@ function renderTasks(tasks, observations = []) {
     detail.className = "meta";
     detail.textContent = [
       task.task_id || "无 task_id",
-      task.source_kind === "powershell_code_block"
-        ? "来源：PowerShell 代码块；仅保存候选，不会执行"
-        : (policyDecision?.message || task.error || "等待后续本地策略检查")
+      task.source_kind === "powershell_file_attachment"
+        ? "来源：ChatGPT .ps1 附件；已保存：" +
+          (task.source_file?.local_path || task.task?.parameters?.script_path || "本地路径未读取") +
+          "；仅保存候选，不会执行"
+        : task.source_kind === "powershell_code_block"
+          ? "来源：PowerShell 代码块；仅保存候选，不会执行"
+          : (policyDecision?.message || task.error || "等待后续本地策略检查")
     ].join(" · ");
     card.append(title, status, detail);
 
