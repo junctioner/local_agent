@@ -96,7 +96,8 @@
 
   function makeCandidate(record, attachment, attachmentIndex, saved) {
     const responseToken = token(record.response_id);
-    const taskId = "clea-ps-file-" + responseToken + "-a" + attachmentIndex;
+    const attachmentIdentity = attachment.attachment_id || attachment.name || "attachment";
+    const taskId = "clea-ps-file-" + responseToken + "-a" + attachmentIndex + "-" + fingerprint(attachmentIdentity + "|" + attachmentIndex);
     const title = "PowerShell 文件：" + attachment.name;
     const sourceFile = {
       name: attachment.name,
