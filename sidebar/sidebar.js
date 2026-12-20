@@ -426,7 +426,8 @@ function renderTasks(tasks, observations = []) {
     title.textContent = task.title || "未命名任务";
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
-    const statusClass = ["validated", "review_approved"].includes(task.status) ? "validated"
+    const statusClass = task.status === "validated" ? "validated"
+      : task.status === "review_approved" ? "review-approved"
       : ["pending_policy", "pending_confirmation"].includes(task.status) ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
