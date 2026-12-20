@@ -74,7 +74,7 @@
     for (const node of root.querySelectorAll(FILE_SELECTORS)) {
       const item = readAttachment(node);
       if (!item) continue;
-      const key = [item.attachment_id || "", item.url || "", item.name || ""].join("|");
+      const key = item.attachment_id ? "id:" + item.attachment_id : item.url ? "url:" + item.url : "name:" + (item.name || "");
       if (!found.has(key)) found.set(key, item);
     }
     return [...found.values()];
@@ -121,8 +121,7 @@
       return Boolean(fileNameHint(textOf(node))) && !node.querySelector?.("a[href],a[download]");
     });
     const codeFilenameRefs = elements.filter(node =>
-      (node.tagName === "PRE" || node.tagName === "CODE") &&
-      Boolean(fileNameHint(textOf(node)))
+      node.tagName === "PRE" && Boolean(fileNameHint(textOf(node)))
     );
 
     return {
