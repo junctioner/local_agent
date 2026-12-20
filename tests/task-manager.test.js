@@ -232,3 +232,54 @@ test("revised PowerShell code in the same response creates a distinct task witho
   assert.deepEqual(second.tasks.map(item => item.task.parameters.script).sort(), ["Get-Date", "Get-Host"]);
   assert.ok(second.tasks.every(item => item.status === "pending_confirmation"));
 });
+
+
+test("PowerShell manual review approval is terminal and does not advance to execution", () => {
+  const script = "Get-Host | Select-Object Name, Version";
+  const candidateRecord = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-review-approval-001",
+    title: "PowerShell candidate",
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    raw: script,
+    task: {
+      task_type: "command", title: "PowerShell candidate", executor: "powershell",
+      action: "run_script", parameters: { script },
+      confirmation: "required", result_mode: "draft"
+    }
+  };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [], [], [candidateRecord], record("assistant:review-approval")
+  );
+  const approved = manager.CLEA_TASK_TRANSITION(first.tasks[0], "review_approved", {
+    actor: "user", action: "manual_review", decision: "approve", execution_started: false
+  });
+  assert.equal(approved.ok, true);
+  assert.equal(approved.task.status, "review_approved");
+  assert.equal(approved.task.state_history.at(-1).details.execution_started, false);
+  assert.equal(manager.CLEA_TASK_TRANSITION(approved.task, "running").ok, false);
+});
+
+test("PowerShell manual rejection moves a pending candidate to rejected", () => {
+  const candidateRecord = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-review-rejection-001",
+    title: "PowerShell candidate",
+    source_kind: "powershell_code_block",
+    task: {
+      task_type: "command", title: "PowerShell candidate", executor: "powershell",
+      action: "run_script", parameters: { script: "Get-Date" },
+      confirmation: "required", result_mode: "draft"
+    }
+  };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [], [], [candidateRecord], record("assistant:review-rejection")
+  );
+  const rejected = manager.CLEA_TASK_TRANSITION(first.tasks[0], "rejected", {
+    actor: "user", action: "manual_review", decision: "reject", execution_started: false
+  });
+  assert.equal(rejected.ok, true);
+  assert.equal(rejected.task.status, "rejected");
+  assert.equal(rejected.task.state_history.at(-1).details.execution_started, false);
+});
