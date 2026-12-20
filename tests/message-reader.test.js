@@ -279,7 +279,7 @@ test("merges explicit PS1 attachment-reader records into captured content", () =
     {
       type: "file", name: "setup.ps1", url: "https://files.example.com/setup.ps1",
       mime_type: "text/plain", size_bytes: 128, attachment_id: "att-ps1-1",
-      acquisition_status: "metadata_only", acquisition_method: "dom"
+      acquisition_status: "metadata_only", acquisition_method: "attachment_reader"
     }
   ]);
 });
