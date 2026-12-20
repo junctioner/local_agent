@@ -153,9 +153,10 @@ test("one Assistant response can own independent code-block and saved-file tasks
   assert.equal(result.tasks.length, 2);
   assert.equal(result.conflicts.length, 0);
   assert.notEqual(result.tasks[0].task_id, result.tasks[1].task_id);
-  assert.deepEqual(result.tasks.map(item => item.source_kind).sort(), [
-    "powershell_code_block", "powershell_file_attachment"
-  ]);
+  assert.equal(
+    result.tasks.map(item => item.source_kind).sort().join(","),
+    "powershell_code_block,powershell_file_attachment"
+  );
   assert.ok(result.tasks.every(item => item.response_id === response.response_id));
   assert.ok(result.tasks.every(item => item.status === "pending_confirmation"));
 });
