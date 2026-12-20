@@ -122,8 +122,15 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record) || {
         candidates: [], code: "RECOGNIZER_UNAVAILABLE"
       };
-      const powershellCandidates = Array.isArray(powershellRecognition.candidates)
+      const codeCandidates = Array.isArray(powershellRecognition.candidates)
         ? powershellRecognition.candidates : [];
+      // .ps1 文件必须先由 downloads API 保存完成；只有确认本地文件存在后才产生任务候选。
+      const ps1Acquisition = await globalThis.CLEA_ACQUIRE_PS1_ATTACHMENT_CANDIDATES?.(record) || {
+        candidates: [], results: [], code: "PS1_ACQUIRER_UNAVAILABLE"
+      };
+      const fileCandidates = Array.isArray(ps1Acquisition.candidates)
+        ? ps1Acquisition.candidates : [];
+      const powershellCandidates = [...codeCandidates, ...fileCandidates];
       const diagnostic = {
         outcome: powershellCandidates.length ? "pending_confirmation" : "not_recognized",
         code: powershellCandidates.length ? "POWERSHELL_CANDIDATE_PENDING_REVIEW" : powershellRecognition.code,
@@ -188,6 +195,13 @@ browser.runtime.onMessage.addListener((message, sender) => {
         { code_segment_count: codeSegments.length },
         { extracted_count: codeSegments.length,
           blocks: codeSegments.map((item, index) => ({ index, language: item.language || null, text_length: item.text.length })) });
+      flowPush("N06A_PS1_ATTACHMENT_ACQUISITION",
+        { ps1_attachment_count: ps1Acquisition.results.length },
+        { results: ps1Acquisition.results.map(item => ({
+          name: item.name || null, status: item.status, code: item.code || null,
+          reused: Boolean(item.reused), download_id: item.download_id || null,
+          local_path: item.local_path || null
+        })), saved_candidate_count: fileCandidates.length });
       const powershellBlocks = codeSegments.filter(item => ["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()));
       flowPush("N07_LANGUAGE_DETECTION",
         { code_block_count: codeSegments.length },
@@ -205,6 +219,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
           powershell_recognition_code: powershellRecognition.code || null },
         { powershell_command_detected: powershellCommands.length > 0,
           powershell_candidate_count: powershellCandidates.length,
+          code_block_candidate_count: codeCandidates.length,
+          saved_file_candidate_count: fileCandidates.length,
           task_candidate_created: powershellCandidates.length > 0,
           candidate_status: powershellCandidates.length ? "pending_confirmation" : null });
       const diagnosticRecord = {
@@ -221,7 +237,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
       };
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
-      const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
+      const enrichedRecord = {
+        ...record,
+        protocol_diagnostic: diagnosticRecord,
+        ps1_attachment_acquisition: ps1Acquisition.results
+      };
       if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
       else records.push(enrichedRecord);
       records.sort((a, b) =>
