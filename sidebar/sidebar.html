@@ -48,6 +48,10 @@
   <fieldset class="data-fieldset response-flow-section">
     <legend><button class="fieldset-toggle" type="button" aria-expanded="false" aria-controls="response-flow-diagnostics-content"><span class="collapse-icon" aria-hidden="true"></span><span>响应处理链路诊断（只读）</span></button></legend>
     <div id="response-flow-diagnostics-content" class="fieldset-content" hidden>
+      <div class="data-tools">
+        <button id="clear-response-flow-diagnostics" type="button">清空链路诊断数据</button>
+        <span id="response-flow-diagnostics-status" role="status">可单独复制每组响应的诊断数据；清空仅影响链路诊断记录</span>
+      </div>
       <div id="response-flow-diagnostics"><p class="empty">等待响应处理链路数据……</p></div>
     </div>
   </fieldset>
