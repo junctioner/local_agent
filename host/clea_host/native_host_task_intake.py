@@ -134,6 +134,51 @@ class NativeHostTaskIntakeRuntime:
             "execution_enabled": False,
         }
 
+    def inspect_powershell_execution_eligibility(
+        self, *, task_id: str, expected_task_digest: str,
+        expected_script_sha256: str,
+    ) -> dict[str, Any]:
+        """Check a persisted current revision; never authorizes or executes it."""
+        from .application.powershell_execution_eligibility import (
+            inspect_powershell_execution_eligibility,
+        )
+        from .domain.identifiers import TaskId
+
+        try:
+            checked_task_id = TaskId(task_id).value
+        except (TypeError, ValueError):
+            return {"found": False, "eligible": False, "code": "TASK_ID_INVALID"}
+
+        with self._read_uow_factory() as uow:
+            row = uow.connection.execute(
+                """SELECT r.request_revision, r.task_digest, r.canonical_payload_json,
+                          r.source_type
+                   FROM tasks t JOIN task_revisions r
+                     ON r.task_id=t.task_id AND r.request_revision=t.current_revision
+                   WHERE t.task_id=?""",
+                (checked_task_id,),
+            ).fetchone()
+        if row is None:
+            return {"found": False, "eligible": False, "code": "TASK_NOT_FOUND"}
+
+        result = inspect_powershell_execution_eligibility(
+            canonical_payload_json=row["canonical_payload_json"],
+            stored_task_digest=row["task_digest"],
+            expected_task_digest=expected_task_digest,
+            source_type=row["source_type"],
+            expected_script_sha256=expected_script_sha256,
+        )
+        return {
+            "found": True,
+            "eligible": result.eligible,
+            "code": result.code,
+            "task_id": checked_task_id,
+            "request_revision": row["request_revision"],
+            "task_digest": result.task_digest,
+            "script_sha256": result.script_sha256,
+            "execution_enabled": False,
+            "execution_started": False,
+        }
     def register_result(self, *, task_id: str, payload: dict[str, Any],
                         result_kind: str = "host_observation") -> dict[str, Any]:
         """Register a Host-originated observation; never marks execution verified."""
