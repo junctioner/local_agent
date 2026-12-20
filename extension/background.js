@@ -118,15 +118,19 @@ browser.runtime.onMessage.addListener((message, sender) => {
           starts_with_json: typeof item?.text === "string" ? item.text.trimStart().startsWith("{") : false
         })) : []
       });
-      const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
-        outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
-      };
-      // 普通 PowerShell 代码块走内容识别路径，不依赖 CLEA-RESPONSE JSON 封套。
+      // 只根据响应中的实际内容格式识别 PowerShell 代码块；不再调用 JSON 协议解析器。
       const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record) || {
         candidates: [], code: "RECOGNIZER_UNAVAILABLE"
       };
       const powershellCandidates = Array.isArray(powershellRecognition.candidates)
         ? powershellRecognition.candidates : [];
+      const diagnostic = {
+        outcome: powershellCandidates.length ? "pending_confirmation" : "not_recognized",
+        code: powershellCandidates.length ? "POWERSHELL_CANDIDATE_PENDING_REVIEW" : powershellRecognition.code,
+        reason: powershellCandidates.length
+          ? "识别到 PowerShell 代码块；候选仅待人工审核，不会执行。"
+          : "当前响应未识别到受支持的 PowerShell 代码块。"
+      };
       // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
       console.info("[CLEA][Trace][background:parse-result]", {
         response_id: record.response_id,
@@ -164,11 +168,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
         { powershell_block_count: powershellBlocks.length },
         { command_count: powershellCommands.length, commands: powershellCommands });
       flowPush("N09_RECOGNITION_RESULT",
-        { parser_outcome: diagnostic.outcome, parser_code: diagnostic.code,
+        { recognition_outcome: diagnostic.outcome, recognition_code: diagnostic.code,
           powershell_recognition_code: powershellRecognition.code || null },
         { powershell_command_detected: powershellCommands.length > 0,
           powershell_candidate_count: powershellCandidates.length,
-          task_candidate_created: diagnostic.outcome === "validated" || powershellCandidates.length > 0,
+          task_candidate_created: powershellCandidates.length > 0,
           candidate_status: powershellCandidates.length ? "pending_confirmation" : null });
       const diagnosticRecord = {
         response_id: record.response_id,
@@ -178,8 +182,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
         outcome: diagnostic.outcome,
         code: diagnostic.code,
         reason: diagnostic.reason,
-        task_id: diagnostic.candidate?.task_id || diagnostic.observation?.task_id || null,
-        title: diagnostic.candidate?.title || diagnostic.observation?.title || null,
+        task_id: powershellCandidates[0]?.task_id || null,
+        title: powershellCandidates[0]?.title || null,
         checked_at: new Date().toISOString()
       };
       const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY]);
@@ -227,10 +231,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         ].slice(-500)
       });
       // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
-      const candidates = [
-        ...(diagnostic.outcome === "validated" ? [diagnostic.candidate] : []),
-        ...powershellCandidates
-      ];
+      const candidates = powershellCandidates;
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
         taskStore[TASK_STORAGE_KEY] || [],
