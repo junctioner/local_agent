@@ -113,3 +113,49 @@ test("PowerShell response candidates remain pending manual confirmation", () => 
   assert.equal(result.tasks[0].task.parameters.script, script);
   assert.equal(result.tasks[0].policy_evaluation, undefined);
 });
+
+
+test("one Assistant response can own independent code-block and saved-file tasks", () => {
+  const response = record("assistant:multi-task-response");
+  const code = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-assistant-multi-task-response-code-b0-a1b2c3d4",
+    title: "PowerShell 代码块",
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    block_index: 0,
+    raw: "Get-Host",
+    task: {
+      task_type: "command", title: "PowerShell 代码块", executor: "powershell",
+      action: "run_script", parameters: { script: "Get-Host" },
+      confirmation: "required", result_mode: "draft",
+      metadata: { source_kind: "powershell_code_block", response_id: response.response_id }
+    }
+  };
+  const filePath = "C:/Users/test/Downloads/CLEA/scripts/setup.ps1";
+  const file = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-file-assistant-multi-task-response-a1-d4c3b2a1",
+    title: "PowerShell 文件：setup.ps1",
+    source_kind: "powershell_file_attachment",
+    language: "powershell",
+    source_file: { name: "setup.ps1", local_path: filePath, acquisition_status: "saved" },
+    raw: filePath,
+    task: {
+      task_type: "command", title: "PowerShell 文件：setup.ps1", executor: "powershell",
+      action: "run_script_file", parameters: { script_path: filePath },
+      confirmation: "required", result_mode: "draft",
+      metadata: { source_kind: "powershell_file_attachment", response_id: response.response_id }
+    }
+  };
+
+  const result = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [code, file], response);
+  assert.equal(result.tasks.length, 2);
+  assert.equal(result.conflicts.length, 0);
+  assert.notEqual(result.tasks[0].task_id, result.tasks[1].task_id);
+  assert.deepEqual(result.tasks.map(item => item.source_kind).sort(), [
+    "powershell_code_block", "powershell_file_attachment"
+  ]);
+  assert.ok(result.tasks.every(item => item.response_id === response.response_id));
+  assert.ok(result.tasks.every(item => item.status === "pending_confirmation"));
+});
