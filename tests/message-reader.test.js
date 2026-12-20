@@ -41,7 +41,7 @@ const txt = value => new Node("#text", [], {}, value);
 function read(root, attachmentReader) {
   const sandbox = {
     CLEA_READ_ATTACHMENTS: attachmentReader,
-    console: { warn() {} },
+    console: Object.create(console),
     CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["[data-testid='stop-button']"] },
     document: { querySelectorAll: () => [root], querySelector: () => null },
     location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
