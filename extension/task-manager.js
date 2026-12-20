@@ -12,7 +12,8 @@
     validated: ["pending_policy", "rejected", "cancelled"],
     pending_policy: ["pending_confirmation", "rejected", "cancelled"],
     pending_confirmation: ["review_approved", "rejected", "cancelled"],
-    review_approved: [],
+    // A second, explicit user action is required to authorize execution.
+    review_approved: ["approved"],
     approved: ["running", "cancelled"],
     running: ["succeeded", "failed", "timed_out", "partially_completed", "interrupted"],
     succeeded: ["result_ready"],
@@ -70,8 +71,6 @@
     })) : [];
     const conflicts = Array.isArray(existingConflicts) ? [...existingConflicts] : [];
 
-    // Reconcile response-scoped rejected placeholders on each response update.
-    // This prevents a transient incomplete streaming block from remaining after completion.
     tasks = tasks.filter(task => !(
       task.status === "rejected" &&
       task.response_id === responseId &&
@@ -84,46 +83,32 @@
       if (!isValid) {
         const key = "rejected:" + responseId + ":block:" + index;
         tasks.push({
-          task_key: key,
-          response_id: responseId,
-          source_response_ids: [responseId],
-          conversation_id: record.conversation_id || null,
-          role: record.role,
-          title: candidate.title || "未命名任务",
-          task_id: candidate.task_id || null,
-          status: "rejected",
-          error: candidate.error || "协议结构验证失败",
-          task: null,
-          raw: candidate.raw || "",
-          first_seen_at: now,
-          last_seen_at: now,
-          updated_at: now
+          task_key: key, response_id: responseId, source_response_ids: [responseId],
+          conversation_id: record.conversation_id || null, role: record.role,
+          title: candidate.title || "未命名任务", task_id: candidate.task_id || null,
+          status: "rejected", error: candidate.error || "协议结构验证失败",
+          task: null, raw: candidate.raw || "", first_seen_at: now,
+          last_seen_at: now, updated_at: now
         });
         return;
       }
 
       const taskId = candidate.task_id;
       const fingerprint = canonicalize(candidate.task);
-      // Rejected parser records are not canonical tasks and cannot reserve a task_id.
       const existing = tasks.find(task =>
         task.task_id === taskId && task.status !== "conflict" && task.task
       );
 
       if (existing) {
-        // Migrate M2.1 records that predate task_fingerprint.
         if (canonicalize(existing.task) !== fingerprint) {
           const conflictKey = taskId + ":" + fingerprint;
           if (!conflicts.some(item => item.conflict_key === conflictKey)) {
             conflicts.push({
-              conflict_key: conflictKey,
-              task_key: "conflict:" + conflictKey,
-              task_id: taskId,
-              title: candidate.title || "任务 ID 冲突",
+              conflict_key: conflictKey, task_key: "conflict:" + conflictKey,
+              task_id: taskId, title: candidate.title || "任务 ID 冲突",
               status: "conflict",
               error: "相同 task_id 对应不同任务内容；原任务未被覆盖，冲突任务禁止执行。",
-              response_id: responseId,
-              raw: candidate.raw || "",
-              detected_at: now
+              response_id: responseId, raw: candidate.raw || "", detected_at: now
             });
           }
           return;
@@ -136,25 +121,15 @@
       }
 
       tasks.push({
-        task_key: taskId,
-        response_id: responseId,
-        source_response_ids: [responseId],
-        conversation_id: record.conversation_id || null,
-        role: record.role,
-        title: candidate.title || "未命名任务",
-        task_id: taskId,
-        status: candidate.status,
-        error: null,
-        source_kind: candidate.source_kind || null,
+        task_key: taskId, response_id: responseId, source_response_ids: [responseId],
+        conversation_id: record.conversation_id || null, role: record.role,
+        title: candidate.title || "未命名任务", task_id: taskId,
+        status: candidate.status, error: null, source_kind: candidate.source_kind || null,
         language: candidate.language || null,
         block_index: Number.isInteger(candidate.block_index) ? candidate.block_index : null,
-        source_file: candidate.source_file || null,
-        task: candidate.task,
-        raw: candidate.raw || "",
-        first_seen_at: now,
-        last_seen_at: now,
-        updated_at: now,
-        seen_count: 1,
+        source_file: candidate.source_file || null, task: candidate.task,
+        raw: candidate.raw || "", first_seen_at: now, last_seen_at: now,
+        updated_at: now, seen_count: 1,
         state_history: [{ from: null, to: candidate.status, at: now, details: {
           source: candidate.source_kind || "protocol_parser"
         } }]
