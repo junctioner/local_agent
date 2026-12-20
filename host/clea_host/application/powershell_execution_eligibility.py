@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import hmac
 import json
 import re
 from typing import Any
@@ -38,7 +39,7 @@ def inspect_powershell_execution_eligibility(
             or not isinstance(expected_task_digest, str)
             or not _SHA256_RE.fullmatch(expected_task_digest)):
         return PowerShellEligibilityResult(False, "TASK_DIGEST_INVALID")
-    if not hashlib.compare_digest(stored_task_digest, expected_task_digest):
+    if not hmac.compare_digest(stored_task_digest, expected_task_digest):
         return PowerShellEligibilityResult(False, "TASK_DIGEST_MISMATCH")
     if (not isinstance(expected_script_sha256, str)
             or not _SHA256_RE.fullmatch(expected_script_sha256)):
