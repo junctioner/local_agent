@@ -379,61 +379,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
       "该消息只允许由 CLEA 扩展页面发起"));
   }
 
-  // PowerShell candidates require an explicit human review decision. Approval only records review;
-  // it does not authorize execution, submit to Native Host, or start a process.
+  // Manual review records a human decision only; execution remains a separate, disabled capability.
   if (message.type === contract.TYPES.TASK_REVIEW) {
-    const taskId = message.payload?.task_id;
-    const decision = message.payload?.decision;
-    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
-      return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
-    }
-    if (!["approve", "reject"].includes(decision)) {
-      return Promise.resolve(contract.failure(message, "TASK_REVIEW_DECISION_INVALID", "审核决定无效"));
-    }
-    const reviewOperation = writeQueue.then(async () => {
-      const stored = await browser.storage.local.get(TASK_STORAGE_KEY);
-      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? [...stored[TASK_STORAGE_KEY]] : [];
-      const index = tasks.findIndex(item => item.task_id === taskId);
-      if (index < 0) {
-        return { error: { code: "TASK_NOT_FOUND", message: "未找到对应任务" } };
-      }
-      const task = tasks[index];
-      if (task.status !== "pending_confirmation" ||
-          !["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind)) {
-        return { error: { code: "TASK_NOT_REVIEWABLE", message: "任务不是待审核的 PowerShell 候选" } };
-      }
-      const nextStatus = decision === "approve" ? "review_approved" : "rejected";
-      const moved = globalThis.CLEA_TASK_TRANSITION?.(task, nextStatus, {
-        actor: "user",
-        action: "manual_review",
-        decision,
-        execution_started: false
-      });
-      if (!moved?.ok) {
-        return { error: { code: "TASK_REVIEW_TRANSITION_REJECTED", message: moved?.error || "任务状态转换失败" } };
-      }
-      const reviewedAt = new Date().toISOString();
-      tasks[index] = {
-        ...moved.task,
-        review_decision: decision,
-        reviewed_at: reviewedAt,
-        execution_started: false
-      };
-      await browser.storage.local.set({ [TASK_STORAGE_KEY]: tasks });
-      return { task: tasks[index] };
-    });
-    writeQueue = reviewOperation.catch(error => {
-      console.error("CLEA PowerShell task review failed", error);
-    });
-    return reviewOperation.then(result => result.error
-      ? contract.failure(message, result.error.code, result.error.message)
-      : contract.success(message, {
-          task_id: result.task.task_id,
-          status: result.task.status,
-          review_decision: result.task.review_decision,
-          execution_started: false
-        })
-    ).catch(error => contract.failure(message, "TASK_REVIEW_FAILED", error?.message || "保存审核结果失败"));
+    return globalThis.CLEA_HANDLE_TASK_REVIEW?.(message, sender) ||
+      Promise.resolve(contract.failure(message, "TASK_REVIEW_UNAVAILABLE",
+        "人工审核处理器未加载；未修改任务状态"));
   }
 
   if (message.type === contract.TYPES.NATIVE_HOST_CHECK) {
