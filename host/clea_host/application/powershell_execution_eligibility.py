@@ -72,7 +72,7 @@ def inspect_powershell_execution_eligibility(
     if type(metadata) is not dict or metadata.get("source_kind") != "powershell_code_block":
         return PowerShellEligibilityResult(False, "TASK_SOURCE_KIND_NOT_ALLOWED", stored_task_digest)
     actual_script_digest = hashlib.sha256(script_bytes).hexdigest()
-    if not hashlib.compare_digest(actual_script_digest, expected_script_sha256):
+    if not hmac.compare_digest(actual_script_digest, expected_script_sha256):
         return PowerShellEligibilityResult(False, "SCRIPT_DIGEST_MISMATCH", stored_task_digest, actual_script_digest)
     return PowerShellEligibilityResult(
         True, "POWERSHELL_CODE_BLOCK_ELIGIBLE", stored_task_digest, actual_script_digest
