@@ -2,9 +2,19 @@
 (() => {
   const MAX_SCRIPT_LENGTH = 64 * 1024;
 
-  function makeTaskId(responseId, blockIndex) {
-    const source = responseId.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 96);
-    return "clea-ps-" + source + "-b" + blockIndex;
+  function fingerprint(value) {
+    let hash = 2166136261;
+    const text = String(value || "");
+    for (let i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function makeTaskId(responseId, blockIndex, script) {
+    const source = responseId.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 88);
+    return "clea-ps-" + source + "-code-b" + blockIndex + "-" + fingerprint(script);
   }
 
   function titleFromScript(script, blockIndex) {
@@ -33,11 +43,13 @@
           !["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()) ||
           typeof item.text !== "string") continue;
 
-      const script = item.text.trim();
+      // Preserve the captured code block byte-for-byte at the JavaScript string level.
+      // Use trim only to reject whitespace-only blocks; do not silently rewrite user-visible script.
+      const script = item.text;
       const currentIndex = blockIndex++;
-      if (!script || script.length > MAX_SCRIPT_LENGTH) continue;
+      if (!script.trim() || script.length > MAX_SCRIPT_LENGTH) continue;
 
-      const taskId = makeTaskId(record.response_id, currentIndex);
+      const taskId = makeTaskId(record.response_id, currentIndex, script);
       const title = titleFromScript(script, currentIndex);
       candidates.push({
         status: "pending_confirmation",

@@ -106,3 +106,6 @@ h2{font-size:14px;margin:0 0 6px}
 .protocol-section{border:0;padding:0;margin:0 0 14px}
 .protocol-results,.protocol-logs{margin-top:8px}
 .protocol-logs{border:1px solid color-mix(in srgb,CanvasText 20%,transparent);border-radius:7px;padding:8px 10px 10px}
+
+.protocol-status.review-approved{color:#237a45}
+.task-review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

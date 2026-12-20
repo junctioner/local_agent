@@ -140,6 +140,43 @@
     }
     for (const child of root.childNodes || []) visit(child);
     flushText();
+
+    // The dedicated attachment reader may recognize ChatGPT file cards that
+    // are not represented by the generic content walker. Only merge explicit
+    // .ps1 file records; ordinary links are never promoted to attachments.
+    const attachmentReader = globalThis.CLEA_READ_ATTACHMENTS;
+    if (typeof attachmentReader === "function") {
+      try {
+        const attachments = attachmentReader(root);
+        if (Array.isArray(attachments)) {
+          const identity = item => item.attachment_id
+            ? "id:" + item.attachment_id
+            : "url:" + (item.url || "") + "|name:" + (item.name || "");
+          const known = new Set(content.filter(item => item?.type === "file").map(identity));
+          for (const item of attachments) {
+            if (item?.type !== "file" || !/\.ps1$/i.test(String(item.name || ""))) continue;
+            if (!item.url && !item.attachment_id) continue;
+            const key = identity(item);
+            if (known.has(key)) continue;
+            content.push({
+              type: "file",
+              name: item.name || null,
+              url: item.url || null,
+              mime_type: item.mime_type || null,
+              size_bytes: Number.isFinite(item.size_bytes) ? item.size_bytes : null,
+              attachment_id: item.attachment_id || null,
+              acquisition_status: "metadata_only",
+              acquisition_method: item.acquisition_method || "attachment_reader"
+            });
+            known.add(key);
+          }
+        }
+      } catch (error) {
+        console.warn?.("[CLEA][AttachmentReader] failed", {
+          message: String(error?.message || error).slice(0, 240)
+        });
+      }
+    }
     return content;
   }
   function diagnoseGenerationState() {
@@ -277,6 +314,16 @@
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
+    let attachmentDiscovery = null;
+    if (role === "assistant" && typeof globalThis.CLEA_DIAGNOSE_ATTACHMENTS === "function") {
+      try {
+        attachmentDiscovery = globalThis.CLEA_DIAGNOSE_ATTACHMENTS(element);
+      } catch (error) {
+        console.warn?.("[CLEA][AttachmentDiscovery] failed", {
+          message: String(error?.message || error).slice(0, 240)
+        });
+      }
+    }
     // 仅记录内容结构摘要，不输出响应正文，便于追踪 DOM 提取阶段的数据形态。
     if (role === "assistant") console.info("[CLEA][Trace][message-reader]", {
       response_id: responseId,
@@ -310,6 +357,7 @@
       completion_status: role !== "assistant" ? "not_applicable" : isGenerating ? "streaming" : "unconfirmed",
       captured_at: new Date().toISOString(),
       content,
+      attachment_discovery: attachmentDiscovery,
       target_blocks_schema_version: targetBlockResult.schema_version,
       target_blocks: targetBlocks,
       content_hash: (hash >>> 0).toString(16),

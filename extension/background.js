@@ -22,7 +22,17 @@ function isExtensionPageSender(sender) {
   );
 }
 
-// 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息。
+// Task review shares the same serialized storage queue as all other background writes.
+globalThis.CLEA_HANDLE_TASK_REVIEW = globalThis.CLEA_CREATE_TASK_REVIEW_HANDLER({
+  browser,
+  contract,
+  transition: globalThis.CLEA_TASK_TRANSITION,
+  isExtensionPageSender,
+  getWriteQueue: () => writeQueue,
+  setWriteQueue: queue => { writeQueue = queue; }
+});
+
+// 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息.
 function isChatGPTContentSender(sender) {
   const pageUrl = sender?.url || sender?.tab?.url || "";
   if (sender?.id !== browser.runtime.id ||
@@ -122,13 +132,20 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record) || {
         candidates: [], code: "RECOGNIZER_UNAVAILABLE"
       };
-      const powershellCandidates = Array.isArray(powershellRecognition.candidates)
+      const codeCandidates = Array.isArray(powershellRecognition.candidates)
         ? powershellRecognition.candidates : [];
+      // .ps1 文件必须先由 downloads API 保存完成；只有确认本地文件存在后才产生任务候选。
+      const ps1Acquisition = await globalThis.CLEA_ACQUIRE_PS1_ATTACHMENT_CANDIDATES?.(record) || {
+        candidates: [], results: [], code: "PS1_ACQUIRER_UNAVAILABLE"
+      };
+      const fileCandidates = Array.isArray(ps1Acquisition.candidates)
+        ? ps1Acquisition.candidates : [];
+      const powershellCandidates = [...codeCandidates, ...fileCandidates];
       const diagnostic = {
         outcome: powershellCandidates.length ? "pending_confirmation" : "not_recognized",
         code: powershellCandidates.length ? "POWERSHELL_CANDIDATE_PENDING_REVIEW" : powershellRecognition.code,
         reason: powershellCandidates.length
-          ? "识别到 PowerShell 代码块；候选仅待人工审核，不会执行。"
+          ? "识别到 PowerShell 候选；仅待人工审核，不会执行。"
           : "当前响应未识别到受支持的 PowerShell 代码块。"
       };
       // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
@@ -188,6 +205,28 @@ browser.runtime.onMessage.addListener((message, sender) => {
         { code_segment_count: codeSegments.length },
         { extracted_count: codeSegments.length,
           blocks: codeSegments.map((item, index) => ({ index, language: item.language || null, text_length: item.text.length })) });
+      flowPush("N06A_PS1_ATTACHMENT_ACQUISITION",
+        {
+          ps1_attachment_count: ps1Acquisition.results.length,
+          attachment_discovery: record.attachment_discovery || null
+        },
+        {
+          results: ps1Acquisition.results.map(item => ({
+            name: item.name || null, status: item.status, code: item.code || null,
+            reused: Boolean(item.reused), download_id: item.download_id || null,
+            local_path: item.local_path || null
+          })),
+          discovery_summary: record.attachment_discovery ? {
+            anchor_count: record.attachment_discovery.anchor_count,
+            explicit_file_marker_count: record.attachment_discovery.explicit_file_marker_count,
+            download_anchor_count: record.attachment_discovery.download_anchor_count,
+            sandbox_anchor_count: record.attachment_discovery.sandbox_anchor_count,
+            ordinary_http_link_count: record.attachment_discovery.ordinary_http_link_count,
+            filename_text_only_count: record.attachment_discovery.filename_text_only_count,
+            code_block_filename_reference_count: record.attachment_discovery.code_block_filename_reference_count
+          } : null,
+          saved_candidate_count: fileCandidates.length
+        });
       const powershellBlocks = codeSegments.filter(item => ["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()));
       flowPush("N07_LANGUAGE_DETECTION",
         { code_block_count: codeSegments.length },
@@ -205,6 +244,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
           powershell_recognition_code: powershellRecognition.code || null },
         { powershell_command_detected: powershellCommands.length > 0,
           powershell_candidate_count: powershellCandidates.length,
+          code_block_candidate_count: codeCandidates.length,
+          saved_file_candidate_count: fileCandidates.length,
           task_candidate_created: powershellCandidates.length > 0,
           candidate_status: powershellCandidates.length ? "pending_confirmation" : null });
       const diagnosticRecord = {
@@ -221,7 +262,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
       };
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
-      const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
+      const enrichedRecord = {
+        ...record,
+        protocol_diagnostic: diagnosticRecord,
+        ps1_attachment_acquisition: ps1Acquisition.results
+      };
       if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
       else records.push(enrichedRecord);
       records.sort((a, b) =>
@@ -263,7 +308,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
           ...flowEvents
         ].slice(-500)
       });
-      // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
+      // 代码块和已保存附件只以 pending_confirmation 候选进入任务管理器；
+      // 不把它们提升为 validated，也不进入策略授权或执行链路。
       const candidates = powershellCandidates;
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
@@ -341,6 +387,13 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (!isExtensionPageSender(sender)) {
     return Promise.resolve(contract.failure(message, "UNTRUSTED_EXTENSION_MESSAGE",
       "该消息只允许由 CLEA 扩展页面发起"));
+  }
+
+  // Manual review records a human decision only; execution remains a separate, disabled capability.
+  if (message.type === contract.TYPES.TASK_REVIEW) {
+    return globalThis.CLEA_HANDLE_TASK_REVIEW?.(message, sender) ||
+      Promise.resolve(contract.failure(message, "TASK_REVIEW_UNAVAILABLE",
+        "人工审核处理器未加载；未修改任务状态"));
   }
 
   if (message.type === contract.TYPES.NATIVE_HOST_CHECK) {

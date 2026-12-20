@@ -427,6 +427,7 @@ function renderTasks(tasks, observations = []) {
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
     const statusClass = task.status === "validated" ? "validated"
+      : task.status === "review_approved" ? "review-approved"
       : ["pending_policy", "pending_confirmation"].includes(task.status) ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
@@ -436,9 +437,15 @@ function renderTasks(tasks, observations = []) {
         : "Windows 已登记（未执行）")
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-        : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
-          ? "PowerShell 候选 · 待人工审核（未执行）"
-          : task.status === "pending_policy"
+        : task.status === "review_approved" && task.source_kind?.startsWith("powershell_")
+          ? "人工审核通过 · 未执行"
+          : task.status === "rejected" && task.review_decision === "reject"
+            ? "人工拒绝 · 未执行"
+            : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
+              ? "PowerShell 文件候选 · 已保存 · 待人工审核（未执行）"
+              : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
+                ? "PowerShell 候选 · 待人工审核（未执行）"
+                : task.status === "pending_policy"
             ? "策略候选匹配（未获执行授权）"
             : task.status === "conflict"
             ? "task_id 冲突（禁止执行）"
@@ -449,11 +456,111 @@ function renderTasks(tasks, observations = []) {
     detail.className = "meta";
     detail.textContent = [
       task.task_id || "无 task_id",
-      task.source_kind === "powershell_code_block"
-        ? "来源：PowerShell 代码块；仅保存候选，不会执行"
-        : (policyDecision?.message || task.error || "等待后续本地策略检查")
+      task.source_kind === "powershell_file_attachment"
+        ? "来源：ChatGPT .ps1 附件；已保存：" +
+          (task.source_file?.local_path || task.task?.parameters?.script_path || "本地路径未读取") +
+          "；仅保存候选，不会执行"
+        : task.source_kind === "powershell_code_block"
+          ? "来源：PowerShell 代码块；仅保存候选，不会执行"
+          : (policyDecision?.message || task.error || "等待后续本地策略检查")
     ].join(" · ");
     card.append(title, status, detail);
+
+    // Both PowerShell code blocks and successfully saved .ps1 attachments use the same review controls.
+    // Any script/path text is rendered as textContent and is never interpreted as HTML.
+    const isPowerShellSource = ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
+    if (isPowerShellSource &&
+        ["pending_confirmation", "review_approved", "rejected"].includes(task.status)) {
+      const provenance = document.createElement("div");
+      provenance.className = "meta";
+      provenance.textContent = task.source_kind === "powershell_code_block"
+        ? [
+            "响应：" + (task.response_id || "未知"),
+            "代码块：" + (Number.isInteger(task.block_index) ? task.block_index + 1 : "未知"),
+            "语言：" + (task.language || "PowerShell")
+          ].join(" · ")
+        : [
+            "来源：已保存的 .ps1 文件附件",
+            "文件：" + (task.source_file?.name || "未知文件名"),
+            "本地路径：" + (task.source_file?.local_path || task.task?.parameters?.script_path || "路径未读取")
+          ].join(" · ");
+      card.append(provenance);
+
+      if (task.source_kind === "powershell_code_block") {
+        const scriptDetails = document.createElement("details");
+        scriptDetails.className = "powershell-script-details";
+        const scriptSummary = document.createElement("summary");
+        scriptSummary.textContent = "查看完整 PowerShell 脚本";
+        const scriptNode = document.createElement("pre");
+        scriptNode.className = "result-output";
+        scriptNode.textContent = typeof task.task?.parameters?.script === "string"
+          ? task.task.parameters.script
+          : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
+        scriptDetails.append(scriptSummary, scriptNode);
+        card.append(scriptDetails);
+
+        const copyScript = document.createElement("button");
+        copyScript.type = "button";
+        copyScript.className = "action-button";
+        copyScript.textContent = "复制脚本";
+        copyScript.addEventListener("click", async () => {
+          copyScript.disabled = true;
+          try {
+            await copyText(scriptNode.textContent);
+            copyScript.textContent = "已复制脚本";
+          } catch (error) {
+            copyScript.textContent = "复制失败";
+            console.error("CLEA PowerShell script copy failed", error);
+          } finally {
+            copyScript.disabled = false;
+          }
+        });
+        card.append(copyScript);
+      }
+
+      if (task.status === "pending_confirmation") {
+        const reviewActions = document.createElement("div");
+        reviewActions.className = "task-review-actions";
+        const approveButton = document.createElement("button");
+        approveButton.type = "button";
+        approveButton.className = "action-button";
+        approveButton.textContent = "审核通过（不执行）";
+        const rejectButton = document.createElement("button");
+        rejectButton.type = "button";
+        rejectButton.className = "action-button";
+        rejectButton.textContent = "拒绝候选";
+        const submitReview = async (decision, button) => {
+          const prompt = decision === "approve"
+            ? "确认审核通过此 PowerShell 候选？此操作只记录审核结果，不会执行脚本。"
+            : "确认拒绝此 PowerShell 候选？";
+          if (!window.confirm(prompt)) return;
+          approveButton.disabled = true;
+          rejectButton.disabled = true;
+          button.textContent = "正在保存审核结果…";
+          try {
+            const response = await browser.runtime.sendMessage(
+              messageContract.request(messageContract.TYPES.TASK_REVIEW, {
+                task_id: task.task_id,
+                decision
+              })
+            );
+            if (!response?.ok) {
+              throw new Error(response?.error?.message || response?.error?.code || "审核结果保存失败");
+            }
+            await load();
+          } catch (error) {
+            button.textContent = decision === "approve" ? "审核通过失败" : "拒绝失败";
+            approveButton.disabled = false;
+            rejectButton.disabled = false;
+            console.error("CLEA PowerShell task review action failed", error);
+          }
+        };
+        approveButton.addEventListener("click", () => submitReview("approve", approveButton));
+        rejectButton.addEventListener("click", () => submitReview("reject", rejectButton));
+        reviewActions.append(approveButton, rejectButton);
+        card.append(reviewActions);
+      }
+    }
 
     if (task.host_receipt?.status === "received") {
       const receipt = document.createElement("div");

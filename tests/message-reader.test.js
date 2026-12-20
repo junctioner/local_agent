@@ -38,8 +38,11 @@ class Node {
 }
 const el = (tag, attrs, ...children) => new Node(tag, children, attrs || {});
 const txt = value => new Node("#text", [], {}, value);
-function read(root) {
+function read(root, attachmentReader, attachmentDiagnoser) {
   const sandbox = {
+    CLEA_READ_ATTACHMENTS: attachmentReader,
+    CLEA_DIAGNOSE_ATTACHMENTS: attachmentDiagnoser,
+    console: Object.create(console),
     CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["[data-testid='stop-button']"] },
     document: { querySelectorAll: () => [root], querySelector: () => null },
     location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" }
@@ -258,4 +261,80 @@ test("generation diagnostic preserves empty marker attributes and searches surro
   assert.equal(diagnostic.nearby_controls_scope_depth, 3);
   assert.equal(diagnostic.nearby_controls[0].attributes["data-testid"], "regenerate-response");
   assert.equal(diagnostic.completion_status, "unconfirmed");
+});
+
+
+test("merges explicit PS1 attachment-reader records into captured content", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "ps1-reader-1" },
+    el("p", {}, txt("Script attached")));
+  const attachment = {
+    type: "file", name: "setup.ps1", url: "https://files.example.com/setup.ps1",
+    attachment_id: "att-ps1-1", mime_type: "text/plain", size_bytes: 128
+  };
+  const message = read(root, candidateRoot => {
+    assert.equal(candidateRoot, root);
+    return [attachment];
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(message.content)), [
+    { type: "text", text: "Script attached" },
+    {
+      type: "file", name: "setup.ps1", url: "https://files.example.com/setup.ps1",
+      mime_type: "text/plain", size_bytes: 128, attachment_id: "att-ps1-1",
+      acquisition_status: "metadata_only", acquisition_method: "attachment_reader"
+    }
+  ]);
+});
+
+test("does not duplicate a PS1 attachment already found by the message walker", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "ps1-reader-2" },
+    el("div", { "data-testid": "file-chip", "data-file-name": "run.ps1", "data-attachment-id": "att-2" },
+      el("a", { href: "https://files.example.com/run.ps1" }, txt("run.ps1"))));
+  const message = read(root, () => [{
+    type: "file", name: "run.ps1", url: "https://files.example.com/run.ps1",
+    attachment_id: "att-2", acquisition_method: "attachment_reader"
+  }]);
+  assert.equal(message.content.filter(item => item.type === "file").length, 1);
+});
+
+test("does not promote ordinary links or non-PS1 files from attachment reader", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "ps1-reader-3" },
+    el("a", { href: "https://example.com/readme.ps1" }, txt("Read documentation")));
+  const message = read(root, () => [
+    { type: "link", url: "https://example.com/readme.ps1", label: "Read documentation" },
+    { type: "file", name: "notes.txt", url: "https://files.example.com/notes.txt" }
+  ]);
+  assert.equal(message.content.some(item => item.type === "file"), false);
+  assert.equal(message.content[0].type, "link");
+});
+
+test("continues message capture when attachment reader is absent or throws", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "ps1-reader-4" },
+    el("p", {}, txt("Keep this response")));
+  assert.equal(read(root).content[0].text, "Keep this response");
+  assert.equal(read(root, () => { throw new Error("reader failure"); }).content[0].text, "Keep this response");
+});
+
+
+test("includes bounded attachment discovery diagnostics on assistant records", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "attachment-diag-1" },
+    el("a", { href: "https://example.com/script.ps1?token=hidden" }, txt("Script")),
+    el("pre", {}, el("code", {}, txt("example.ps1"))));
+  const diagnostic = {
+    schema_version: 1,
+    anchor_count: 1,
+    explicit_file_marker_count: 0,
+    download_anchor_count: 0,
+    sandbox_anchor_count: 0,
+    ordinary_http_link_count: 1,
+    filename_text_only_count: 0,
+    code_block_filename_reference_count: 1,
+    truncated: false,
+    anchors: [{ classification: "ordinary_link", scheme: "https:", host: "example.com", path: "/script.ps1", filename_hint: null }]
+  };
+  const message = read(root, undefined, candidateRoot => {
+    assert.equal(candidateRoot, root);
+    return diagnostic;
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(message.attachment_discovery)), diagnostic);
+  assert.equal(JSON.stringify(message.attachment_discovery).includes("hidden"), false);
 });

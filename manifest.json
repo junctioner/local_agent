@@ -10,6 +10,7 @@
   },
   "permissions": [
     "storage",
+    "downloads",
     "nativeMessaging",
     "unlimitedStorage"
   ],
@@ -28,6 +29,8 @@
       "extension/draft-builder.js",
       "extension/response-task-recognizer.js",
       "extension/response-receive-tracker.js",
+      "extension/ps1-attachment-acquirer.js",
+      "extension/task-review-handler.js",
       "extension/background.js"
     ]
   },
