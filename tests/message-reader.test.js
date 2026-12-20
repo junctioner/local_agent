@@ -38,9 +38,10 @@ class Node {
 }
 const el = (tag, attrs, ...children) => new Node(tag, children, attrs || {});
 const txt = value => new Node("#text", [], {}, value);
-function read(root, attachmentReader) {
+function read(root, attachmentReader, attachmentDiagnoser) {
   const sandbox = {
     CLEA_READ_ATTACHMENTS: attachmentReader,
+    CLEA_DIAGNOSE_ATTACHMENTS: attachmentDiagnoser,
     console: Object.create(console),
     CLEA_CHATGPT_SELECTORS: { userMessage: "[data-accepted-prompt-id]", assistantMessage: "[data-dil-response][data-dil-message-id]", generatingIndicators: ["[data-testid='stop-button']"] },
     document: { querySelectorAll: () => [root], querySelector: () => null },
@@ -311,4 +312,29 @@ test("continues message capture when attachment reader is absent or throws", () 
     el("p", {}, txt("Keep this response")));
   assert.equal(read(root).content[0].text, "Keep this response");
   assert.equal(read(root, () => { throw new Error("reader failure"); }).content[0].text, "Keep this response");
+});
+
+
+test("includes bounded attachment discovery diagnostics on assistant records", () => {
+  const root = el("div", { "data-dil-response": "", "data-dil-message-id": "attachment-diag-1" },
+    el("a", { href: "https://example.com/script.ps1?token=hidden" }, txt("Script")),
+    el("pre", {}, el("code", {}, txt("example.ps1"))));
+  const diagnostic = {
+    schema_version: 1,
+    anchor_count: 1,
+    explicit_file_marker_count: 0,
+    download_anchor_count: 0,
+    sandbox_anchor_count: 0,
+    ordinary_http_link_count: 1,
+    filename_text_only_count: 0,
+    code_block_filename_reference_count: 1,
+    truncated: false,
+    anchors: [{ classification: "ordinary_link", scheme: "https:", host: "example.com", path: "/script.ps1", filename_hint: null }]
+  };
+  const message = read(root, undefined, candidateRoot => {
+    assert.equal(candidateRoot, root);
+    return diagnostic;
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(message.attachment_discovery)), diagnostic);
+  assert.equal(JSON.stringify(message.attachment_discovery).includes("hidden"), false);
 });
