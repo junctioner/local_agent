@@ -147,6 +147,7 @@
         source_kind: candidate.source_kind || null,
         language: candidate.language || null,
         block_index: Number.isInteger(candidate.block_index) ? candidate.block_index : null,
+        source_file: candidate.source_file || null,
         task: candidate.task,
         raw: candidate.raw || "",
         first_seen_at: now,
