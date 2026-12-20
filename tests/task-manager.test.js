@@ -283,3 +283,34 @@ test("PowerShell manual rejection moves a pending candidate to rejected", () => 
   assert.equal(rejected.task.status, "rejected");
   assert.equal(rejected.task.state_history.at(-1).details.execution_started, false);
 });
+
+
+test("repeated response ingestion does not undo a PowerShell review decision", () => {
+  const candidateRecord = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-review-replay-001",
+    title: "PowerShell candidate",
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    raw: "Get-Date",
+    task: {
+      task_type: "command", title: "PowerShell candidate", executor: "powershell",
+      action: "run_script", parameters: { script: "Get-Date" },
+      confirmation: "required", result_mode: "draft"
+    }
+  };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [], [], [candidateRecord], record("assistant:review-replay")
+  );
+  const reviewed = manager.CLEA_TASK_TRANSITION(first.tasks[0], "review_approved", {
+    actor: "user", action: "manual_review", decision: "approve", execution_started: false
+  });
+  const replay = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [reviewed.task], [], [candidateRecord],
+    record("assistant:review-replay", "2026-12-09T10:01:00.000Z")
+  );
+  assert.equal(replay.tasks.length, 1);
+  assert.equal(replay.tasks[0].status, "review_approved");
+  assert.equal(replay.tasks[0].review_decision, undefined);
+  assert.equal(replay.tasks[0].task.parameters.script, "Get-Date");
+});
