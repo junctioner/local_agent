@@ -43,21 +43,32 @@
 
   function success(requestMessage, data = {}) {
     return {
-      version: VERSION, type: "CLEA_MESSAGE_RESULT",
-      request_id: requestMessage.request_id, request_type: requestMessage.type,
-      ok: true, data
+      version: VERSION,
+      type: "CLEA_MESSAGE_RESULT",
+      request_id: requestMessage.request_id,
+      request_type: requestMessage.type,
+      ok: true,
+      data
     };
   }
 
   function failure(requestMessage, code, message, details = {}) {
     return {
-      version: VERSION, type: "CLEA_MESSAGE_RESULT",
-      request_id: requestMessage.request_id, request_type: requestMessage.type,
-      ok: false, error: { code, message, ...details }
+      version: VERSION,
+      type: "CLEA_MESSAGE_RESULT",
+      request_id: requestMessage.request_id,
+      request_type: requestMessage.type,
+      ok: false,
+      error: { code, message, ...details }
     };
   }
 
   globalThis.CLEA_MESSAGE_CONTRACT = Object.freeze({
-    VERSION, TYPES, request, isRequest, success, failure
+    VERSION,
+    TYPES,
+    request,
+    isRequest,
+    success,
+    failure
   });
 })();
