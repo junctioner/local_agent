@@ -135,7 +135,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         outcome: powershellCandidates.length ? "pending_confirmation" : "not_recognized",
         code: powershellCandidates.length ? "POWERSHELL_CANDIDATE_PENDING_REVIEW" : powershellRecognition.code,
         reason: powershellCandidates.length
-          ? "识别到 PowerShell 代码块；候选仅待人工审核，不会执行。"
+          ? "识别到 PowerShell 候选；仅待人工审核，不会执行。"
           : "当前响应未识别到受支持的 PowerShell 代码块。"
       };
       // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
@@ -298,7 +298,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
           ...flowEvents
         ].slice(-500)
       });
-      // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
+      // 代码块和已保存附件只以 pending_confirmation 候选进入任务管理器；
+      // 不把它们提升为 validated，也不进入策略授权或执行链路。
       const candidates = powershellCandidates;
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
