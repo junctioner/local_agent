@@ -27,6 +27,7 @@
       "extension/native-messaging.js",
       "extension/draft-builder.js",
       "extension/response-task-recognizer.js",
+      "extension/response-receive-tracker.js",
       "extension/background.js"
     ]
   },
