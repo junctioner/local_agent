@@ -32,6 +32,16 @@ globalThis.CLEA_HANDLE_TASK_REVIEW = globalThis.CLEA_CREATE_TASK_REVIEW_HANDLER(
   setWriteQueue: queue => { writeQueue = queue; }
 });
 
+globalThis.CLEA_HANDLE_TASK_EXECUTION_AUTHORIZATION =
+  globalThis.CLEA_CREATE_TASK_EXECUTION_AUTHORIZATION_HANDLER({
+    browser,
+    contract,
+    transition: globalThis.CLEA_TASK_TRANSITION,
+    isExtensionPageSender,
+    getWriteQueue: () => writeQueue,
+    setWriteQueue: queue => { writeQueue = queue; }
+  });
+
 // 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息.
 function isChatGPTContentSender(sender) {
   const pageUrl = sender?.url || sender?.tab?.url || "";
@@ -394,6 +404,14 @@ browser.runtime.onMessage.addListener((message, sender) => {
     return globalThis.CLEA_HANDLE_TASK_REVIEW?.(message, sender) ||
       Promise.resolve(contract.failure(message, "TASK_REVIEW_UNAVAILABLE",
         "人工审核处理器未加载；未修改任务状态"));
+  }
+
+  // A second, explicit user action authorizes a PowerShell code-block task.
+  // This records authorization only; no Native Host request or process is started here.
+  if (message.type === contract.TYPES.TASK_EXECUTION_AUTHORIZE) {
+    return globalThis.CLEA_HANDLE_TASK_EXECUTION_AUTHORIZATION?.(message, sender) ||
+      Promise.resolve(contract.failure(message, "TASK_EXECUTION_AUTHORIZATION_UNAVAILABLE",
+        "执行授权处理器未加载；任务状态未改变"));
   }
 
   if (message.type === contract.TYPES.NATIVE_HOST_CHECK) {
