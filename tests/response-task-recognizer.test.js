@@ -84,3 +84,12 @@ test("不同内容的同一代码块位置生成不同 task_id，相同内容保
   assert.notEqual(first.task_id, revised.task_id);
   assert.match(first.task_id, /-code-b0-[a-f0-9]{8}$/);
 });
+
+
+test("PowerShell script content preserves leading and trailing whitespace exactly", () => {
+  const script = "\n  Get-Host | Select-Object Name, Version  \n";
+  const result = recognize(record([{ type: "code", language: "powershell", text: script }]));
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].raw, script);
+  assert.equal(result.candidates[0].task.parameters.script, script);
+});
