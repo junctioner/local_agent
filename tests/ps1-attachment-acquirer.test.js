@@ -178,3 +178,18 @@ test("multiple PS1 attachments in one response receive distinct stable task IDs"
   assert.equal(first.candidates[0].task_id, repeated.candidates[0].task_id);
   assert.equal(first.candidates[1].task_id, repeated.candidates[1].task_id);
 });
+
+
+test("sandbox URLs are not passed to the Firefox downloads API or promoted to candidates", async () => {
+  const h = createHarness();
+  const result = await h.acquire(record([{
+    type: "file",
+    name: "sandbox-script.ps1",
+    url: "sandbox:/mnt/data/sandbox-script.ps1",
+    attachment_id: "sandbox-file-1"
+  }]));
+  assert.equal(h.downloadCalls.length, 0);
+  assert.equal(result.candidates.length, 0);
+  assert.equal(result.results[0].status, "failed");
+  assert.equal(result.results[0].code, "ATTACHMENT_URL_UNAVAILABLE");
+});
