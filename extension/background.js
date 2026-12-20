@@ -121,6 +121,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
         outcome: "unavailable", code: "PARSER_UNAVAILABLE", reason: "协议解析器未加载"
       };
+      // 普通 PowerShell 代码块走内容识别路径，不依赖 CLEA-RESPONSE JSON 封套。
+      const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record) || {
+        candidates: [], code: "RECOGNIZER_UNAVAILABLE"
+      };
+      const powershellCandidates = Array.isArray(powershellRecognition.candidates)
+        ? powershellRecognition.candidates : [];
       // 为每条响应生成轻量诊断摘要，便于按 response_id 追踪每次解析结果。
       console.info("[CLEA][Trace][background:parse-result]", {
         response_id: record.response_id,
@@ -158,9 +164,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
         { powershell_block_count: powershellBlocks.length },
         { command_count: powershellCommands.length, commands: powershellCommands });
       flowPush("N09_RECOGNITION_RESULT",
-        { parser_outcome: diagnostic.outcome, parser_code: diagnostic.code },
+        { parser_outcome: diagnostic.outcome, parser_code: diagnostic.code,
+          powershell_recognition_code: powershellRecognition.code || null },
         { powershell_command_detected: powershellCommands.length > 0,
-          task_candidate_created: diagnostic.outcome === "validated" });
+          powershell_candidate_count: powershellCandidates.length,
+          task_candidate_created: diagnostic.outcome === "validated" || powershellCandidates.length > 0,
+          candidate_status: powershellCandidates.length ? "pending_confirmation" : null });
       const diagnosticRecord = {
         response_id: record.response_id,
         role: record.role,
@@ -218,7 +227,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
         ].slice(-500)
       });
       // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
-      const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
+      const candidates = [
+        ...(diagnostic.outcome === "validated" ? [diagnostic.candidate] : []),
+        ...powershellCandidates
+      ];
       const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
         taskStore[TASK_STORAGE_KEY] || [],
