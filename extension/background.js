@@ -22,7 +22,17 @@ function isExtensionPageSender(sender) {
   );
 }
 
-// 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息。
+// Task review shares the same serialized storage queue as all other background writes.
+globalThis.CLEA_HANDLE_TASK_REVIEW = globalThis.CLEA_CREATE_TASK_REVIEW_HANDLER({
+  browser,
+  contract,
+  transition: globalThis.CLEA_TASK_TRANSITION,
+  isExtensionPageSender,
+  getWriteQueue: () => writeQueue,
+  setWriteQueue: queue => { writeQueue = queue; }
+});
+
+// 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息.
 function isChatGPTContentSender(sender) {
   const pageUrl = sender?.url || sender?.tab?.url || "";
   if (sender?.id !== browser.runtime.id ||
