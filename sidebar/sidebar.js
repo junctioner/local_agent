@@ -5,6 +5,8 @@ const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
+const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
+const responseFlowNode = document.getElementById("response-flow-diagnostics");
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
@@ -721,6 +723,40 @@ function renderRecords(records) {
 }
 
 // 首次打开或刷新时集中读取存储，再分别更新响应、协议日志、任务和诊断区域。
+// 按 response_id 展示后台链路节点的输入输出摘要。
+function renderResponseFlowDiagnostics(events) {
+  if (!responseFlowNode) return;
+  const rows = Array.isArray(events) ? events : [];
+  responseFlowNode.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚无响应处理链路数据";
+    responseFlowNode.append(empty);
+    return;
+  }
+  const grouped = new Map();
+  for (const event of rows) {
+    const list = grouped.get(event.response_id) || [];
+    list.push(event);
+    grouped.set(event.response_id, list);
+  }
+  for (const [responseId, items] of [...grouped.entries()].reverse()) {
+    const card = document.createElement("article");
+    card.className = "protocol-log";
+    const heading = document.createElement("strong");
+    heading.textContent = responseId;
+    card.append(heading);
+    for (const event of items) {
+      const line = document.createElement("div");
+      line.className = "meta";
+      line.textContent = event.node + " · " + JSON.stringify(event.output || {});
+      card.append(line);
+    }
+    responseFlowNode.append(card);
+  }
+}
+
 async function load() {
   diagnosticState.loadStatus = "正在读取…";
   diagnosticState.error = "";
@@ -728,9 +764,10 @@ async function load() {
   try {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
-      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY
+      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY
     ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+    renderResponseFlowDiagnostics(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] || []);
     diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
     renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
@@ -759,6 +796,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
   if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
+  if (changes[RESPONSE_FLOW_DIAGNOSTIC_KEY]) renderResponseFlowDiagnostics(changes[RESPONSE_FLOW_DIAGNOSTIC_KEY].newValue || []);
   if (changes[GENERATION_DIAGNOSTIC_KEY]) {
     diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
     refreshGenerationDiagnosticExport();
