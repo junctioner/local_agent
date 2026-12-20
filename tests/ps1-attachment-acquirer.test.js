@@ -162,3 +162,19 @@ test("a previously completed acquisition is reused without downloading again", a
   assert.equal(h.downloadCalls.length, 1);
   assert.equal(second.results[0].reused, true);
 });
+
+
+test("multiple PS1 attachments in one response receive distinct stable task IDs", async () => {
+  const h = createHarness();
+  const attachments = [
+    { type: "file", name: "first.ps1", url: "https://files.oaiusercontent.com/first.ps1", attachment_id: "file-001" },
+    { type: "file", name: "second.ps1", url: "https://files.oaiusercontent.com/second.ps1", attachment_id: "file-002" }
+  ];
+  const first = await h.acquire(record(attachments));
+  const repeated = await h.acquire(record(attachments));
+
+  assert.equal(first.candidates.length, 2);
+  assert.notEqual(first.candidates[0].task_id, first.candidates[1].task_id);
+  assert.equal(first.candidates[0].task_id, repeated.candidates[0].task_id);
+  assert.equal(first.candidates[1].task_id, repeated.candidates[1].task_id);
+});
