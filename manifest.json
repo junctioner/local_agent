@@ -27,6 +27,7 @@
       "extension/policy-task-bridge.js",
       "extension/native-messaging.js",
       "extension/draft-builder.js",
+      "extension/response-task-recognizer.js",
       "extension/background.js"
     ]
   },
