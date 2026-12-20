@@ -66,8 +66,8 @@ class EventSchemaRegistry:
     No network lookup, implicit version fallback, or historical write is allowed.
     """
 
-    EXPECTED_ENTRY_COUNT = 78
-    EXPECTED_CURRENT_WRITE_COUNT = 70
+    EXPECTED_ENTRY_COUNT = 79
+    EXPECTED_CURRENT_WRITE_COUNT = 71
     EXPECTED_HISTORICAL_READ_ONLY_COUNT = 8
 
     def __init__(self, *, package: str, manifest_resource: str,
