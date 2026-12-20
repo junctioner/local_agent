@@ -107,3 +107,28 @@ test("PowerShell code-block candidates bypass validated-task policy transition a
   assert.equal(result[0].policy_evaluation, undefined);
   assert.equal(result[0].task.confirmation, "required");
 });
+
+
+test("manually review-approved PowerShell candidates remain outside policy and execution paths", () => {
+  const reviewed = {
+    ...makeTask(),
+    task_id: "clea-ps-reviewed-policy-001",
+    status: "review_approved",
+    source_kind: "powershell_code_block",
+    review_decision: "approve",
+    execution_started: false,
+    task: {
+      task_type: "command", title: "PowerShell candidate", executor: "powershell",
+      action: "run_script", parameters: { script: "Get-Host" },
+      confirmation: "required", result_mode: "draft"
+    }
+  };
+  api.CLEA_POLICY_EVALUATE = () => {
+    throw new Error("review_approved candidate must not enter policy evaluation");
+  };
+  const result = api.CLEA_POLICY_APPLY_TO_TASKS([reviewed]);
+  assert.equal(result[0].status, "review_approved");
+  assert.equal(result[0].review_decision, "approve");
+  assert.equal(result[0].execution_started, false);
+  assert.equal(result[0].policy_evaluation, undefined);
+});
