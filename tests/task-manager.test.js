@@ -316,3 +316,38 @@ test("repeated response ingestion does not undo a PowerShell review decision", (
   assert.equal(replay.tasks[0].execution_started, false);
   assert.equal(replay.tasks[0].task.parameters.script, "Get-Date");
 });
+
+
+test("a saved PowerShell file attachment can be manually reviewed without execution", () => {
+  const localPath = "C:/Users/test/Downloads/CLEA/scripts/setup.ps1";
+  const candidateRecord = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-file-review-approval-001",
+    title: "PowerShell 文件：setup.ps1",
+    source_kind: "powershell_file_attachment",
+    language: "powershell",
+    source_file: {
+      name: "setup.ps1",
+      local_path: localPath,
+      acquisition_status: "saved"
+    },
+    raw: localPath,
+    task: {
+      task_type: "command", title: "PowerShell 文件：setup.ps1", executor: "powershell",
+      action: "run_script_file", parameters: { script_path: localPath },
+      confirmation: "required", result_mode: "draft"
+    }
+  };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [], [], [candidateRecord], record("assistant:file-review-approval")
+  );
+  const approved = manager.CLEA_TASK_TRANSITION(first.tasks[0], "review_approved", {
+    actor: "user", action: "manual_review", decision: "approve", execution_started: false
+  });
+  assert.equal(approved.ok, true);
+  assert.equal(approved.task.status, "review_approved");
+  assert.equal(approved.task.source_file.local_path, localPath);
+  assert.equal(approved.task.task.parameters.script_path, localPath);
+  assert.equal(approved.task.state_history.at(-1).details.execution_started, false);
+  assert.equal(manager.CLEA_TASK_TRANSITION(approved.task, "running").ok, false);
+});
