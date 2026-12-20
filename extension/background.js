@@ -5,6 +5,7 @@ const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
+const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
 let writeQueue = Promise.resolve();
 
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
@@ -127,6 +128,39 @@ browser.runtime.onMessage.addListener((message, sender) => {
         code: diagnostic.code,
         reason: diagnostic.reason
       });
+      // N04-N09：记录同一响应在后台识别链路中的数据形态；只诊断，不改变业务判断。
+      const flowEvents = [];
+      const flowPush = (node, input, output) => flowEvents.push({
+        response_id: record.response_id, node, at: new Date().toISOString(), input, output
+      });
+      const segments = Array.isArray(record.content) ? record.content : [];
+      const codeSegments = segments.filter(item => item?.type === "code" && typeof item.text === "string");
+      flowPush("N04_BACKGROUND_RECEIVE",
+        { role: record.role, content_count: segments.length },
+        { accepted: true, response_id: record.response_id });
+      flowPush("N05_RESPONSE_FORMAT",
+        { segment_types: segments.map(item => item?.type || "unknown") },
+        { has_code: codeSegments.length > 0, has_text: segments.some(item => item?.type === "text") });
+      flowPush("N06_CODE_BLOCK_EXTRACTION",
+        { code_segment_count: codeSegments.length },
+        { extracted_count: codeSegments.length,
+          blocks: codeSegments.map((item, index) => ({ index, language: item.language || null, text_length: item.text.length })) });
+      const powershellBlocks = codeSegments.filter(item => ["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()));
+      flowPush("N07_LANGUAGE_DETECTION",
+        { code_block_count: codeSegments.length },
+        { powershell_block_count: powershellBlocks.length, languages: codeSegments.map(item => item.language || null) });
+      const powershellCommands = powershellBlocks.flatMap((item, blockIndex) =>
+        item.text.split(/\r?\n/).map(line => line.trim()).filter(line =>
+          /^(Get-[A-Za-z][A-Za-z0-9-]*|Set-[A-Za-z][A-Za-z0-9-]*|New-[A-Za-z][A-Za-z0-9-]*|Remove-[A-Za-z][A-Za-z0-9-]*|Select-Object|Where-Object|Format-List|Format-Table|\$[A-Za-z_][A-Za-z0-9_]*\s*=)/i.test(line)
+        ).map(command => ({ block_index: blockIndex, command: command.slice(0, 500) }))
+      );
+      flowPush("N08_POWERSHELL_COMMAND_EXTRACTION",
+        { powershell_block_count: powershellBlocks.length },
+        { command_count: powershellCommands.length, commands: powershellCommands });
+      flowPush("N09_RECOGNITION_RESULT",
+        { parser_outcome: diagnostic.outcome, parser_code: diagnostic.code },
+        { powershell_command_detected: powershellCommands.length > 0,
+          task_candidate_created: diagnostic.outcome === "validated" });
       const diagnosticRecord = {
         response_id: record.response_id,
         role: record.role,
@@ -139,7 +173,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
         title: diagnostic.candidate?.title || diagnostic.observation?.title || null,
         checked_at: new Date().toISOString()
       };
-      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY]);
+      const stored = await browser.storage.local.get([STORAGE_KEY, PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY]);
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
       const index = records.findIndex(item => item.response_id === record.response_id);
       const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
@@ -177,7 +211,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
       await browser.storage.local.set({
         [STORAGE_KEY]: records,
         [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
-        [PROTOCOL_OBSERVATION_KEY]: observations
+        [PROTOCOL_OBSERVATION_KEY]: observations,
+        [RESPONSE_FLOW_DIAGNOSTIC_KEY]: [
+          ...(Array.isArray(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY]) ? stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] : []),
+          ...flowEvents
+        ].slice(-500)
       });
       // 只有 parser 明确返回 validated 才能进入任务管理器；rejected/pending 一律为空数组。
       const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
