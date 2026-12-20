@@ -426,7 +426,7 @@ function renderTasks(tasks, observations = []) {
     title.textContent = task.title || "未命名任务";
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
-    const statusClass = task.status === "validated" ? "validated"
+    const statusClass = ["validated", "review_approved"].includes(task.status) ? "validated"
       : ["pending_policy", "pending_confirmation"].includes(task.status) ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
@@ -436,11 +436,15 @@ function renderTasks(tasks, observations = []) {
         : "Windows 已登记（未执行）")
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-        : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
-          ? "PowerShell 文件候选 · 已保存 · 待人工审核（未执行）"
-          : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
-            ? "PowerShell 候选 · 待人工审核（未执行）"
-            : task.status === "pending_policy"
+        : task.status === "review_approved" && task.source_kind?.startsWith("powershell_")
+          ? "人工审核通过 · 未执行"
+          : task.status === "rejected" && task.review_decision === "reject"
+            ? "人工拒绝 · 未执行"
+            : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
+              ? "PowerShell 文件候选 · 已保存 · 待人工审核（未执行）"
+              : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
+                ? "PowerShell 候选 · 待人工审核（未执行）"
+                : task.status === "pending_policy"
             ? "策略候选匹配（未获执行授权）"
             : task.status === "conflict"
             ? "task_id 冲突（禁止执行）"
@@ -463,7 +467,8 @@ function renderTasks(tasks, observations = []) {
 
     // PowerShell code-block candidates must expose the exact captured script for human review.
     // Render as textContent only; never interpret candidate content as HTML.
-    if (task.status === "pending_confirmation" && task.source_kind === "powershell_code_block") {
+    if (["pending_confirmation", "review_approved", "rejected"].includes(task.status) &&
+        task.source_kind === "powershell_code_block") {
       const provenance = document.createElement("div");
       provenance.className = "meta";
       provenance.textContent = [
@@ -502,6 +507,49 @@ function renderTasks(tasks, observations = []) {
         }
       });
       card.append(copyScript);
+
+      if (task.status === "pending_confirmation") {
+        const reviewActions = document.createElement("div");
+        reviewActions.className = "task-review-actions";
+        const approveButton = document.createElement("button");
+        approveButton.type = "button";
+        approveButton.className = "action-button";
+        approveButton.textContent = "审核通过（不执行）";
+        const rejectButton = document.createElement("button");
+        rejectButton.type = "button";
+        rejectButton.className = "action-button";
+        rejectButton.textContent = "拒绝候选";
+        const submitReview = async (decision, button) => {
+          const prompt = decision === "approve"
+            ? "确认审核通过此 PowerShell 候选？此操作只记录审核结果，不会执行脚本。"
+            : "确认拒绝此 PowerShell 候选？";
+          if (!window.confirm(prompt)) return;
+          approveButton.disabled = true;
+          rejectButton.disabled = true;
+          button.textContent = "正在保存审核结果…";
+          try {
+            const response = await browser.runtime.sendMessage(
+              messageContract.request(messageContract.TYPES.TASK_REVIEW, {
+                task_id: task.task_id,
+                decision
+              })
+            );
+            if (!response?.ok) {
+              throw new Error(response?.error?.message || response?.error?.code || "审核结果保存失败");
+            }
+            await load();
+          } catch (error) {
+            button.textContent = decision === "approve" ? "审核通过失败" : "拒绝失败";
+            approveButton.disabled = false;
+            rejectButton.disabled = false;
+            console.error("CLEA PowerShell task review action failed", error);
+          }
+        };
+        approveButton.addEventListener("click", () => submitReview("approve", approveButton));
+        rejectButton.addEventListener("click", () => submitReview("reject", rejectButton));
+        reviewActions.append(approveButton, rejectButton);
+        card.append(reviewActions);
+      }
     }
 
     if (task.host_receipt?.status === "received") {
