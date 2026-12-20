@@ -124,7 +124,7 @@
     }
 
     const filenameOnly = elements.filter(node => {
-      if (node.tagName === "PRE" || node.tagName === "CODE") return false;
+      if (node.tagName === "A" || node.tagName === "PRE" || node.tagName === "CODE") return false;
       return Boolean(fileNameHint(textOf(node))) && !node.querySelector?.("a[href],a[download]");
     });
     const codeFilenameRefs = elements.filter(node =>
