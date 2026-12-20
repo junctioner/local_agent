@@ -427,7 +427,7 @@ function renderTasks(tasks, observations = []) {
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
     const statusClass = task.status === "validated" ? "validated"
-      : task.status === "pending_policy" ? "pending-policy"
+      : ["pending_policy", "pending_confirmation"].includes(task.status) ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
     status.textContent = task.host_receipt?.status === "received"
@@ -436,9 +436,11 @@ function renderTasks(tasks, observations = []) {
         : "Windows 已登记（未执行）")
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-        : task.status === "pending_policy"
-          ? "策略候选匹配（未获执行授权）"
-          : task.status === "conflict"
+        : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
+          ? "PowerShell 候选 · 待人工审核（未执行）"
+          : task.status === "pending_policy"
+            ? "策略候选匹配（未获执行授权）"
+            : task.status === "conflict"
             ? "task_id 冲突（禁止执行）"
             : policyDecision
               ? "本地策略拒绝 · " + (policyDecision.code || "DENIED")
@@ -447,7 +449,9 @@ function renderTasks(tasks, observations = []) {
     detail.className = "meta";
     detail.textContent = [
       task.task_id || "无 task_id",
-      policyDecision?.message || task.error || "等待后续本地策略检查"
+      task.source_kind === "powershell_code_block"
+        ? "来源：PowerShell 代码块；仅保存候选，不会执行"
+        : (policyDecision?.message || task.error || "等待后续本地策略检查")
     ].join(" · ");
     card.append(title, status, detail);
 
