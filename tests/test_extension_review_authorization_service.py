@@ -80,6 +80,16 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         self.assertEqual(payload["authorization_record_id"], result["authorization_record_id"])
         self.assertEqual(self.query("SELECT * FROM capability_tokens"), [])
         self.assertEqual(self.query("SELECT * FROM execution_attempts"), [])
+        # An extension review receipt is not a formal authorization. It must
+        # never create either the authoritative request or its state projection.
+        self.assertEqual(self.query("SELECT * FROM authorization_requests"), [])
+        self.assertEqual(self.query("SELECT * FROM authorization_state_projection"), [])
+        transaction = self.query(
+            "SELECT purpose, expected_event_count FROM audit_transactions"
+        )
+        self.assertEqual(len(transaction), 1)
+        self.assertEqual(transaction[0]["purpose"], "authorization_extension_review")
+        self.assertEqual(transaction[0]["expected_event_count"], 1)
 
     def test_rejects_duplicate_approval_for_same_task_revision(self):
         self.approve()
