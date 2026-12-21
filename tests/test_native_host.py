@@ -694,5 +694,138 @@ class NativeHostProtocolTests(unittest.TestCase):
         )
         self.assertEqual(response["payload"]["code"], "INVALID_ENVELOPE")
 
+
+    def test_execution_intent_native_message_requires_negotiated_capability(self):
+        response = handle_message(
+            envelope("execution_intent_request", "intent-no-cap", {
+                "task_id": "clea-task-0001", "request_revision": 1,
+                "task_digest": "a" * 64, "script_sha256": "b" * 64,
+                "review_authorization_record_id": "review-record-0000001",
+                "reviewer_id": "reviewer-test",
+                "requested_at_utc": "2026-12-21T01:02:03.004Z",
+            }),
+            Session(ready=True, capabilities={"task_submit"}),
+        )
+        self.assertEqual(response["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+
+    def test_execution_intent_native_message_routes_to_host_runtime(self):
+        class Runtime:
+            def __init__(self):
+                self.calls = []
+            def request_execution_intent(self, **payload):
+                self.calls.append(payload)
+                return {
+                    "recorded": True, "execution_intent_id": "intent-record-0000001",
+                    "task_id": payload["task_id"], "request_revision": payload["request_revision"],
+                    "task_digest": payload["task_digest"], "script_sha256": payload["script_sha256"],
+                    "review_authorization_record_id": payload["review_authorization_record_id"],
+                    "requested_at_utc": payload["requested_at_utc"],
+                    "host_recorded_at_utc": "2026-12-21T01:02:04.004Z",
+                    "execution_authorized": False, "execution_started": False,
+                    "execution_enabled": False,
+                }
+        runtime = Runtime()
+        session = Session(ready=True, capabilities={"execution_intent_record"},
+                          task_intake_runtime=runtime)
+        payload = {
+            "task_id": "clea-task-0001", "request_revision": 1,
+            "task_digest": "a" * 64, "script_sha256": "b" * 64,
+            "review_authorization_record_id": "review-record-0000001",
+            "reviewer_id": "reviewer-test",
+            "requested_at_utc": "2026-12-21T01:02:03.004Z",
+        }
+        response = handle_message(
+            envelope("execution_intent_request", "intent-route-1", payload), session
+        )
+        self.assertEqual(response["message_type"], "execution_intent_ack")
+        self.assertTrue(response["payload"]["recorded"])
+        self.assertFalse(response["payload"]["execution_authorized"])
+        self.assertFalse(response["payload"]["execution_started"])
+        self.assertFalse(response["payload"]["execution_enabled"])
+        self.assertEqual(runtime.calls, [payload])
+
+    def test_execution_intent_native_message_rejects_unknown_fields(self):
+        session = Session(ready=True, capabilities={"execution_intent_record"},
+                          task_intake_runtime=object())
+        response = handle_message(
+            envelope("execution_intent_request", "intent-extra", {
+                "task_id": "clea-task-0001", "request_revision": 1,
+                "task_digest": "a" * 64, "script_sha256": "b" * 64,
+                "review_authorization_record_id": "review-record-0000001",
+                "reviewer_id": "reviewer-test",
+                "requested_at_utc": "2026-12-21T01:02:03.004Z",
+                "execution_enabled": True,
+            }), session
+        )
+        self.assertEqual(response["payload"]["code"], "INVALID_ENVELOPE")
+
+    def test_native_messaging_execution_intent_flow_persists_host_receipt_without_execution(self):
+        from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "CLEA" / "state-v2.sqlite3"
+            runtime = NativeHostTaskIntakeRuntime(database)
+            script = "Get-Host | Select-Object Name, Version"
+            task = {
+                "protocol": "CLEA", "version": "1.0",
+                "task_id": "clea-intent-native-001", "task_type": "command",
+                "title": "Inspect PowerShell host", "executor": "powershell",
+                "action": "run_script", "parameters": {"script": script},
+                "confirmation": "required", "result_mode": "draft",
+                "metadata": {"source_kind": "powershell_code_block"},
+            }
+            session = Session(task_intake_runtime=runtime)
+            hello = handle_message(
+                envelope("hello", "intent-e2e-hello", {
+                    "supported_versions": [1], "extension_build": "integration-test",
+                    "requested_capabilities": ["task_submit", "extension_review_record", "execution_intent_record"],
+                }), session
+            )
+            self.assertEqual(hello["payload"]["capabilities"],
+                             ["task_submit", "extension_review_record", "execution_intent_record"])
+            submitted = handle_message(
+                envelope("task_submit", "intent-e2e-submit", {"task": task}), session
+            )
+            self.assertEqual(submitted["message_type"], "task_ack")
+            reviewed_at = "2026-12-21T12:00:00.000Z"
+            script_hash = hashlib.sha256(script.encode("utf-8")).hexdigest()
+            approved = handle_message(
+                envelope("extension_review_approve", "intent-e2e-review", {
+                    "task_id": task["task_id"], "request_revision": 1,
+                    "task_digest": submitted["payload"]["task_digest"],
+                    "script_sha256": script_hash, "reviewer_id": "intent-e2e-reviewer",
+                    "reviewed_at_utc": reviewed_at,
+                }), session
+            )
+            self.assertTrue(approved["payload"]["recorded"])
+            intent = handle_message(
+                envelope("execution_intent_request", "intent-e2e-request", {
+                    "task_id": task["task_id"], "request_revision": 1,
+                    "task_digest": submitted["payload"]["task_digest"],
+                    "script_sha256": script_hash,
+                    "review_authorization_record_id": approved["payload"]["authorization_record_id"],
+                    "reviewer_id": "intent-e2e-reviewer",
+                    "requested_at_utc": "2026-12-21T12:01:00.000Z",
+                }), session
+            )
+            self.assertEqual(intent["message_type"], "execution_intent_ack")
+            self.assertTrue(intent["payload"]["recorded"])
+            self.assertFalse(intent["payload"]["execution_authorized"])
+            self.assertFalse(intent["payload"]["execution_started"])
+            self.assertFalse(intent["payload"]["execution_enabled"])
+            db = sqlite3.connect(database)
+            try:
+                event = db.execute(
+                    "SELECT event_type, task_id, request_revision FROM audit_events "
+                    "WHERE event_type='authorization.execution_intent_recorded'"
+                ).fetchall()
+                self.assertEqual(event, [("authorization.execution_intent_recorded", task["task_id"], 1)])
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM authorization_requests").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM capability_tokens").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM execution_attempts").fetchone()[0], 0)
+            finally:
+                db.close()
+
 if __name__ == "__main__":
     unittest.main()
