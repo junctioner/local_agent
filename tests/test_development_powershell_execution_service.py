@@ -185,6 +185,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertEqual(queried["result"]["attempt_id"], result["attempt_id"])
         self.assertEqual(queried["result"]["status"], "completed")
         self.assertEqual(queried["result"]["exit_code"], 0)
+        self.assertEqual(queried["result"]["duration_ms"], 18)
         self.assertIn("恢复查询：成功", queried["result"]["stdout"])
         self.assertEqual(queried["result"]["permit_kind"], "development_temporary")
         self.assertTrue(queried["execution_verified"])
