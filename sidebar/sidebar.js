@@ -7,7 +7,7 @@ const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
 const POWERSHELL_WORKING_DIRECTORY_KEY = "clea.powershellWorkingDirectory";
-const DEFAULT_POWERSHELL_WORKING_DIRECTORY = "D:\\\\workspace.git\\\\local_agent";
+const DEFAULT_POWERSHELL_WORKING_DIRECTORY = "D:\\workspace.git\\local_agent";
 const workingDirectoryInput = document.getElementById("powershell-working-directory");
 const saveWorkingDirectoryButton = document.getElementById("save-working-directory");
 const workingDirectoryStatusNode = document.getElementById("working-directory-status");
@@ -64,7 +64,7 @@ if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 // Load and persist the Windows working directory used by newly recognized PowerShell tasks.
 function isValidWindowsWorkingDirectory(value) {
   return typeof value === "string" &&
-    /^[A-Za-z]:\\\\/.test(value.trim()) &&
+    /^[A-Za-z]:\\/.test(value.trim()) &&
     !/[<>:"|?*]/.test(value.trim().slice(3)) &&
     value.trim().length <= 512;
 }
@@ -90,7 +90,7 @@ saveWorkingDirectoryButton?.addEventListener("click", async () => {
   const value = workingDirectoryInput?.value?.trim() || "";
   if (!isValidWindowsWorkingDirectory(value)) {
     if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
-      "路径无效：请输入 Windows 绝对路径，例如 D:\\\\workspace.git\\\\local_agent";
+      "路径无效：请输入 Windows 绝对路径，例如 D:\\workspace.git\\local_agent";
     return;
   }
   saveWorkingDirectoryButton.disabled = true;
