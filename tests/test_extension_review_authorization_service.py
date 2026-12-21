@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -50,7 +51,7 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         return self.runtime.record_extension_review_approval(**args)
 
     def query(self, sql, params=()):
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db:
             db.row_factory = sqlite3.Row
             return db.execute(sql, params).fetchall()
 
@@ -125,7 +126,7 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "TASK_SOURCE_KIND_NOT_ALLOWED")
 
     def test_database_failure_rolls_back_audit_transaction(self):
-        with sqlite3.connect(self.database) as db:
+        with closing(sqlite3.connect(self.database)) as db:
             db.execute(
                 """CREATE TRIGGER reject_extension_review
                    BEFORE INSERT ON audit_events
