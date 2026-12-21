@@ -25,7 +25,7 @@
 
   function extract(record, options = {}) {
     const workingDirectory = typeof options.working_directory === "string" && options.working_directory.trim()
-      ? options.working_directory.trim() : "D:\\\\workspace.git\\\\local_agent";
+      ? options.working_directory.trim() : "D:\\workspace.git\\local_agent";
     if (!record || record.role !== "assistant") {
       return { candidates: [], code: "ROLE_NOT_ASSISTANT" };
     }
