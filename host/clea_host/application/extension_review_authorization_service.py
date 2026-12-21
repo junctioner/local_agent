@@ -15,7 +15,7 @@ from ..domain.identifiers import TaskId
 from ..infrastructure.audit.event_store import AuditEventRepository, PendingAuditEvent
 
 _SHA256 = re.compile(r"^[a-f0-9]{64}$")
-_UTC_MILLIS = re.compile(r"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$")
+_UTC_MILLIS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
 
 
 class ExtensionReviewAuthorizationError(RuntimeError):
