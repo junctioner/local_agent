@@ -7,20 +7,21 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../extension/task-review-handler.js"), "utf8");
 
 function harness(initialTasks = [], options = {}) {
-  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, queue: Promise.resolve() };
+  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, reviewerId: null, queue: Promise.resolve() };
   const browser = { storage: { local: {
-    async get(key) { return { [key]: state.tasks }; },
+    async get(key) { return key === "clea.protocolTasks" ? { [key]: state.tasks } : { [key]: state.reviewerId }; },
     async set(values) {
       state.writes += 1;
       if (options.failWrite) throw new Error("storage unavailable");
-      state.tasks = values["clea.protocolTasks"];
+      if (values["clea.protocolTasks"]) state.tasks = values["clea.protocolTasks"];
+      if (values["clea.reviewerId"]) state.reviewerId = values["clea.reviewerId"];
     }
   } } };
   const contract = {
     success(message, data) { return { ok: true, data }; },
     failure(message, code, messageText) { return { ok: false, error: { code, message: messageText } }; }
   };
-  const sandbox = { globalThis: null, Date, Promise, console };
+  const sandbox = { globalThis: null, Date, Promise, console, crypto: { randomUUID: () => "12345678-1234-4234-8234-123456789abc" } };
   sandbox.globalThis = sandbox;
   vm.runInNewContext(source, sandbox);
   const isExtensionPageSender = sender => Boolean(sender && sender.id === "clea@test" &&
@@ -33,7 +34,18 @@ function harness(initialTasks = [], options = {}) {
     },
     isExtensionPageSender,
     getWriteQueue: () => state.queue,
-    setWriteQueue: queue => { state.queue = queue; }
+    setWriteQueue: queue => { state.queue = queue; },
+    extensionBuild: "test-build",
+    nativeMessaging: {
+      async recordExtensionReviewApproval(runtime, build, hostTask, reviewerId, reviewedAt) {
+        state.nativeCalls += 1;
+        if (options.failNative) return { recorded: false, error: "NATIVE_HOST_UNAVAILABLE" };
+        return { recorded: true, task_receipt: { request_revision: 1, task_digest: "a".repeat(64) },
+          receipt: { authorization_record_id: "clea-auth-0001", task_id: hostTask.task_id,
+            request_revision: 1, task_digest: "a".repeat(64), script_sha256: "b".repeat(64),
+            reviewed_at_utc: reviewedAt, execution_started: false, execution_enabled: false } };
+      }
+    }
   });
   return { state, handler };
 }
@@ -42,7 +54,7 @@ const sender = { id: "clea@test", url: "moz-extension://clea/sidebar/sidebar.htm
 const task = (overrides = {}) => ({
   task_id: "clea-ps-test-task-001", status: "pending_confirmation",
   source_kind: "powershell_code_block", execution_started: false,
-  task: { executor: "powershell", action: "run_script" }, ...overrides
+  raw: "Get-Process", task: { executor: "powershell", action: "run_script", parameters: { script: "Get-Process" }, metadata: { source_kind: "powershell_code_block" } }, ...overrides
 });
 const message = (decision = "approve", taskId = "clea-ps-test-task-001") => ({
   payload: { task_id: taskId, decision }
@@ -66,7 +78,8 @@ test("approval persists review_approved without starting execution or calling Na
   assert.equal(state.tasks[0].status, "review_approved");
   assert.equal(state.tasks[0].execution_started, false);
   assert.equal(state.writes, 1);
-  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.nativeCalls, 1);
+  assert.equal(state.tasks[0].host_review_receipt.authorization_record_id, "clea-auth-0001");
 });
 
 test("rejects stale or duplicate review requests after the first decision", async () => {
@@ -78,6 +91,7 @@ test("rejects stale or duplicate review requests after the first decision", asyn
   assert.equal(state.tasks[0].status, "review_approved");
   assert.equal(state.tasks[0].review_decision, "approve");
   assert.equal(state.writes, 1);
+  assert.equal(state.nativeCalls, 1);
 });
 
 test("rejects non-PowerShell tasks and invalid review decisions", async () => {
@@ -87,6 +101,34 @@ test("rejects non-PowerShell tasks and invalid review decisions", async () => {
   const invalid = await handler(message("run"), sender);
   assert.equal(invalid.error.code, "TASK_REVIEW_DECISION_INVALID");
   assert.equal(state.writes, 0);
+});
+
+
+test("Host persistence failure leaves the task pending confirmation", async () => {
+  const { handler, state } = harness([task()], { failNative: true });
+  const result = await handler(message("approve"), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "HOST_REVIEW_PERSIST_FAILED");
+  assert.equal(state.tasks[0].status, "pending_confirmation");
+  assert.equal(state.writes, 0);
+  assert.equal(state.nativeCalls, 1);
+});
+
+test("reject decisions remain local and do not call Native Host", async () => {
+  const { handler, state } = harness([task()]);
+  const result = await handler(message("reject"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "rejected");
+  assert.equal(state.nativeCalls, 0);
+});
+
+test("attachment approval is blocked until Host eligibility supports attachments", async () => {
+  const { handler, state } = harness([task({ source_kind: "powershell_file_attachment" })]);
+  const result = await handler(message("approve"), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_REVIEW_SOURCE_UNSUPPORTED");
+  assert.equal(state.tasks[0].status, "pending_confirmation");
+  assert.equal(state.nativeCalls, 0);
 });
 
 test("storage failure returns an error and does not poison the shared write queue", async () => {
