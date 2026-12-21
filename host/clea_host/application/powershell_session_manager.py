@@ -63,11 +63,21 @@ class _PowerShellProcessSession:
         self._closed = False
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         try:
+            control_loop = (
+                "$global:ErrorActionPreference = 'Continue'; "
+                "$__cleaUtf8 = New-Object System.Text.UTF8Encoding($false); "
+                "[Console]::OutputEncoding = $__cleaUtf8; "
+                "while (($__cleaLine = [Console]::In.ReadLine()) -ne $null) { "
+                "try { $__cleaCommand = [Text.Encoding]::UTF8.GetString("
+                "[Convert]::FromBase64String($__cleaLine)); "
+                "Invoke-Expression $__cleaCommand } "
+                "catch { [Console]::Error.WriteLine($_.ToString()) } }"
+            )
             self._process = subprocess.Popen(
                 [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
-                 "-NoExit", "-Command", "-"],
+                 "-Command", control_loop],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                text=True, encoding="ascii", errors="strict", bufsize=1,
                 shell=False, cwd=working_directory, creationflags=flags,
             )
         except Exception:
@@ -100,8 +110,10 @@ class _PowerShellProcessSession:
     def _write_control(self, command: str) -> None:
         if self._closed or self._process.poll() is not None or self._process.stdin is None:
             raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+        import base64
+        encoded = base64.b64encode(command.encode("utf-8")).decode("ascii")
         try:
-            self._process.stdin.write(command)
+            self._process.stdin.write(encoded + "\\n")
             self._process.stdin.flush()
         except (BrokenPipeError, OSError):
             raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
