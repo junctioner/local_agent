@@ -308,6 +308,16 @@
           typeof receipt.execution_intent_id !== "string") {
         throw new Error("NATIVE_EXECUTION_RECEIPT_INVALID");
       }
+      if (sessionContext !== null && (!sessionContext || typeof sessionContext !== "object" ||
+          Array.isArray(sessionContext) ||
+          Object.keys(sessionContext).sort().join(",") !== "block_sequence,code_block_id,task_group_id" ||
+          typeof sessionContext.task_group_id !== "string" ||
+          !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(sessionContext.task_group_id) ||
+          typeof sessionContext.code_block_id !== "string" ||
+          !/^clea-ps-block-[A-Za-z0-9._-]{8,120}$/.test(sessionContext.code_block_id) ||
+          !Number.isInteger(sessionContext.block_sequence) || sessionContext.block_sequence < 0)) {
+        throw new Error("NATIVE_SESSION_CONTEXT_INVALID");
+      }
       const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
         supported_versions: [VERSION], extension_build: extensionBuild,
         requested_capabilities: ["powershell_execution"]
@@ -326,7 +336,8 @@
         script_sha256: receipt.script_sha256,
         review_authorization_record_id: receipt.review_authorization_record_id,
         execution_intent_id: receipt.execution_intent_id,
-        timeout_seconds: 30
+        timeout_seconds: 30,
+        ...(sessionContext ? { session_context: sessionContext } : {})
       }), "powershell_execution_result", timeoutMs);
       const result = response.payload;
       if (result.task_id !== receipt.task_id ||
@@ -336,7 +347,11 @@
           typeof result.stdout !== "string" || result.stdout.length > 24576 ||
           typeof result.stderr !== "string" || result.stderr.length > 24576 ||
           result.permit_kind !== "development_temporary" ||
-          result.execution_verified !== true || result.execution_enabled !== false) {
+          result.execution_verified !== true || result.execution_enabled !== false ||
+          (sessionContext && (!result.session_context ||
+            result.session_context.task_group_id !== sessionContext.task_group_id ||
+            result.session_context.code_block_id !== sessionContext.code_block_id ||
+            result.session_context.block_sequence !== sessionContext.block_sequence))) {
         throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
       }
       return { executed: true, result };
