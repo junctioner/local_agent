@@ -109,3 +109,34 @@ test("missing working directory retains the established default", () => {
   const result = recognize(record([{ type: "code", language: "powershell", text: "Get-Location" }]));
   assert.equal(result.candidates[0].task.parameters.working_directory, "D:\\workspace.git\\local_agent");
 });
+
+
+test("同一响应中的 PowerShell 代码块共享任务组并保留独立代码块身份和顺序", () => {
+  const code = [
+    { type: "code", language: "powershell", text: "$sharedValue = 'first'" },
+    { type: "code", language: "powershell", text: "$sharedValue + '-second'" },
+    { type: "code", language: "javascript", text: "const ignored = true;" },
+    { type: "code", language: "pwsh", text: "Get-Location" }
+  ];
+  const response = record(code);
+  const first = recognize(response).candidates;
+  const replay = recognize(response).candidates;
+
+  assert.equal(first.length, 3);
+  assert.equal(first[0].task_group_id, first[1].task_group_id);
+  assert.equal(first[1].task_group_id, first[2].task_group_id);
+  assert.notEqual(first[0].code_block_id, first[1].code_block_id);
+  assert.notEqual(first[1].code_block_id, first[2].code_block_id);
+  assert.deepEqual(first.map(item => item.block_sequence), [0, 1, 3]);
+  assert.ok(first.every(item => item.task.metadata.task_group_id === first[0].task_group_id));
+  assert.ok(first.every(item => item.task.metadata.code_block_id));
+  assert.equal(first[0].task_group_id, replay[0].task_group_id);
+  assert.equal(first[0].code_block_id, replay[0].code_block_id);
+});
+
+test("不同 ChatGPT 响应不会意外共享 PowerShell 任务组", () => {
+  const code = [{ type: "code", language: "powershell", text: "Get-Date" }];
+  const a = recognize(record(code, { response_id: "assistant:response-A" })).candidates[0];
+  const b = recognize(record(code, { response_id: "assistant:response-B" })).candidates[0];
+  assert.notEqual(a.task_group_id, b.task_group_id);
+});
