@@ -83,15 +83,16 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.powershell_session_manager import PowerShellSessionManager
+        self._powershell_session_manager = PowerShellSessionManager()
+
         from .application.development_powershell_execution_service import (
             DevelopmentPowerShellExecutionService,
         )
         self._development_powershell_execution_service = DevelopmentPowerShellExecutionService(
             uow_factory=self._write_uow_factory,
+            session_manager=self._powershell_session_manager,
         )
-
-        from .application.powershell_session_manager import PowerShellSessionManager
-        self._powershell_session_manager = PowerShellSessionManager()
 
         from .application.result_evidence_registration_service import (
             ResultEvidenceRegistrationService,
