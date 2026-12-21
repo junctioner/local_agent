@@ -82,6 +82,54 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertTrue(result["execution_verified"])
         self.assertFalse(result["execution_enabled"])
 
+    def test_session_context_is_checked_against_digest_bound_task_metadata(self):
+        context = {
+            "task_group_id": "clea-ps-group-response-12345678",
+            "code_block_id": "clea-ps-block-task-12345678",
+            "block_sequence": 2,
+        }
+        self.task["metadata"].update(context)
+        # Re-submit under a fresh task ID so the canonical digest binds this metadata.
+        task = {**self.task, "task_id": "clea-dev-session-task-01"}
+        receipt = self.runtime.submit(task)
+        script_hash = hashlib.sha256(self.script.encode("utf-8")).hexdigest()
+        review = self.runtime.record_extension_review_approval(
+            task_id=task["task_id"], request_revision=1,
+            task_digest=receipt["task_digest"], script_sha256=script_hash,
+            reviewer_id=self.reviewer_id, reviewed_at_utc="2026-12-21T12:00:00.000Z",
+        )
+        intent = self.runtime.request_execution_intent(
+            task_id=task["task_id"], request_revision=1,
+            task_digest=receipt["task_digest"], script_sha256=script_hash,
+            review_authorization_record_id=review["authorization_record_id"],
+            reviewer_id=self.reviewer_id, requested_at_utc="2026-12-21T12:01:00.000Z",
+        )
+        request = {
+            "task_id": task["task_id"], "request_revision": 1,
+            "task_digest": receipt["task_digest"], "script_sha256": script_hash,
+            "review_authorization_record_id": review["authorization_record_id"],
+            "execution_intent_id": intent["execution_intent_id"],
+            "timeout_seconds": 30, "session_context": context,
+        }
+        result = self.service(lambda script, timeout, cwd: {
+            "status": "completed", "exit_code": 0, "stdout": "ok",
+            "stderr": "", "duration_ms": 1}).execute(**request)
+        self.assertEqual(result["session_context"], context)
+
+    def test_rejects_session_context_not_bound_to_task_metadata(self):
+        context = {
+            "task_group_id": "clea-ps-group-response-87654321",
+            "code_block_id": "clea-ps-block-task-12345678",
+            "block_sequence": 2,
+        }
+        called = []
+        with self.assertRaises(PowerShellExecutionError) as raised:
+            self.service(lambda *args: called.append(True)).execute(
+                **self.request(session_context=context)
+            )
+        self.assertEqual(raised.exception.code, "SESSION_CONTEXT_TASK_MISMATCH")
+        self.assertEqual(called, [])
+
     def test_same_temporary_permit_cannot_execute_twice(self):
         service = self.service(lambda script, timeout, working_directory: {
             "status": "completed", "exit_code": 0, "stdout": "ok",
