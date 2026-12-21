@@ -1,9 +1,8 @@
-"""Task-scoped persistent PowerShell sessions for sequential code-block execution.
+"""Task-group-scoped persistent PowerShell sessions for sequential code-block execution.
 
-A session is owned by one CLEA task_id. It is deliberately in-memory and is not
-restored after Native Host restart: restoring a live interpreter would be unsafe
-and impossible to guarantee. Every submitted block is still expected to pass its
-own Host-side review/intent checks before this manager is called.
+A grouped session is owned by one CLEA task_group_id; legacy task_id sessions remain
+supported for compatibility. Sessions are in-memory and are never restored after
+Native Host restart. Every block must pass its own Host-side review/intent checks.
 """
 from __future__ import annotations
 
@@ -319,14 +318,20 @@ class PowerShellSessionManager:
                         self._close_locked(task_id, "process_exited")
             return result
 
-    def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
+    def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
+        """Close exactly one response/task-group session after its final block."""
         with self._lock:
-            entry = self._sessions.pop(task_id, None)
+            entry = self._sessions.pop(task_group_id, None)
         if entry is not None:
             # Wait for an in-flight block to finish before disposing its interpreter.
             with entry["execution_lock"]:
                 entry["session"].close()
-        return {"closed": entry is not None, "task_id": task_id, "reason": reason}
+        return {"closed": entry is not None, "task_group_id": task_group_id, "reason": reason}
+
+    def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
+        """Backward-compatible alias for legacy task-scoped sessions."""
+        result = self.close_group(task_id, reason)
+        return {"closed": result["closed"], "task_id": task_id, "reason": reason}
 
     def _close_locked(self, task_id: str, reason: str) -> bool:
         entry = self._sessions.pop(task_id, None)
