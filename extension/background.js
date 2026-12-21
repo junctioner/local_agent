@@ -41,7 +41,9 @@ globalThis.CLEA_HANDLE_TASK_EXECUTION_AUTHORIZATION =
     transition: globalThis.CLEA_TASK_TRANSITION,
     isExtensionPageSender,
     getWriteQueue: () => writeQueue,
-    setWriteQueue: queue => { writeQueue = queue; }
+    setWriteQueue: queue => { writeQueue = queue; },
+    nativeMessaging: globalThis.CLEA_NATIVE_MESSAGING,
+    extensionBuild: browser.runtime.getManifest().version
   });
 
 // 仅接受扩展注入到受支持 ChatGPT HTTPS 页面中的 content script 消息.
