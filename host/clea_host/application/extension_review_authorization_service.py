@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import json
 import re
 
 from .powershell_execution_eligibility import inspect_powershell_execution_eligibility
@@ -123,14 +124,33 @@ class ExtensionReviewAuthorizationService:
                 raise ExtensionReviewAuthorizationError(eligibility.code)
 
             duplicate = db.execute(
-                """SELECT event_id FROM audit_events
+                """SELECT actor_id, payload_json FROM audit_events
                    WHERE event_type='authorization.extension_review_recorded'
                      AND task_id=? AND request_revision=?
                    LIMIT 1""",
                 (checked_task_id, request_revision),
             ).fetchone()
             if duplicate is not None:
-                raise ExtensionReviewAuthorizationError("REVIEW_ALREADY_RECORDED")
+                # A retry after a local extension-storage failure must recover
+                # the original Host receipt rather than create a second event.
+                try:
+                    prior = json.loads(duplicate["payload_json"])
+                except (TypeError, ValueError):
+                    prior = {}
+                if (duplicate["actor_id"] != reviewer_id.strip()
+                        or prior.get("script_sha256") != eligibility.script_sha256
+                        or prior.get("task_digest") != eligibility.task_digest
+                        or prior.get("review_decision") != "approve"):
+                    raise ExtensionReviewAuthorizationError("REVIEW_ALREADY_RECORDED")
+                return ExtensionReviewAuthorizationResult(
+                    authorization_record_id=prior["authorization_record_id"],
+                    task_id=checked_task_id,
+                    request_revision=request_revision,
+                    task_digest=eligibility.task_digest,
+                    script_sha256=eligibility.script_sha256,
+                    reviewed_at_utc=prior["reviewed_at_utc"],
+                    authorization_received_at_utc=prior["authorization_received_at_utc"],
+                )
 
             authorization_record_id = self._id(self._ids.new_authorization_request_id())
             event_id = self._id(self._ids.new_event_id())
