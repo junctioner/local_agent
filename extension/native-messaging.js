@@ -295,7 +295,7 @@
     }
   }
 
-  async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, timeoutMs = 150000) {
+  async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, sessionContext = null, timeoutMs = 150000) {
     let port;
     try { port = runtime.connectNative(HOST_NAME); }
     catch (error) { return { executed: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
