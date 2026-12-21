@@ -71,6 +71,15 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.extension_review_authorization_service import (
+            ExtensionReviewAuthorizationService,
+        )
+        self._extension_review_authorization_service = ExtensionReviewAuthorizationService(
+            uow_factory=self._write_uow_factory,
+            id_generator=self._ids,
+            clock=self._clock,
+        )
+
         from .application.result_evidence_registration_service import (
             ResultEvidenceRegistrationService,
         )
@@ -179,6 +188,33 @@ class NativeHostTaskIntakeRuntime:
             "execution_enabled": False,
             "execution_started": False,
         }
+
+    def record_extension_review_approval(
+        self, *, task_id: str, request_revision: int, task_digest: str,
+        script_sha256: str, reviewer_id: str, reviewed_at_utc: str,
+    ) -> dict[str, Any]:
+        """Persist a Host-revalidated extension review assertion; never enables execution."""
+        result = self._extension_review_authorization_service.record_approval(
+            task_id=task_id,
+            request_revision=request_revision,
+            task_digest=task_digest,
+            script_sha256=script_sha256,
+            reviewer_id=reviewer_id,
+            reviewed_at_utc=reviewed_at_utc,
+        )
+        return {
+            "recorded": True,
+            "authorization_record_id": result.authorization_record_id,
+            "task_id": result.task_id,
+            "request_revision": result.request_revision,
+            "task_digest": result.task_digest,
+            "script_sha256": result.script_sha256,
+            "reviewed_at_utc": result.reviewed_at_utc,
+            "authorization_received_at_utc": result.authorization_received_at_utc,
+            "execution_started": False,
+            "execution_enabled": False,
+        }
+
     def register_result(self, *, task_id: str, payload: dict[str, Any],
                         result_kind: str = "host_observation") -> dict[str, Any]:
         """Register a Host-originated observation; never marks execution verified."""
