@@ -4,7 +4,7 @@ from host.clea_host.contracts.catalog import build_default_event_schema_registry
 from host.clea_host.infrastructure.schema.registry import EventSchemaRegistryError
 class CanonicalEventSchemaCatalogTests(unittest.TestCase):
  def test_catalog_counts(self):
-  r=build_default_event_schema_registry(); es=list(r._schemas.values()); self.assertEqual(len(es),78); self.assertEqual(sum(x.entry.write_allowed for x in es),70); self.assertEqual(sum(x.entry.read_allowed and not x.entry.write_allowed for x in es),8)
+  r=build_default_event_schema_registry(); es=list(r._schemas.values()); self.assertEqual(len(es),79); self.assertEqual(sum(x.entry.write_allowed for x in es),71); self.assertEqual(sum(x.entry.read_allowed and not x.entry.write_allowed for x in es),8)
  def test_all_schemas_are_draft_2020_12(self):
   for x in build_default_event_schema_registry()._schemas.values(): Draft202012Validator.check_schema(x.schema)
  def test_historical_versions_read_only(self):
