@@ -150,7 +150,7 @@ test("Host failure leaves the reviewed task unchanged", async () => {
   assert.equal(state.writes, 0);
   assert.equal(state.tasks[0].status, "review_approved");
   assert.equal(state.nativeCalls, 1);
-  assert.equal(state.executionCalls, 1);
+  assert.equal(state.executionCalls, 0);
 });
 
 test("storage failure after Host commit is reported after the one-shot execution", async () => {
