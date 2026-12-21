@@ -609,7 +609,11 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertFalse(approved["payload"]["execution_enabled"])
             self.assertFalse(approved["payload"]["execution_started"])
 
-            with sqlite3.connect(database) as db:
+            # sqlite3.Connection's context manager commits/rolls back but does
+            # not close the handle. Close explicitly so Windows can remove the
+            # TemporaryDirectory after the end-to-end database assertions.
+            db = sqlite3.connect(database)
+            try:
                 events = db.execute(
                     """SELECT event_type, actor_type, source, task_id
                        FROM audit_events
@@ -625,6 +629,8 @@ class NativeHostProtocolTests(unittest.TestCase):
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM capability_tokens").fetchone()[0], 0)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM execution_attempts").fetchone()[0], 0)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM authorization_requests").fetchone()[0], 0)
+            finally:
+                db.close()
 
     def test_extension_review_approval_requires_negotiated_capability(self):
         payload = {
