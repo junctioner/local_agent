@@ -503,5 +503,39 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, queryTask, queryTaskResult });
+  async function closePowerShellGroupSession(runtime, extensionBuild, taskGroupId, reason = "task_group_completed", timeoutMs = 7000) {
+    let port;
+    try { port = runtime.connectNative(HOST_NAME); }
+    catch (error) { return { closed: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    try {
+      if (typeof taskGroupId !== "string" || !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(taskGroupId) ||
+          !["task_group_completed", "execution_failed", "task_group_cancelled"].includes(reason)) {
+        throw new Error("NATIVE_SESSION_CLOSE_REQUEST_INVALID");
+      }
+      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+        supported_versions: [VERSION], extension_build: extensionBuild,
+        requested_capabilities: ["powershell_session_close"]
+      }), "hello_ack", timeoutMs);
+      if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+          !Array.isArray(hello.payload.capabilities) || hello.payload.capabilities.length !== 1 ||
+          hello.payload.capabilities[0] !== "powershell_session_close") {
+        throw new Error("NATIVE_SESSION_CLOSE_HANDSHAKE_UNSAFE");
+      }
+      const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
+        task_group_id: taskGroupId, reason
+      }), "powershell_session_close_ack", timeoutMs);
+      const payload = response.payload;
+      if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
+          typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
+        throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
+      }
+      return { closed: payload.closed, task_group_id: taskGroupId, reason };
+    } catch (error) {
+      return { closed: false, stage: "handshake_or_close", error: error?.message || "NATIVE_SESSION_CLOSE_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult });
 })();
