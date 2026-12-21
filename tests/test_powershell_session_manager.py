@@ -77,6 +77,46 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(len(self.created), 2)
         self.assertIsNot(self.created[0], self.created[1])
 
+    def test_blocks_in_same_task_group_reuse_session_and_enforce_sequence(self):
+        group = "clea-ps-group-response-12345678"
+        first = self.manager.execute_block(
+            task_group_id=group, block_sequence=0, script="$name = SHARED",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+        second = self.manager.execute_block(
+            task_group_id=group, block_sequence=1, script="Write-Output $name",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+
+        self.assertEqual(len(self.created), 1)
+        self.assertFalse(first["session_reused"])
+        self.assertTrue(second["session_reused"])
+        self.assertEqual(second["stdout"], "SHARED")
+        self.assertEqual(second["task_group_id"], group)
+        self.assertEqual(second["block_sequence"], 2)
+
+    def test_task_groups_never_share_a_session(self):
+        self.manager.execute_block(
+            task_group_id="clea-ps-group-response-aaaaaaaa", block_sequence=0,
+            script="Write-Output A", working_directory=self.temp.name,
+        )
+        self.manager.execute_block(
+            task_group_id="clea-ps-group-response-bbbbbbbb", block_sequence=0,
+            script="Write-Output B", working_directory=self.temp.name,
+        )
+        self.assertEqual(len(self.created), 2)
+        self.assertIsNot(self.created[0], self.created[1])
+
+    def test_task_group_rejects_out_of_order_block(self):
+        group = "clea-ps-group-response-cccccccc"
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.manager.execute_block(
+                task_group_id=group, block_sequence=1, script="Write-Output late",
+                working_directory=self.temp.name,
+            )
+        self.assertEqual(raised.exception.code, "POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+        self.assertEqual(self.created[0].calls, [])
+
     def test_working_directory_cannot_change_inside_a_task_session(self):
         self.execute("clea-task-session-04", "Write-Output one")
         with self.assertRaises(PowerShellSessionError) as raised:
