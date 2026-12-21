@@ -149,6 +149,11 @@
         source_kind: candidate.source_kind || null,
         language: candidate.language || null,
         block_index: Number.isInteger(candidate.block_index) ? candidate.block_index : null,
+        task_group_id: candidate.task_group_id || candidate.task?.metadata?.task_group_id || null,
+        code_block_id: candidate.code_block_id || candidate.task?.metadata?.code_block_id || null,
+        block_sequence: Number.isInteger(candidate.block_sequence)
+          ? candidate.block_sequence
+          : (Number.isInteger(candidate.block_index) ? candidate.block_index : null),
         source_file: candidate.source_file || null,
         task: candidate.task,
         raw: candidate.raw || "",
