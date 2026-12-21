@@ -127,7 +127,14 @@
             ? { reviewed_block_identity: blockIdentity } : {})
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
-        return { task: tasks[index] };
+        let sessionCleanup = null;
+        if (decision === "reject" && blockIdentity.present &&
+            typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+          sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+            browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_cancelled"
+          );
+        }
+        return { task: tasks[index], session_cleanup: sessionCleanup };
       });
 
       setWriteQueue(operation.catch(error => {
