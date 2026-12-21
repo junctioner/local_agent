@@ -230,6 +230,33 @@ test("Native Messaging check completes hello and ping without enabling execution
   assert.equal(sent[0].payload.requested_capabilities[0], "health_check");
 });
 
+test("Native Messaging closes a task-group session through its dedicated Host capability", async () => {
+  const sent = [];
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    if (message.message_type === "hello") {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: { selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["powershell_session_close"], execution_enabled: false } });
+    } else {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "powershell_session_close_ack", request_id: message.request_id,
+        payload: { task_group_id: "clea-ps-group-response-12345678", closed: true,
+          reason: "task_group_completed", execution_enabled: false } });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.closePowerShellGroupSession(
+    runtime, "test-build", "clea-ps-group-response-12345678"
+  );
+  assert.equal(result.closed, true);
+  assert.deepEqual(sent.map(item => item.message_type), ["hello", "powershell_session_close"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["powershell_session_close"]);
+  assert.deepEqual(sent[1].payload, {
+    task_group_id: "clea-ps-group-response-12345678", reason: "task_group_completed"
+  });
+});
+
 test("Native Messaging check rejects a host that reports execution enabled", async () => {
   const port = createPort((message, respond) => {
     respond({
