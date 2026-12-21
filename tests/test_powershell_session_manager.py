@@ -125,17 +125,17 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.addCleanup(session.close)
 
         first = session.execute(
-            "$CLEA_SHARED_VALUE = 'persisted-value'\\n"
-            "function Get-CleaSharedValue { return $CLEA_SHARED_VALUE }\\n"
-            f"Set-Location -LiteralPath '{nested}'\\n",
+            "$CLEA_SHARED_VALUE = 'persisted-value'\n"
+            "function Get-CleaSharedValue { return $CLEA_SHARED_VALUE }\n"
+            f"Set-Location -LiteralPath '{nested}'\n",
             20,
         )
         self.assertEqual(first["status"], "completed", first)
         self.assertTrue(first["session_alive"])
 
         second = session.execute(
-            "Write-Output (Get-CleaSharedValue)\\n"
-            "Write-Output (Get-Location).Path\\n",
+            "Write-Output (Get-CleaSharedValue)\n"
+            "Write-Output (Get-Location).Path\n",
             20,
         )
         self.assertEqual(second["status"], "completed", second)
