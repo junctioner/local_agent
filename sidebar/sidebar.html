@@ -19,6 +19,15 @@
     <button id="native-check" type="button">检查 Windows Native Host</button>
     <p id="native-status" role="status">尚未检查 Native Host</p>
   </section>
+  <section class="working-directory-section" aria-label="PowerShell 工作目录设置">
+    <label for="powershell-working-directory">PowerShell 工作目录</label>
+    <input id="powershell-working-directory" type="text" autocomplete="off" spellcheck="false"
+      placeholder="例如 D:\\workspace.git\\local_agent">
+    <div class="working-directory-actions">
+      <button id="save-working-directory" type="button">保存工作目录</button>
+      <span id="working-directory-status" role="status">新识别的 PowerShell 任务将使用此目录</span>
+    </div>
+  </section>
   <fieldset class="data-fieldset response-records">
     <legend><button class="fieldset-toggle" type="button" aria-expanded="false" aria-controls="response-records-content"><span class="collapse-icon" aria-hidden="true"></span><span>响应数据 <strong id="count">0</strong> 条</span></button></legend>
     <div id="response-records-content" class="fieldset-content">
