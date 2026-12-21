@@ -252,9 +252,9 @@ test("Native Messaging closes a task-group session through its dedicated Host ca
   assert.equal(result.closed, true);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "powershell_session_close"]);
   assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["powershell_session_close"]);
-  assert.deepEqual(sent[1].payload, {
-    task_group_id: "clea-ps-group-response-12345678", reason: "task_group_completed"
-  });
+  assert.equal(sent[1].payload.task_group_id, "clea-ps-group-response-12345678");
+  assert.equal(sent[1].payload.reason, "task_group_completed");
+  assert.deepEqual(Object.keys(sent[1].payload).sort(), ["reason", "task_group_id"]);
 });
 
 test("PowerShell blocks in one task group reuse one Native Messaging connection until group close", async () => {
