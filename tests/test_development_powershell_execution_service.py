@@ -1,0 +1,114 @@
+"""Tests for the one-shot development-only PowerShell execution permit."""
+from __future__ import annotations
+
+import hashlib
+import tempfile
+import unittest
+from pathlib import Path
+
+from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+from host.clea_host.application.development_powershell_execution_service import (
+    DevelopmentPowerShellExecutionService, PowerShellExecutionError,
+)
+
+
+class DevelopmentPowerShellExecutionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.runtime = NativeHostTaskIntakeRuntime(Path(self.temp.name) / "clea.sqlite3")
+        self.script = 'Write-Output "CLEA_POWERSHELL_EXECUTION_OK"\n'
+        self.task = {
+            "protocol": "CLEA", "version": "1.0",
+            "task_id": "clea-dev-exec-task-01", "task_type": "command",
+            "title": "Development PowerShell execution test", "executor": "powershell",
+            "action": "run_script", "parameters": {"script": self.script},
+            "confirmation": "required", "result_mode": "draft",
+            "metadata": {"source_kind": "powershell_code_block"},
+        }
+        self.task_receipt = self.runtime.submit(self.task)
+        self.script_sha256 = hashlib.sha256(self.script.encode("utf-8")).hexdigest()
+        self.reviewer_id = "clea-reviewer-test"
+        self.review = self.runtime.record_extension_review_approval(
+            task_id=self.task["task_id"], request_revision=1,
+            task_digest=self.task_receipt["task_digest"],
+            script_sha256=self.script_sha256, reviewer_id=self.reviewer_id,
+            reviewed_at_utc="2026-12-21T12:00:00.000Z",
+        )
+        self.intent = self.runtime.request_execution_intent(
+            task_id=self.task["task_id"], request_revision=1,
+            task_digest=self.task_receipt["task_digest"],
+            script_sha256=self.script_sha256,
+            review_authorization_record_id=self.review["authorization_record_id"],
+            reviewer_id=self.reviewer_id,
+            requested_at_utc="2026-12-21T12:01:00.000Z",
+        )
+
+    def service(self, runner):
+        return DevelopmentPowerShellExecutionService(
+            uow_factory=self.runtime._write_uow_factory, runner=runner
+        )
+
+    def request(self, **overrides):
+        args = {
+            "task_id": self.task["task_id"], "request_revision": 1,
+            "task_digest": self.task_receipt["task_digest"],
+            "script_sha256": self.script_sha256,
+            "review_authorization_record_id": self.review["authorization_record_id"],
+            "execution_intent_id": self.intent["execution_intent_id"],
+            "timeout_seconds": 30,
+        }
+        args.update(overrides)
+        return args
+
+    def test_executes_with_development_temporary_label_and_captures_output(self):
+        seen = {}
+        def runner(script, timeout):
+            seen["script"] = script
+            seen["timeout"] = timeout
+            return {"status": "completed", "exit_code": 0,
+                    "stdout": "CLEA_POWERSHELL_EXECUTION_OK\n",
+                    "stderr": "", "duration_ms": 12}
+        result = self.service(runner).execute(**self.request())
+        self.assertEqual(seen["script"], self.script)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["exit_code"], 0)
+        self.assertIn("CLEA_POWERSHELL_EXECUTION_OK", result["stdout"])
+        self.assertEqual(result["permit_kind"], "development_temporary")
+        self.assertTrue(result["execution_verified"])
+        self.assertFalse(result["execution_enabled"])
+
+    def test_same_temporary_permit_cannot_execute_twice(self):
+        service = self.service(lambda script, timeout: {
+            "status": "completed", "exit_code": 0, "stdout": "ok",
+            "stderr": "", "duration_ms": 1})
+        service.execute(**self.request())
+        with self.assertRaises(PowerShellExecutionError) as raised:
+            service.execute(**self.request())
+        self.assertEqual(raised.exception.code, "TEMPORARY_PERMIT_ALREADY_CONSUMED")
+
+    def test_rejects_digest_mismatch_before_runner(self):
+        called = []
+        service = self.service(lambda script, timeout: called.append(True))
+        with self.assertRaises(PowerShellExecutionError) as raised:
+            service.execute(**self.request(script_sha256="0" * 64))
+        self.assertEqual(raised.exception.code, "SCRIPT_DIGEST_MISMATCH")
+        self.assertEqual(called, [])
+
+    def test_rejects_unknown_intent(self):
+        service = self.service(lambda script, timeout: self.fail("runner must not be called"))
+        with self.assertRaises(PowerShellExecutionError) as raised:
+            service.execute(**self.request(execution_intent_id="unknown-intent-id"))
+        self.assertEqual(raised.exception.code, "EXECUTION_INTENT_MISMATCH")
+
+    def test_timeout_result_is_persisted(self):
+        service = self.service(lambda script, timeout: {
+            "status": "timed_out", "exit_code": None, "stdout": "partial",
+            "stderr": "", "duration_ms": 30000})
+        result = service.execute(**self.request())
+        self.assertEqual(result["status"], "timed_out")
+        self.assertIsNone(result["exit_code"])
+
+
+if __name__ == "__main__":
+    unittest.main()
