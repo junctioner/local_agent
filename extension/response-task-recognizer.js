@@ -1,6 +1,7 @@
 // 从已观察的 ChatGPT 响应中识别 PowerShell 代码块；只生成待审核候选，不执行命令。
 (() => {
   const MAX_SCRIPT_LENGTH = 64 * 1024;
+  const DEFAULT_WORKING_DIRECTORY = "D:\\workspace.git\\local_agent";
 
   function fingerprint(value) {
     let hash = 2166136261;
@@ -64,7 +65,7 @@
           title,
           executor: "powershell",
           action: "run_script",
-          parameters: { script },
+          parameters: { script, working_directory: DEFAULT_WORKING_DIRECTORY },
           confirmation: "required",
           result_mode: "draft",
           metadata: {
