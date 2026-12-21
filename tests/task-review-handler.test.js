@@ -11,9 +11,11 @@ function harness(initialTasks = [], options = {}) {
   const browser = { storage: { local: {
     async get(key) { return key === "clea.protocolTasks" ? { [key]: state.tasks } : { [key]: state.reviewerId }; },
     async set(values) {
-      state.writes += 1;
-      if (options.failWrite) throw new Error("storage unavailable");
-      if (values["clea.protocolTasks"]) state.tasks = values["clea.protocolTasks"];
+      if (values["clea.protocolTasks"]) {
+        state.writes += 1;
+        if (options.failWrite) throw new Error("storage unavailable");
+        state.tasks = values["clea.protocolTasks"];
+      }
       if (values["clea.reviewerId"]) state.reviewerId = values["clea.reviewerId"];
     }
   } } };
