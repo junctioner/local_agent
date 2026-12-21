@@ -139,14 +139,14 @@ test("execution remains bound to the exact block identity reviewed earlier", asy
 test("closes the shared session only after the final block in the group succeeds", async () => {
   const identity = { task_group_id: "clea-ps-group-response-12345678",
     code_block_id: "clea-ps-block-task-12345678", block_sequence: 1 };
-  const first = validTask({ task_id: "clea-ps-first-block-0001",
+  const first = validTask({ task_id: "clea-ps-first-block-0001", raw: "Write-Output first",
     task_group_id: identity.task_group_id, code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0,
     reviewed_block_identity: { present: true, valid: true, task_group_id: identity.task_group_id,
       code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0 },
     task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output first" },
       metadata: { source_kind: "powershell_code_block", task_group_id: identity.task_group_id,
         code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0 } } });
-  const last = validTask({ ...identity,
+  const last = validTask({ ...identity, raw: "Write-Output last",
     reviewed_block_identity: { present: true, valid: true, ...identity },
     task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output last" },
       metadata: { source_kind: "powershell_code_block", ...identity } } });
@@ -163,7 +163,7 @@ test("closes the shared session only after the final block in the group succeeds
 test("closes the task-group session after an execution failure", async () => {
   const identity = { task_group_id: "clea-ps-group-response-87654321",
     code_block_id: "clea-ps-block-task-12345678", block_sequence: 0 };
-  const candidate = validTask({ ...identity,
+  const candidate = validTask({ ...identity, raw: "Write-Output test",
     reviewed_block_identity: { present: true, valid: true, ...identity },
     task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output test" },
       metadata: { source_kind: "powershell_code_block", ...identity } } });
