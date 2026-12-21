@@ -46,6 +46,12 @@ function harness(initialTasks = [], options = {}) {
           receipt: { authorization_record_id: "clea-auth-0001", task_id: hostTask.task_id,
             request_revision: 1, task_digest: "a".repeat(64), script_sha256: "b".repeat(64),
             reviewed_at_utc: reviewedAt, execution_started: false, execution_enabled: false } };
+      },
+      async closePowerShellGroupSession(runtime, build, groupId, reason) {
+        state.closeCalls = (state.closeCalls || []);
+        state.closeCalls.push({ groupId, reason });
+        if (options.failClose) return { closed: false, error: "close failed" };
+        return { closed: true, task_group_id: groupId, reason };
       }
     }
   });
@@ -158,11 +164,35 @@ test("Host persistence failure leaves the task pending confirmation", async () =
   assert.equal(state.nativeCalls, 1);
 });
 
-test("reject decisions remain local and do not call Native Host", async () => {
+test("reject decisions remain local and do not call Host review persistence", async () => {
   const { handler, state } = harness([task()]);
   const result = await handler(message("reject"), sender);
   assert.equal(result.ok, true);
   assert.equal(result.data.status, "rejected");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.closeCalls?.length || 0, 0);
+});
+
+test("rejecting a grouped PowerShell block closes its persistent task-group session", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const candidate = task({
+    ...identity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Process" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate]);
+  const result = await handler(message("reject"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "rejected");
+  assert.deepEqual(state.closeCalls, [{
+    groupId: identity.task_group_id, reason: "task_group_cancelled"
+  }]);
+  assert.equal(state.tasks[0].status, "rejected");
   assert.equal(state.nativeCalls, 0);
 });
 
