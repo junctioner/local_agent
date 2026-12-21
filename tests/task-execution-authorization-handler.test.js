@@ -10,7 +10,7 @@ const source = fs.readFileSync(
 
 function harness(initialTasks = [], options = {}) {
   const reviewerId = "clea-reviewer-12345678-1234-1234-1234-123456789012";
-  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, queue: Promise.resolve() };
+  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, executionCalls: 0, queue: Promise.resolve() };
   const browser = { runtime: {}, storage: { local: {
     async get(key) {
       if (key === "clea.reviewerId") return { [key]: reviewerId };
@@ -32,6 +32,16 @@ function harness(initialTasks = [], options = {}) {
   const isExtensionPageSender = sender => Boolean(sender && sender.id === "clea@test" &&
     !sender.tab && sender.url === "moz-extension://clea/sidebar/sidebar.html");
   const nativeMessaging = {
+    async executeDevelopmentPowerShell(runtime, build, receipt) {
+      state.executionCalls += 1;
+      assert.equal(receipt.execution_intent_id, "host-execution-intent-0001");
+      return { executed: true, result: {
+        task_id: receipt.task_id, attempt_id: "clea-dev-attempt-test",
+        status: "completed", exit_code: 0, stdout: "CLEA_POWERSHELL_EXECUTION_OK",
+        stderr: "", duration_ms: 5, permit_kind: "development_temporary",
+        execution_verified: true, execution_enabled: false
+      } };
+    },
     async recordExecutionIntent(runtime, build, task, reviewReceipt, actor, requestedAt) {
       state.nativeCalls += 1;
       if (options.nativeFailure) return { recorded: false, error: "HOST_UNAVAILABLE" };
@@ -79,18 +89,23 @@ test("rejects execution-intent requests from non-extension senders", async () =>
   assert.equal(state.nativeCalls, 0);
 });
 
-test("records a Host receipt for explicit execution intent without authorizing or starting execution", async () => {
+test("executes once after Host records the explicit development temporary permit", async () => {
   const { handler, state } = harness([validTask()]);
   const result = await handler(message(), sender);
   assert.equal(result.ok, true);
   assert.equal(result.data.status, "review_approved");
   assert.equal(result.data.execution_intent_id, "host-execution-intent-0001");
   assert.equal(result.data.execution_authorized, false);
-  assert.equal(result.data.execution_started, false);
+  assert.equal(result.data.execution_started, true);
   assert.equal(result.data.execution_enabled, false);
+  assert.equal(result.data.execution_permit_kind, "development_temporary");
+  assert.equal(result.data.execution_result.stdout, "CLEA_POWERSHELL_EXECUTION_OK");
   assert.equal(state.tasks[0].execution_intent.execution_intent_id, "host-execution-intent-0001");
+  assert.equal(state.tasks[0].execution_permit_kind, "development_temporary");
+  assert.equal(state.tasks[0].host_execution_result.exit_code, 0);
   assert.equal(state.tasks[0].execution_authorization, undefined);
   assert.equal(state.nativeCalls, 1);
+  assert.equal(state.executionCalls, 1);
 });
 
 test("rejects tasks that have not passed manual review or were rejected", async () => {
@@ -124,6 +139,7 @@ test("rejects duplicate local intent after the Host receipt is stored", async ()
   assert.equal(second.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
   assert.equal(state.writes, 1);
   assert.equal(state.nativeCalls, 1);
+  assert.equal(state.executionCalls, 1);
 });
 
 test("Host failure leaves the reviewed task unchanged", async () => {
@@ -133,9 +149,11 @@ test("Host failure leaves the reviewed task unchanged", async () => {
   assert.equal(result.error.code, "HOST_EXECUTION_INTENT_PERSIST_FAILED");
   assert.equal(state.writes, 0);
   assert.equal(state.tasks[0].status, "review_approved");
+  assert.equal(state.nativeCalls, 1);
+  assert.equal(state.executionCalls, 1);
 });
 
-test("storage failure after Host commit can be retried idempotently", async () => {
+test("storage failure after Host commit is reported after the one-shot execution", async () => {
   const { handler, state } = harness([validTask()], { failWrite: true });
   const result = await handler(message(), sender);
   assert.equal(result.ok, false);
