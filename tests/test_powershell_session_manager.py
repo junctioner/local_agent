@@ -1,0 +1,125 @@
+"""Tests for task-scoped persistent PowerShell session ownership."""
+from __future__ import annotations
+
+import os
+import tempfile
+import time
+import unittest
+
+from host.clea_host.application.powershell_session_manager import (
+    PowerShellSessionError,
+    PowerShellSessionManager,
+)
+
+
+class FakePowerShellSession:
+    def __init__(self, working_directory):
+        self.working_directory = working_directory
+        self.variables = {}
+        self.calls = []
+        self.closed = False
+
+    def execute(self, script, timeout_seconds):
+        if self.closed:
+            raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+        self.calls.append(script)
+        # Tiny deterministic state simulation for manager lifecycle tests.
+        if script.startswith("$name = "):
+            self.variables["name"] = script.split("=", 1)[1].strip()
+        return {
+            "status": "completed", "exit_code": 0,
+            "stdout": self.variables.get("name", ""),
+            "stderr": "", "duration_ms": 1,
+            "block_sequence": len(self.calls), "session_alive": True,
+        }
+
+    def close(self):
+        self.closed = True
+
+
+class PowerShellSessionManagerTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.created = []
+
+        def factory(working_directory):
+            session = FakePowerShellSession(working_directory)
+            self.created.append(session)
+            return session
+
+        self.manager = PowerShellSessionManager(
+            session_factory=factory, idle_seconds=60, max_sessions=4
+        )
+
+    def execute(self, task_id, script):
+        return self.manager.execute_block(
+            task_id=task_id, script=script,
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+
+    def test_blocks_in_same_task_reuse_one_session_in_order(self):
+        first = self.execute("clea-task-session-01", "$name = CLEA")
+        second = self.execute("clea-task-session-01", "Write-Output $name")
+
+        self.assertEqual(len(self.created), 1)
+        self.assertEqual(self.created[0].calls, ["$name = CLEA", "Write-Output $name"])
+        self.assertFalse(first["session_reused"])
+        self.assertTrue(second["session_reused"])
+        self.assertEqual(second["blocks_executed"], 2)
+        self.assertEqual(second["stdout"], "CLEA")
+
+    def test_different_tasks_never_share_a_session(self):
+        self.execute("clea-task-session-02", "$name = FIRST")
+        self.execute("clea-task-session-03", "$name = SECOND")
+
+        self.assertEqual(len(self.created), 2)
+        self.assertIsNot(self.created[0], self.created[1])
+
+    def test_working_directory_cannot_change_inside_a_task_session(self):
+        self.execute("clea-task-session-04", "Write-Output one")
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.manager.execute_block(
+                task_id="clea-task-session-04", script="Write-Output two",
+                working_directory=os.path.dirname(self.temp.name), timeout_seconds=10,
+            )
+        self.assertEqual(
+            raised.exception.code, "POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH"
+        )
+
+    def test_close_task_destroys_only_that_tasks_session(self):
+        self.execute("clea-task-session-05", "Write-Output one")
+        self.execute("clea-task-session-06", "Write-Output two")
+
+        result = self.manager.close_task("clea-task-session-05")
+        self.assertTrue(result["closed"])
+        self.assertTrue(self.created[0].closed)
+        self.assertFalse(self.created[1].closed)
+        self.assertEqual([item["task_id"] for item in self.manager.snapshot()],
+                         ["clea-task-session-06"])
+
+    def test_idle_session_is_expired(self):
+        self.execute("clea-task-session-07", "Write-Output one")
+        self.manager._sessions["clea-task-session-07"]["last_used"] = time.monotonic() - 120
+
+        self.assertEqual(self.manager.snapshot(), [])
+        self.assertTrue(self.created[0].closed)
+
+    def test_session_capacity_is_bounded(self):
+        for index in range(4):
+            self.execute(f"clea-task-session-{index:02d}", "Write-Output ok")
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.execute("clea-task-session-overflow", "Write-Output no")
+        self.assertEqual(raised.exception.code, "POWERSHELL_SESSION_LIMIT_REACHED")
+
+    def test_host_shutdown_closes_all_sessions(self):
+        self.execute("clea-task-session-08", "Write-Output one")
+        self.execute("clea-task-session-09", "Write-Output two")
+
+        self.assertEqual(self.manager.close_all(), 2)
+        self.assertTrue(all(session.closed for session in self.created))
+        self.assertEqual(self.manager.snapshot(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
