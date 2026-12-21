@@ -93,3 +93,19 @@ test("PowerShell script content preserves leading and trailing whitespace exactl
   assert.equal(result.candidates[0].raw, script);
   assert.equal(result.candidates[0].task.parameters.script, script);
 });
+
+
+test("Sidebar-saved working directory is attached to each new candidate", () => {
+  const workingDirectory = "E:\\projects\\sample";
+  const result = recognize(
+    record([{ type: "code", language: "powershell", text: "Get-Location" }]),
+    { working_directory: workingDirectory }
+  );
+  assert.equal(result.candidates.length, 1);
+  assert.equal(result.candidates[0].task.parameters.working_directory, workingDirectory);
+});
+
+test("missing working directory retains the established default", () => {
+  const result = recognize(record([{ type: "code", language: "powershell", text: "Get-Location" }]));
+  assert.equal(result.candidates[0].task.parameters.working_directory, "D:\\workspace.git\\local_agent");
+});
