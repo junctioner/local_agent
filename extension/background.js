@@ -143,7 +143,12 @@ browser.runtime.onMessage.addListener((message, sender) => {
         })) : []
       });
       // 只根据响应中的实际内容格式识别 PowerShell 代码块；不再调用 JSON 协议解析器。
-      const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record) || {
+      const workingDirectorySettings = await browser.storage.local.get("clea.powershellWorkingDirectory");
+      const configuredWorkingDirectory = workingDirectorySettings["clea.powershellWorkingDirectory"];
+      const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record, {
+        working_directory: typeof configuredWorkingDirectory === "string" && configuredWorkingDirectory.trim()
+          ? configuredWorkingDirectory.trim() : "D:\\\\workspace.git\\\\local_agent"
+      }) || {
         candidates: [], code: "RECOGNIZER_UNAVAILABLE"
       };
       const codeCandidates = Array.isArray(powershellRecognition.candidates)
