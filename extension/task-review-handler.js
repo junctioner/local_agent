@@ -7,10 +7,12 @@
       metadata?.task_group_id, metadata?.code_block_id, metadata?.block_sequence
     ];
     if (values.every(value => value === undefined || value === null)) return { present: false };
-    const validId = value => typeof value === "string" &&
-      /^clea-ps-(?:group|block)-[A-Za-z0-9._-]{8,120}$/.test(value);
-    if (!validId(taskRecord?.task_group_id) ||
-        !validId(taskRecord?.code_block_id) ||
+    const validGroupId = value => typeof value === "string" &&
+      /^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(value);
+    const validBlockId = value => typeof value === "string" &&
+      /^clea-ps-block-[A-Za-z0-9._-]{8,120}$/.test(value);
+    if (!validGroupId(taskRecord?.task_group_id) ||
+        !validBlockId(taskRecord?.code_block_id) ||
         !Number.isInteger(taskRecord?.block_sequence) || taskRecord.block_sequence < 0 ||
         metadata?.task_group_id !== taskRecord.task_group_id ||
         metadata?.code_block_id !== taskRecord.code_block_id ||
