@@ -607,9 +607,6 @@ function renderTasks(tasks, observations = []) {
         };
 
         executeButton.addEventListener("click", async () => {
-          if (!window.confirm(
-            "确认执行此 PowerShell 代码块？CLEA 将先把本代码块的审核决定和 Host 回执分别保存，再提交独立的一次性执行意图。命令将以当前 Windows 用户权限运行（不提权、不提供沙箱）。是否继续？"
-          )) return;
           executeButton.disabled = true;
           declineButton.disabled = true;
           executeButton.textContent = "正在审核并执行…";
@@ -655,6 +652,12 @@ function renderTasks(tasks, observations = []) {
           }
         });
 
+        if (task.source_kind === "powershell_code_block") {
+          const executionNotice = document.createElement("div");
+          executionNotice.className = "meta";
+          executionNotice.textContent = "点击“执行 PowerShell”后将以当前 Windows 用户权限运行（不提权、不提供沙箱）；每个代码块独立审核和授权。";
+          card.append(executionNotice);
+        }
         actions.append(executeButton, declineButton);
         card.append(actions);
         if (isPendingPowerShell && task.source_kind === "powershell_file_attachment") {
