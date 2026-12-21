@@ -104,7 +104,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "EXECUTION_INTENT_MISMATCH")
 
     def test_timeout_result_is_persisted(self):
-        service = self.service(lambda script, timeout: {
+        service = self.service(lambda script, timeout, working_directory: {
             "status": "timed_out", "exit_code": None, "stdout": "partial",
             "stderr": "", "duration_ms": 30000})
         result = service.execute(**self.request())
