@@ -13,6 +13,15 @@
     return (hash >>> 0).toString(16).padStart(8, "0");
   }
 
+  function makeTaskGroupId(responseId) {
+    const source = responseId.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 72);
+    return "clea-ps-group-" + source + "-" + fingerprint(responseId);
+  }
+
+  function makeCodeBlockId(taskId) {
+    return "clea-ps-block-" + fingerprint(taskId);
+  }
+
   function makeTaskId(responseId, blockIndex, script) {
     const source = responseId.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 88);
     return "clea-ps-" + source + "-code-b" + blockIndex + "-" + fingerprint(script);
@@ -40,6 +49,7 @@
     }
 
     const candidates = [];
+    const taskGroupId = makeTaskGroupId(record.response_id);
     let blockIndex = 0;
     for (const item of record.content) {
       if (!item || item.type !== "code" ||
@@ -54,9 +64,13 @@
 
       const taskId = makeTaskId(record.response_id, currentIndex, script);
       const title = titleFromScript(script, currentIndex);
+      const codeBlockId = makeCodeBlockId(taskId);
       candidates.push({
         status: "pending_confirmation",
         task_id: taskId,
+        task_group_id: taskGroupId,
+        code_block_id: codeBlockId,
+        block_sequence: currentIndex,
         title,
         source_kind: "powershell_code_block",
         language: String(item.language).toLowerCase(),
@@ -73,7 +87,10 @@
           metadata: {
             source_kind: "powershell_code_block",
             response_id: record.response_id,
-            block_index: currentIndex
+            block_index: currentIndex,
+            task_group_id: taskGroupId,
+            code_block_id: codeBlockId,
+            block_sequence: currentIndex
           }
         }
       });
