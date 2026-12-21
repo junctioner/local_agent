@@ -180,9 +180,8 @@ class _PowerShellProcessSession:
             )
             command = (
                 f"$__cleaSuccess = $true; try {{ . {_ps_literal(str(script_path))} "
-                f"1> {_ps_literal(str(output_path))} 2> {_ps_literal(str(error_path))} "
-                f"3> {_ps_literal(str(output_path))} 4> {_ps_literal(str(output_path))} "
-                f"5> {_ps_literal(str(output_path))} 6> {_ps_literal(str(output_path))}; "
+                f"3>&1 4>&1 5>&1 6>&1 "
+                f"1> {_ps_literal(str(output_path))} 2> {_ps_literal(str(error_path))}; "
                 "$__cleaSuccess = $? } catch { "
                 f"$_ | Out-File -FilePath {_ps_literal(str(error_path))} -Append; "
                 "$__cleaSuccess = $false }; "
