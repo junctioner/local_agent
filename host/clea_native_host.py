@@ -596,8 +596,18 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             "task_id", "request_revision", "task_digest", "script_sha256",
             "review_authorization_record_id", "execution_intent_id", "timeout_seconds",
         }
-        if set(payload) != required:
+        if set(payload) not in (required, required | {"session_context"}):
             return _error(request_id, "INVALID_ENVELOPE", "PowerShell execution payload fields are invalid")
+        if "session_context" in payload:
+            context = payload["session_context"]
+            if (not isinstance(context, dict) or
+                    set(context) != {"task_group_id", "code_block_id", "block_sequence"} or
+                    not isinstance(context.get("task_group_id"), str) or
+                    not re.fullmatch(r"clea-ps-group-[A-Za-z0-9._-]{8,120}", context["task_group_id"]) or
+                    not isinstance(context.get("code_block_id"), str) or
+                    not re.fullmatch(r"clea-ps-block-[A-Za-z0-9._-]{8,120}", context["code_block_id"]) or
+                    type(context.get("block_sequence")) is not int or context["block_sequence"] < 0):
+                return _error(request_id, "SESSION_CONTEXT_INVALID", "PowerShell session context is invalid")
         if not isinstance(payload.get("task_id"), str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", payload["task_id"]):
             return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
         if type(payload.get("request_revision")) is not int or payload["request_revision"] < 1:
