@@ -6,6 +6,11 @@ const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
+const POWERSHELL_WORKING_DIRECTORY_KEY = "clea.powershellWorkingDirectory";
+const DEFAULT_POWERSHELL_WORKING_DIRECTORY = "D:\\\\workspace.git\\\\local_agent";
+const workingDirectoryInput = document.getElementById("powershell-working-directory");
+const saveWorkingDirectoryButton = document.getElementById("save-working-directory");
+const workingDirectoryStatusNode = document.getElementById("working-directory-status");
 const responseFlowNode = document.getElementById("response-flow-diagnostics");
 const clearResponseFlowDiagnosticsButton = document.getElementById("clear-response-flow-diagnostics");
 const responseFlowDiagnosticsStatusNode = document.getElementById("response-flow-diagnostics-status");
@@ -55,6 +60,53 @@ const diagnosticState = {
   protocolLogs: []
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
+
+// Load and persist the Windows working directory used by newly recognized PowerShell tasks.
+function isValidWindowsWorkingDirectory(value) {
+  return typeof value === "string" &&
+    /^[A-Za-z]:\\\\/.test(value.trim()) &&
+    !/[<>:"|?*]/.test(value.trim().slice(3)) &&
+    value.trim().length <= 512;
+}
+async function loadPowerShellWorkingDirectory() {
+  if (!workingDirectoryInput) return;
+  try {
+    const stored = await browser.storage.local.get(POWERSHELL_WORKING_DIRECTORY_KEY);
+    const configured = stored[POWERSHELL_WORKING_DIRECTORY_KEY];
+    workingDirectoryInput.value = isValidWindowsWorkingDirectory(configured)
+      ? configured : DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+    if (!configured) {
+      await browser.storage.local.set({
+        [POWERSHELL_WORKING_DIRECTORY_KEY]: DEFAULT_POWERSHELL_WORKING_DIRECTORY
+      });
+    }
+    if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent = "当前设置仅用于新生成的任务";
+  } catch (error) {
+    if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
+      "读取设置失败 · " + (error?.message || String(error));
+  }
+}
+saveWorkingDirectoryButton?.addEventListener("click", async () => {
+  const value = workingDirectoryInput?.value?.trim() || "";
+  if (!isValidWindowsWorkingDirectory(value)) {
+    if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
+      "路径无效：请输入 Windows 绝对路径，例如 D:\\\\workspace.git\\\\local_agent";
+    return;
+  }
+  saveWorkingDirectoryButton.disabled = true;
+  if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent = "正在保存…";
+  try {
+    await browser.storage.local.set({ [POWERSHELL_WORKING_DIRECTORY_KEY]: value });
+    if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
+      "已保存；仅新识别的 PowerShell 任务使用此目录";
+  } catch (error) {
+    if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
+      "保存失败 · " + (error?.message || String(error));
+  } finally {
+    saveWorkingDirectoryButton.disabled = false;
+  }
+});
+loadPowerShellWorkingDirectory();
 
 // 根据当前诊断数据刷新可复制/导出的诊断内容，不参与协议判定。
 function refreshGenerationDiagnosticExport() {
