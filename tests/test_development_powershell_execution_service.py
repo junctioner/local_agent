@@ -113,9 +113,37 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
 
     def test_rejects_missing_or_invalid_working_directory_before_runner(self):
         called = []
+        invalid_task = {
+            **self.task,
+            "task_id": "clea-dev-exec-task-invalid-cwd",
+            "parameters": {
+                **self.task["parameters"],
+                "working_directory": str(Path(self.temp.name) / "does-not-exist"),
+            },
+        }
+        receipt = self.runtime.submit(invalid_task)
+        review = self.runtime.record_extension_review_approval(
+            task_id=invalid_task["task_id"], request_revision=1,
+            task_digest=receipt["task_digest"],
+            script_sha256=self.script_sha256, reviewer_id=self.reviewer_id,
+            reviewed_at_utc="2026-12-21T12:02:00.000Z",
+        )
+        intent = self.runtime.request_execution_intent(
+            task_id=invalid_task["task_id"], request_revision=1,
+            task_digest=receipt["task_digest"],
+            script_sha256=self.script_sha256,
+            review_authorization_record_id=review["authorization_record_id"],
+            reviewer_id=self.reviewer_id,
+            requested_at_utc="2026-12-21T12:03:00.000Z",
+        )
         service = self.service(lambda script, timeout, working_directory: called.append(True))
         with self.assertRaises(PowerShellExecutionError) as raised:
-            service.execute(**self.request())
+            service.execute(
+                task_id=invalid_task["task_id"], request_revision=1,
+                task_digest=receipt["task_digest"], script_sha256=self.script_sha256,
+                review_authorization_record_id=review["authorization_record_id"],
+                execution_intent_id=intent["execution_intent_id"],
+            )
         self.assertEqual(raised.exception.code, "WORKING_DIRECTORY_INVALID")
         self.assertEqual(called, [])
 
