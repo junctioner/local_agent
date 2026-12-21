@@ -102,8 +102,13 @@
           return { error: { code: "NATIVE_EXECUTOR_UNAVAILABLE",
             message: "Native Messaging PowerShell 执行客户端未加载；执行意图已由 Host 保存" } };
         }
+        const sessionContext = blockIdentity.present ? {
+          task_group_id: blockIdentity.task_group_id,
+          code_block_id: blockIdentity.code_block_id,
+          block_sequence: blockIdentity.block_sequence
+        } : null;
         const execution = await nativeMessaging.executeDevelopmentPowerShell(
-          browser.runtime, extensionBuild, persisted.receipt
+          browser.runtime, extensionBuild, persisted.receipt, sessionContext
         );
         if (!execution?.executed || !execution.result) {
           return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
