@@ -72,7 +72,17 @@ class DevelopmentPowerShellExecutionService:
                 mode="w", encoding="utf-8-sig", suffix=".ps1",
                 delete=False, newline="\n"
             ) as handle:
-                handle.write(script)
+                # Windows PowerShell 5.1 inherits the active Windows code page
+                # (for example GB2312) unless the script changes its console
+                # output encoding. Set UTF-8 before running user code so the
+                # redirected stdout/stderr bytes match the Host decoder below.
+                handle.write(
+                    "$__cleaUtf8 = New-Object System.Text.UTF8Encoding($false)\n"
+                    "[Console]::OutputEncoding = $__cleaUtf8\n"
+                    "$OutputEncoding = $__cleaUtf8\n"
+                    "Remove-Variable __cleaUtf8\n"
+                    + script
+                )
                 temp_path = handle.name
             completed = subprocess.run(
                 [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
