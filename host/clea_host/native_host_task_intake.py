@@ -351,6 +351,65 @@ class NativeHostTaskIntakeRuntime:
             ).fetchone()
         return row["created_at_utc"] if row is not None else None
 
+    def get_development_powershell_execution_result(self, task_id: str) -> dict[str, Any]:
+        """Read the latest Host-owned PowerShell attempt from the current database."""
+        import re
+        from datetime import datetime
+
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+            return {"found": False, "task_id": task_id if isinstance(task_id, str) else None,
+                    "code": "TASK_ID_INVALID", "execution_enabled": False}
+
+        with self._read_uow_factory() as uow:
+            row = uow.connection.execute(
+                """SELECT a.attempt_id, a.task_id, a.request_revision, a.execution_intent_id,
+                          a.authorization_record_id, a.task_digest, a.script_sha256,
+                          a.permit_kind, a.status, a.exit_code, a.stdout, a.stderr,
+                          a.started_at_utc, a.finished_at_utc
+                   FROM development_execution_attempts a
+                   JOIN tasks t ON t.task_id=a.task_id
+                   JOIN task_revisions r ON r.task_id=a.task_id
+                     AND r.request_revision=a.request_revision
+                   WHERE a.task_id=?
+                   ORDER BY a.started_at_utc DESC, a.rowid DESC LIMIT 1""",
+                (task_id,),
+            ).fetchone()
+
+        if row is None:
+            return {"found": False, "task_id": task_id, "execution_enabled": False}
+
+        duration_ms = None
+        if row["started_at_utc"] and row["finished_at_utc"]:
+            try:
+                started = datetime.fromisoformat(row["started_at_utc"].replace("Z", "+00:00"))
+                finished = datetime.fromisoformat(row["finished_at_utc"].replace("Z", "+00:00"))
+                duration_ms = max(0, int((finished - started).total_seconds() * 1000))
+            except (TypeError, ValueError):
+                duration_ms = None
+
+        result = {
+            "task_id": row["task_id"],
+            "attempt_id": row["attempt_id"],
+            "request_revision": row["request_revision"],
+            "execution_intent_id": row["execution_intent_id"],
+            "review_authorization_record_id": row["authorization_record_id"],
+            "task_digest": row["task_digest"],
+            "script_sha256": row["script_sha256"],
+            "status": row["status"],
+            "exit_code": row["exit_code"],
+            "stdout": (row["stdout"] or "")[-32 * 1024:],
+            "stderr": (row["stderr"] or "")[-32 * 1024:],
+            "started_at_utc": row["started_at_utc"],
+            "finished_at_utc": row["finished_at_utc"],
+            "duration_ms": duration_ms,
+            "permit_kind": "development_temporary",
+            "execution_verified": row["status"] in {"completed", "failed", "timed_out"},
+            "execution_enabled": False,
+        }
+        return {"found": True, "task_id": task_id, "result": result,
+                "execution_verified": result["execution_verified"],
+                "execution_enabled": False}
+
     def get(self, task_id: str) -> dict[str, Any]:
         with self._read_uow_factory() as uow:
             row = uow.connection.execute(
