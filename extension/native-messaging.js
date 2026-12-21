@@ -3,6 +3,7 @@
   const PROTOCOL = "CLEA-NM";
   const VERSION = 1;
   let requestCounter = 0;
+  const powershellGroupPorts = new Map();
 
   function nextRequestId() {
     requestCounter += 1;
@@ -297,8 +298,8 @@
 
   async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, sessionContext = null, timeoutMs = 150000) {
     let port;
-    try { port = runtime.connectNative(HOST_NAME); }
-    catch (error) { return { executed: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    let ownsPort = false;
+    const groupId = sessionContext?.task_group_id || null;
     try {
       if (!receipt || typeof receipt.task_id !== "string" ||
           !Number.isInteger(receipt.request_revision) ||
@@ -318,17 +319,33 @@
           !Number.isInteger(sessionContext.block_sequence) || sessionContext.block_sequence < 0)) {
         throw new Error("NATIVE_SESSION_CONTEXT_INVALID");
       }
-      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
-        supported_versions: [VERSION], extension_build: extensionBuild,
-        requested_capabilities: ["powershell_execution"]
-      }), "hello_ack", timeoutMs);
-      if (hello.payload.selected_version !== VERSION ||
-          hello.payload.execution_enabled !== false ||
-          !Array.isArray(hello.payload.capabilities) ||
-          hello.payload.capabilities.length !== 1 ||
-          hello.payload.capabilities[0] !== "powershell_execution") {
-        throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+
+      if (groupId && powershellGroupPorts.has(groupId)) {
+        port = powershellGroupPorts.get(groupId);
+      } else {
+        port = runtime.connectNative(HOST_NAME);
+        ownsPort = true;
+        const requested = groupId
+          ? ["powershell_execution", "powershell_session_close"]
+          : ["powershell_execution"];
+        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+          supported_versions: [VERSION], extension_build: extensionBuild,
+          requested_capabilities: requested
+        }), "hello_ack", timeoutMs);
+        const capabilities = hello.payload.capabilities;
+        if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+            !Array.isArray(capabilities) || capabilities.length !== requested.length ||
+            !requested.every(name => capabilities.includes(name))) {
+          throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+        }
+        if (groupId) {
+          powershellGroupPorts.set(groupId, port);
+          port.onDisconnect.addListener(() => {
+            if (powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
+          });
+        }
       }
+
       const response = await exchange(port, makeMessage("powershell_execution_request", nextRequestId(), {
         task_id: receipt.task_id,
         request_revision: receipt.request_revision,
@@ -356,10 +373,16 @@
       }
       return { executed: true, result };
     } catch (error) {
+      if (groupId && port && powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
+      if (port && (ownsPort || groupId)) {
+        try { port.disconnect(); } catch {}
+      }
       return { executed: false, stage: "handshake_or_execute",
         error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      if (!groupId && port) {
+        try { port.disconnect(); } catch {}
+      }
     }
   }
 
