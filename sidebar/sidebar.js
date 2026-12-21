@@ -563,20 +563,21 @@ function renderTasks(tasks, observations = []) {
           task.source_kind === "powershell_code_block" &&
           task.review_decision === "approve" &&
           task.host_review_receipt?.recorded === true) {
-        // This is a separate, explicit user action. It records intent with the Host;
-        // it does not grant execution permission or launch PowerShell.
+        // This explicit action consumes a one-shot development_temporary permit
+        // and runs the reviewed script under the current Windows user account.
         const intentActions = document.createElement("div");
         intentActions.className = "task-review-actions";
         const intentButton = document.createElement("button");
         intentButton.type = "button";
         intentButton.className = "action-button";
-        intentButton.textContent = task.execution_intent?.execution_intent_id
-          ? "执行意图已提交至 Host"
-          : "请求执行授权（仅记录意图，不执行）";
-        intentButton.disabled = Boolean(task.execution_intent?.execution_intent_id);
+        const executionResult = task.host_execution_result;
+        intentButton.textContent = executionResult
+          ? "PowerShell 已执行（开发临时许可）"
+          : "执行 PowerShell（开发临时许可）";
+        intentButton.disabled = Boolean(executionResult || task.execution_intent?.execution_intent_id);
         intentButton.addEventListener("click", async () => {
           if (!window.confirm(
-            "确认向 Windows Native Host 提交此任务的执行意图？此操作只记录请求，不授予执行权限，也不会启动 PowerShell。"
+            "即将由 Windows Native Host 执行审核通过的 PowerShell 脚本。此为开发阶段一次性临时许可，命令将以当前 Windows 用户权限运行（不提权、不提供沙箱）。是否继续？"
           )) return;
           intentButton.disabled = true;
           intentButton.textContent = "正在向 Host 提交…";
@@ -592,7 +593,7 @@ function renderTasks(tasks, observations = []) {
             await load();
           } catch (error) {
             intentButton.disabled = false;
-            intentButton.textContent = "提交失败，重试执行意图请求";
+            intentButton.textContent = "执行失败（查看错误后检查 Host 状态）";
             console.error("CLEA PowerShell execution intent request failed", error);
             window.alert(error?.message || "执行意图请求失败");
           }
@@ -604,8 +605,28 @@ function renderTasks(tasks, observations = []) {
           intentReceipt.className = "meta";
           intentReceipt.textContent = "Host 执行意图回执 · " +
             task.execution_intent.execution_intent_id +
-            " · 仅记录请求；执行授权：未授予；执行：未启动";
+            " · 开发临时许可；非正式可信授权";
           card.append(intentReceipt);
+        }
+        if (executionResult) {
+          const executionNode = document.createElement("div");
+          executionNode.className = "meta";
+          executionNode.textContent = "PowerShell 执行结果 · " + executionResult.status +
+            " · 退出码：" + (executionResult.exit_code === null ? "无（超时）" : executionResult.exit_code) +
+            " · 耗时：" + executionResult.duration_ms + " ms";
+          card.append(executionNode);
+          if (executionResult.stdout) {
+            const stdoutNode = document.createElement("pre");
+            stdoutNode.className = "task-output";
+            stdoutNode.textContent = executionResult.stdout;
+            card.append(stdoutNode);
+          }
+          if (executionResult.stderr) {
+            const stderrNode = document.createElement("pre");
+            stderrNode.className = "task-output task-error";
+            stderrNode.textContent = executionResult.stderr;
+            card.append(stderrNode);
+          }
         }
       }
     }
