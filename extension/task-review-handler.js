@@ -147,7 +147,8 @@
             status: result.task.status,
             review_decision: result.task.review_decision,
             execution_started: false,
-            host_review_receipt: result.task.host_review_receipt || null
+            host_review_receipt: result.task.host_review_receipt || null,
+            session_cleanup: result.session_cleanup
           })
       ).catch(error => contract.failure(message, "TASK_REVIEW_FAILED",
         error?.message || "保存审核结果失败"));
