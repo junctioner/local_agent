@@ -262,6 +262,7 @@ class NativeHostTaskIntakeRuntime:
         self, *, task_id: str, request_revision: int, task_digest: str,
         script_sha256: str, review_authorization_record_id: str,
         execution_intent_id: str, timeout_seconds: int = 30,
+        session_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Execute once under the explicit development-only temporary permit."""
         return self._development_powershell_execution_service.execute(
@@ -272,6 +273,7 @@ class NativeHostTaskIntakeRuntime:
             review_authorization_record_id=review_authorization_record_id,
             execution_intent_id=execution_intent_id,
             timeout_seconds=timeout_seconds,
+            session_context=session_context,
         )
 
     def execute_powershell_session_block(
