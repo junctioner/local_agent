@@ -110,14 +110,16 @@
         const execution = await nativeMessaging.executeDevelopmentPowerShell(
           browser.runtime, extensionBuild, persisted.receipt, sessionContext
         );
-        if (!execution?.executed || !execution.result) {
+        if (!execution?.executed || !execution.result || execution.result.status !== "completed") {
           if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
             await nativeMessaging.closePowerShellGroupSession(
               browser.runtime, extensionBuild, blockIdentity.task_group_id, "execution_failed"
             );
           }
           return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
-            message: execution?.error || "Host 未返回真实 PowerShell 执行结果；执行意图已保存" } };
+            message: execution?.error || (execution?.result?.status
+              ? `PowerShell 代码块执行状态为 ${execution.result.status}，任务组已终止`
+              : "Host 未返回真实 PowerShell 执行结果；执行意图已保存") } };
         }
         tasks[index] = {
           ...task,
