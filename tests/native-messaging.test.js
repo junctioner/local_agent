@@ -53,6 +53,86 @@ function createPort(onRequest) {
   };
 }
 
+
+test("Native Messaging submits and persists an approved PowerShell review with Host revision data", async () => {
+  const sent = [];
+  const script = "Get-Process";
+  const task = {
+    protocol: "CLEA", version: "1.0", task_id: "clea-ps-review-0001",
+    task_type: "command", title: "Get-Process", executor: "powershell",
+    action: "run_script", parameters: { script }, confirmation: "required",
+    result_mode: "draft", metadata: { source_kind: "powershell_code_block" }
+  };
+  const reviewedAt = "2026-12-21T01:02:03.004Z";
+  const scriptHash = createHash("sha256").update(script, "utf8").digest("hex");
+  const taskDigest = "a".repeat(64);
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    let response;
+    if (message.message_type === "hello") {
+      response = { message_type: "hello_ack", payload: {
+        selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+        capabilities: ["task_submit", "extension_review_record"], execution_enabled: false
+      }};
+    } else if (message.message_type === "task_submit") {
+      response = { message_type: "task_ack", payload: {
+        accepted: true, duplicate: false, task_id: task.task_id, status: "received",
+        request_revision: 1, task_digest: taskDigest, execution_enabled: false
+      }};
+    } else {
+      response = { message_type: "extension_review_ack", payload: {
+        recorded: true, authorization_record_id: "clea-auth-0001", task_id: task.task_id,
+        request_revision: 1, task_digest: taskDigest, script_sha256: scriptHash,
+        reviewed_at_utc: reviewedAt, execution_started: false, execution_enabled: false
+      }};
+    }
+    respond({ protocol: "CLEA-NM", version: 1, request_id: message.request_id, ...response });
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.recordExtensionReviewApproval(runtime, "test-build", task,
+    "clea-reviewer-12345678-1234-4234-8234-123456789abc", reviewedAt);
+  assert.equal(result.recorded, true);
+  assert.equal(result.receipt.authorization_record_id, "clea-auth-0001");
+  assert.deepEqual(sent.map(item => item.message_type),
+    ["hello", "task_submit", "extension_review_approve"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities),
+    ["task_submit", "extension_review_record"]);
+  assert.equal(sent[2].payload.request_revision, 1);
+  assert.equal(sent[2].payload.task_digest, taskDigest);
+  assert.equal(sent[2].payload.script_sha256, scriptHash);
+  assert.equal(sent[2].payload.reviewed_at_utc, reviewedAt);
+});
+
+test("Native Messaging rejects a Host review acknowledgement that enables execution", async () => {
+  const task = {
+    protocol: "CLEA", version: "1.0", task_id: "clea-ps-review-0002",
+    task_type: "command", title: "Get-Process", executor: "powershell",
+    action: "run_script", parameters: { script: "Get-Process" },
+    metadata: { source_kind: "powershell_code_block" }
+  };
+  const port = createPort((message, respond) => {
+    const payload = message.message_type === "hello"
+      ? { selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["task_submit", "extension_review_record"], execution_enabled: false }
+      : message.message_type === "task_submit"
+        ? { accepted: true, duplicate: false, task_id: task.task_id, status: "received",
+            request_revision: 1, task_digest: "a".repeat(64), execution_enabled: false }
+        : { recorded: true, authorization_record_id: "auth", task_id: task.task_id,
+            request_revision: 1, task_digest: "a".repeat(64), script_sha256: createHash("sha256").update("Get-Process").digest("hex"),
+            reviewed_at_utc: "2026-12-21T01:02:03.004Z", execution_started: false, execution_enabled: true };
+    const type = message.message_type === "hello" ? "hello_ack" :
+      message.message_type === "task_submit" ? "task_ack" : "extension_review_ack";
+    respond({ protocol: "CLEA-NM", version: 1, message_type: type, request_id: message.request_id, payload });
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.recordExtensionReviewApproval(runtime, "test-build", task,
+    "reviewer", "2026-12-21T01:02:03.004Z");
+  assert.equal(result.recorded, false);
+  assert.match(result.error, /NATIVE_REVIEW_ACK_INVALID/);
+});
+
 test("Native Messaging check completes hello and ping without enabling execution", async () => {
   const sent = [];
   const port = createPort((message, respond) => {
