@@ -1,0 +1,304 @@
+"""Task-scoped persistent PowerShell sessions for sequential code-block execution.
+
+A session is owned by one CLEA task_id. It is deliberately in-memory and is not
+restored after Native Host restart: restoring a live interpreter would be unsafe
+and impossible to guarantee. Every submitted block is still expected to pass its
+own Host-side review/intent checks before this manager is called.
+"""
+from __future__ import annotations
+
+import os
+import queue
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Callable
+
+MAX_OUTPUT_CHARS = 24 * 1024
+DEFAULT_IDLE_SECONDS = 15 * 60
+MAX_SESSIONS = 32
+
+
+class PowerShellSessionError(RuntimeError):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _decode_powershell_file(path: Path) -> str:
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return ""
+    if data.startswith(b"\xff\xfe"):
+        return data.decode("utf-16", errors="replace")[-MAX_OUTPUT_CHARS:]
+    if data.startswith(b"\xfe\xff"):
+        return data.decode("utf-16-be", errors="replace")[-MAX_OUTPUT_CHARS:]
+    return data.decode("utf-8-sig", errors="replace")[-MAX_OUTPUT_CHARS:]
+
+
+def _ps_literal(value: str) -> str:
+    return "'" + value.replace("'", "''") + "'"
+
+
+class _PowerShellProcessSession:
+    """One long-lived PowerShell process with a line-oriented Host control channel."""
+
+    def __init__(self, working_directory: str):
+        candidates = [shutil.which("powershell.exe"), shutil.which("pwsh.exe"),
+                      shutil.which("powershell"), shutil.which("pwsh")]
+        executable = next((item for item in candidates if item), None)
+        if not executable:
+            raise PowerShellSessionError("POWERSHELL_EXECUTABLE_NOT_FOUND")
+        if not os.path.isabs(working_directory) or not os.path.isdir(working_directory):
+            raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
+
+        self._temp_dir = Path(tempfile.mkdtemp(prefix="clea-ps-session-"))
+        self._stdout_lines: queue.Queue[str | None] = queue.Queue()
+        self._stderr_lines: queue.Queue[str | None] = queue.Queue()
+        self._closed = False
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        try:
+            self._process = subprocess.Popen(
+                [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
+                 "-NoExit", "-Command", "-"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                shell=False, cwd=working_directory, creationflags=flags,
+            )
+        except Exception:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            raise
+
+        self._stdout_thread = threading.Thread(
+            target=self._read_lines, args=(self._process.stdout, self._stdout_lines),
+            daemon=True, name="clea-powershell-stdout",
+        )
+        self._stderr_thread = threading.Thread(
+            target=self._read_lines, args=(self._process.stderr, self._stderr_lines),
+            daemon=True, name="clea-powershell-stderr",
+        )
+        self._stdout_thread.start()
+        self._stderr_thread.start()
+        self._sequence = 0
+        self._lock = threading.Lock()
+        self._write_control("$__cleaSessionReady = $true; [Console]::Out.WriteLine('CLEA_SESSION_READY')\n")
+        self._wait_for_marker("CLEA_SESSION_READY", 10)
+
+    @staticmethod
+    def _read_lines(stream, target: queue.Queue) -> None:
+        try:
+            for line in iter(stream.readline, ""):
+                target.put(line.rstrip("\r\n"))
+        finally:
+            target.put(None)
+
+    def _write_control(self, command: str) -> None:
+        if self._closed or self._process.poll() is not None or self._process.stdin is None:
+            raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+        try:
+            self._process.stdin.write(command)
+            self._process.stdin.flush()
+        except (BrokenPipeError, OSError):
+            raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+
+    def _wait_for_marker(self, marker: str, timeout_seconds: int) -> None:
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise PowerShellSessionError("POWERSHELL_SESSION_START_TIMEOUT")
+            try:
+                line = self._stdout_lines.get(timeout=remaining)
+            except queue.Empty:
+                raise PowerShellSessionError("POWERSHELL_SESSION_START_TIMEOUT")
+            if line is None:
+                raise PowerShellSessionError("POWERSHELL_SESSION_EXITED")
+            if line == marker:
+                return
+
+    def execute(self, script: str, timeout_seconds: int) -> dict:
+        if not isinstance(script, str) or not script.strip():
+            raise PowerShellSessionError("SCRIPT_INVALID")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 120:
+            raise PowerShellSessionError("EXECUTION_TIMEOUT_INVALID")
+
+        with self._lock:
+            if self._closed or self._process.poll() is not None:
+                raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+            self._sequence += 1
+            sequence = self._sequence
+            token = "CLEA_BLOCK_" + uuid.uuid4().hex
+            script_path = self._temp_dir / f"block-{sequence}.ps1"
+            output_path = self._temp_dir / f"block-{sequence}.out"
+            error_path = self._temp_dir / f"block-{sequence}.err"
+            script_path.write_text(
+                "$__cleaUtf8 = New-Object System.Text.UTF8Encoding($false)\n"
+                "[Console]::OutputEncoding = $__cleaUtf8\n"
+                "$OutputEncoding = $__cleaUtf8\n"
+                "Remove-Variable __cleaUtf8\n" + script,
+                encoding="utf-8-sig",
+            )
+            command = (
+                f"$__cleaSuccess = $true; try {{ . {_ps_literal(str(script_path))} "
+                f"1> {_ps_literal(str(output_path))} 2> {_ps_literal(str(error_path))} "
+                f"3> {_ps_literal(str(output_path))} 4> {_ps_literal(str(output_path))} "
+                f"5> {_ps_literal(str(output_path))} 6> {_ps_literal(str(output_path))}; "
+                "$__cleaSuccess = $? } catch { "
+                f"$_ | Out-File -FilePath {_ps_literal(str(error_path))} -Append; "
+                "$__cleaSuccess = $false }; "
+                f"[Console]::Out.WriteLine('{token}|' + [int]$__cleaSuccess)\n"
+            )
+            started = time.monotonic()
+            try:
+                self._write_control(command)
+                deadline = started + timeout_seconds
+                marker_value = None
+                while marker_value is None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        self.close()
+                        return {
+                            "status": "timed_out", "exit_code": None,
+                            "stdout": _decode_powershell_file(output_path),
+                            "stderr": _decode_powershell_file(error_path),
+                            "duration_ms": int((time.monotonic() - started) * 1000),
+                            "block_sequence": sequence, "session_alive": False,
+                        }
+                    try:
+                        line = self._stdout_lines.get(timeout=remaining)
+                    except queue.Empty:
+                        self.close()
+                        return {
+                            "status": "timed_out", "exit_code": None,
+                            "stdout": _decode_powershell_file(output_path),
+                            "stderr": _decode_powershell_file(error_path),
+                            "duration_ms": int((time.monotonic() - started) * 1000),
+                            "block_sequence": sequence, "session_alive": False,
+                        }
+                    if line is None:
+                        raise PowerShellSessionError("POWERSHELL_SESSION_EXITED")
+                    if line.startswith(token + "|"):
+                        marker_value = line.rsplit("|", 1)[-1]
+                success = marker_value == "1"
+                return {
+                    "status": "completed" if success else "failed",
+                    "exit_code": 0 if success else 1,
+                    "stdout": _decode_powershell_file(output_path),
+                    "stderr": _decode_powershell_file(error_path),
+                    "duration_ms": int((time.monotonic() - started) * 1000),
+                    "block_sequence": sequence, "session_alive": self._process.poll() is None,
+                }
+            finally:
+                script_path.unlink(missing_ok=True)
+                output_path.unlink(missing_ok=True)
+                error_path.unlink(missing_ok=True)
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        process = getattr(self, "_process", None)
+        if process is not None and process.poll() is None:
+            try:
+                if process.stdin:
+                    process.stdin.write("exit\n")
+                    process.stdin.flush()
+                process.wait(timeout=2)
+            except Exception:
+                process.kill()
+                try:
+                    process.wait(timeout=2)
+                except Exception:
+                    pass
+        shutil.rmtree(self._temp_dir, ignore_errors=True)
+
+
+class PowerShellSessionManager:
+    """Own at most one persistent interpreter per task_id; never share across tasks."""
+
+    def __init__(self, *, session_factory: Callable | None = None,
+                 idle_seconds: int = DEFAULT_IDLE_SECONDS,
+                 max_sessions: int = MAX_SESSIONS):
+        if type(idle_seconds) is not int or idle_seconds < 1:
+            raise ValueError("idle_seconds must be a positive integer")
+        if type(max_sessions) is not int or not 1 <= max_sessions <= MAX_SESSIONS:
+            raise ValueError("max_sessions is outside the supported range")
+        self._factory = session_factory or _PowerShellProcessSession
+        self._idle_seconds = idle_seconds
+        self._max_sessions = max_sessions
+        self._sessions: dict[str, dict] = {}
+        self._lock = threading.RLock()
+
+    def execute_block(self, *, task_id: str, script: str, working_directory: str,
+                      timeout_seconds: int = 30) -> dict:
+        if not isinstance(task_id, str) or not 8 <= len(task_id) <= 128:
+            raise PowerShellSessionError("TASK_ID_INVALID")
+        if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
+            raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
+        with self._lock:
+            self._expire_idle_locked()
+            entry = self._sessions.get(task_id)
+            if entry is None:
+                if len(self._sessions) >= self._max_sessions:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_LIMIT_REACHED")
+                session = self._factory(working_directory)
+                entry = {"session": session, "working_directory": os.path.normcase(os.path.abspath(working_directory)),
+                         "last_used": time.monotonic(), "blocks_executed": 0}
+                self._sessions[task_id] = entry
+            elif entry["working_directory"] != os.path.normcase(os.path.abspath(working_directory)):
+                raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
+            result = entry["session"].execute(script, timeout_seconds)
+            entry["last_used"] = time.monotonic()
+            entry["blocks_executed"] += 1
+            result.update({
+                "task_id": task_id,
+                "session_reused": entry["blocks_executed"] > 1,
+                "blocks_executed": entry["blocks_executed"],
+            })
+            if not result.get("session_alive", True):
+                self._close_locked(task_id, "process_exited")
+            return result
+
+    def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
+        with self._lock:
+            existed = self._close_locked(task_id, reason)
+            return {"closed": existed, "task_id": task_id, "reason": reason}
+
+    def _close_locked(self, task_id: str, reason: str) -> bool:
+        entry = self._sessions.pop(task_id, None)
+        if entry is None:
+            return False
+        try:
+            entry["session"].close()
+        finally:
+            return True
+
+    def _expire_idle_locked(self) -> None:
+        now = time.monotonic()
+        expired = [task_id for task_id, entry in self._sessions.items()
+                   if now - entry["last_used"] >= self._idle_seconds]
+        for task_id in expired:
+            self._close_locked(task_id, "idle_timeout")
+
+    def close_all(self, reason: str = "host_shutdown") -> int:
+        with self._lock:
+            task_ids = list(self._sessions)
+            for task_id in task_ids:
+                self._close_locked(task_id, reason)
+            return len(task_ids)
+
+    def snapshot(self) -> list[dict]:
+        with self._lock:
+            self._expire_idle_locked()
+            return [{
+                "task_id": task_id,
+                "working_directory": entry["working_directory"],
+                "blocks_executed": entry["blocks_executed"],
+                "idle_seconds": round(time.monotonic() - entry["last_used"], 3),
+                "session_alive": True,
+            } for task_id, entry in self._sessions.items()]
