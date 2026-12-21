@@ -22,7 +22,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
             "protocol": "CLEA", "version": "1.0",
             "task_id": "clea-dev-exec-task-01", "task_type": "command",
             "title": "Development PowerShell execution test", "executor": "powershell",
-            "action": "run_script", "parameters": {"script": self.script},
+            "action": "run_script", "parameters": {"script": self.script, "working_directory": self.temp.name},
             "confirmation": "required", "result_mode": "draft",
             "metadata": {"source_kind": "powershell_code_block"},
         }
@@ -63,7 +63,8 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
 
     def test_executes_with_development_temporary_label_and_captures_output(self):
         seen = {}
-        def runner(script, timeout):
+        def runner(script, timeout, working_directory):
+            seen['working_directory'] = working_directory
             seen["script"] = script
             seen["timeout"] = timeout
             return {"status": "completed", "exit_code": 0,
@@ -71,6 +72,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
                     "stderr": "", "duration_ms": 12}
         result = self.service(runner).execute(**self.request())
         self.assertEqual(seen["script"], self.script)
+        self.assertEqual(seen["working_directory"], self.temp.name)
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["exit_code"], 0)
         self.assertIn("CLEA_POWERSHELL_EXECUTION_OK", result["stdout"])
@@ -79,7 +81,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertFalse(result["execution_enabled"])
 
     def test_same_temporary_permit_cannot_execute_twice(self):
-        service = self.service(lambda script, timeout: {
+        service = self.service(lambda script, timeout, working_directory: {
             "status": "completed", "exit_code": 0, "stdout": "ok",
             "stderr": "", "duration_ms": 1})
         service.execute(**self.request())
@@ -89,14 +91,14 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
 
     def test_rejects_digest_mismatch_before_runner(self):
         called = []
-        service = self.service(lambda script, timeout: called.append(True))
+        service = self.service(lambda script, timeout, working_directory: called.append(True))
         with self.assertRaises(PowerShellExecutionError) as raised:
             service.execute(**self.request(script_sha256="0" * 64))
         self.assertEqual(raised.exception.code, "SCRIPT_DIGEST_MISMATCH")
         self.assertEqual(called, [])
 
     def test_rejects_unknown_intent(self):
-        service = self.service(lambda script, timeout: self.fail("runner must not be called"))
+        service = self.service(lambda script, timeout, working_directory: self.fail("runner must not be called"))
         with self.assertRaises(PowerShellExecutionError) as raised:
             service.execute(**self.request(execution_intent_id="unknown-intent-id"))
         self.assertEqual(raised.exception.code, "EXECUTION_INTENT_MISMATCH")
@@ -108,6 +110,14 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         result = service.execute(**self.request())
         self.assertEqual(result["status"], "timed_out")
         self.assertIsNone(result["exit_code"])
+
+    def test_rejects_missing_or_invalid_working_directory_before_runner(self):
+        called = []
+        service = self.service(lambda script, timeout, working_directory: called.append(True))
+        with self.assertRaises(PowerShellExecutionError) as raised:
+            service.execute(**self.request())
+        self.assertEqual(raised.exception.code, "WORKING_DIRECTORY_INVALID")
+        self.assertEqual(called, [])
 
 
 if __name__ == "__main__":
