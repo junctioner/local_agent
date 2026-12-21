@@ -232,6 +232,69 @@
     }
   }
 
+  async function recordExecutionIntent(runtime, extensionBuild, task, reviewReceipt, reviewerId, requestedAtUtc, timeoutMs = 7000) {
+    let port;
+    try { port = runtime.connectNative(HOST_NAME); }
+    catch (error) { return { recorded: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    try {
+      const script = task?.parameters?.script;
+      if (!task || typeof task !== "object" || typeof task.task_id !== "string" ||
+          task.protocol !== "CLEA" || task.version !== "1.0" ||
+          task.task_type !== "command" || task.executor !== "powershell" ||
+          task.action !== "run_script" || typeof script !== "string" || !script.trim() ||
+          !task.metadata || task.metadata.source_kind !== "powershell_code_block" ||
+          !reviewReceipt || reviewReceipt.recorded !== true ||
+          reviewReceipt.task_id !== task.task_id ||
+          !Number.isInteger(reviewReceipt.request_revision) || reviewReceipt.request_revision < 1 ||
+          typeof reviewReceipt.task_digest !== "string" || !/^[a-f0-9]{64}$/.test(reviewReceipt.task_digest) ||
+          typeof reviewReceipt.script_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(reviewReceipt.script_sha256) ||
+          typeof reviewReceipt.authorization_record_id !== "string" || !reviewReceipt.authorization_record_id ||
+          typeof reviewerId !== "string" || !reviewerId.trim() || reviewerId.length > 128 ||
+          typeof requestedAtUtc !== "string") {
+        throw new Error("NATIVE_EXECUTION_INTENT_REQUEST_INVALID");
+      }
+      const actualScriptHash = await sha256TextHex(script);
+      if (actualScriptHash !== reviewReceipt.script_sha256) {
+        throw new Error("NATIVE_EXECUTION_INTENT_SCRIPT_HASH_MISMATCH");
+      }
+      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+        supported_versions: [VERSION], extension_build: extensionBuild,
+        requested_capabilities: ["execution_intent_record"]
+      }), "hello_ack", timeoutMs);
+      const capabilities = hello.payload.capabilities;
+      if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 1 ||
+          capabilities[0] !== "execution_intent_record") {
+        throw new Error("NATIVE_EXECUTION_INTENT_HANDSHAKE_UNSAFE");
+      }
+      const response = await exchange(port, makeMessage("execution_intent_request", nextRequestId(), {
+        task_id: task.task_id,
+        request_revision: reviewReceipt.request_revision,
+        task_digest: reviewReceipt.task_digest,
+        script_sha256: reviewReceipt.script_sha256,
+        review_authorization_record_id: reviewReceipt.authorization_record_id,
+        reviewer_id: reviewerId,
+        requested_at_utc: requestedAtUtc
+      }), "execution_intent_ack", timeoutMs);
+      const receipt = response.payload;
+      if (receipt.recorded !== true || receipt.task_id !== task.task_id ||
+          receipt.request_revision !== reviewReceipt.request_revision ||
+          receipt.task_digest !== reviewReceipt.task_digest ||
+          receipt.script_sha256 !== reviewReceipt.script_sha256 ||
+          receipt.review_authorization_record_id !== reviewReceipt.authorization_record_id ||
+          typeof receipt.execution_intent_id !== "string" || !receipt.execution_intent_id ||
+          receipt.execution_authorized !== false || receipt.execution_started !== false ||
+          receipt.execution_enabled !== false) {
+        throw new Error("NATIVE_EXECUTION_INTENT_ACK_INVALID");
+      }
+      return { recorded: true, receipt };
+    } catch (error) {
+      return { recorded: false, stage: "handshake_or_record", error: error?.message || "NATIVE_EXECUTION_INTENT_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
   async function queryTask(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
@@ -372,5 +435,5 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, queryTask, queryTaskResult });
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, queryTask, queryTaskResult });
 })();
