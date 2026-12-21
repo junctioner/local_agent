@@ -295,6 +295,59 @@
     }
   }
 
+  async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, timeoutMs = 150000) {
+    let port;
+    try { port = runtime.connectNative(HOST_NAME); }
+    catch (error) { return { executed: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    try {
+      if (!receipt || typeof receipt.task_id !== "string" ||
+          !Number.isInteger(receipt.request_revision) ||
+          !/^[a-f0-9]{64}$/.test(receipt.task_digest || "") ||
+          !/^[a-f0-9]{64}$/.test(receipt.script_sha256 || "") ||
+          typeof receipt.review_authorization_record_id !== "string" ||
+          typeof receipt.execution_intent_id !== "string") {
+        throw new Error("NATIVE_EXECUTION_RECEIPT_INVALID");
+      }
+      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+        supported_versions: [VERSION], extension_build: extensionBuild,
+        requested_capabilities: ["powershell_execution"]
+      }), "hello_ack", timeoutMs);
+      if (hello.payload.selected_version !== VERSION ||
+          hello.payload.execution_enabled !== false ||
+          !Array.isArray(hello.payload.capabilities) ||
+          hello.payload.capabilities.length !== 1 ||
+          hello.payload.capabilities[0] !== "powershell_execution") {
+        throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+      }
+      const response = await exchange(port, makeMessage("powershell_execution_request", nextRequestId(), {
+        task_id: receipt.task_id,
+        request_revision: receipt.request_revision,
+        task_digest: receipt.task_digest,
+        script_sha256: receipt.script_sha256,
+        review_authorization_record_id: receipt.review_authorization_record_id,
+        execution_intent_id: receipt.execution_intent_id,
+        timeout_seconds: 30
+      }), "powershell_execution_result", timeoutMs);
+      const result = response.payload;
+      if (result.task_id !== receipt.task_id ||
+          typeof result.attempt_id !== "string" ||
+          !["completed", "failed", "timed_out"].includes(result.status) ||
+          (result.exit_code !== null && !Number.isInteger(result.exit_code)) ||
+          typeof result.stdout !== "string" || result.stdout.length > 24576 ||
+          typeof result.stderr !== "string" || result.stderr.length > 24576 ||
+          result.permit_kind !== "development_temporary" ||
+          result.execution_verified !== true || result.execution_enabled !== false) {
+        throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
+      }
+      return { executed: true, result };
+    } catch (error) {
+      return { executed: false, stage: "handshake_or_execute",
+        error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
   async function queryTask(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
@@ -435,5 +488,5 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, queryTask, queryTaskResult });
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, queryTask, queryTaskResult });
 })();
