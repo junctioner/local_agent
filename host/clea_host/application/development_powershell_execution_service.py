@@ -59,7 +59,7 @@ class DevelopmentPowerShellExecutionService:
             uow.commit()
 
     @staticmethod
-    def _run_process(script: str, timeout_seconds: int) -> dict:
+    def _run_process(script: str, timeout_seconds: int, working_directory: str) -> dict:
         candidates = [shutil.which("powershell.exe"), shutil.which("pwsh.exe"),
                       shutil.which("powershell"), shutil.which("pwsh")]
         executable = next((item for item in candidates if item), None)
@@ -79,6 +79,7 @@ class DevelopmentPowerShellExecutionService:
                  "-ExecutionPolicy", "Bypass", "-File", temp_path],
                 capture_output=True, text=True, encoding="utf-8", errors="replace",
                 timeout=timeout_seconds, check=False, shell=False,
+                cwd=working_directory,
                 creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0),
             )
             return {
@@ -179,6 +180,11 @@ class DevelopmentPowerShellExecutionService:
                 raise PowerShellExecutionError("TEMPORARY_PERMIT_ALREADY_CONSUMED")
             task = json.loads(row["canonical_payload_json"])
             script = task["parameters"]["script"]
+            working_directory = task["parameters"].get("working_directory")
+            if (not isinstance(working_directory, str) or not working_directory.strip()
+                    or not os.path.isabs(working_directory)
+                    or not os.path.isdir(working_directory)):
+                raise PowerShellExecutionError("WORKING_DIRECTORY_INVALID")
             if hashlib.sha256(script.encode("utf-8")).hexdigest() != script_sha256:
                 raise PowerShellExecutionError("SCRIPT_DIGEST_MISMATCH")
             db.execute(
@@ -194,7 +200,7 @@ class DevelopmentPowerShellExecutionService:
 
         # Execution occurs only after the one-shot permit has been durably consumed.
         try:
-            result = self._runner(script, timeout_seconds)
+            result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
             raise
