@@ -1,6 +1,6 @@
 (() => {
-  // This step records a Host-verified execution intent only. It is not a
-  // formal authorization, does not issue a capability, and never starts a process.
+  // The approved sidebar review is a one-shot development-only permit.
+  // It is not formal trusted authorization or proof of an OS-level gesture.
   function createTaskExecutionAuthorizationHandler({
     browser, contract, isExtensionPageSender, getWriteQueue, setWriteQueue,
     nativeMessaging, extensionBuild
@@ -62,15 +62,28 @@
           return { error: { code: "HOST_EXECUTION_INTENT_PERSIST_FAILED",
             message: persisted?.error || "Host 未确认执行请求；任务状态未改变" } };
         }
+        if (typeof nativeMessaging?.executeDevelopmentPowerShell !== "function") {
+          return { error: { code: "NATIVE_EXECUTOR_UNAVAILABLE",
+            message: "Native Messaging PowerShell 执行客户端未加载；执行意图已由 Host 保存" } };
+        }
+        const execution = await nativeMessaging.executeDevelopmentPowerShell(
+          browser.runtime, extensionBuild, persisted.receipt
+        );
+        if (!execution?.executed || !execution.result) {
+          return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
+            message: execution?.error || "Host 未返回真实 PowerShell 执行结果；执行意图已保存" } };
+        }
         tasks[index] = {
           ...task,
           execution_intent: persisted.receipt,
+          execution_permit_kind: "development_temporary",
           execution_authorized: false,
-          execution_started: false,
-          execution_enabled: false
+          execution_started: true,
+          execution_enabled: false,
+          host_execution_result: execution.result
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
-        return { task: tasks[index] };
+        return { task: tasks[index], execution_result: execution.result };
       });
 
       setWriteQueue(operation.catch(error => {
@@ -82,9 +95,11 @@
             task_id: result.task.task_id,
             status: result.task.status,
             execution_intent_id: result.task.execution_intent.execution_intent_id,
+            execution_permit_kind: "development_temporary",
             execution_authorized: false,
-            execution_started: false,
-            execution_enabled: false
+            execution_started: true,
+            execution_enabled: false,
+            execution_result: result.execution_result
           })
       ).catch(error => contract.failure(message, "TASK_EXECUTION_AUTHORIZATION_FAILED",
         error?.message || "保存执行请求失败"));
