@@ -29,7 +29,9 @@ globalThis.CLEA_HANDLE_TASK_REVIEW = globalThis.CLEA_CREATE_TASK_REVIEW_HANDLER(
   transition: globalThis.CLEA_TASK_TRANSITION,
   isExtensionPageSender,
   getWriteQueue: () => writeQueue,
-  setWriteQueue: queue => { writeQueue = queue; }
+  setWriteQueue: queue => { writeQueue = queue; },
+  nativeMessaging: globalThis.CLEA_NATIVE_MESSAGING,
+  extensionBuild: browser.runtime.getManifest().version
 });
 
 globalThis.CLEA_HANDLE_TASK_EXECUTION_AUTHORIZATION =
