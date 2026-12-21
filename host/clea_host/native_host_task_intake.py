@@ -354,7 +354,6 @@ class NativeHostTaskIntakeRuntime:
     def get_development_powershell_execution_result(self, task_id: str) -> dict[str, Any]:
         """Read the latest Host-owned PowerShell attempt from the current database."""
         import re
-        from datetime import datetime
 
         if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
             return {"found": False, "task_id": task_id if isinstance(task_id, str) else None,
@@ -365,7 +364,7 @@ class NativeHostTaskIntakeRuntime:
                 """SELECT a.attempt_id, a.task_id, a.request_revision, a.execution_intent_id,
                           a.authorization_record_id, a.task_digest, a.script_sha256,
                           a.permit_kind, a.status, a.exit_code, a.stdout, a.stderr,
-                          a.started_at_utc, a.finished_at_utc
+                          a.started_at_utc, a.finished_at_utc, a.duration_ms
                    FROM development_execution_attempts a
                    JOIN tasks t ON t.task_id=a.task_id
                    JOIN task_revisions r ON r.task_id=a.task_id
@@ -378,14 +377,7 @@ class NativeHostTaskIntakeRuntime:
         if row is None:
             return {"found": False, "task_id": task_id, "execution_enabled": False}
 
-        duration_ms = None
-        if row["started_at_utc"] and row["finished_at_utc"]:
-            try:
-                started = datetime.fromisoformat(row["started_at_utc"].replace("Z", "+00:00"))
-                finished = datetime.fromisoformat(row["finished_at_utc"].replace("Z", "+00:00"))
-                duration_ms = max(0, int((finished - started).total_seconds() * 1000))
-            except (TypeError, ValueError):
-                duration_ms = None
+        duration_ms = row["duration_ms"]
 
         result = {
             "task_id": row["task_id"],
