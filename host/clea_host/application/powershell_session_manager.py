@@ -263,10 +263,15 @@ class PowerShellSessionManager:
         self._sessions: dict[str, dict] = {}
         self._lock = threading.RLock()
 
-    def execute_block(self, *, task_id: str, script: str, working_directory: str,
-                      timeout_seconds: int = 30) -> dict:
-        if not isinstance(task_id, str) or not 8 <= len(task_id) <= 128:
-            raise PowerShellSessionError("TASK_ID_INVALID")
+    def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
+                      block_sequence: int | None = None, script: str,
+                      working_directory: str, timeout_seconds: int = 30) -> dict:
+        session_id = task_group_id if task_group_id is not None else task_id
+        if not isinstance(session_id, str) or not 8 <= len(session_id) <= 128:
+            raise PowerShellSessionError("SESSION_ID_INVALID")
+        if task_group_id is not None and (type(block_sequence) is not int or block_sequence < 0):
+            raise PowerShellSessionError("BLOCK_SEQUENCE_INVALID")
+        task_id = session_id
         if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
         normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
@@ -279,7 +284,7 @@ class PowerShellSessionManager:
                 session = self._factory(working_directory)
                 entry = {"session": session, "working_directory": normalized_cwd,
                          "last_used": time.monotonic(), "blocks_executed": 0,
-                         "execution_lock": threading.Lock()}
+                         "next_block_sequence": 0, "execution_lock": threading.Lock()}
                 self._sessions[task_id] = entry
             elif entry["working_directory"] != normalized_cwd:
                 raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
@@ -290,6 +295,8 @@ class PowerShellSessionManager:
             with self._lock:
                 if self._sessions.get(task_id) is not entry:
                     raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
+                if task_group_id is not None and block_sequence != entry["next_block_sequence"]:
+                    raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
             try:
                 result = entry["session"].execute(script, timeout_seconds)
             except Exception:
@@ -301,8 +308,10 @@ class PowerShellSessionManager:
                 if self._sessions.get(task_id) is entry:
                     entry["last_used"] = time.monotonic()
                     entry["blocks_executed"] += 1
+                    if task_group_id is not None:
+                        entry["next_block_sequence"] += 1
                     result.update({
-                        "task_id": task_id,
+                        ("task_group_id" if task_group_id is not None else "task_id"): task_id,
                         "session_reused": entry["blocks_executed"] > 1,
                         "blocks_executed": entry["blocks_executed"],
                     })
