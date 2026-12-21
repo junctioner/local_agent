@@ -96,8 +96,12 @@ class _PowerShellProcessSession:
         self._stderr_thread.start()
         self._sequence = 0
         self._lock = threading.Lock()
-        self._write_control("$__cleaSessionReady = $true; [Console]::Out.WriteLine('CLEA_SESSION_READY')\n")
-        self._wait_for_marker("CLEA_SESSION_READY", 10)
+        try:
+            self._write_control("$__cleaSessionReady = $true; [Console]::Out.WriteLine('CLEA_SESSION_READY')\\n")
+            self._wait_for_marker("CLEA_SESSION_READY", 10)
+        except Exception:
+            self.close()
+            raise
 
     @staticmethod
     def _read_lines(stream, target: queue.Queue) -> None:
@@ -296,8 +300,12 @@ class PowerShellSessionManager:
 
     def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
         with self._lock:
-            existed = self._close_locked(task_id, reason)
-            return {"closed": existed, "task_id": task_id, "reason": reason}
+            entry = self._sessions.pop(task_id, None)
+        if entry is not None:
+            # Wait for an in-flight block to finish before disposing its interpreter.
+            with entry["execution_lock"]:
+                entry["session"].close()
+        return {"closed": entry is not None, "task_id": task_id, "reason": reason}
 
     def _close_locked(self, task_id: str, reason: str) -> bool:
         entry = self._sessions.pop(task_id, None)
