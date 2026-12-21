@@ -86,17 +86,24 @@ class ExecutionIntentServiceTests(unittest.TestCase):
     def test_duplicate_request_returns_original_host_receipt(self):
         first = self.request()
         second = self.request(requested_at_utc="2026-12-21T12:02:00.000Z")
-        self.assertEqual(second.execution_intent_id, first.execution_intent_id)
-        self.assertEqual(second.requested_at_utc, first.requested_at_utc)
+        self.assertEqual(second["execution_intent_id"], first["execution_intent_id"])
+        self.assertEqual(second["requested_at_utc"], first["requested_at_utc"])
         self.assertEqual(len(self.query(
             "SELECT * FROM audit_events WHERE event_type='authorization.execution_intent_recorded'"
         )), 1)
 
     def test_rejects_request_without_host_review_receipt(self):
-        with closing(sqlite3.connect(self.database)) as db:
-            db.execute("DELETE FROM audit_events WHERE event_type='authorization.extension_review_recorded'")
+        other_task = dict(self.task)
+        other_task["task_id"] = "clea-intent-no-review-01"
+        receipt = self.runtime.submit(other_task)
         with self.assertRaises(ExecutionIntentError) as raised:
-            self.request()
+            self.runtime.request_execution_intent(
+                task_id=other_task["task_id"], request_revision=1,
+                task_digest=receipt["task_digest"], script_sha256=self.script_sha256,
+                review_authorization_record_id=self.review["authorization_record_id"],
+                reviewer_id=self.reviewer_id,
+                requested_at_utc="2026-12-21T12:01:00.000Z",
+            )
         self.assertEqual(raised.exception.code, "HOST_REVIEW_RECEIPT_NOT_FOUND")
 
     def test_rejects_wrong_review_receipt(self):
