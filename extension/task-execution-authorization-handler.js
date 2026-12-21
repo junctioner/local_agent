@@ -111,6 +111,11 @@
           browser.runtime, extensionBuild, persisted.receipt, sessionContext
         );
         if (!execution?.executed || !execution.result) {
+          if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+            await nativeMessaging.closePowerShellGroupSession(
+              browser.runtime, extensionBuild, blockIdentity.task_group_id, "execution_failed"
+            );
+          }
           return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
             message: execution?.error || "Host 未返回真实 PowerShell 执行结果；执行意图已保存" } };
         }
@@ -124,7 +129,26 @@
           host_execution_result: execution.result
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
-        return { task: tasks[index], execution_result: execution.result };
+        let sessionCleanup = null;
+        if (blockIdentity.present) {
+          const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
+          const finalSequence = groupBlocks.reduce((max, item) =>
+            Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
+          if (blockIdentity.block_sequence === finalSequence) {
+            if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
+              return { error: { code: "NATIVE_SESSION_CLOSE_UNAVAILABLE",
+                message: "最后一个代码块已执行，但任务组会话清理客户端不可用" } };
+            }
+            sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+              browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
+            );
+            if (!sessionCleanup?.closed && sessionCleanup?.error) {
+              return { error: { code: "HOST_SESSION_CLEANUP_FAILED",
+                message: sessionCleanup.error } };
+            }
+          }
+        }
+        return { task: tasks[index], execution_result: execution.result, session_cleanup: sessionCleanup };
       });
 
       setWriteQueue(operation.catch(error => {
@@ -143,7 +167,8 @@
             execution_authorized: false,
             execution_started: true,
             execution_enabled: false,
-            execution_result: result.execution_result
+            execution_result: result.execution_result,
+            session_cleanup: result.session_cleanup
           })
       ).catch(error => contract.failure(message, "TASK_EXECUTION_AUTHORIZATION_FAILED",
         error?.message || "保存执行请求失败"));
