@@ -99,14 +99,20 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
                                  'capability_token_issue')"""
         ), [])
 
-    def test_rejects_duplicate_approval_for_same_task_revision(self):
-        self.approve()
-        with self.assertRaises(ExtensionReviewAuthorizationError) as raised:
-            self.approve()
-        self.assertEqual(raised.exception.code, "REVIEW_ALREADY_RECORDED")
+    def test_duplicate_approval_retry_returns_the_original_host_receipt(self):
+        first = self.approve()
+        retried = self.approve(reviewed_at_utc="2026-12-21T12:01:00.000Z")
+        self.assertEqual(retried["authorization_record_id"], first["authorization_record_id"])
+        self.assertEqual(retried["reviewed_at_utc"], first["reviewed_at_utc"])
         self.assertEqual(len(self.query(
             "SELECT * FROM audit_events WHERE event_type='authorization.extension_review_recorded'"
         )), 1)
+
+    def test_duplicate_approval_from_a_different_reviewer_is_rejected(self):
+        self.approve()
+        with self.assertRaises(ExtensionReviewAuthorizationError) as raised:
+            self.approve(reviewer_id="another-reviewer")
+        self.assertEqual(raised.exception.code, "REVIEW_ALREADY_RECORDED")
 
     def test_rejects_stale_revision(self):
         with self.assertRaises(ExtensionReviewAuthorizationError) as raised:
