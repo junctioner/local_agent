@@ -53,9 +53,17 @@ class DevelopmentPowerShellExecutionService:
                     stdout TEXT NOT NULL DEFAULT '',
                     stderr TEXT NOT NULL DEFAULT '',
                     started_at_utc TEXT NOT NULL,
-                    finished_at_utc TEXT
+                    finished_at_utc TEXT,
+                    duration_ms INTEGER
                 ) STRICT
             """)
+            columns = {row["name"] for row in uow.connection.execute(
+                "PRAGMA table_info(development_execution_attempts)"
+            ).fetchall()}
+            if "duration_ms" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN duration_ms INTEGER"
+                )
             uow.commit()
 
     @staticmethod
@@ -218,7 +226,8 @@ class DevelopmentPowerShellExecutionService:
             self._finish(attempt_id, "failed", None, "", type(exc).__name__)
             raise PowerShellExecutionError("POWERSHELL_EXECUTION_FAILED") from exc
         self._finish(attempt_id, result["status"], result.get("exit_code"),
-                     result.get("stdout", ""), result.get("stderr", ""))
+                     result.get("stdout", ""), result.get("stderr", ""),
+                     result.get("duration_ms"))
         return {
             "task_id": task_id, "attempt_id": attempt_id,
             "status": result["status"], "exit_code": result.get("exit_code"),
@@ -229,14 +238,14 @@ class DevelopmentPowerShellExecutionService:
         }
 
     def _finish(self, attempt_id: str, status: str, exit_code: int | None,
-                stdout: str, stderr: str) -> None:
+                stdout: str, stderr: str, duration_ms: int | None = None) -> None:
         finished = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
         with self._uow_factory() as uow:
             uow.connection.execute(
                 """UPDATE development_execution_attempts
-                   SET status=?,exit_code=?,stdout=?,stderr=?,finished_at_utc=?
+                   SET status=?,exit_code=?,stdout=?,stderr=?,finished_at_utc=?,duration_ms=?
                    WHERE attempt_id=? AND status='running'""",
                 (status, exit_code, stdout[-MAX_OUTPUT_CHARS:],
-                 stderr[-MAX_OUTPUT_CHARS:], finished, attempt_id)
+                 stderr[-MAX_OUTPUT_CHARS:], finished, duration_ms, attempt_id)
             )
             uow.commit()
