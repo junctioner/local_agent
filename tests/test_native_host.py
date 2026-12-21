@@ -547,5 +547,68 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertFalse(result["found"])
             self.assertFalse(result["execution_enabled"])
 
+
+    def test_extension_review_approval_requires_negotiated_capability(self):
+        payload = {
+            "task_id": "clea-task-0001", "request_revision": 1,
+            "task_digest": "a" * 64, "script_sha256": "b" * 64,
+            "reviewer_id": "reviewer-test",
+            "reviewed_at_utc": "2026-12-21T01:02:03.004Z",
+        }
+        response = handle_message(
+            envelope("extension_review_approve", "review-no-cap", payload),
+            Session(ready=True, capabilities={"task_submit"}),
+        )
+        self.assertEqual(response["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+
+    def test_extension_review_approval_routes_to_host_intake_runtime(self):
+        class Runtime:
+            def __init__(self):
+                self.calls = []
+            def record_extension_review_approval(self, **payload):
+                self.calls.append(payload)
+                return {
+                    "recorded": True, "authorization_record_id": "clea-auth-0001",
+                    "task_id": payload["task_id"], "request_revision": payload["request_revision"],
+                    "task_digest": payload["task_digest"], "script_sha256": payload["script_sha256"],
+                    "reviewed_at_utc": payload["reviewed_at_utc"],
+                    "execution_started": False, "execution_enabled": False,
+                }
+        runtime = Runtime()
+        session = Session(ready=True, capabilities={"extension_review_record"},
+                          task_intake_runtime=runtime)
+        hello = handle_message(envelope("hello", "hello-review-cap", {
+            "supported_versions": [1], "extension_build": "test",
+            "requested_capabilities": ["extension_review_record"],
+        }), Session())
+        self.assertEqual(hello["payload"]["capabilities"], ["extension_review_record"])
+        payload = {
+            "task_id": "clea-task-0001", "request_revision": 1,
+            "task_digest": "a" * 64, "script_sha256": "b" * 64,
+            "reviewer_id": "reviewer-test",
+            "reviewed_at_utc": "2026-12-21T01:02:03.004Z",
+        }
+        response = handle_message(
+            envelope("extension_review_approve", "review-route-1", payload), session
+        )
+        self.assertEqual(response["message_type"], "extension_review_ack")
+        self.assertTrue(response["payload"]["recorded"])
+        self.assertFalse(response["payload"]["execution_enabled"])
+        self.assertEqual(runtime.calls, [payload])
+
+    def test_extension_review_approval_rejects_unknown_payload_fields(self):
+        session = Session(ready=True, capabilities={"extension_review_record"},
+                          task_intake_runtime=object())
+        response = handle_message(
+            envelope("extension_review_approve", "review-extra", {
+                "task_id": "clea-task-0001", "request_revision": 1,
+                "task_digest": "a" * 64, "script_sha256": "b" * 64,
+                "reviewer_id": "reviewer-test",
+                "reviewed_at_utc": "2026-12-21T01:02:03.004Z",
+                "execution_enabled": True,
+            }), session
+        )
+        self.assertEqual(response["payload"]["code"], "INVALID_ENVELOPE")
+
 if __name__ == "__main__":
     unittest.main()
