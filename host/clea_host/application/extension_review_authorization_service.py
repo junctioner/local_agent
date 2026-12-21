@@ -165,7 +165,7 @@ class ExtensionReviewAuthorizationService:
                 },
                 task_id=checked_task_id,
                 request_revision=request_revision,
-                authorization_request_id=authorization_record_id,
+                authorization_request_id=None,
             )
             AuditEventRepository(
                 uow, self._registry, clock=lambda: self._clock.utc_now().value
