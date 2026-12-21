@@ -577,6 +577,12 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             value = payload.get(field_name)
             if not isinstance(value, str) or not value.strip() or len(value) > 128:
                 return _error(request_id, "INVALID_ENVELOPE", "Execution-intent metadata is invalid")
+        if session.task_intake_runtime is None and session.create_task_intake_runtime:
+            try:
+                from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+            except Exception:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
         if session.task_intake_runtime is None:
             return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
         try:
