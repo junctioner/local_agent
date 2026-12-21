@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.clea.invalid/events/authorization.execution_intent_recorded/v1",
+  "title": "authorization.execution_intent_recorded@1",
+  "type": "object",
+  "event_type": "authorization.execution_intent_recorded",
+  "event_schema_version": 1,
+  "properties": {
+    "execution_intent_id": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    },
+    "review_authorization_record_id": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128
+    },
+    "intent_decision": {
+      "const": "request_execution"
+    },
+    "reviewer_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "requested_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "host_recorded_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$"
+    },
+    "source_kind": {
+      "const": "powershell_code_block"
+    },
+    "script_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "task_digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "execution_authorized": {
+      "const": false
+    },
+    "execution_started": {
+      "const": false
+    },
+    "execution_enabled": {
+      "const": false
+    }
+  },
+  "required": [
+    "execution_intent_id",
+    "review_authorization_record_id",
+    "intent_decision",
+    "reviewer_id",
+    "requested_at_utc",
+    "host_recorded_at_utc",
+    "source_kind",
+    "script_sha256",
+    "task_digest",
+    "execution_authorized",
+    "execution_started",
+    "execution_enabled"
+  ],
+  "additionalProperties": false
+}
