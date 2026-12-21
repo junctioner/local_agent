@@ -26,7 +26,7 @@ MAX_STORED_TASKS = 500
 MAX_RESULT_BYTES = 48 * 1024
 MAX_RESULT_OUTPUT_CHARS = 32 * 1024
 HOST_VERSION = "0.4.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query"})
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query", "powershell_session_close"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -482,7 +482,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query", "powershell_session_close") if name in session.capabilities],
             "execution_enabled": False,
         })
 
