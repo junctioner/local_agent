@@ -206,7 +206,7 @@ class _PowerShellProcessSession:
                         stderr = _decode_powershell_file(error_path)
                         exit_code = self._process.poll()
                         return {
-                            "status": "failed", "exit_code": exit_code if exit_code is not None else 1,
+                            "status": "failed", "exit_code": exit_code if exit_code not in (None, 0) else 1,
                             "stdout": stdout, "stderr": stderr,
                             "duration_ms": int((time.monotonic() - started) * 1000),
                             "block_sequence": sequence, "session_alive": False,
