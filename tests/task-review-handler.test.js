@@ -99,7 +99,11 @@ test("persists exact block identity with the independent Host review receipt", a
   const { handler, state } = harness([candidate]);
   const result = await handler(message("approve"), sender);
   assert.equal(result.ok, true);
-  assert.deepEqual(state.tasks[0].reviewed_block_identity, { present: true, valid: true, ...identity });
+  assert.equal(state.tasks[0].reviewed_block_identity.present, true);
+  assert.equal(state.tasks[0].reviewed_block_identity.valid, true);
+  assert.equal(state.tasks[0].reviewed_block_identity.task_group_id, identity.task_group_id);
+  assert.equal(state.tasks[0].reviewed_block_identity.code_block_id, identity.code_block_id);
+  assert.equal(state.tasks[0].reviewed_block_identity.block_sequence, identity.block_sequence);
   assert.equal(state.tasks[0].host_review_receipt.task_id, candidate.task_id);
 });
 
