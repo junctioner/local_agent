@@ -490,13 +490,13 @@ function renderTasks(tasks, observations = []) {
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
         : task.status === "review_approved" && task.source_kind?.startsWith("powershell_")
-          ? "人工审核通过 · 未执行"
+          ? (task.host_execution_result ? "PowerShell 已执行" : "审核记录已保存 · 待执行")
           : task.status === "rejected" && task.review_decision === "reject"
             ? "人工拒绝 · 未执行"
             : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
-              ? "PowerShell 文件候选 · 已保存 · 待人工审核（未执行）"
+              ? "PowerShell 文件候选 · 暂不支持执行"
               : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
-                ? "PowerShell 候选 · 待人工审核（未执行）"
+                ? "PowerShell 候选 · 待选择执行或不执行"
                 : task.status === "pending_policy"
             ? "策略候选匹配（未获执行授权）"
             : task.status === "conflict"
@@ -570,88 +570,104 @@ function renderTasks(tasks, observations = []) {
         card.append(copyScript);
       }
 
-      if (task.status === "pending_confirmation") {
-        const reviewActions = document.createElement("div");
-        reviewActions.className = "task-review-actions";
-        const approveButton = document.createElement("button");
-        approveButton.type = "button";
-        approveButton.className = "action-button";
-        approveButton.textContent = "审核通过（不执行）";
-        const rejectButton = document.createElement("button");
-        rejectButton.type = "button";
-        rejectButton.className = "action-button";
-        rejectButton.textContent = "拒绝候选";
-        const submitReview = async (decision, button) => {
-          const prompt = decision === "approve"
-            ? "确认审核通过此 PowerShell 候选？此操作只记录审核结果，不会执行脚本。"
-            : "确认拒绝此 PowerShell 候选？";
-          if (!window.confirm(prompt)) return;
-          approveButton.disabled = true;
-          rejectButton.disabled = true;
-          button.textContent = "正在保存审核结果…";
-          try {
-            const response = await browser.runtime.sendMessage(
-              messageContract.request(messageContract.TYPES.TASK_REVIEW, {
-                task_id: task.task_id,
-                decision
-              })
-            );
-            if (!response?.ok) {
-              throw new Error(response?.error?.message || response?.error?.code || "审核结果保存失败");
-            }
-            await load();
-          } catch (error) {
-            button.textContent = decision === "approve" ? "审核通过失败" : "拒绝失败";
-            approveButton.disabled = false;
-            rejectButton.disabled = false;
-            console.error("CLEA PowerShell task review action failed", error);
-          }
-        };
-        approveButton.addEventListener("click", () => submitReview("approve", approveButton));
-        rejectButton.addEventListener("click", () => submitReview("reject", rejectButton));
-        reviewActions.append(approveButton, rejectButton);
-        card.append(reviewActions);
-      } else if (task.status === "review_approved" &&
-          task.source_kind === "powershell_code_block" &&
-          task.review_decision === "approve" &&
-          task.host_review_receipt?.recorded === true) {
-        // This explicit action consumes a one-shot development_temporary permit
-        // and runs the reviewed script under the current Windows user account.
-        const intentActions = document.createElement("div");
-        intentActions.className = "task-review-actions";
-        const intentButton = document.createElement("button");
-        intentButton.type = "button";
-        intentButton.className = "action-button";
+      const isPendingPowerShell = task.status === "pending_confirmation" &&
+        ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
+      const isApprovedPowerShell = task.status === "review_approved" &&
+        task.source_kind === "powershell_code_block" &&
+        task.review_decision === "approve" &&
+        task.host_review_receipt?.recorded === true;
+
+      if (isPendingPowerShell || isApprovedPowerShell) {
+        const actions = document.createElement("div");
+        actions.className = "task-review-actions";
+        const executeButton = document.createElement("button");
+        executeButton.type = "button";
+        executeButton.className = "action-button";
         const executionResult = task.host_execution_result;
-        intentButton.textContent = executionResult
-          ? "PowerShell 已执行（开发临时许可）"
-          : "执行 PowerShell（开发临时许可）";
-        intentButton.disabled = Boolean(executionResult || task.execution_intent?.execution_intent_id);
-        intentButton.addEventListener("click", async () => {
-          if (!window.confirm(
-            "即将由 Windows Native Host 执行审核通过的 PowerShell 脚本。此为开发阶段一次性临时许可，命令将以当前 Windows 用户权限运行（不提权、不提供沙箱）。是否继续？"
-          )) return;
-          intentButton.disabled = true;
-          intentButton.textContent = "正在向 Host 提交…";
+        executeButton.textContent = executionResult ? "PowerShell 已执行" : "执行 PowerShell";
+        executeButton.disabled = Boolean(executionResult || task.execution_started === true ||
+          task.execution_intent?.execution_intent_id);
+        const declineButton = document.createElement("button");
+        declineButton.type = "button";
+        declineButton.className = "action-button";
+        declineButton.textContent = "不执行";
+        declineButton.disabled = !isPendingPowerShell;
+
+        const sendTaskReview = async decision => {
+          const response = await browser.runtime.sendMessage(
+            messageContract.request(messageContract.TYPES.TASK_REVIEW, {
+              task_id: task.task_id,
+              decision
+            })
+          );
+          if (!response?.ok) {
+            throw new Error(response?.error?.message || response?.error?.code || "任务审核决定保存失败");
+          }
+          return response;
+        };
+
+        executeButton.addEventListener("click", async () => {
+          executeButton.disabled = true;
+          declineButton.disabled = true;
+          executeButton.textContent = "正在审核并执行…";
           try {
+            if (task.status === "pending_confirmation") {
+              if (task.source_kind !== "powershell_code_block") {
+                throw new Error("当前仅支持执行 PowerShell 代码块；文件附件暂不支持执行");
+              }
+              await sendTaskReview("approve");
+            }
             const response = await browser.runtime.sendMessage(
               messageContract.request(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
                 task_id: task.task_id
               })
             );
             if (!response?.ok) {
-              throw new Error(response?.error?.message || response?.error?.code || "Host 未确认执行意图");
+              throw new Error(response?.error?.message || response?.error?.code || "Host 未确认执行请求");
             }
             await load();
           } catch (error) {
-            intentButton.disabled = false;
-            intentButton.textContent = "执行失败（查看错误后检查 Host 状态）";
-            console.error("CLEA PowerShell execution intent request failed", error);
-            window.alert(error?.message || "执行意图请求失败");
+            executeButton.disabled = false;
+            executeButton.textContent = "执行失败（可重试）";
+            if (isPendingPowerShell) declineButton.disabled = false;
+            console.error("CLEA direct PowerShell execution action failed", error);
+            window.alert(error?.message || "PowerShell 执行失败");
+            await load();
           }
         });
-        intentActions.append(intentButton);
-        card.append(intentActions);
+
+        declineButton.addEventListener("click", async () => {
+          declineButton.disabled = true;
+          executeButton.disabled = true;
+          declineButton.textContent = "正在记录…";
+          try {
+            await sendTaskReview("reject");
+            await load();
+          } catch (error) {
+            declineButton.disabled = false;
+            executeButton.disabled = false;
+            declineButton.textContent = "不执行";
+            console.error("CLEA PowerShell decline action failed", error);
+            window.alert(error?.message || "未能记录不执行决定");
+          }
+        });
+
+        if (task.source_kind === "powershell_code_block") {
+          const executionNotice = document.createElement("div");
+          executionNotice.className = "meta";
+          executionNotice.textContent = "点击“执行 PowerShell”后将以当前 Windows 用户权限运行（不提权、不提供沙箱）；每个代码块独立审核和授权。";
+          card.append(executionNotice);
+        }
+        actions.append(executeButton, declineButton);
+        card.append(actions);
+        if (isPendingPowerShell && task.source_kind === "powershell_file_attachment") {
+          const unsupported = document.createElement("div");
+          unsupported.className = "meta";
+          unsupported.textContent = "文件附件暂不支持执行；可选择“不执行”";
+          card.append(unsupported);
+          executeButton.disabled = true;
+          executeButton.title = "当前版本暂不支持执行 PowerShell 文件附件";
+        }
         if (task.execution_intent?.execution_intent_id) {
           const intentReceipt = document.createElement("div");
           intentReceipt.className = "meta";
