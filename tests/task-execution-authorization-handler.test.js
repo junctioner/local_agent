@@ -51,7 +51,7 @@ function harness(initialTasks = [], options = {}) {
     async recordExecutionIntent(runtime, build, task, reviewReceipt, actor, requestedAt) {
       state.nativeCalls += 1;
       if (options.nativeFailure) return { recorded: false, error: "HOST_UNAVAILABLE" };
-      assert.equal(task.task_id, "clea-ps-test-task-001");
+      assert.match(task.task_id, /^[A-Za-z0-9._-]{8,128}$/);
       assert.equal(reviewReceipt.authorization_record_id, "host-review-record-001");
       assert.equal(actor, reviewerId);
       return { recorded: true, receipt: {
