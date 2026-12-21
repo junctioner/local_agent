@@ -294,6 +294,10 @@ class NativeHostTaskIntakeRuntime:
                 "execution_verified": False, "execution_enabled": False,
             }
 
+    def close_powershell_group_session(self, task_group_id: str, reason: str = "task_group_completed") -> dict[str, Any]:
+        """Close the persistent interpreter owned by one response/task group."""
+        return self._powershell_session_manager.close_group(task_group_id, reason)
+
     def close_powershell_task_session(self, task_id: str, reason: str = "task_completed") -> dict[str, Any]:
         return self._powershell_session_manager.close_task(task_id, reason)
 
