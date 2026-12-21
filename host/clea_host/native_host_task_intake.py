@@ -1,8 +1,4 @@
-"""Native Host adapter for the current, audit-backed Task Intake runtime.
-
-The runtime owns only safe registration and metadata lookup. It has no
-executor, authorization, token issuance, or task execution capability.
-"""
+"""Native Host adapter for the current, audit-backed Task Intake runtime."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -85,6 +81,13 @@ class NativeHostTaskIntakeRuntime:
             uow_factory=self._write_uow_factory,
             id_generator=self._ids,
             clock=self._clock,
+        )
+
+        from .application.development_powershell_execution_service import (
+            DevelopmentPowerShellExecutionService,
+        )
+        self._development_powershell_execution_service = DevelopmentPowerShellExecutionService(
+            uow_factory=self._write_uow_factory,
         )
 
         from .application.result_evidence_registration_service import (
@@ -251,6 +254,22 @@ class NativeHostTaskIntakeRuntime:
             "execution_started": False,
             "execution_enabled": False,
         }
+
+    def execute_development_powershell(
+        self, *, task_id: str, request_revision: int, task_digest: str,
+        script_sha256: str, review_authorization_record_id: str,
+        execution_intent_id: str, timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        """Execute once under the explicit development-only temporary permit."""
+        return self._development_powershell_execution_service.execute(
+            task_id=task_id,
+            request_revision=request_revision,
+            task_digest=task_digest,
+            script_sha256=script_sha256,
+            review_authorization_record_id=review_authorization_record_id,
+            execution_intent_id=execution_intent_id,
+            timeout_seconds=timeout_seconds,
+        )
 
     def register_result(self, *, task_id: str, payload: dict[str, Any],
                         result_kind: str = "host_observation") -> dict[str, Any]:
