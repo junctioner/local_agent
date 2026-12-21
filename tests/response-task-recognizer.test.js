@@ -127,7 +127,7 @@ test("同一响应中的 PowerShell 代码块共享任务组并保留独立代�
   assert.equal(first[1].task_group_id, first[2].task_group_id);
   assert.notEqual(first[0].code_block_id, first[1].code_block_id);
   assert.notEqual(first[1].code_block_id, first[2].code_block_id);
-  assert.deepEqual(first.map(item => item.block_sequence), [0, 1, 2]);
+  assert.equal(first.map(item => item.block_sequence).join(","), "0,1,2");
   assert.ok(first.every(item => item.task.metadata.task_group_id === first[0].task_group_id));
   assert.ok(first.every(item => item.task.metadata.code_block_id));
   assert.equal(first[0].task_group_id, replay[0].task_group_id);
