@@ -1,0 +1,226 @@
+"""Development-only, one-shot PowerShell execution permit service.
+
+The Firefox review is an explicitly temporary development permit, not proof of a
+trusted OS gesture and not a formal authorization.confirmed event.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+import uuid
+from pathlib import Path
+from typing import Callable
+
+from .powershell_execution_eligibility import inspect_powershell_execution_eligibility
+
+MAX_OUTPUT_CHARS = 24 * 1024
+DEFAULT_TIMEOUT_SECONDS = 30
+MAX_TIMEOUT_SECONDS = 120
+
+
+class PowerShellExecutionError(RuntimeError):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+class DevelopmentPowerShellExecutionService:
+    """Validate Host-owned receipts, atomically consume a permit, then run once."""
+
+    def __init__(self, *, uow_factory, runner: Callable | None = None):
+        self._uow_factory = uow_factory
+        self._runner = runner or self._run_process
+        # Additive, Host-owned runtime table. It is separate from formal attempts,
+        # which require a capability token and authorization.confirmed.
+        with self._uow_factory() as uow:
+            uow.connection.execute("""
+                CREATE TABLE IF NOT EXISTS development_execution_attempts (
+                    attempt_id TEXT PRIMARY KEY,
+                    task_id TEXT NOT NULL,
+                    request_revision INTEGER NOT NULL,
+                    execution_intent_id TEXT NOT NULL UNIQUE,
+                    authorization_record_id TEXT NOT NULL,
+                    task_digest TEXT NOT NULL,
+                    script_sha256 TEXT NOT NULL,
+                    permit_kind TEXT NOT NULL CHECK (permit_kind='development_temporary'),
+                    status TEXT NOT NULL CHECK (status IN ('running','completed','failed','timed_out')),
+                    exit_code INTEGER,
+                    stdout TEXT NOT NULL DEFAULT '',
+                    stderr TEXT NOT NULL DEFAULT '',
+                    started_at_utc TEXT NOT NULL,
+                    finished_at_utc TEXT
+                ) STRICT
+            """)
+            uow.commit()
+
+    @staticmethod
+    def _run_process(script: str, timeout_seconds: int) -> dict:
+        candidates = [shutil.which("powershell.exe"), shutil.which("pwsh.exe"),
+                      shutil.which("powershell"), shutil.which("pwsh")]
+        executable = next((item for item in candidates if item), None)
+        if not executable:
+            raise PowerShellExecutionError("POWERSHELL_EXECUTABLE_NOT_FOUND")
+        temp_path = None
+        started = time.monotonic()
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8-sig", suffix=".ps1",
+                delete=False, newline="\n"
+            ) as handle:
+                handle.write(script)
+                temp_path = handle.name
+            completed = subprocess.run(
+                [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
+                 "-ExecutionPolicy", "Bypass", "-File", temp_path],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=timeout_seconds, check=False, shell=False,
+                creationflags=(getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0),
+            )
+            return {
+                "status": "completed" if completed.returncode == 0 else "failed",
+                "exit_code": completed.returncode,
+                "stdout": completed.stdout[-MAX_OUTPUT_CHARS:],
+                "stderr": completed.stderr[-MAX_OUTPUT_CHARS:],
+                "duration_ms": int((time.monotonic() - started) * 1000),
+            }
+        except subprocess.TimeoutExpired as exc:
+            stdout = exc.stdout or ""
+            stderr = exc.stderr or ""
+            if isinstance(stdout, bytes):
+                stdout = stdout.decode("utf-8", errors="replace")
+            if isinstance(stderr, bytes):
+                stderr = stderr.decode("utf-8", errors="replace")
+            return {
+                "status": "timed_out", "exit_code": None,
+                "stdout": str(stdout)[-MAX_OUTPUT_CHARS:],
+                "stderr": str(stderr)[-MAX_OUTPUT_CHARS:],
+                "duration_ms": int((time.monotonic() - started) * 1000),
+            }
+        finally:
+            if temp_path:
+                try:
+                    Path(temp_path).unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+    def execute(self, *, task_id: str, request_revision: int, task_digest: str,
+                script_sha256: str, review_authorization_record_id: str,
+                execution_intent_id: str, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict:
+        if type(request_revision) is not int or request_revision < 1:
+            raise PowerShellExecutionError("TASK_REVISION_INVALID")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= MAX_TIMEOUT_SECONDS:
+            raise PowerShellExecutionError("EXECUTION_TIMEOUT_INVALID")
+        now = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        attempt_id = "clea-dev-attempt-" + uuid.uuid4().hex
+        with self._uow_factory() as uow:
+            db = uow.connection
+            row = db.execute(
+                """SELECT t.current_revision, r.task_digest, r.canonical_payload_json,
+                          r.source_type
+                   FROM tasks t JOIN task_revisions r
+                     ON r.task_id=t.task_id AND r.request_revision=t.current_revision
+                   WHERE t.task_id=?""", (task_id,)
+            ).fetchone()
+            if row is None:
+                raise PowerShellExecutionError("TASK_NOT_FOUND")
+            if row["current_revision"] != request_revision:
+                raise PowerShellExecutionError("TASK_REVISION_STALE")
+            if row["task_digest"] != task_digest:
+                raise PowerShellExecutionError("TASK_DIGEST_MISMATCH")
+            eligibility = inspect_powershell_execution_eligibility(
+                canonical_payload_json=row["canonical_payload_json"],
+                stored_task_digest=row["task_digest"],
+                expected_task_digest=task_digest,
+                source_type=row["source_type"],
+                expected_script_sha256=script_sha256,
+            )
+            if not eligibility.eligible:
+                raise PowerShellExecutionError(eligibility.code)
+            review_row = db.execute(
+                """SELECT actor_id, payload_json FROM audit_events
+                   WHERE event_type='authorization.extension_review_recorded'
+                     AND task_id=? AND request_revision=?
+                   ORDER BY sequence_no DESC LIMIT 1""", (task_id, request_revision)
+            ).fetchone()
+            if review_row is None:
+                raise PowerShellExecutionError("HOST_REVIEW_RECEIPT_NOT_FOUND")
+            review = json.loads(review_row["payload_json"])
+            if (review.get("authorization_record_id") != review_authorization_record_id
+                    or review.get("review_decision") != "approve"
+                    or review.get("interaction_verification") != "unverified_extension_assertion"
+                    or review.get("task_digest") != task_digest
+                    or review.get("script_sha256") != script_sha256):
+                raise PowerShellExecutionError("HOST_REVIEW_RECEIPT_MISMATCH")
+            intent_row = db.execute(
+                """SELECT actor_id, payload_json FROM audit_events
+                   WHERE event_type='authorization.execution_intent_recorded'
+                     AND task_id=? AND request_revision=?
+                   ORDER BY sequence_no DESC LIMIT 1""", (task_id, request_revision)
+            ).fetchone()
+            if intent_row is None:
+                raise PowerShellExecutionError("EXECUTION_INTENT_NOT_FOUND")
+            intent = json.loads(intent_row["payload_json"])
+            if (intent.get("execution_intent_id") != execution_intent_id
+                    or intent.get("review_authorization_record_id") != review_authorization_record_id
+                    or intent.get("script_sha256") != script_sha256
+                    or intent.get("task_digest") != task_digest
+                    or intent_row["actor_id"] != review_row["actor_id"]):
+                raise PowerShellExecutionError("EXECUTION_INTENT_MISMATCH")
+            prior = db.execute(
+                "SELECT attempt_id FROM development_execution_attempts WHERE execution_intent_id=?",
+                (execution_intent_id,)
+            ).fetchone()
+            if prior:
+                raise PowerShellExecutionError("TEMPORARY_PERMIT_ALREADY_CONSUMED")
+            task = json.loads(row["canonical_payload_json"])
+            script = task["parameters"]["script"]
+            if hashlib.sha256(script.encode("utf-8")).hexdigest() != script_sha256:
+                raise PowerShellExecutionError("SCRIPT_DIGEST_MISMATCH")
+            db.execute(
+                """INSERT INTO development_execution_attempts
+                   (attempt_id,task_id,request_revision,execution_intent_id,
+                    authorization_record_id,task_digest,script_sha256,permit_kind,
+                    status,started_at_utc)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?)""",
+                (attempt_id, task_id, request_revision, execution_intent_id,
+                 review_authorization_record_id, task_digest, script_sha256, now)
+            )
+            uow.commit()
+
+        # Execution occurs only after the one-shot permit has been durably consumed.
+        try:
+            result = self._runner(script, timeout_seconds)
+        except PowerShellExecutionError:
+            self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
+            raise
+        except Exception as exc:
+            self._finish(attempt_id, "failed", None, "", type(exc).__name__)
+            raise PowerShellExecutionError("POWERSHELL_EXECUTION_FAILED") from exc
+        self._finish(attempt_id, result["status"], result.get("exit_code"),
+                     result.get("stdout", ""), result.get("stderr", ""))
+        return {
+            "task_id": task_id, "attempt_id": attempt_id,
+            "status": result["status"], "exit_code": result.get("exit_code"),
+            "stdout": result.get("stdout", ""), "stderr": result.get("stderr", ""),
+            "duration_ms": result.get("duration_ms", 0),
+            "permit_kind": "development_temporary",
+            "execution_verified": True, "execution_enabled": False,
+        }
+
+    def _finish(self, attempt_id: str, status: str, exit_code: int | None,
+                stdout: str, stderr: str) -> None:
+        finished = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime())
+        with self._uow_factory() as uow:
+            uow.connection.execute(
+                """UPDATE development_execution_attempts
+                   SET status=?,exit_code=?,stdout=?,stderr=?,finished_at_utc=?
+                   WHERE attempt_id=? AND status='running'""",
+                (status, exit_code, stdout[-MAX_OUTPUT_CHARS:],
+                 stderr[-MAX_OUTPUT_CHARS:], finished, attempt_id)
+            )
+            uow.commit()
