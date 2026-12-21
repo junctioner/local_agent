@@ -240,6 +240,7 @@ class PowerShellSessionManager:
             raise PowerShellSessionError("TASK_ID_INVALID")
         if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
+        normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
         with self._lock:
             self._expire_idle_locked()
             entry = self._sessions.get(task_id)
@@ -247,21 +248,37 @@ class PowerShellSessionManager:
                 if len(self._sessions) >= self._max_sessions:
                     raise PowerShellSessionError("POWERSHELL_SESSION_LIMIT_REACHED")
                 session = self._factory(working_directory)
-                entry = {"session": session, "working_directory": os.path.normcase(os.path.abspath(working_directory)),
-                         "last_used": time.monotonic(), "blocks_executed": 0}
+                entry = {"session": session, "working_directory": normalized_cwd,
+                         "last_used": time.monotonic(), "blocks_executed": 0,
+                         "execution_lock": threading.Lock()}
                 self._sessions[task_id] = entry
-            elif entry["working_directory"] != os.path.normcase(os.path.abspath(working_directory)):
+            elif entry["working_directory"] != normalized_cwd:
                 raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
-            result = entry["session"].execute(script, timeout_seconds)
             entry["last_used"] = time.monotonic()
-            entry["blocks_executed"] += 1
-            result.update({
-                "task_id": task_id,
-                "session_reused": entry["blocks_executed"] > 1,
-                "blocks_executed": entry["blocks_executed"],
-            })
-            if not result.get("session_alive", True):
-                self._close_locked(task_id, "process_exited")
+
+        # Serialize blocks within one task, but do not block unrelated task sessions.
+        with entry["execution_lock"]:
+            with self._lock:
+                if self._sessions.get(task_id) is not entry:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
+            try:
+                result = entry["session"].execute(script, timeout_seconds)
+            except Exception:
+                with self._lock:
+                    if self._sessions.get(task_id) is entry:
+                        self._close_locked(task_id, "process_error")
+                raise
+            with self._lock:
+                if self._sessions.get(task_id) is entry:
+                    entry["last_used"] = time.monotonic()
+                    entry["blocks_executed"] += 1
+                    result.update({
+                        "task_id": task_id,
+                        "session_reused": entry["blocks_executed"] > 1,
+                        "blocks_executed": entry["blocks_executed"],
+                    })
+                    if not result.get("session_alive", True):
+                        self._close_locked(task_id, "process_exited")
             return result
 
     def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
