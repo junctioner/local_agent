@@ -1,5 +1,5 @@
 (() => {
-  // Review is a bookkeeping decision only. It never invokes a policy, Native Host, or executor.
+  // Review approval is Host-persisted after revalidation; it never invokes an executor.
   function createTaskReviewHandler({ browser, contract, transition, isExtensionPageSender, getWriteQueue, setWriteQueue, nativeMessaging, extensionBuild }) {
     return function handleTaskReview(message, sender) {
       if (!isExtensionPageSender(sender)) {
@@ -29,7 +29,7 @@
         }
         let hostReviewReceipt = null;
         let hostTaskReceipt = null;
-        const reviewedAt = new Date().toISOString();
+        let reviewedAt = new Date().toISOString();
         if (decision === "approve") {
           if (task.source_kind !== "powershell_code_block") {
             return { error: { code: "TASK_REVIEW_SOURCE_UNSUPPORTED",
@@ -71,6 +71,7 @@
               message: persisted?.error || "Host 未确认审核记录；任务仍保持待审核" } };
           }
           hostReviewReceipt = persisted.receipt;
+          reviewedAt = persisted.receipt.reviewed_at_utc;
           hostTaskReceipt = persisted.task_receipt || null;
         }
         const nextStatus = decision === "approve" ? "review_approved" : "rejected";
