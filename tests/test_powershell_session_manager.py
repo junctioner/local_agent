@@ -139,6 +139,27 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual([item["task_id"] for item in self.manager.snapshot()],
                          ["clea-task-session-06"])
 
+    def test_close_group_destroys_only_that_groups_session(self):
+        first_group = "clea-ps-group-response-dddddddd"
+        second_group = "clea-ps-group-response-eeeeeeee"
+        self.manager.execute_block(
+            task_group_id=first_group, block_sequence=0, script="Write-Output one",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+        self.manager.execute_block(
+            task_group_id=second_group, block_sequence=0, script="Write-Output two",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+
+        result = self.manager.close_group(first_group, "final_block_completed")
+        self.assertTrue(result["closed"])
+        self.assertEqual(result["task_group_id"], first_group)
+        self.assertEqual(result["reason"], "final_block_completed")
+        self.assertTrue(self.created[0].closed)
+        self.assertFalse(self.created[1].closed)
+        self.assertEqual([item["task_id"] for item in self.manager.snapshot()],
+                         [second_group])
+
     def test_idle_session_is_expired(self):
         self.execute("clea-task-session-07", "Write-Output one")
         self.manager._sessions["clea-task-session-07"]["last_used"] = time.monotonic() - 120
