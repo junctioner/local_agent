@@ -26,7 +26,7 @@ MAX_STORED_TASKS = 500
 MAX_RESULT_BYTES = 48 * 1024
 MAX_RESULT_OUTPUT_CHARS = 32 * 1024
 HOST_VERSION = "0.4.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution"})
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -482,7 +482,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query") if name in session.capabilities],
             "execution_enabled": False,
         })
 
@@ -659,6 +659,28 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         except Exception:
             return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be queried")
         return _response("task_query_ack", request_id, result)
+
+    if message_type == "powershell_execution_result_get":
+        if not session.ready or "powershell_execution_result_query" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "PowerShell execution-result query capability was not negotiated")
+        if set(payload) != {"task_id"}:
+            return _error(request_id, "INVALID_ENVELOPE", "PowerShell execution-result query payload must contain only task_id")
+        task_id = payload.get("task_id")
+        if not isinstance(task_id, str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", task_id):
+            return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
+        if session.task_intake_runtime is None and session.create_task_intake_runtime:
+            try:
+                from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+            except Exception:
+                return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
+        if session.task_intake_runtime is None:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
+        try:
+            result = session.task_intake_runtime.get_development_powershell_execution_result(task_id)
+        except Exception:
+            return _error(request_id, "TASK_RESULT_STORE_UNAVAILABLE", "PowerShell execution result could not be queried")
+        return _response("powershell_execution_result_query_ack", request_id, result)
 
     if message_type == "task_result_get":
         if not session.ready or "task_result_query" not in session.capabilities:
