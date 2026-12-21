@@ -1,6 +1,31 @@
 (() => {
   // The approved sidebar review is a one-shot development-only permit.
   // It is not formal trusted authorization or proof of an OS-level gesture.
+  function readPowerShellBlockIdentity(taskRecord) {
+    const metadata = taskRecord?.task?.metadata;
+    const values = [
+      taskRecord?.task_group_id, taskRecord?.code_block_id, taskRecord?.block_sequence,
+      metadata?.task_group_id, metadata?.code_block_id, metadata?.block_sequence
+    ];
+    if (values.every(value => value === undefined || value === null)) return { present: false };
+    const validId = value => typeof value === "string" &&
+      /^clea-ps-(?:group|block)-[A-Za-z0-9._-]{8,120}$/.test(value);
+    if (!validId(taskRecord?.task_group_id) ||
+        !validId(taskRecord?.code_block_id) ||
+        !Number.isInteger(taskRecord?.block_sequence) || taskRecord.block_sequence < 0 ||
+        metadata?.task_group_id !== taskRecord.task_group_id ||
+        metadata?.code_block_id !== taskRecord.code_block_id ||
+        metadata?.block_sequence !== taskRecord.block_sequence) {
+      return { present: true, valid: false };
+    }
+    return {
+      present: true, valid: true,
+      task_group_id: taskRecord.task_group_id,
+      code_block_id: taskRecord.code_block_id,
+      block_sequence: taskRecord.block_sequence
+    };
+  }
+
   function createTaskExecutionAuthorizationHandler({
     browser, contract, isExtensionPageSender, getWriteQueue, setWriteQueue,
     nativeMessaging, extensionBuild
@@ -23,6 +48,15 @@
         if (index < 0) return { error: { code: "TASK_NOT_FOUND", message: "未找到对应任务" } };
 
         const task = tasks[index];
+        const blockIdentity = readPowerShellBlockIdentity(task);
+        const reviewedIdentity = task.reviewed_block_identity;
+        if (blockIdentity.present && (!blockIdentity.valid ||
+            !reviewedIdentity || reviewedIdentity.task_group_id !== blockIdentity.task_group_id ||
+            reviewedIdentity.code_block_id !== blockIdentity.code_block_id ||
+            reviewedIdentity.block_sequence !== blockIdentity.block_sequence)) {
+          return { error: { code: "TASK_BLOCK_IDENTITY_REVIEW_MISMATCH",
+            message: "代码块身份与审核时记录不一致，拒绝执行" } };
+        }
         const script = task.task?.parameters?.script;
         const validScript = typeof script === "string" && script.trim().length > 0 &&
           script.length <= 64 * 1024 && task.raw === script;
@@ -93,6 +127,9 @@
         ? contract.failure(message, result.error.code, result.error.message)
         : contract.success(message, {
             task_id: result.task.task_id,
+            task_group_id: result.task.task_group_id || null,
+            code_block_id: result.task.code_block_id || null,
+            block_sequence: Number.isInteger(result.task.block_sequence) ? result.task.block_sequence : null,
             status: result.task.status,
             execution_intent_id: result.task.execution_intent.execution_intent_id,
             execution_permit_kind: "development_temporary",
