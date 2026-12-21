@@ -33,9 +33,10 @@ class PowerShellExecutionError(RuntimeError):
 class DevelopmentPowerShellExecutionService:
     """Validate Host-owned receipts, atomically consume a permit, then run once."""
 
-    def __init__(self, *, uow_factory, runner: Callable | None = None):
+    def __init__(self, *, uow_factory, runner: Callable | None = None, session_manager=None):
         self._uow_factory = uow_factory
         self._runner = runner or self._run_process
+        self._session_manager = session_manager
         # Additive, Host-owned runtime table. It is separate from formal attempts,
         # which require a capability token and authorization.confirmed.
         with self._uow_factory() as uow:
@@ -237,7 +238,19 @@ class DevelopmentPowerShellExecutionService:
 
         # Execution occurs only after the one-shot permit has been durably consumed.
         try:
-            result = self._runner(script, timeout_seconds, working_directory)
+            if session_context is not None and self._session_manager is not None:
+                try:
+                    result = self._session_manager.execute_block(
+                        task_group_id=session_context["task_group_id"],
+                        block_sequence=session_context["block_sequence"],
+                        script=script, working_directory=working_directory,
+                        timeout_seconds=timeout_seconds,
+                    )
+                except Exception as exc:
+                    code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
+                    raise PowerShellExecutionError(code) from exc
+            else:
+                result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
             raise
@@ -255,6 +268,7 @@ class DevelopmentPowerShellExecutionService:
             "permit_kind": "development_temporary",
             "execution_verified": True, "execution_enabled": False,
             **({"session_context": session_context} if session_context is not None else {}),
+            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence") if key in result}),
         }
 
     def _finish(self, attempt_id: str, status: str, exit_code: int | None,
