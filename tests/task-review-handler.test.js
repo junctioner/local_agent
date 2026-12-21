@@ -84,6 +84,44 @@ test("approval persists review_approved without starting execution or calling Na
   assert.equal(state.tasks[0].host_review_receipt.authorization_record_id, "clea-auth-0001");
 });
 
+test("persists exact block identity with the independent Host review receipt", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const candidate = task({
+    ...identity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Process" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate]);
+  const result = await handler(message("approve"), sender);
+  assert.equal(result.ok, true);
+  assert.deepEqual(state.tasks[0].reviewed_block_identity, { present: true, valid: true, ...identity });
+  assert.equal(state.tasks[0].host_review_receipt.task_id, candidate.task_id);
+});
+
+test("rejects mismatched top-level and task metadata block identity", async () => {
+  const candidate = task({
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Process" },
+      metadata: { source_kind: "powershell_code_block",
+        task_group_id: "clea-ps-group-response-87654321",
+        code_block_id: "clea-ps-block-task-12345678", block_sequence: 1 } }
+  });
+  const { handler, state } = harness([candidate]);
+  const result = await handler(message("approve"), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_BLOCK_IDENTITY_INVALID");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.tasks[0].status, "pending_confirmation");
+});
+
 test("rejects stale or duplicate review requests after the first decision", async () => {
   const { handler, state } = harness([task()]);
   assert.equal((await handler(message("approve"), sender)).ok, true);
