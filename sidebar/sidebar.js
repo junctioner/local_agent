@@ -559,6 +559,54 @@ function renderTasks(tasks, observations = []) {
         rejectButton.addEventListener("click", () => submitReview("reject", rejectButton));
         reviewActions.append(approveButton, rejectButton);
         card.append(reviewActions);
+      } else if (task.status === "review_approved" &&
+          task.source_kind === "powershell_code_block" &&
+          task.review_decision === "approve" &&
+          task.host_review_receipt?.recorded === true) {
+        // This is a separate, explicit user action. It records intent with the Host;
+        // it does not grant execution permission or launch PowerShell.
+        const intentActions = document.createElement("div");
+        intentActions.className = "task-review-actions";
+        const intentButton = document.createElement("button");
+        intentButton.type = "button";
+        intentButton.className = "action-button";
+        intentButton.textContent = task.execution_intent?.execution_intent_id
+          ? "执行意图已提交至 Host"
+          : "请求执行授权（仅记录意图，不执行）";
+        intentButton.disabled = Boolean(task.execution_intent?.execution_intent_id);
+        intentButton.addEventListener("click", async () => {
+          if (!window.confirm(
+            "确认向 Windows Native Host 提交此任务的执行意图？此操作只记录请求，不授予执行权限，也不会启动 PowerShell。"
+          )) return;
+          intentButton.disabled = true;
+          intentButton.textContent = "正在向 Host 提交…";
+          try {
+            const response = await browser.runtime.sendMessage(
+              messageContract.request(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
+                task_id: task.task_id
+              })
+            );
+            if (!response?.ok) {
+              throw new Error(response?.error?.message || response?.error?.code || "Host 未确认执行意图");
+            }
+            await load();
+          } catch (error) {
+            intentButton.disabled = false;
+            intentButton.textContent = "提交失败，重试执行意图请求";
+            console.error("CLEA PowerShell execution intent request failed", error);
+            window.alert(error?.message || "执行意图请求失败");
+          }
+        });
+        intentActions.append(intentButton);
+        card.append(intentActions);
+        if (task.execution_intent?.execution_intent_id) {
+          const intentReceipt = document.createElement("div");
+          intentReceipt.className = "meta";
+          intentReceipt.textContent = "Host 执行意图回执 · " +
+            task.execution_intent.execution_intent_id +
+            " · 仅记录请求；执行授权：未授予；执行：未启动";
+          card.append(intentReceipt);
+        }
       }
     }
 
