@@ -108,6 +108,53 @@ test("executes once after Host records the explicit development temporary permit
   assert.equal(state.executionCalls, 1);
 });
 
+test("execution remains bound to the exact block identity reviewed earlier", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const candidate = validTask({
+    ...identity,
+    reviewed_block_identity: { present: true, valid: true, ...identity },
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Host | Select-Object Name, Version" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate]);
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.task_group_id, identity.task_group_id);
+  assert.equal(result.data.code_block_id, identity.code_block_id);
+  assert.equal(result.data.block_sequence, 1);
+  assert.equal(state.executionCalls, 1);
+});
+
+test("rejects execution when block identity differs from the reviewed identity", async () => {
+  const candidate = validTask({
+    task_group_id: "clea-ps-group-response-87654321",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1,
+    reviewed_block_identity: {
+      present: true, valid: true,
+      task_group_id: "clea-ps-group-response-12345678",
+      code_block_id: "clea-ps-block-task-12345678",
+      block_sequence: 1
+    },
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Host | Select-Object Name, Version" },
+      metadata: { source_kind: "powershell_code_block",
+        task_group_id: "clea-ps-group-response-87654321",
+        code_block_id: "clea-ps-block-task-12345678", block_sequence: 1 } }
+  });
+  const { handler, state } = harness([candidate]);
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "TASK_BLOCK_IDENTITY_REVIEW_MISMATCH");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.executionCalls, 0);
+});
+
 test("rejects tasks that have not passed manual review or were rejected", async () => {
   const { handler } = harness([validTask({ status: "pending_confirmation", review_decision: null })]);
   const result = await handler(message(), sender);
