@@ -10,7 +10,7 @@ const source = fs.readFileSync(
 
 function harness(initialTasks = [], options = {}) {
   const reviewerId = "clea-reviewer-12345678-1234-1234-1234-123456789012";
-  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, executionCalls: 0, queue: Promise.resolve() };
+  const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, executionCalls: 0, closeCalls: [], queue: Promise.resolve() };
   const browser = { runtime: {}, storage: { local: {
     async get(key) {
       if (key === "clea.reviewerId") return { [key]: reviewerId };
@@ -35,12 +35,18 @@ function harness(initialTasks = [], options = {}) {
     async executeDevelopmentPowerShell(runtime, build, receipt) {
       state.executionCalls += 1;
       assert.equal(receipt.execution_intent_id, "host-execution-intent-0001");
+      if (options.executionFailure) return { executed: false, error: "SCRIPT_FAILED" };
       return { executed: true, result: {
         task_id: receipt.task_id, attempt_id: "clea-dev-attempt-test",
         status: "completed", exit_code: 0, stdout: "CLEA_POWERSHELL_EXECUTION_OK",
         stderr: "", duration_ms: 5, permit_kind: "development_temporary",
         execution_verified: true, execution_enabled: false
       } };
+    },
+    async closePowerShellGroupSession(runtime, build, groupId, reason) {
+      state.closeCalls.push({ groupId, reason });
+      if (options.closeFailure) return { closed: false, error: "HOST_CLOSE_FAILED" };
+      return { closed: true, task_group_id: groupId, reason };
     },
     async recordExecutionIntent(runtime, build, task, reviewReceipt, actor, requestedAt) {
       state.nativeCalls += 1;
@@ -128,6 +134,44 @@ test("execution remains bound to the exact block identity reviewed earlier", asy
   assert.equal(result.data.code_block_id, identity.code_block_id);
   assert.equal(result.data.block_sequence, 1);
   assert.equal(state.executionCalls, 1);
+});
+
+test("closes the shared session only after the final block in the group succeeds", async () => {
+  const identity = { task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678", block_sequence: 1 };
+  const first = validTask({ task_id: "clea-ps-first-block-0001",
+    task_group_id: identity.task_group_id, code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0,
+    reviewed_block_identity: { present: true, valid: true, task_group_id: identity.task_group_id,
+      code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0 },
+    task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output first" },
+      metadata: { source_kind: "powershell_code_block", task_group_id: identity.task_group_id,
+        code_block_id: "clea-ps-block-task-aaaaaaaa", block_sequence: 0 } } });
+  const last = validTask({ ...identity,
+    reviewed_block_identity: { present: true, valid: true, ...identity },
+    task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output last" },
+      metadata: { source_kind: "powershell_code_block", ...identity } } });
+  const { handler, state } = harness([first, last]);
+  const firstResult = await handler(message(first.task_id), sender);
+  assert.equal(firstResult.ok, true);
+  assert.equal(state.closeCalls.length, 0);
+  const lastResult = await handler(message(last.task_id), sender);
+  assert.equal(lastResult.ok, true);
+  assert.deepEqual(state.closeCalls, [{ groupId: identity.task_group_id, reason: "task_group_completed" }]);
+  assert.equal(lastResult.data.session_cleanup.closed, true);
+});
+
+test("closes the task-group session after an execution failure", async () => {
+  const identity = { task_group_id: "clea-ps-group-response-87654321",
+    code_block_id: "clea-ps-block-task-12345678", block_sequence: 0 };
+  const candidate = validTask({ ...identity,
+    reviewed_block_identity: { present: true, valid: true, ...identity },
+    task: { executor: "powershell", action: "run_script", parameters: { script: "Write-Output test" },
+      metadata: { source_kind: "powershell_code_block", ...identity } } });
+  const { handler, state } = harness([candidate], { executionFailure: true });
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "HOST_POWERSHELL_EXECUTION_FAILED");
+  assert.deepEqual(state.closeCalls, [{ groupId: identity.task_group_id, reason: "execution_failed" }]);
 });
 
 test("rejects execution when block identity differs from the reviewed identity", async () => {
