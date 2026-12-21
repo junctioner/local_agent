@@ -218,7 +218,8 @@ class _PowerShellProcessSession:
         if process is not None and process.poll() is None:
             try:
                 if process.stdin:
-                    process.stdin.write("exit\n")
+                    import base64
+                    process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n")
                     process.stdin.flush()
                 process.wait(timeout=2)
             except Exception:
