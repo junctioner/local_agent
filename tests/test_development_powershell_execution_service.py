@@ -171,5 +171,40 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertEqual(called, [])
 
 
+    def test_execution_result_can_be_queried_after_service_instance_recreation(self):
+        result = self.service(lambda script, timeout, working_directory: {
+            "status": "completed", "exit_code": 0,
+            "stdout": "恢复查询：成功\\n", "stderr": "", "duration_ms": 18,
+        }).execute(**self.request())
+
+        # A fresh runtime models a Native Host process restart against the same DB.
+        restarted = NativeHostTaskIntakeRuntime(self.runtime.database_path)
+        queried = restarted.get_development_powershell_execution_result(self.task["task_id"])
+
+        self.assertTrue(queried["found"])
+        self.assertEqual(queried["result"]["attempt_id"], result["attempt_id"])
+        self.assertEqual(queried["result"]["status"], "completed")
+        self.assertEqual(queried["result"]["exit_code"], 0)
+        self.assertIn("恢复查询：成功", queried["result"]["stdout"])
+        self.assertEqual(queried["result"]["permit_kind"], "development_temporary")
+        self.assertTrue(queried["execution_verified"])
+        self.assertFalse(queried["execution_enabled"])
+
+    def test_execution_result_query_returns_not_found_for_unknown_task(self):
+        queried = self.runtime.get_development_powershell_execution_result("clea-unknown-task")
+        self.assertFalse(queried["found"])
+        self.assertFalse(queried["execution_enabled"])
+
+    def test_execution_result_query_preserves_timeout_state(self):
+        self.service(lambda script, timeout, working_directory: {
+            "status": "timed_out", "exit_code": None,
+            "stdout": "partial output", "stderr": "", "duration_ms": 30000,
+        }).execute(**self.request())
+        queried = self.runtime.get_development_powershell_execution_result(self.task["task_id"])
+        self.assertEqual(queried["result"]["status"], "timed_out")
+        self.assertIsNone(queried["result"]["exit_code"])
+        self.assertEqual(queried["result"]["stdout"], "partial output")
+
+
 if __name__ == "__main__":
     unittest.main()
