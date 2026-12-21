@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -110,6 +112,26 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         result = service.execute(**self.request())
         self.assertEqual(result["status"], "timed_out")
         self.assertIsNone(result["exit_code"])
+
+    @unittest.skipUnless(
+        os.name == "nt" and (shutil.which("powershell.exe") or shutil.which("powershell")),
+        "Windows PowerShell integration test requires Windows",
+    )
+    def test_windows_powershell_chinese_stdout_and_stderr_are_utf8(self):
+        script = (
+            'Write-Output "中文输出测试：你好，世界！"\n'
+            'Write-Output ([Console]::OutputEncoding.WebName)\n'
+            'Write-Error -Message "中文错误输出测试" -ErrorAction Continue\n'
+        )
+        result = DevelopmentPowerShellExecutionService._run_process(
+            script, 20, self.temp.name
+        )
+        self.assertEqual(result["status"], "completed", result)
+        self.assertEqual(result["exit_code"], 0, result)
+        self.assertIn("中文输出测试：你好，世界！", result["stdout"])
+        self.assertIn("utf-8", result["stdout"].lower())
+        self.assertIn("中文错误输出测试", result["stderr"])
+
 
     def test_rejects_missing_or_invalid_working_directory_before_runner(self):
         called = []
