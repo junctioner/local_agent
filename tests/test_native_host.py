@@ -708,6 +708,33 @@ class NativeHostProtocolTests(unittest.TestCase):
         )
         self.assertEqual(response["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
 
+    def test_execution_intent_lazily_initializes_task_registry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database_path = Path(directory) / "clea.sqlite3"
+            session = Session(
+                ready=True,
+                capabilities={"execution_intent_record"},
+                create_task_intake_runtime=True,
+            )
+            payload = {
+                "task_id": "clea-task-0001",
+                "request_revision": 1,
+                "task_digest": "a" * 64,
+                "script_sha256": "b" * 64,
+                "review_authorization_record_id": "review-record-0000001",
+                "reviewer_id": "reviewer-test",
+                "requested_at_utc": "2026-12-21T01:02:03.004Z",
+            }
+            with patch("host.clea_native_host.default_database_path", return_value=database_path):
+                response = handle_message(
+                    envelope("execution_intent_request", "intent-lazy-init", payload),
+                    session,
+                )
+
+            self.assertIsNotNone(session.task_intake_runtime)
+            self.assertTrue(database_path.is_file())
+            self.assertNotEqual(response["payload"].get("code"), "TASK_STORE_UNAVAILABLE")
+
     def test_execution_intent_native_message_routes_to_host_runtime(self):
         class Runtime:
             def __init__(self):
