@@ -109,3 +109,9 @@ h2{font-size:14px;margin:0 0 6px}
 
 .protocol-status.review-approved{color:#237a45}
 .task-review-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+.working-directory-section{padding:10px 0;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent);display:grid;gap:6px}
+.working-directory-section label{font-weight:600}
+.working-directory-section input{width:100%;min-width:0;padding:7px 8px;border:1px solid color-mix(in srgb,CanvasText 28%,transparent);border-radius:6px;background:Field;color:FieldText;font:inherit}
+.working-directory-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#working-directory-status{font-size:11px;color:GrayText}
