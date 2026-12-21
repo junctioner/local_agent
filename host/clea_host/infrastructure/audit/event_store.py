@@ -18,7 +18,8 @@ _UTC_MILLIS = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\Z")
 _PURPOSES = frozenset({
     "task_intake", "policy_evaluation", "authorization_request",
     "authorization_prompt", "authorization_confirmation",
-    "authorization_credential_issue", "authorization_expiry",\n    "authorization_extension_review", "token_consumption",
+    "authorization_credential_issue", "authorization_expiry",
+    "authorization_extension_review", "token_consumption",
     "execution_lifecycle", "result_ingestion", "evidence_verification",
     "integrity_check", "projection_rebuild", "recovery", "audit_export",
     "host_session", "schema_migration",
