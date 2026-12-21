@@ -118,6 +118,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         "Windows PowerShell integration test requires Windows",
     )
     def test_windows_powershell_chinese_stdout_and_stderr_are_utf8(self):
+        # Exercise the real redirected pipes, not only mocked runner output.
         script = (
             'Write-Output "中文输出测试：你好，世界！"\n'
             'Write-Output ([Console]::OutputEncoding.WebName)\n'
