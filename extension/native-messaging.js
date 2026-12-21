@@ -166,6 +166,72 @@
     }
   }
 
+  async function sha256TextHex(value) {
+    if (typeof value !== "string" || !globalThis.crypto?.subtle || typeof TextEncoder !== "function") {
+      throw new Error("NATIVE_REVIEW_HASH_UNAVAILABLE");
+    }
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function recordExtensionReviewApproval(runtime, extensionBuild, task, reviewerId, reviewedAtUtc, timeoutMs = 7000) {
+    let port;
+    try { port = runtime.connectNative(HOST_NAME); }
+    catch (error) { return { recorded: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    try {
+      const script = task?.parameters?.script;
+      if (!task || typeof task !== "object" || typeof task.task_id !== "string" ||
+          task.protocol !== "CLEA" || task.version !== "1.0" ||
+          task.task_type !== "command" || task.executor !== "powershell" ||
+          task.action !== "run_script" || typeof script !== "string" || !script.trim() ||
+          !task.metadata || task.metadata.source_kind !== "powershell_code_block" ||
+          typeof reviewerId !== "string" || !reviewerId.trim() || reviewerId.length > 128 ||
+          typeof reviewedAtUtc !== "string") {
+        throw new Error("NATIVE_REVIEW_REQUEST_INVALID");
+      }
+      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+        supported_versions: [VERSION], extension_build: extensionBuild,
+        requested_capabilities: ["task_submit", "extension_review_record"]
+      }), "hello_ack", timeoutMs);
+      const capabilities = hello.payload.capabilities;
+      if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 2 ||
+          !capabilities.includes("task_submit") || !capabilities.includes("extension_review_record")) {
+        throw new Error("NATIVE_REVIEW_HANDSHAKE_UNSAFE");
+      }
+      const submitted = await exchange(port, makeMessage("task_submit", nextRequestId(), { task }), "task_ack", timeoutMs);
+      const receipt = submitted.payload;
+      if (receipt.accepted !== true || receipt.task_id !== task.task_id || receipt.status !== "received" ||
+          receipt.execution_enabled !== false || !Number.isInteger(receipt.request_revision) ||
+          receipt.request_revision < 1 || typeof receipt.task_digest !== "string" ||
+          !/^[a-f0-9]{64}$/.test(receipt.task_digest)) {
+        throw new Error("NATIVE_REVIEW_TASK_RECEIPT_INVALID");
+      }
+      const scriptSha256 = await sha256TextHex(script);
+      const response = await exchange(port, makeMessage("extension_review_approve", nextRequestId(), {
+        task_id: task.task_id,
+        request_revision: receipt.request_revision,
+        task_digest: receipt.task_digest,
+        script_sha256: scriptSha256,
+        reviewer_id: reviewerId,
+        reviewed_at_utc: reviewedAtUtc
+      }), "extension_review_ack", timeoutMs);
+      const approval = response.payload;
+      if (approval.recorded !== true || approval.task_id !== task.task_id ||
+          approval.request_revision !== receipt.request_revision || approval.task_digest !== receipt.task_digest ||
+          approval.script_sha256 !== scriptSha256 || approval.reviewed_at_utc !== reviewedAtUtc ||
+          approval.execution_started !== false || approval.execution_enabled !== false ||
+          typeof approval.authorization_record_id !== "string" || !approval.authorization_record_id) {
+        throw new Error("NATIVE_REVIEW_ACK_INVALID");
+      }
+      return { recorded: true, receipt: approval, task_receipt: receipt };
+    } catch (error) {
+      return { recorded: false, stage: "handshake_or_record", error: error?.message || "NATIVE_REVIEW_RECORD_FAILED" };
+    } finally {
+      try { port.disconnect(); } catch {}
+    }
+  }
+
   async function queryTask(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
@@ -306,5 +372,5 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, queryTask, queryTaskResult });
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, queryTask, queryTaskResult });
 })();
