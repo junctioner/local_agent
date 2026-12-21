@@ -9,6 +9,7 @@ import unittest
 from host.clea_host.application.powershell_session_manager import (
     PowerShellSessionError,
     PowerShellSessionManager,
+    _PowerShellProcessSession,
 )
 
 
@@ -111,6 +112,36 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         with self.assertRaises(PowerShellSessionError) as raised:
             self.execute("clea-task-session-overflow", "Write-Output no")
         self.assertEqual(raised.exception.code, "POWERSHELL_SESSION_LIMIT_REACHED")
+
+
+    @unittest.skipUnless(
+        os.name == "nt" and (__import__("shutil").which("powershell.exe") or __import__("shutil").which("powershell")),
+        "Requires Windows PowerShell",
+    )
+    def test_real_process_preserves_variables_functions_and_location_between_blocks(self):
+        nested = os.path.join(self.temp.name, "nested")
+        os.mkdir(nested)
+        session = _PowerShellProcessSession(self.temp.name)
+        self.addCleanup(session.close)
+
+        first = session.execute(
+            "$CLEA_SHARED_VALUE = 'persisted-value'\\n"
+            "function Get-CleaSharedValue { return $CLEA_SHARED_VALUE }\\n"
+            f"Set-Location -LiteralPath '{nested}'\\n",
+            20,
+        )
+        self.assertEqual(first["status"], "completed", first)
+        self.assertTrue(first["session_alive"])
+
+        second = session.execute(
+            "Write-Output (Get-CleaSharedValue)\\n"
+            "Write-Output (Get-Location).Path\\n",
+            20,
+        )
+        self.assertEqual(second["status"], "completed", second)
+        self.assertIn("persisted-value", second["stdout"])
+        self.assertIn(nested, second["stdout"])
+        self.assertEqual(second["block_sequence"], 2)
 
     def test_host_shutdown_closes_all_sessions(self):
         self.execute("clea-task-session-08", "Write-Output one")
