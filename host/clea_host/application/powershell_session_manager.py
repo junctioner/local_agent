@@ -137,6 +137,25 @@ class _PowerShellProcessSession:
             if line == marker:
                 return
 
+    def _timed_out_result(self, output_path: Path, error_path: Path,
+                          started: float, sequence: int) -> dict:
+        # Stop the writer before reading partial output, then remove session files.
+        try:
+            self._process.kill()
+            self._process.wait(timeout=2)
+        except Exception:
+            pass
+        self._closed = True
+        stdout = _decode_powershell_file(output_path)
+        stderr = _decode_powershell_file(error_path)
+        shutil.rmtree(self._temp_dir, ignore_errors=True)
+        return {
+            "status": "timed_out", "exit_code": None,
+            "stdout": stdout, "stderr": stderr,
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            "block_sequence": sequence, "session_alive": False,
+        }
+
     def execute(self, script: str, timeout_seconds: int) -> dict:
         if not isinstance(script, str) or not script.strip():
             raise PowerShellSessionError("SCRIPT_INVALID")
@@ -177,25 +196,11 @@ class _PowerShellProcessSession:
                 while marker_value is None:
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
-                        self.close()
-                        return {
-                            "status": "timed_out", "exit_code": None,
-                            "stdout": _decode_powershell_file(output_path),
-                            "stderr": _decode_powershell_file(error_path),
-                            "duration_ms": int((time.monotonic() - started) * 1000),
-                            "block_sequence": sequence, "session_alive": False,
-                        }
+                        return self._timed_out_result(output_path, error_path, started, sequence)
                     try:
                         line = self._stdout_lines.get(timeout=remaining)
                     except queue.Empty:
-                        self.close()
-                        return {
-                            "status": "timed_out", "exit_code": None,
-                            "stdout": _decode_powershell_file(output_path),
-                            "stderr": _decode_powershell_file(error_path),
-                            "duration_ms": int((time.monotonic() - started) * 1000),
-                            "block_sequence": sequence, "session_alive": False,
-                        }
+                        return self._timed_out_result(output_path, error_path, started, sequence)
                     if line is None:
                         raise PowerShellSessionError("POWERSHELL_SESSION_EXITED")
                     if line.startswith(token + "|"):
