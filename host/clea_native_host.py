@@ -639,6 +639,29 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             return _error(request_id, code, "Host rejected or could not complete the development PowerShell execution")
         return _response("powershell_execution_result", request_id, result)
 
+    if message_type == "powershell_session_close":
+        if not session.ready or "powershell_session_close" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "PowerShell session-close capability was not negotiated")
+        if set(payload) != {"task_group_id", "reason"}:
+            return _error(request_id, "INVALID_ENVELOPE", "PowerShell session-close payload fields are invalid")
+        task_group_id = payload.get("task_group_id")
+        reason = payload.get("reason")
+        if not isinstance(task_group_id, str) or not re.fullmatch(r"clea-ps-group-[A-Za-z0-9._-]{8,120}", task_group_id):
+            return _error(request_id, "SESSION_GROUP_ID_INVALID", "PowerShell session group ID is invalid")
+        if reason not in {"task_group_completed", "execution_failed", "task_group_cancelled"}:
+            return _error(request_id, "SESSION_CLOSE_REASON_INVALID", "PowerShell session-close reason is invalid")
+        if session.task_intake_runtime is None:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "PowerShell session runtime is unavailable")
+        try:
+            result = session.task_intake_runtime.close_powershell_group_session(
+                task_group_id=task_group_id, reason=reason
+            )
+        except Exception:
+            return _error(request_id, "POWERSHELL_SESSION_CLOSE_FAILED", "PowerShell session could not be closed")
+        return _response("powershell_session_close_ack", request_id, {
+            **result, "execution_enabled": False,
+        })
+
     if message_type == "task_get":
         if not session.ready or "task_query" not in session.capabilities:
             return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Task-query capability was not negotiated")
