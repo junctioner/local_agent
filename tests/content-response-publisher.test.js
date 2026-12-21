@@ -48,7 +48,7 @@ function createHarness(initialStatus = "observed", sendMessage) {
     request: (type, payload) => ({ type, payload })
   };
   const sandbox = {
-    console: { error() {} },
+    console: { error() {}, info() {}, warn() {} },
     Element: FakeElement,
     MutationObserver: FakeMutationObserver,
     location: { origin: "https://chatgpt.com" },
