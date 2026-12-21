@@ -23,7 +23,9 @@
     return (firstLine || "PowerShell 代码块 " + (blockIndex + 1)).slice(0, 100);
   }
 
-  function extract(record) {
+  function extract(record, options = {}) {
+    const workingDirectory = typeof options.working_directory === "string" && options.working_directory.trim()
+      ? options.working_directory.trim() : "D:\\\\workspace.git\\\\local_agent";
     if (!record || record.role !== "assistant") {
       return { candidates: [], code: "ROLE_NOT_ASSISTANT" };
     }
@@ -65,7 +67,7 @@
           title,
           executor: "powershell",
           action: "run_script",
-          parameters: { script, working_directory: DEFAULT_WORKING_DIRECTORY },
+          parameters: { script, working_directory: workingDirectory },
           confirmation: "required",
           result_mode: "draft",
           metadata: {
