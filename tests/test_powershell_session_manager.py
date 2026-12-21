@@ -140,7 +140,15 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         )
         self.assertEqual(second["status"], "completed", second)
         self.assertIn("persisted-value", second["stdout"])
-        self.assertIn(nested, second["stdout"])
+        # Windows may report the same directory using an 8.3 short path or a long path.
+        # Compare normalized absolute paths instead of their display spelling.
+        expected_location = os.path.normcase(os.path.realpath(nested))
+        reported_locations = [
+            os.path.normcase(os.path.realpath(line.strip()))
+            for line in second["stdout"].splitlines()
+            if line.strip()
+        ]
+        self.assertIn(expected_location, reported_locations)
         self.assertEqual(second["block_sequence"], 2)
 
     def test_host_shutdown_closes_all_sessions(self):
