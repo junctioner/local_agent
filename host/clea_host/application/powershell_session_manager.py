@@ -97,7 +97,7 @@ class _PowerShellProcessSession:
         self._sequence = 0
         self._lock = threading.Lock()
         try:
-            self._write_control("$__cleaSessionReady = $true; [Console]::Out.WriteLine('CLEA_SESSION_READY')\\n")
+            self._write_control("$__cleaSessionReady = $true; [Console]::Out.WriteLine('CLEA_SESSION_READY')")
             self._wait_for_marker("CLEA_SESSION_READY", 10)
         except Exception:
             self.close()
@@ -117,7 +117,7 @@ class _PowerShellProcessSession:
         import base64
         encoded = base64.b64encode(command.encode("utf-8")).decode("ascii")
         try:
-            self._process.stdin.write(encoded + "\\n")
+            self._process.stdin.write(encoded + "\n")
             self._process.stdin.flush()
         except (BrokenPipeError, OSError):
             raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
