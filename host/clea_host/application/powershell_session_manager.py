@@ -202,7 +202,15 @@ class _PowerShellProcessSession:
                     except queue.Empty:
                         return self._timed_out_result(output_path, error_path, started, sequence)
                     if line is None:
-                        raise PowerShellSessionError("POWERSHELL_SESSION_EXITED")
+                        stdout = _decode_powershell_file(output_path)
+                        stderr = _decode_powershell_file(error_path)
+                        exit_code = self._process.poll()
+                        return {
+                            "status": "failed", "exit_code": exit_code if exit_code is not None else 1,
+                            "stdout": stdout, "stderr": stderr,
+                            "duration_ms": int((time.monotonic() - started) * 1000),
+                            "block_sequence": sequence, "session_alive": False,
+                        }
                     if line.startswith(token + "|"):
                         marker_value = line.rsplit("|", 1)[-1]
                 success = marker_value == "1"
