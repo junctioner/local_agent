@@ -726,18 +726,28 @@ def serve(
         create_task_store=task_store is None,
         create_task_intake_runtime=task_store is None and task_intake_runtime is None,
     )
-    while True:
-        try:
-            message = read_frame(input_stream)
-            if message is None:
-                return 0
-            write_frame(output_stream, handle_message(message, session))
-        except ProtocolError as exc:
-            print(f"CLEA Native Host: {exc.code}: {exc.message}", file=error_stream)
-            return 1
-        except Exception:
-            print("CLEA Native Host: INTERNAL_ERROR", file=error_stream)
-            return 1
+    try:
+        while True:
+            try:
+                message = read_frame(input_stream)
+                if message is None:
+                    return 0
+                write_frame(output_stream, handle_message(message, session))
+            except ProtocolError as exc:
+                print(f"CLEA Native Host: {exc.code}: {exc.message}", file=error_stream)
+                return 1
+            except Exception:
+                print("CLEA Native Host: INTERNAL_ERROR", file=error_stream)
+                return 1
+    finally:
+        runtime = session.task_intake_runtime
+        if runtime is not None:
+            close_sessions = getattr(runtime, "close_all_powershell_sessions", None)
+            if callable(close_sessions):
+                try:
+                    close_sessions("host_shutdown")
+                except Exception:
+                    print("CLEA Native Host: POWERSHELL_SESSION_CLEANUP_FAILED", file=error_stream)
 
 
 if __name__ == "__main__":

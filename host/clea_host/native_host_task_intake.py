@@ -90,6 +90,9 @@ class NativeHostTaskIntakeRuntime:
             uow_factory=self._write_uow_factory,
         )
 
+        from .application.powershell_session_manager import PowerShellSessionManager
+        self._powershell_session_manager = PowerShellSessionManager()
+
         from .application.result_evidence_registration_service import (
             ResultEvidenceRegistrationService,
         )
@@ -270,6 +273,32 @@ class NativeHostTaskIntakeRuntime:
             execution_intent_id=execution_intent_id,
             timeout_seconds=timeout_seconds,
         )
+
+    def execute_powershell_session_block(
+        self, *, task_id: str, script: str, working_directory: str,
+        timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        """Run one already-authorized block in the task's persistent PowerShell session."""
+        from .application.powershell_session_manager import PowerShellSessionError
+        try:
+            return self._powershell_session_manager.execute_block(
+                task_id=task_id, script=script, working_directory=working_directory,
+                timeout_seconds=timeout_seconds,
+            )
+        except PowerShellSessionError as exc:
+            return {
+                "task_id": task_id, "status": "rejected", "code": exc.code,
+                "execution_verified": False, "execution_enabled": False,
+            }
+
+    def close_powershell_task_session(self, task_id: str, reason: str = "task_completed") -> dict[str, Any]:
+        return self._powershell_session_manager.close_task(task_id, reason)
+
+    def close_all_powershell_sessions(self, reason: str = "host_shutdown") -> int:
+        return self._powershell_session_manager.close_all(reason)
+
+    def powershell_session_snapshot(self) -> list[dict[str, Any]]:
+        return self._powershell_session_manager.snapshot()
 
     def register_result(self, *, task_id: str, payload: dict[str, Any],
                         result_kind: str = "host_observation") -> dict[str, Any]:
