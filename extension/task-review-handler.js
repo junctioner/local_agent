@@ -1,5 +1,32 @@
 (() => {
   // Review approval is Host-persisted after revalidation; it never invokes an executor.
+  function readPowerShellBlockIdentity(taskRecord) {
+    const metadata = taskRecord?.task?.metadata;
+    const values = [
+      taskRecord?.task_group_id, taskRecord?.code_block_id, taskRecord?.block_sequence,
+      metadata?.task_group_id, metadata?.code_block_id, metadata?.block_sequence
+    ];
+    if (values.every(value => value === undefined || value === null)) return { present: false };
+    const validGroupId = value => typeof value === "string" &&
+      /^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(value);
+    const validBlockId = value => typeof value === "string" &&
+      /^clea-ps-block-[A-Za-z0-9._-]{8,120}$/.test(value);
+    if (!validGroupId(taskRecord?.task_group_id) ||
+        !validBlockId(taskRecord?.code_block_id) ||
+        !Number.isInteger(taskRecord?.block_sequence) || taskRecord.block_sequence < 0 ||
+        metadata?.task_group_id !== taskRecord.task_group_id ||
+        metadata?.code_block_id !== taskRecord.code_block_id ||
+        metadata?.block_sequence !== taskRecord.block_sequence) {
+      return { present: true, valid: false };
+    }
+    return {
+      present: true, valid: true,
+      task_group_id: taskRecord.task_group_id,
+      code_block_id: taskRecord.code_block_id,
+      block_sequence: taskRecord.block_sequence
+    };
+  }
+
   function createTaskReviewHandler({ browser, contract, transition, isExtensionPageSender, getWriteQueue, setWriteQueue, nativeMessaging, extensionBuild }) {
     return function handleTaskReview(message, sender) {
       if (!isExtensionPageSender(sender)) {
@@ -23,6 +50,11 @@
         if (index < 0) return { error: { code: "TASK_NOT_FOUND", message: "未找到对应任务" } };
 
         const task = tasks[index];
+        const blockIdentity = readPowerShellBlockIdentity(task);
+        if (blockIdentity.present && !blockIdentity.valid) {
+          return { error: { code: "TASK_BLOCK_IDENTITY_INVALID",
+            message: "PowerShell 代码块分组身份与任务元数据不一致，拒绝审核" } };
+        }
         if (task.status !== "pending_confirmation" ||
             !["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind)) {
           return { error: { code: "TASK_NOT_REVIEWABLE", message: "任务不是待审核的 PowerShell 候选" } };
@@ -90,10 +122,19 @@
           ...(hostReviewReceipt ? {
             host_review_receipt: hostReviewReceipt,
             host_task_receipt: hostTaskReceipt
-          } : {})
+          } : {}),
+          ...(decision === "approve" && blockIdentity.present
+            ? { reviewed_block_identity: blockIdentity } : {})
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
-        return { task: tasks[index] };
+        let sessionCleanup = null;
+        if (decision === "reject" && blockIdentity.present &&
+            typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+          sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+            browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_cancelled"
+          );
+        }
+        return { task: tasks[index], session_cleanup: sessionCleanup };
       });
 
       setWriteQueue(operation.catch(error => {
@@ -106,7 +147,8 @@
             status: result.task.status,
             review_decision: result.task.review_decision,
             execution_started: false,
-            host_review_receipt: result.task.host_review_receipt || null
+            host_review_receipt: result.task.host_review_receipt || null,
+            session_cleanup: result.session_cleanup
           })
       ).catch(error => contract.failure(message, "TASK_REVIEW_FAILED",
         error?.message || "保存审核结果失败"));

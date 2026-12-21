@@ -77,6 +77,46 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(len(self.created), 2)
         self.assertIsNot(self.created[0], self.created[1])
 
+    def test_blocks_in_same_task_group_reuse_session_and_enforce_sequence(self):
+        group = "clea-ps-group-response-12345678"
+        first = self.manager.execute_block(
+            task_group_id=group, block_sequence=0, script="$name = SHARED",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+        second = self.manager.execute_block(
+            task_group_id=group, block_sequence=1, script="Write-Output $name",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+
+        self.assertEqual(len(self.created), 1)
+        self.assertFalse(first["session_reused"])
+        self.assertTrue(second["session_reused"])
+        self.assertEqual(second["stdout"], "SHARED")
+        self.assertEqual(second["task_group_id"], group)
+        self.assertEqual(second["block_sequence"], 2)
+
+    def test_task_groups_never_share_a_session(self):
+        self.manager.execute_block(
+            task_group_id="clea-ps-group-response-aaaaaaaa", block_sequence=0,
+            script="Write-Output A", working_directory=self.temp.name,
+        )
+        self.manager.execute_block(
+            task_group_id="clea-ps-group-response-bbbbbbbb", block_sequence=0,
+            script="Write-Output B", working_directory=self.temp.name,
+        )
+        self.assertEqual(len(self.created), 2)
+        self.assertIsNot(self.created[0], self.created[1])
+
+    def test_task_group_rejects_out_of_order_block(self):
+        group = "clea-ps-group-response-cccccccc"
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.manager.execute_block(
+                task_group_id=group, block_sequence=1, script="Write-Output late",
+                working_directory=self.temp.name,
+            )
+        self.assertEqual(raised.exception.code, "POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+        self.assertEqual(self.created[0].calls, [])
+
     def test_working_directory_cannot_change_inside_a_task_session(self):
         self.execute("clea-task-session-04", "Write-Output one")
         with self.assertRaises(PowerShellSessionError) as raised:
@@ -98,6 +138,27 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertFalse(self.created[1].closed)
         self.assertEqual([item["task_id"] for item in self.manager.snapshot()],
                          ["clea-task-session-06"])
+
+    def test_close_group_destroys_only_that_groups_session(self):
+        first_group = "clea-ps-group-response-dddddddd"
+        second_group = "clea-ps-group-response-eeeeeeee"
+        self.manager.execute_block(
+            task_group_id=first_group, block_sequence=0, script="Write-Output one",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+        self.manager.execute_block(
+            task_group_id=second_group, block_sequence=0, script="Write-Output two",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+
+        result = self.manager.close_group(first_group, "final_block_completed")
+        self.assertTrue(result["closed"])
+        self.assertEqual(result["task_group_id"], first_group)
+        self.assertEqual(result["reason"], "final_block_completed")
+        self.assertTrue(self.created[0].closed)
+        self.assertFalse(self.created[1].closed)
+        self.assertEqual([item["task_id"] for item in self.manager.snapshot()],
+                         [second_group])
 
     def test_idle_session_is_expired(self):
         self.execute("clea-task-session-07", "Write-Output one")
@@ -150,6 +211,61 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         ]
         self.assertIn(expected_location, reported_locations)
         self.assertEqual(second["block_sequence"], 2)
+
+    @unittest.skipUnless(
+        os.name == "nt" and (__import__("shutil").which("powershell.exe") or __import__("shutil").which("powershell")),
+        "Requires Windows PowerShell",
+    )
+    def test_real_manager_preserves_group_state_and_isolates_other_groups(self):
+        nested = os.path.join(self.temp.name, "nested")
+        os.mkdir(nested)
+        manager = PowerShellSessionManager(idle_seconds=60, max_sessions=4)
+        self.addCleanup(manager.close_all)
+        shared_group = "clea-ps-group-real-shared-12345678"
+        isolated_group = "clea-ps-group-real-isolated-12345678"
+
+        first = manager.execute_block(
+            task_group_id=shared_group, block_sequence=0,
+            script=(
+                "$global:CLEA_SHARED_VALUE = 'group-state-preserved'\n"
+                "function Get-CleaGroupValue { return $global:CLEA_SHARED_VALUE }\n"
+                f"Set-Location -LiteralPath '{nested}'\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(first["status"], "completed", first)
+        self.assertFalse(first["session_reused"])
+
+        second = manager.execute_block(
+            task_group_id=shared_group, block_sequence=1,
+            script=(
+                "Write-Output (Get-CleaGroupValue)\n"
+                "Write-Output (Get-Location).Path\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(second["status"], "completed", second)
+        self.assertTrue(second["session_reused"])
+        self.assertIn("group-state-preserved", second["stdout"])
+        self.assertIn(os.path.normcase(os.path.realpath(nested)),
+                      os.path.normcase(os.path.realpath(second["stdout"])))
+        self.assertEqual(second["blocks_executed"], 2)
+
+        isolated = manager.execute_block(
+            task_group_id=isolated_group, block_sequence=0,
+            script=(
+                "$variableExists = Test-Path variable:global:CLEA_SHARED_VALUE\n"
+                "$functionExists = [bool](Get-Command Get-CleaGroupValue -ErrorAction SilentlyContinue)\n"
+                "Write-Output \"VARIABLE=$variableExists\"\n"
+                "Write-Output \"FUNCTION=$functionExists\"\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(isolated["status"], "completed", isolated)
+        self.assertFalse(isolated["session_reused"])
+        self.assertIn("VARIABLE=False", isolated["stdout"])
+        self.assertIn("FUNCTION=False", isolated["stdout"])
+        self.assertEqual(isolated["task_group_id"], isolated_group)
 
     def test_host_shutdown_closes_all_sessions(self):
         self.execute("clea-task-session-08", "Write-Output one")

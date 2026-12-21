@@ -26,7 +26,7 @@ MAX_STORED_TASKS = 500
 MAX_RESULT_BYTES = 48 * 1024
 MAX_RESULT_OUTPUT_CHARS = 32 * 1024
 HOST_VERSION = "0.4.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query"})
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query", "powershell_session_close"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -482,7 +482,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record", "powershell_execution", "powershell_execution_result_query", "powershell_session_close") if name in session.capabilities],
             "execution_enabled": False,
         })
 
@@ -596,8 +596,18 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             "task_id", "request_revision", "task_digest", "script_sha256",
             "review_authorization_record_id", "execution_intent_id", "timeout_seconds",
         }
-        if set(payload) != required:
+        if set(payload) not in (required, required | {"session_context"}):
             return _error(request_id, "INVALID_ENVELOPE", "PowerShell execution payload fields are invalid")
+        if "session_context" in payload:
+            context = payload["session_context"]
+            if (not isinstance(context, dict) or
+                    set(context) != {"task_group_id", "code_block_id", "block_sequence"} or
+                    not isinstance(context.get("task_group_id"), str) or
+                    not re.fullmatch(r"clea-ps-group-[A-Za-z0-9._-]{8,120}", context["task_group_id"]) or
+                    not isinstance(context.get("code_block_id"), str) or
+                    not re.fullmatch(r"clea-ps-block-[A-Za-z0-9._-]{8,120}", context["code_block_id"]) or
+                    type(context.get("block_sequence")) is not int or context["block_sequence"] < 0):
+                return _error(request_id, "SESSION_CONTEXT_INVALID", "PowerShell session context is invalid")
         if not isinstance(payload.get("task_id"), str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", payload["task_id"]):
             return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
         if type(payload.get("request_revision")) is not int or payload["request_revision"] < 1:
@@ -628,6 +638,29 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
                 code = "POWERSHELL_EXECUTION_REJECTED"
             return _error(request_id, code, "Host rejected or could not complete the development PowerShell execution")
         return _response("powershell_execution_result", request_id, result)
+
+    if message_type == "powershell_session_close":
+        if not session.ready or "powershell_session_close" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "PowerShell session-close capability was not negotiated")
+        if set(payload) != {"task_group_id", "reason"}:
+            return _error(request_id, "INVALID_ENVELOPE", "PowerShell session-close payload fields are invalid")
+        task_group_id = payload.get("task_group_id")
+        reason = payload.get("reason")
+        if not isinstance(task_group_id, str) or not re.fullmatch(r"clea-ps-group-[A-Za-z0-9._-]{8,120}", task_group_id):
+            return _error(request_id, "SESSION_GROUP_ID_INVALID", "PowerShell session group ID is invalid")
+        if reason not in {"task_group_completed", "execution_failed", "task_group_cancelled"}:
+            return _error(request_id, "SESSION_CLOSE_REASON_INVALID", "PowerShell session-close reason is invalid")
+        if session.task_intake_runtime is None:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "PowerShell session runtime is unavailable")
+        try:
+            result = session.task_intake_runtime.close_powershell_group_session(
+                task_group_id=task_group_id, reason=reason
+            )
+        except Exception:
+            return _error(request_id, "POWERSHELL_SESSION_CLOSE_FAILED", "PowerShell session could not be closed")
+        return _response("powershell_session_close_ack", request_id, {
+            **result, "execution_enabled": False,
+        })
 
     if message_type == "task_get":
         if not session.ready or "task_query" not in session.capabilities:

@@ -83,15 +83,16 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.powershell_session_manager import PowerShellSessionManager
+        self._powershell_session_manager = PowerShellSessionManager()
+
         from .application.development_powershell_execution_service import (
             DevelopmentPowerShellExecutionService,
         )
         self._development_powershell_execution_service = DevelopmentPowerShellExecutionService(
             uow_factory=self._write_uow_factory,
+            session_manager=self._powershell_session_manager,
         )
-
-        from .application.powershell_session_manager import PowerShellSessionManager
-        self._powershell_session_manager = PowerShellSessionManager()
 
         from .application.result_evidence_registration_service import (
             ResultEvidenceRegistrationService,
@@ -262,6 +263,7 @@ class NativeHostTaskIntakeRuntime:
         self, *, task_id: str, request_revision: int, task_digest: str,
         script_sha256: str, review_authorization_record_id: str,
         execution_intent_id: str, timeout_seconds: int = 30,
+        session_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Execute once under the explicit development-only temporary permit."""
         return self._development_powershell_execution_service.execute(
@@ -272,6 +274,7 @@ class NativeHostTaskIntakeRuntime:
             review_authorization_record_id=review_authorization_record_id,
             execution_intent_id=execution_intent_id,
             timeout_seconds=timeout_seconds,
+            session_context=session_context,
         )
 
     def execute_powershell_session_block(
@@ -290,6 +293,10 @@ class NativeHostTaskIntakeRuntime:
                 "task_id": task_id, "status": "rejected", "code": exc.code,
                 "execution_verified": False, "execution_enabled": False,
             }
+
+    def close_powershell_group_session(self, task_group_id: str, reason: str = "task_group_completed") -> dict[str, Any]:
+        """Close the persistent interpreter owned by one response/task group."""
+        return self._powershell_session_manager.close_group(task_group_id, reason)
 
     def close_powershell_task_session(self, task_id: str, reason: str = "task_completed") -> dict[str, Any]:
         return self._powershell_session_manager.close_task(task_id, reason)

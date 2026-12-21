@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -32,9 +33,10 @@ class PowerShellExecutionError(RuntimeError):
 class DevelopmentPowerShellExecutionService:
     """Validate Host-owned receipts, atomically consume a permit, then run once."""
 
-    def __init__(self, *, uow_factory, runner: Callable | None = None):
+    def __init__(self, *, uow_factory, runner: Callable | None = None, session_manager=None):
         self._uow_factory = uow_factory
         self._runner = runner or self._run_process
+        self._session_manager = session_manager
         # Additive, Host-owned runtime table. It is separate from formal attempts,
         # which require a capability token and authorization.confirmed.
         with self._uow_factory() as uow:
@@ -129,7 +131,8 @@ class DevelopmentPowerShellExecutionService:
 
     def execute(self, *, task_id: str, request_revision: int, task_digest: str,
                 script_sha256: str, review_authorization_record_id: str,
-                execution_intent_id: str, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS) -> dict:
+                execution_intent_id: str, timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+                session_context: dict | None = None) -> dict:
         if type(request_revision) is not int or request_revision < 1:
             raise PowerShellExecutionError("TASK_REVISION_INVALID")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= MAX_TIMEOUT_SECONDS:
@@ -151,6 +154,23 @@ class DevelopmentPowerShellExecutionService:
                 raise PowerShellExecutionError("TASK_REVISION_STALE")
             if row["task_digest"] != task_digest:
                 raise PowerShellExecutionError("TASK_DIGEST_MISMATCH")
+            if session_context is not None:
+                if (not isinstance(session_context, dict) or
+                        set(session_context) != {"task_group_id", "code_block_id", "block_sequence"} or
+                        not isinstance(session_context.get("task_group_id"), str) or
+                        not re.fullmatch(r"clea-ps-group-[A-Za-z0-9._-]{8,120}", session_context["task_group_id"]) or
+                        not isinstance(session_context.get("code_block_id"), str) or
+                        not re.fullmatch(r"clea-ps-block-[A-Za-z0-9._-]{8,120}", session_context["code_block_id"]) or
+                        type(session_context.get("block_sequence")) is not int or
+                        session_context["block_sequence"] < 0):
+                    raise PowerShellExecutionError("SESSION_CONTEXT_INVALID")
+                canonical_task = json.loads(row["canonical_payload_json"])
+                metadata = canonical_task.get("metadata") if isinstance(canonical_task, dict) else None
+                if (not isinstance(metadata, dict) or
+                        metadata.get("task_group_id") != session_context["task_group_id"] or
+                        metadata.get("code_block_id") != session_context["code_block_id"] or
+                        metadata.get("block_sequence") != session_context["block_sequence"]):
+                    raise PowerShellExecutionError("SESSION_CONTEXT_TASK_MISMATCH")
             eligibility = inspect_powershell_execution_eligibility(
                 canonical_payload_json=row["canonical_payload_json"],
                 stored_task_digest=row["task_digest"],
@@ -218,7 +238,19 @@ class DevelopmentPowerShellExecutionService:
 
         # Execution occurs only after the one-shot permit has been durably consumed.
         try:
-            result = self._runner(script, timeout_seconds, working_directory)
+            if session_context is not None and self._session_manager is not None:
+                try:
+                    result = self._session_manager.execute_block(
+                        task_group_id=session_context["task_group_id"],
+                        block_sequence=session_context["block_sequence"],
+                        script=script, working_directory=working_directory,
+                        timeout_seconds=timeout_seconds,
+                    )
+                except Exception as exc:
+                    code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
+                    raise PowerShellExecutionError(code) from exc
+            else:
+                result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
             raise
@@ -235,6 +267,8 @@ class DevelopmentPowerShellExecutionService:
             "duration_ms": result.get("duration_ms", 0),
             "permit_kind": "development_temporary",
             "execution_verified": True, "execution_enabled": False,
+            **({"session_context": session_context} if session_context is not None else {}),
+            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence") if key in result}),
         }
 
     def _finish(self, attempt_id: str, status: str, exit_code: int | None,

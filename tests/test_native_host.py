@@ -854,5 +854,44 @@ class NativeHostProtocolTests(unittest.TestCase):
             finally:
                 db.close()
 
+    def test_powerShell_session_close_requires_capability_and_validates_payload(self):
+        denied = handle_message(
+            envelope("powershell_session_close", "close-no-cap", {
+                "task_group_id": "clea-ps-group-response-12345678",
+                "reason": "task_group_completed",
+            }),
+            Session(ready=True, capabilities={"powershell_execution"}),
+        )
+        self.assertEqual(denied["payload"]["code"], "CAPABILITY_NOT_NEGOTIATED")
+
+        invalid = handle_message(
+            envelope("powershell_session_close", "close-invalid", {
+                "task_group_id": "not-a-group", "reason": "task_group_completed",
+            }),
+            Session(ready=True, capabilities={"powershell_session_close"},
+                    task_intake_runtime=object()),
+        )
+        self.assertEqual(invalid["payload"]["code"], "SESSION_GROUP_ID_INVALID")
+
+    def test_powerShell_session_close_routes_to_runtime_and_returns_ack(self):
+        class Runtime:
+            def __init__(self): self.calls = []
+            def close_powershell_group_session(self, task_group_id, reason):
+                self.calls.append((task_group_id, reason))
+                return {"closed": True, "task_group_id": task_group_id, "reason": reason}
+        runtime = Runtime()
+        group_id = "clea-ps-group-response-12345678"
+        response = handle_message(
+            envelope("powershell_session_close", "close-route", {
+                "task_group_id": group_id, "reason": "task_group_completed",
+            }),
+            Session(ready=True, capabilities={"powershell_session_close"},
+                    task_intake_runtime=runtime),
+        )
+        self.assertEqual(response["message_type"], "powershell_session_close_ack")
+        self.assertTrue(response["payload"]["closed"])
+        self.assertFalse(response["payload"]["execution_enabled"])
+        self.assertEqual(runtime.calls, [(group_id, "task_group_completed")])
+
 if __name__ == "__main__":
     unittest.main()

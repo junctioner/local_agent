@@ -1,9 +1,8 @@
-"""Task-scoped persistent PowerShell sessions for sequential code-block execution.
+"""Task-group-scoped persistent PowerShell sessions for sequential code-block execution.
 
-A session is owned by one CLEA task_id. It is deliberately in-memory and is not
-restored after Native Host restart: restoring a live interpreter would be unsafe
-and impossible to guarantee. Every submitted block is still expected to pass its
-own Host-side review/intent checks before this manager is called.
+A grouped session is owned by one CLEA task_group_id; legacy task_id sessions remain
+supported for compatibility. Sessions are in-memory and are never restored after
+Native Host restart. Every block must pass its own Host-side review/intent checks.
 """
 from __future__ import annotations
 
@@ -263,10 +262,15 @@ class PowerShellSessionManager:
         self._sessions: dict[str, dict] = {}
         self._lock = threading.RLock()
 
-    def execute_block(self, *, task_id: str, script: str, working_directory: str,
-                      timeout_seconds: int = 30) -> dict:
-        if not isinstance(task_id, str) or not 8 <= len(task_id) <= 128:
-            raise PowerShellSessionError("TASK_ID_INVALID")
+    def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
+                      block_sequence: int | None = None, script: str,
+                      working_directory: str, timeout_seconds: int = 30) -> dict:
+        session_id = task_group_id if task_group_id is not None else task_id
+        if not isinstance(session_id, str) or not 8 <= len(session_id) <= 128:
+            raise PowerShellSessionError("SESSION_ID_INVALID")
+        if task_group_id is not None and (type(block_sequence) is not int or block_sequence < 0):
+            raise PowerShellSessionError("BLOCK_SEQUENCE_INVALID")
+        task_id = session_id
         if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
         normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
@@ -279,7 +283,7 @@ class PowerShellSessionManager:
                 session = self._factory(working_directory)
                 entry = {"session": session, "working_directory": normalized_cwd,
                          "last_used": time.monotonic(), "blocks_executed": 0,
-                         "execution_lock": threading.Lock()}
+                         "next_block_sequence": 0, "execution_lock": threading.Lock()}
                 self._sessions[task_id] = entry
             elif entry["working_directory"] != normalized_cwd:
                 raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
@@ -290,6 +294,8 @@ class PowerShellSessionManager:
             with self._lock:
                 if self._sessions.get(task_id) is not entry:
                     raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
+                if task_group_id is not None and block_sequence != entry["next_block_sequence"]:
+                    raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
             try:
                 result = entry["session"].execute(script, timeout_seconds)
             except Exception:
@@ -301,8 +307,10 @@ class PowerShellSessionManager:
                 if self._sessions.get(task_id) is entry:
                     entry["last_used"] = time.monotonic()
                     entry["blocks_executed"] += 1
+                    if task_group_id is not None:
+                        entry["next_block_sequence"] += 1
                     result.update({
-                        "task_id": task_id,
+                        ("task_group_id" if task_group_id is not None else "task_id"): task_id,
                         "session_reused": entry["blocks_executed"] > 1,
                         "blocks_executed": entry["blocks_executed"],
                     })
@@ -310,14 +318,20 @@ class PowerShellSessionManager:
                         self._close_locked(task_id, "process_exited")
             return result
 
-    def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
+    def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
+        """Close exactly one response/task-group session after its final block."""
         with self._lock:
-            entry = self._sessions.pop(task_id, None)
+            entry = self._sessions.pop(task_group_id, None)
         if entry is not None:
             # Wait for an in-flight block to finish before disposing its interpreter.
             with entry["execution_lock"]:
                 entry["session"].close()
-        return {"closed": entry is not None, "task_id": task_id, "reason": reason}
+        return {"closed": entry is not None, "task_group_id": task_group_id, "reason": reason}
+
+    def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
+        """Backward-compatible alias for legacy task-scoped sessions."""
+        result = self.close_group(task_id, reason)
+        return {"closed": result["closed"], "task_id": task_id, "reason": reason}
 
     def _close_locked(self, task_id: str, reason: str) -> bool:
         entry = self._sessions.pop(task_id, None)

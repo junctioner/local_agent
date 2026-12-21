@@ -3,6 +3,7 @@
   const PROTOCOL = "CLEA-NM";
   const VERSION = 1;
   let requestCounter = 0;
+  const powershellGroupPorts = new Map();
 
   function nextRequestId() {
     requestCounter += 1;
@@ -295,10 +296,10 @@
     }
   }
 
-  async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, timeoutMs = 150000) {
+  async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, sessionContext = null, timeoutMs = 150000) {
     let port;
-    try { port = runtime.connectNative(HOST_NAME); }
-    catch (error) { return { executed: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
+    let ownsPort = false;
+    const groupId = sessionContext?.task_group_id || null;
     try {
       if (!receipt || typeof receipt.task_id !== "string" ||
           !Number.isInteger(receipt.request_revision) ||
@@ -308,17 +309,43 @@
           typeof receipt.execution_intent_id !== "string") {
         throw new Error("NATIVE_EXECUTION_RECEIPT_INVALID");
       }
-      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
-        supported_versions: [VERSION], extension_build: extensionBuild,
-        requested_capabilities: ["powershell_execution"]
-      }), "hello_ack", timeoutMs);
-      if (hello.payload.selected_version !== VERSION ||
-          hello.payload.execution_enabled !== false ||
-          !Array.isArray(hello.payload.capabilities) ||
-          hello.payload.capabilities.length !== 1 ||
-          hello.payload.capabilities[0] !== "powershell_execution") {
-        throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+      if (sessionContext !== null && (!sessionContext || typeof sessionContext !== "object" ||
+          Array.isArray(sessionContext) ||
+          Object.keys(sessionContext).sort().join(",") !== "block_sequence,code_block_id,task_group_id" ||
+          typeof sessionContext.task_group_id !== "string" ||
+          !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(sessionContext.task_group_id) ||
+          typeof sessionContext.code_block_id !== "string" ||
+          !/^clea-ps-block-[A-Za-z0-9._-]{8,120}$/.test(sessionContext.code_block_id) ||
+          !Number.isInteger(sessionContext.block_sequence) || sessionContext.block_sequence < 0)) {
+        throw new Error("NATIVE_SESSION_CONTEXT_INVALID");
       }
+
+      if (groupId && powershellGroupPorts.has(groupId)) {
+        port = powershellGroupPorts.get(groupId);
+      } else {
+        port = runtime.connectNative(HOST_NAME);
+        ownsPort = true;
+        const requested = groupId
+          ? ["powershell_execution", "powershell_session_close"]
+          : ["powershell_execution"];
+        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+          supported_versions: [VERSION], extension_build: extensionBuild,
+          requested_capabilities: requested
+        }), "hello_ack", timeoutMs);
+        const capabilities = hello.payload.capabilities;
+        if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+            !Array.isArray(capabilities) || capabilities.length !== requested.length ||
+            !requested.every(name => capabilities.includes(name))) {
+          throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+        }
+        if (groupId) {
+          powershellGroupPorts.set(groupId, port);
+          port.onDisconnect.addListener(() => {
+            if (powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
+          });
+        }
+      }
+
       const response = await exchange(port, makeMessage("powershell_execution_request", nextRequestId(), {
         task_id: receipt.task_id,
         request_revision: receipt.request_revision,
@@ -326,7 +353,8 @@
         script_sha256: receipt.script_sha256,
         review_authorization_record_id: receipt.review_authorization_record_id,
         execution_intent_id: receipt.execution_intent_id,
-        timeout_seconds: 30
+        timeout_seconds: 30,
+        ...(sessionContext ? { session_context: sessionContext } : {})
       }), "powershell_execution_result", timeoutMs);
       const result = response.payload;
       if (result.task_id !== receipt.task_id ||
@@ -336,15 +364,25 @@
           typeof result.stdout !== "string" || result.stdout.length > 24576 ||
           typeof result.stderr !== "string" || result.stderr.length > 24576 ||
           result.permit_kind !== "development_temporary" ||
-          result.execution_verified !== true || result.execution_enabled !== false) {
+          result.execution_verified !== true || result.execution_enabled !== false ||
+          (sessionContext && (!result.session_context ||
+            result.session_context.task_group_id !== sessionContext.task_group_id ||
+            result.session_context.code_block_id !== sessionContext.code_block_id ||
+            result.session_context.block_sequence !== sessionContext.block_sequence))) {
         throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
       }
       return { executed: true, result };
     } catch (error) {
+      if (groupId && port && powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
+      if (port && (ownsPort || groupId)) {
+        try { port.disconnect(); } catch {}
+      }
       return { executed: false, stage: "handshake_or_execute",
         error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      if (!groupId && port) {
+        try { port.disconnect(); } catch {}
+      }
     }
   }
 
@@ -488,5 +526,47 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, queryTask, queryTaskResult });
+  async function closePowerShellGroupSession(runtime, extensionBuild, taskGroupId, reason = "task_group_completed", timeoutMs = 7000) {
+    let port;
+    let reusedGroupPort = false;
+    try {
+      if (typeof taskGroupId !== "string" || !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(taskGroupId) ||
+          !["task_group_completed", "execution_failed", "task_group_cancelled"].includes(reason)) {
+        throw new Error("NATIVE_SESSION_CLOSE_REQUEST_INVALID");
+      }
+      if (powershellGroupPorts.has(taskGroupId)) {
+        port = powershellGroupPorts.get(taskGroupId);
+        reusedGroupPort = true;
+      } else {
+        port = runtime.connectNative(HOST_NAME);
+        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+          supported_versions: [VERSION], extension_build: extensionBuild,
+          requested_capabilities: ["powershell_session_close"]
+        }), "hello_ack", timeoutMs);
+        if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
+            !Array.isArray(hello.payload.capabilities) || hello.payload.capabilities.length !== 1 ||
+            hello.payload.capabilities[0] !== "powershell_session_close") {
+          throw new Error("NATIVE_SESSION_CLOSE_HANDSHAKE_UNSAFE");
+        }
+      }
+      const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
+        task_group_id: taskGroupId, reason
+      }), "powershell_session_close_ack", timeoutMs);
+      const payload = response.payload;
+      if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
+          typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
+        throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
+      }
+      powershellGroupPorts.delete(taskGroupId);
+      try { port.disconnect(); } catch {}
+      return { closed: payload.closed, task_group_id: taskGroupId, reason };
+    } catch (error) {
+      if (!reusedGroupPort && port) {
+        try { port.disconnect(); } catch {}
+      }
+      return { closed: false, stage: "handshake_or_close", error: error?.message || "NATIVE_SESSION_CLOSE_FAILED" };
+    }
+  }
+
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult });
 })();

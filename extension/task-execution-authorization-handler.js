@@ -1,6 +1,33 @@
 (() => {
   // The approved sidebar review is a one-shot development-only permit.
   // It is not formal trusted authorization or proof of an OS-level gesture.
+  function readPowerShellBlockIdentity(taskRecord) {
+    const metadata = taskRecord?.task?.metadata;
+    const values = [
+      taskRecord?.task_group_id, taskRecord?.code_block_id, taskRecord?.block_sequence,
+      metadata?.task_group_id, metadata?.code_block_id, metadata?.block_sequence
+    ];
+    if (values.every(value => value === undefined || value === null)) return { present: false };
+    const validGroupId = value => typeof value === "string" &&
+      /^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(value);
+    const validBlockId = value => typeof value === "string" &&
+      /^clea-ps-block-[A-Za-z0-9._-]{8,120}$/.test(value);
+    if (!validGroupId(taskRecord?.task_group_id) ||
+        !validBlockId(taskRecord?.code_block_id) ||
+        !Number.isInteger(taskRecord?.block_sequence) || taskRecord.block_sequence < 0 ||
+        metadata?.task_group_id !== taskRecord.task_group_id ||
+        metadata?.code_block_id !== taskRecord.code_block_id ||
+        metadata?.block_sequence !== taskRecord.block_sequence) {
+      return { present: true, valid: false };
+    }
+    return {
+      present: true, valid: true,
+      task_group_id: taskRecord.task_group_id,
+      code_block_id: taskRecord.code_block_id,
+      block_sequence: taskRecord.block_sequence
+    };
+  }
+
   function createTaskExecutionAuthorizationHandler({
     browser, contract, isExtensionPageSender, getWriteQueue, setWriteQueue,
     nativeMessaging, extensionBuild
@@ -23,6 +50,15 @@
         if (index < 0) return { error: { code: "TASK_NOT_FOUND", message: "未找到对应任务" } };
 
         const task = tasks[index];
+        const blockIdentity = readPowerShellBlockIdentity(task);
+        const reviewedIdentity = task.reviewed_block_identity;
+        if (blockIdentity.present && (!blockIdentity.valid ||
+            !reviewedIdentity || reviewedIdentity.task_group_id !== blockIdentity.task_group_id ||
+            reviewedIdentity.code_block_id !== blockIdentity.code_block_id ||
+            reviewedIdentity.block_sequence !== blockIdentity.block_sequence)) {
+          return { error: { code: "TASK_BLOCK_IDENTITY_REVIEW_MISMATCH",
+            message: "代码块身份与审核时记录不一致，拒绝执行" } };
+        }
         const script = task.task?.parameters?.script;
         const validScript = typeof script === "string" && script.trim().length > 0 &&
           script.length <= 64 * 1024 && task.raw === script;
@@ -66,12 +102,24 @@
           return { error: { code: "NATIVE_EXECUTOR_UNAVAILABLE",
             message: "Native Messaging PowerShell 执行客户端未加载；执行意图已由 Host 保存" } };
         }
+        const sessionContext = blockIdentity.present ? {
+          task_group_id: blockIdentity.task_group_id,
+          code_block_id: blockIdentity.code_block_id,
+          block_sequence: blockIdentity.block_sequence
+        } : null;
         const execution = await nativeMessaging.executeDevelopmentPowerShell(
-          browser.runtime, extensionBuild, persisted.receipt
+          browser.runtime, extensionBuild, persisted.receipt, sessionContext
         );
-        if (!execution?.executed || !execution.result) {
+        if (!execution?.executed || !execution.result || execution.result.status !== "completed") {
+          if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+            await nativeMessaging.closePowerShellGroupSession(
+              browser.runtime, extensionBuild, blockIdentity.task_group_id, "execution_failed"
+            );
+          }
           return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
-            message: execution?.error || "Host 未返回真实 PowerShell 执行结果；执行意图已保存" } };
+            message: execution?.error || (execution?.result?.status
+              ? `PowerShell 代码块执行状态为 ${execution.result.status}，任务组已终止`
+              : "Host 未返回真实 PowerShell 执行结果；执行意图已保存") } };
         }
         tasks[index] = {
           ...task,
@@ -83,7 +131,26 @@
           host_execution_result: execution.result
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
-        return { task: tasks[index], execution_result: execution.result };
+        let sessionCleanup = null;
+        if (blockIdentity.present) {
+          const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
+          const finalSequence = groupBlocks.reduce((max, item) =>
+            Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
+          if (blockIdentity.block_sequence === finalSequence) {
+            if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
+              return { error: { code: "NATIVE_SESSION_CLOSE_UNAVAILABLE",
+                message: "最后一个代码块已执行，但任务组会话清理客户端不可用" } };
+            }
+            sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+              browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
+            );
+            if (!sessionCleanup?.closed && sessionCleanup?.error) {
+              return { error: { code: "HOST_SESSION_CLEANUP_FAILED",
+                message: sessionCleanup.error } };
+            }
+          }
+        }
+        return { task: tasks[index], execution_result: execution.result, session_cleanup: sessionCleanup };
       });
 
       setWriteQueue(operation.catch(error => {
@@ -93,13 +160,17 @@
         ? contract.failure(message, result.error.code, result.error.message)
         : contract.success(message, {
             task_id: result.task.task_id,
+            task_group_id: result.task.task_group_id || null,
+            code_block_id: result.task.code_block_id || null,
+            block_sequence: Number.isInteger(result.task.block_sequence) ? result.task.block_sequence : null,
             status: result.task.status,
             execution_intent_id: result.task.execution_intent.execution_intent_id,
             execution_permit_kind: "development_temporary",
             execution_authorized: false,
             execution_started: true,
             execution_enabled: false,
-            execution_result: result.execution_result
+            execution_result: result.execution_result,
+            session_cleanup: result.session_cleanup
           })
       ).catch(error => contract.failure(message, "TASK_EXECUTION_AUTHORIZATION_FAILED",
         error?.message || "保存执行请求失败"));
