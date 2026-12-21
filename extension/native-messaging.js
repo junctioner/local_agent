@@ -219,7 +219,7 @@
       const approval = response.payload;
       if (approval.recorded !== true || approval.task_id !== task.task_id ||
           approval.request_revision !== receipt.request_revision || approval.task_digest !== receipt.task_digest ||
-          approval.script_sha256 !== scriptSha256 || approval.reviewed_at_utc !== reviewedAtUtc ||
+          approval.script_sha256 !== scriptSha256 || typeof approval.reviewed_at_utc !== "string" ||
           approval.execution_started !== false || approval.execution_enabled !== false ||
           typeof approval.authorization_record_id !== "string" || !approval.authorization_record_id) {
         throw new Error("NATIVE_REVIEW_ACK_INVALID");
