@@ -147,7 +147,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
       const configuredWorkingDirectory = workingDirectorySettings["clea.powershellWorkingDirectory"];
       const powershellRecognition = globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES?.(record, {
         working_directory: typeof configuredWorkingDirectory === "string" && configuredWorkingDirectory.trim()
-          ? configuredWorkingDirectory.trim() : "D:\\\\workspace.git\\\\local_agent"
+          ? configuredWorkingDirectory.trim() : "D:\\workspace.git\\local_agent"
       }) || {
         candidates: [], code: "RECOGNIZER_UNAVAILABLE"
       };
