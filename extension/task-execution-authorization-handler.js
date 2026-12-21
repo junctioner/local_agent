@@ -1,8 +1,9 @@
 (() => {
-  // This handler records a separate user authorization decision only.
-  // It does not contact Native Host, start a process, or mark execution as started.
+  // This step records a Host-verified execution intent only. It is not a
+  // formal authorization, does not issue a capability, and never starts a process.
   function createTaskExecutionAuthorizationHandler({
-    browser, contract, transition, isExtensionPageSender, getWriteQueue, setWriteQueue
+    browser, contract, isExtensionPageSender, getWriteQueue, setWriteQueue,
+    nativeMessaging, extensionBuild
   }) {
     return function authorizeTaskExecution(message, sender) {
       if (!isExtensionPageSender(sender)) {
@@ -25,52 +26,68 @@
         const script = task.task?.parameters?.script;
         const validScript = typeof script === "string" && script.trim().length > 0 &&
           script.length <= 64 * 1024 && task.raw === script;
+        const reviewReceipt = task.host_review_receipt;
         if (task.status !== "review_approved" || task.review_decision !== "approve" ||
             task.source_kind !== "powershell_code_block" ||
             !["powershell", "pwsh", "ps1"].includes(String(task.language || "").toLowerCase()) ||
             task.task?.executor !== "powershell" || task.task?.action !== "run_script" ||
-            !validScript || task.execution_started === true || task.execution_authorization) {
+            !validScript || task.execution_started === true ||
+            !reviewReceipt || reviewReceipt.recorded !== true ||
+            task.execution_intent?.execution_intent_id) {
           return { error: { code: "TASK_NOT_EXECUTION_ELIGIBLE",
-            message: "任务未通过人工审核、来源不是 PowerShell 代码块，或脚本内容/状态不符合执行授权要求" } };
+            message: "任务未完成 Host 人工审核持久化，或脚本/任务状态不符合执行请求要求" } };
+        }
+        if (typeof nativeMessaging?.recordExecutionIntent !== "function") {
+          return { error: { code: "NATIVE_CLIENT_UNAVAILABLE",
+            message: "Native Messaging 执行请求客户端未加载；任务状态未改变" } };
         }
 
-        const moved = transition(task, "approved", {
-          actor: "user", action: "explicit_execution_authorization",
-          execution_started: false, execution_enabled: false
-        });
-        if (!moved?.ok) {
-          return { error: { code: "TASK_EXECUTION_AUTHORIZATION_REJECTED",
-            message: moved?.error || "执行授权状态转换失败" } };
+        const identityKey = "clea.reviewerId";
+        const identity = await browser.storage.local.get(identityKey);
+        const reviewerId = identity[identityKey];
+        if (typeof reviewerId !== "string" || !/^clea-reviewer-[a-f0-9-]{36}$/.test(reviewerId)) {
+          return { error: { code: "REVIEWER_ID_UNAVAILABLE",
+            message: "无法验证审核者标识；请重新完成任务审核" } };
         }
-        const authorizedAt = new Date().toISOString();
+        const requestedAt = new Date().toISOString();
+        const persisted = await nativeMessaging.recordExecutionIntent(
+          browser.runtime,
+          extensionBuild,
+          { ...task.task, protocol: "CLEA", version: "1.0", task_id: task.task_id },
+          reviewReceipt,
+          reviewerId,
+          requestedAt
+        );
+        if (!persisted?.recorded || !persisted.receipt) {
+          return { error: { code: "HOST_EXECUTION_INTENT_PERSIST_FAILED",
+            message: persisted?.error || "Host 未确认执行请求；任务状态未改变" } };
+        }
         tasks[index] = {
-          ...moved.task,
-          execution_authorization: {
-            actor: "user",
-            authorized_at: authorizedAt,
-            source_kind: "powershell_code_block",
-            execution_started: false,
-            execution_enabled: false
-          }
+          ...task,
+          execution_intent: persisted.receipt,
+          execution_authorized: false,
+          execution_started: false,
+          execution_enabled: false
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
         return { task: tasks[index] };
       });
 
       setWriteQueue(operation.catch(error => {
-        console.error("CLEA PowerShell execution authorization failed", error);
+        console.error("CLEA PowerShell execution intent request failed", error);
       }));
       return operation.then(result => result.error
         ? contract.failure(message, result.error.code, result.error.message)
         : contract.success(message, {
             task_id: result.task.task_id,
             status: result.task.status,
-            authorized_at: result.task.execution_authorization.authorized_at,
+            execution_intent_id: result.task.execution_intent.execution_intent_id,
+            execution_authorized: false,
             execution_started: false,
             execution_enabled: false
           })
       ).catch(error => contract.failure(message, "TASK_EXECUTION_AUTHORIZATION_FAILED",
-        error?.message || "保存执行授权失败"));
+        error?.message || "保存执行请求失败"));
     };
   }
 
