@@ -111,10 +111,32 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
             "execution_intent_id": intent["execution_intent_id"],
             "timeout_seconds": 30, "session_context": context,
         }
-        result = self.service(lambda script, timeout, cwd: {
-            "status": "completed", "exit_code": 0, "stdout": "ok",
-            "stderr": "", "duration_ms": 1}).execute(**request)
+        class RecordingSessionManager:
+            def __init__(self):
+                self.calls = []
+
+            def execute_block(self, **kwargs):
+                self.calls.append(kwargs)
+                return {
+                    "status": "completed", "exit_code": 0, "stdout": "ok",
+                    "stderr": "", "duration_ms": 1, "session_alive": True,
+                    "session_reused": True, "blocks_executed": 3,
+                    "block_sequence": 3,
+                }
+
+        manager = RecordingSessionManager()
+        service = DevelopmentPowerShellExecutionService(
+            uow_factory=self.runtime._write_uow_factory,
+            runner=lambda *args: self.fail("one-shot runner must not be used for grouped blocks"),
+            session_manager=manager,
+        )
+        result = service.execute(**request)
         self.assertEqual(result["session_context"], context)
+        self.assertEqual(len(manager.calls), 1)
+        self.assertEqual(manager.calls[0]["task_group_id"], context["task_group_id"])
+        self.assertEqual(manager.calls[0]["block_sequence"], context["block_sequence"])
+        self.assertEqual(result["blocks_executed"], 3)
+        self.assertTrue(result["session_reused"])
 
     def test_rejects_session_context_not_bound_to_task_metadata(self):
         context = {
