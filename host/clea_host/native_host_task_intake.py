@@ -80,6 +80,13 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
+        from .application.execution_intent_service import ExecutionIntentService
+        self._execution_intent_service = ExecutionIntentService(
+            uow_factory=self._write_uow_factory,
+            id_generator=self._ids,
+            clock=self._clock,
+        )
+
         from .application.result_evidence_registration_service import (
             ResultEvidenceRegistrationService,
         )
@@ -211,6 +218,36 @@ class NativeHostTaskIntakeRuntime:
             "script_sha256": result.script_sha256,
             "reviewed_at_utc": result.reviewed_at_utc,
             "authorization_received_at_utc": result.authorization_received_at_utc,
+            "execution_started": False,
+            "execution_enabled": False,
+        }
+
+    def request_execution_intent(
+        self, *, task_id: str, request_revision: int, task_digest: str,
+        script_sha256: str, review_authorization_record_id: str,
+        reviewer_id: str, requested_at_utc: str,
+    ) -> dict[str, Any]:
+        """Persist an explicit request only; this does not authorize or start execution."""
+        result = self._execution_intent_service.request_execution(
+            task_id=task_id,
+            request_revision=request_revision,
+            task_digest=task_digest,
+            script_sha256=script_sha256,
+            review_authorization_record_id=review_authorization_record_id,
+            reviewer_id=reviewer_id,
+            requested_at_utc=requested_at_utc,
+        )
+        return {
+            "recorded": True,
+            "execution_intent_id": result.execution_intent_id,
+            "task_id": result.task_id,
+            "request_revision": result.request_revision,
+            "task_digest": result.task_digest,
+            "script_sha256": result.script_sha256,
+            "review_authorization_record_id": result.review_authorization_record_id,
+            "requested_at_utc": result.requested_at_utc,
+            "host_recorded_at_utc": result.host_recorded_at_utc,
+            "execution_authorized": False,
             "execution_started": False,
             "execution_enabled": False,
         }
