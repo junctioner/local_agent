@@ -1,6 +1,6 @@
 (() => {
   // Review is a bookkeeping decision only. It never invokes a policy, Native Host, or executor.
-  function createTaskReviewHandler({ browser, contract, transition, isExtensionPageSender, getWriteQueue, setWriteQueue }) {
+  function createTaskReviewHandler({ browser, contract, transition, isExtensionPageSender, getWriteQueue, setWriteQueue, nativeMessaging, extensionBuild }) {
     return function handleTaskReview(message, sender) {
       if (!isExtensionPageSender(sender)) {
         return Promise.resolve(contract.failure(message, "UNTRUSTED_EXTENSION_MESSAGE",
@@ -27,6 +27,52 @@
             !["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind)) {
           return { error: { code: "TASK_NOT_REVIEWABLE", message: "任务不是待审核的 PowerShell 候选" } };
         }
+        let hostReviewReceipt = null;
+        let hostTaskReceipt = null;
+        const reviewedAt = new Date().toISOString();
+        if (decision === "approve") {
+          if (task.source_kind !== "powershell_code_block") {
+            return { error: { code: "TASK_REVIEW_SOURCE_UNSUPPORTED",
+              message: "当前 Host 审核持久化仅支持 PowerShell 代码块；附件任务暂不批准" } };
+          }
+          const script = task.task?.parameters?.script;
+          if (typeof script !== "string" || !script.trim() || script.length > 64 * 1024 ||
+              task.raw !== script || task.task?.executor !== "powershell" ||
+              task.task?.action !== "run_script") {
+            return { error: { code: "TASK_REVIEW_SCRIPT_INVALID",
+              message: "PowerShell 脚本内容与候选记录不一致，拒绝批准" } };
+          }
+          if (typeof nativeMessaging?.recordExtensionReviewApproval !== "function") {
+            return { error: { code: "NATIVE_CLIENT_UNAVAILABLE",
+              message: "Native Messaging 审核持久化客户端未加载；任务仍保持待审核" } };
+          }
+          const identityKey = "clea.reviewerId";
+          const identity = await browser.storage.local.get(identityKey);
+          let reviewerId = identity[identityKey];
+          if (typeof reviewerId !== "string" || !/^clea-reviewer-[a-f0-9-]{36}$/.test(reviewerId)) {
+            if (typeof globalThis.crypto?.randomUUID !== "function") {
+              return { error: { code: "REVIEWER_ID_UNAVAILABLE",
+                message: "无法建立本地审核者标识；任务仍保持待审核" } };
+            }
+            reviewerId = "clea-reviewer-" + globalThis.crypto.randomUUID();
+            await browser.storage.local.set({ [identityKey]: reviewerId });
+          }
+          const hostTask = {
+            ...task.task,
+            protocol: "CLEA",
+            version: "1.0",
+            task_id: task.task_id
+          };
+          const persisted = await nativeMessaging.recordExtensionReviewApproval(
+            browser.runtime, extensionBuild, hostTask, reviewerId, reviewedAt
+          );
+          if (!persisted?.recorded || !persisted.receipt) {
+            return { error: { code: "HOST_REVIEW_PERSIST_FAILED",
+              message: persisted?.error || "Host 未确认审核记录；任务仍保持待审核" } };
+          }
+          hostReviewReceipt = persisted.receipt;
+          hostTaskReceipt = persisted.task_receipt || null;
+        }
         const nextStatus = decision === "approve" ? "review_approved" : "rejected";
         const moved = transition(task, nextStatus, {
           actor: "user", action: "manual_review", decision, execution_started: false
@@ -35,9 +81,15 @@
           return { error: { code: "TASK_REVIEW_TRANSITION_REJECTED",
             message: moved?.error || "任务状态转换失败" } };
         }
-        const reviewedAt = new Date().toISOString();
         tasks[index] = {
-          ...moved.task, review_decision: decision, reviewed_at: reviewedAt, execution_started: false
+          ...moved.task,
+          review_decision: decision,
+          reviewed_at: reviewedAt,
+          execution_started: false,
+          ...(hostReviewReceipt ? {
+            host_review_receipt: hostReviewReceipt,
+            host_task_receipt: hostTaskReceipt
+          } : {})
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
         return { task: tasks[index] };
@@ -52,7 +104,8 @@
             task_id: result.task.task_id,
             status: result.task.status,
             review_decision: result.task.review_decision,
-            execution_started: false
+            execution_started: false,
+            host_review_receipt: result.task.host_review_receipt || null
           })
       ).catch(error => contract.failure(message, "TASK_REVIEW_FAILED",
         error?.message || "保存审核结果失败"));
