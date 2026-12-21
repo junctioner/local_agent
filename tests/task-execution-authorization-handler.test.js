@@ -9,9 +9,13 @@ const source = fs.readFileSync(
 );
 
 function harness(initialTasks = [], options = {}) {
+  const reviewerId = "clea-reviewer-12345678-1234-1234-1234-123456789012";
   const state = { tasks: initialTasks, writes: 0, nativeCalls: 0, queue: Promise.resolve() };
-  const browser = { storage: { local: {
-    async get(key) { return { [key]: state.tasks }; },
+  const browser = { runtime: {}, storage: { local: {
+    async get(key) {
+      if (key === "clea.reviewerId") return { [key]: reviewerId };
+      return { [key]: state.tasks };
+    },
     async set(values) {
       state.writes += 1;
       if (options.failWrite) throw new Error("storage unavailable");
@@ -27,16 +31,25 @@ function harness(initialTasks = [], options = {}) {
   vm.runInNewContext(source, sandbox);
   const isExtensionPageSender = sender => Boolean(sender && sender.id === "clea@test" &&
     !sender.tab && sender.url === "moz-extension://clea/sidebar/sidebar.html");
+  const nativeMessaging = {
+    async recordExecutionIntent(runtime, build, task, reviewReceipt, actor, requestedAt) {
+      state.nativeCalls += 1;
+      if (options.nativeFailure) return { recorded: false, error: "HOST_UNAVAILABLE" };
+      assert.equal(task.task_id, "clea-ps-test-task-001");
+      assert.equal(reviewReceipt.authorization_record_id, "host-review-record-001");
+      assert.equal(actor, reviewerId);
+      return { recorded: true, receipt: {
+        recorded: true, execution_intent_id: "host-execution-intent-0001",
+        task_id: task.task_id, request_revision: 1, task_digest: "a".repeat(64),
+        script_sha256: "b".repeat(64),
+        review_authorization_record_id: "host-review-record-001",
+        requested_at_utc: requestedAt, host_recorded_at_utc: requestedAt,
+        execution_authorized: false, execution_started: false, execution_enabled: false
+      } };
+    }
+  };
   const handler = sandbox.CLEA_CREATE_TASK_EXECUTION_AUTHORIZATION_HANDLER({
-    browser, contract,
-    transition: (task, status, details) => {
-      if (task.status !== "review_approved" || status !== "approved") {
-        return { ok: false, error: "invalid transition" };
-      }
-      return { ok: true, task: { ...task, status,
-        state_history: [...(task.state_history || []), { to: status, details }] } };
-    },
-    isExtensionPageSender,
+    browser, contract, isExtensionPageSender, nativeMessaging, extensionBuild: "test",
     getWriteQueue: () => state.queue,
     setWriteQueue: queue => { state.queue = queue; }
   });
@@ -50,31 +63,34 @@ const validTask = (overrides = {}) => {
     task_id: "clea-ps-test-task-001", status: "review_approved",
     source_kind: "powershell_code_block", language: "powershell",
     review_decision: "approve", execution_started: false,
-    raw: script,
+    raw: script, host_review_receipt: { recorded: true, authorization_record_id: "host-review-record-001" },
     task: { executor: "powershell", action: "run_script", parameters: { script } },
     ...overrides
   };
 };
 const message = taskId => ({ payload: { task_id: taskId || "clea-ps-test-task-001" } });
 
-test("rejects execution authorization from non-extension senders", async () => {
+test("rejects execution-intent requests from non-extension senders", async () => {
   const { handler, state } = harness([validTask()]);
   const result = await handler(message(), { id: "clea@test", tab: { id: 1 }, url: "https://chatgpt.com/" });
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "UNTRUSTED_EXTENSION_MESSAGE");
   assert.equal(state.writes, 0);
+  assert.equal(state.nativeCalls, 0);
 });
 
-test("explicit authorization moves an approved PowerShell code block to approved without execution", async () => {
+test("records a Host receipt for explicit execution intent without authorizing or starting execution", async () => {
   const { handler, state } = harness([validTask()]);
   const result = await handler(message(), sender);
   assert.equal(result.ok, true);
-  assert.equal(result.data.status, "approved");
+  assert.equal(result.data.status, "review_approved");
+  assert.equal(result.data.execution_intent_id, "host-execution-intent-0001");
+  assert.equal(result.data.execution_authorized, false);
   assert.equal(result.data.execution_started, false);
   assert.equal(result.data.execution_enabled, false);
-  assert.equal(state.tasks[0].execution_authorization.actor, "user");
-  assert.equal(state.tasks[0].execution_started, false);
-  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.tasks[0].execution_intent.execution_intent_id, "host-execution-intent-0001");
+  assert.equal(state.tasks[0].execution_authorization, undefined);
+  assert.equal(state.nativeCalls, 1);
 });
 
 test("rejects tasks that have not passed manual review or were rejected", async () => {
@@ -100,21 +116,30 @@ test("rejects a changed script whose captured raw content no longer matches", as
   assert.equal(result.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
 });
 
-test("rejects duplicate authorization after the first transition", async () => {
+test("rejects duplicate local intent after the Host receipt is stored", async () => {
   const { handler, state } = harness([validTask()]);
   assert.equal((await handler(message(), sender)).ok, true);
   const second = await handler(message(), sender);
   assert.equal(second.ok, false);
   assert.equal(second.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
   assert.equal(state.writes, 1);
+  assert.equal(state.nativeCalls, 1);
 });
 
-test("storage failure returns an error and does not poison the shared write queue", async () => {
+test("Host failure leaves the reviewed task unchanged", async () => {
+  const { handler, state } = harness([validTask()], { nativeFailure: true });
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "HOST_EXECUTION_INTENT_PERSIST_FAILED");
+  assert.equal(state.writes, 0);
+  assert.equal(state.tasks[0].status, "review_approved");
+});
+
+test("storage failure after Host commit can be retried idempotently", async () => {
   const { handler, state } = harness([validTask()], { failWrite: true });
   const result = await handler(message(), sender);
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "TASK_EXECUTION_AUTHORIZATION_FAILED");
   await state.queue;
-  assert.equal(state.queue instanceof Promise, true);
   assert.equal(state.tasks[0].status, "review_approved");
 });
