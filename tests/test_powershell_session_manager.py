@@ -212,6 +212,61 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertIn(expected_location, reported_locations)
         self.assertEqual(second["block_sequence"], 2)
 
+    @unittest.skipUnless(
+        os.name == "nt" and (__import__("shutil").which("powershell.exe") or __import__("shutil").which("powershell")),
+        "Requires Windows PowerShell",
+    )
+    def test_real_manager_preserves_group_state_and_isolates_other_groups(self):
+        nested = os.path.join(self.temp.name, "nested")
+        os.mkdir(nested)
+        manager = PowerShellSessionManager(idle_seconds=60, max_sessions=4)
+        self.addCleanup(manager.close_all)
+        shared_group = "clea-ps-group-real-shared-12345678"
+        isolated_group = "clea-ps-group-real-isolated-12345678"
+
+        first = manager.execute_block(
+            task_group_id=shared_group, block_sequence=0,
+            script=(
+                "$global:CLEA_SHARED_VALUE = 'group-state-preserved'\n"
+                "function Get-CleaGroupValue { return $global:CLEA_SHARED_VALUE }\n"
+                f"Set-Location -LiteralPath '{nested}'\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(first["status"], "completed", first)
+        self.assertFalse(first["session_reused"])
+
+        second = manager.execute_block(
+            task_group_id=shared_group, block_sequence=1,
+            script=(
+                "Write-Output (Get-CleaGroupValue)\n"
+                "Write-Output (Get-Location).Path\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(second["status"], "completed", second)
+        self.assertTrue(second["session_reused"])
+        self.assertIn("group-state-preserved", second["stdout"])
+        self.assertIn(os.path.normcase(os.path.realpath(nested)),
+                      os.path.normcase(os.path.realpath(second["stdout"])))
+        self.assertEqual(second["blocks_executed"], 2)
+
+        isolated = manager.execute_block(
+            task_group_id=isolated_group, block_sequence=0,
+            script=(
+                "$variableExists = Test-Path variable:global:CLEA_SHARED_VALUE\n"
+                "$functionExists = [bool](Get-Command Get-CleaGroupValue -ErrorAction SilentlyContinue)\n"
+                "Write-Output \"VARIABLE=$variableExists\"\n"
+                "Write-Output \"FUNCTION=$functionExists\"\n"
+            ),
+            working_directory=self.temp.name, timeout_seconds=20,
+        )
+        self.assertEqual(isolated["status"], "completed", isolated)
+        self.assertFalse(isolated["session_reused"])
+        self.assertIn("VARIABLE=False", isolated["stdout"])
+        self.assertIn("FUNCTION=False", isolated["stdout"])
+        self.assertEqual(isolated["task_group_id"], isolated_group)
+
     def test_host_shutdown_closes_all_sessions(self):
         self.execute("clea-task-session-08", "Write-Output one")
         self.execute("clea-task-session-09", "Write-Output two")
