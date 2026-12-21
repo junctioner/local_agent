@@ -555,7 +555,7 @@ class NativeHostProtocolTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             database = Path(directory) / "CLEA" / "state-v2.sqlite3"
             runtime = NativeHostTaskIntakeRuntime(database)
-            script = "Get-Host | Select-Object Name, Version\\n"
+            script = "Get-Host | Select-Object Name, Version"
             task = {
                 "protocol": "CLEA",
                 "version": "1.0",
