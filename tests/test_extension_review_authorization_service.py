@@ -85,11 +85,19 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         self.assertEqual(self.query("SELECT * FROM authorization_requests"), [])
         self.assertEqual(self.query("SELECT * FROM authorization_state_projection"), [])
         transaction = self.query(
-            "SELECT purpose, expected_event_count FROM audit_transactions"
+            """SELECT purpose, expected_event_count FROM audit_transactions
+               WHERE purpose='authorization_extension_review'"""
         )
         self.assertEqual(len(transaction), 1)
-        self.assertEqual(transaction[0]["purpose"], "authorization_extension_review")
         self.assertEqual(transaction[0]["expected_event_count"], 1)
+        # The task-intake transaction is expected to exist independently.
+        # No formal authorization transaction may be created by this review.
+        self.assertEqual(self.query(
+            """SELECT * FROM audit_transactions
+               WHERE purpose IN ('authorization_confirmation',
+                                 'authorization_confirmed',
+                                 'capability_token_issue')"""
+        ), [])
 
     def test_rejects_duplicate_approval_for_same_task_revision(self):
         self.approve()
