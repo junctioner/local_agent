@@ -31,7 +31,7 @@ MAX_STORED_TASKS = 500
 MAX_RESULT_BYTES = 48 * 1024
 MAX_RESULT_OUTPUT_CHARS = 32 * 1024
 HOST_VERSION = "0.4.0"
-ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record"})
+ALLOWED_CAPABILITIES = frozenset({"health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record"})
 ALLOWED_TOP_LEVEL = frozenset({"protocol", "version", "message_type", "request_id", "payload"})
 TASK_REQUIRED = {"protocol", "version", "task_id", "task_type", "title", "executor", "action", "parameters"}
 TASK_OPTIONAL = {"description", "confirmation", "result_mode", "timeout_seconds", "depends_on", "metadata"}
@@ -487,7 +487,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         return _response("hello_ack", request_id, {
             "selected_version": VERSION, "host_version": HOST_VERSION,
             "host_instance_id": session.instance_id,
-            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record") if name in session.capabilities],
+            "capabilities": [name for name in ("health_check", "task_submit", "task_query", "task_result_query", "extension_review_record", "execution_intent_record") if name in session.capabilities],
             "execution_enabled": False,
         })
 
@@ -556,6 +556,37 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
                 code = "EXTENSION_REVIEW_REJECTED"
             return _error(request_id, code, "Host could not validate or persist the extension review")
         return _response("extension_review_ack", request_id, result)
+
+    if message_type == "execution_intent_request":
+        if not session.ready or "execution_intent_record" not in session.capabilities:
+            return _error(request_id, "CAPABILITY_NOT_NEGOTIATED", "Execution-intent recording capability was not negotiated")
+        required = {
+            "task_id", "request_revision", "task_digest", "script_sha256",
+            "review_authorization_record_id", "reviewer_id", "requested_at_utc",
+        }
+        if set(payload) != required:
+            return _error(request_id, "INVALID_ENVELOPE", "Execution-intent payload fields are invalid")
+        if not isinstance(payload.get("task_id"), str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}", payload["task_id"]):
+            return _error(request_id, "TASK_ID_INVALID", "Task ID format is invalid")
+        if type(payload.get("request_revision")) is not int or payload["request_revision"] < 1:
+            return _error(request_id, "TASK_REVISION_INVALID", "Task revision is invalid")
+        for field_name in ("task_digest", "script_sha256"):
+            if not isinstance(payload.get(field_name), str) or not re.fullmatch(r"[a-f0-9]{64}", payload[field_name]):
+                return _error(request_id, "INVALID_ENVELOPE", "Execution-intent digest is invalid")
+        for field_name in ("review_authorization_record_id", "reviewer_id", "requested_at_utc"):
+            value = payload.get(field_name)
+            if not isinstance(value, str) or not value.strip() or len(value) > 128:
+                return _error(request_id, "INVALID_ENVELOPE", "Execution-intent metadata is invalid")
+        if session.task_intake_runtime is None:
+            return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
+        try:
+            result = session.task_intake_runtime.request_execution_intent(**payload)
+        except Exception as exc:
+            code = getattr(exc, "code", None) or "EXECUTION_INTENT_REJECTED"
+            if not isinstance(code, str) or not re.fullmatch(r"[A-Z0-9_]{1,64}", code):
+                code = "EXECUTION_INTENT_REJECTED"
+            return _error(request_id, code, "Host could not validate or persist the execution-intent request")
+        return _response("execution_intent_ack", request_id, result)
 
     if message_type == "task_get":
         if not session.ready or "task_query" not in session.capabilities:
