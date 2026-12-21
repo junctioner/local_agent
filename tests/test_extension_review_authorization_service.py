@@ -74,7 +74,9 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         self.assertEqual(event[0]["source"], "firefox_extension")
         self.assertEqual(event[0]["task_id"], self.task["task_id"])
         self.assertEqual(event[0]["request_revision"], 1)
-        self.assertEqual(event[0]["authorization_request_id"], result["authorization_record_id"])
+        self.assertIsNone(event[0]["authorization_request_id"])
+        payload = __import__("json").loads(event[0]["payload_json"])
+        self.assertEqual(payload["authorization_record_id"], result["authorization_record_id"])
         self.assertEqual(self.query("SELECT * FROM capability_tokens"), [])
         self.assertEqual(self.query("SELECT * FROM execution_attempts"), [])
 
@@ -83,9 +85,9 @@ class ExtensionReviewAuthorizationServiceTests(unittest.TestCase):
         with self.assertRaises(ExtensionReviewAuthorizationError) as raised:
             self.approve()
         self.assertEqual(raised.exception.code, "REVIEW_ALREADY_RECORDED")
-        self.assertEqual(self.query(
+        self.assertEqual(len(self.query(
             "SELECT * FROM audit_events WHERE event_type='authorization.extension_review_recorded'"
-        ).__len__(), 1)
+        )), 1)
 
     def test_rejects_stale_revision(self):
         with self.assertRaises(ExtensionReviewAuthorizationError) as raised:
