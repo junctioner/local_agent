@@ -373,3 +373,37 @@ test("a saved PowerShell file attachment can be manually reviewed without execut
   assert.equal(approved.task.state_history.at(-1).details.execution_started, false);
   assert.equal(manager.CLEA_TASK_TRANSITION(approved.task, "running").ok, false);
 });
+
+
+test("PowerShell task group and code-block identity survive task persistence", () => {
+  const response = record("assistant:group-persistence");
+  const scripts = ["$value = 7", "$value * 6"];
+  const candidates = scripts.map((script, index) => ({
+    status: "pending_confirmation",
+    task_id: "clea-ps-group-persist-b" + index,
+    task_group_id: "clea-ps-group-assistant-group-persistence-a1b2c3d4",
+    code_block_id: "clea-ps-block-" + index,
+    block_sequence: index,
+    block_index: index,
+    title: "PowerShell block " + index,
+    source_kind: "powershell_code_block",
+    raw: script,
+    task: {
+      task_type: "command", title: "PowerShell block " + index,
+      executor: "powershell", action: "run_script",
+      parameters: { script }, confirmation: "required", result_mode: "draft",
+      metadata: {
+        task_group_id: "clea-ps-group-assistant-group-persistence-a1b2c3d4",
+        code_block_id: "clea-ps-block-" + index,
+        block_sequence: index
+      }
+    }
+  }));
+
+  const result = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], candidates, response);
+  assert.equal(result.tasks.length, 2);
+  assert.equal(result.tasks[0].task_group_id, result.tasks[1].task_group_id);
+  assert.notEqual(result.tasks[0].code_block_id, result.tasks[1].code_block_id);
+  assert.deepEqual(result.tasks.map(task => task.block_sequence), [0, 1]);
+  assert.ok(result.tasks.every(task => task.status === "pending_confirmation"));
+});
