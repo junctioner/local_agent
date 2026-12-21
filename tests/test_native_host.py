@@ -548,6 +548,84 @@ class NativeHostProtocolTests(unittest.TestCase):
             self.assertFalse(result["execution_enabled"])
 
 
+    def test_native_messaging_review_flow_persists_through_real_host_runtime(self):
+        from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "CLEA" / "state-v2.sqlite3"
+            runtime = NativeHostTaskIntakeRuntime(database)
+            script = "Get-Host | Select-Object Name, Version\\n"
+            task = {
+                "protocol": "CLEA",
+                "version": "1.0",
+                "task_id": "clea-review-native-001",
+                "task_type": "command",
+                "title": "Inspect PowerShell host",
+                "executor": "powershell",
+                "action": "run_script",
+                "parameters": {"script": script},
+                "confirmation": "required",
+                "result_mode": "draft",
+                "metadata": {"source_kind": "powershell_code_block"},
+            }
+            session = Session(task_intake_runtime=runtime)
+            hello = handle_message(
+                envelope("hello", "review-e2e-hello", {
+                    "supported_versions": [1],
+                    "extension_build": "integration-test",
+                    "requested_capabilities": ["task_submit", "extension_review_record"],
+                }),
+                session,
+            )
+            self.assertEqual(
+                hello["payload"]["capabilities"],
+                ["task_submit", "extension_review_record"],
+            )
+
+            submitted = handle_message(
+                envelope("task_submit", "review-e2e-submit", {"task": task}),
+                session,
+            )
+            self.assertEqual(submitted["message_type"], "task_ack")
+            self.assertTrue(submitted["payload"]["accepted"])
+            self.assertEqual(submitted["payload"]["request_revision"], 1)
+
+            reviewed_at = "2026-12-21T12:00:00.000Z"
+            approved = handle_message(
+                envelope("extension_review_approve", "review-e2e-approve", {
+                    "task_id": task["task_id"],
+                    "request_revision": submitted["payload"]["request_revision"],
+                    "task_digest": submitted["payload"]["task_digest"],
+                    "script_sha256": hashlib.sha256(script.encode("utf-8")).hexdigest(),
+                    "reviewer_id": "native-messaging-integration-reviewer",
+                    "reviewed_at_utc": reviewed_at,
+                }),
+                session,
+            )
+            self.assertEqual(approved["message_type"], "extension_review_ack")
+            self.assertTrue(approved["payload"]["recorded"])
+            self.assertEqual(approved["payload"]["task_id"], task["task_id"])
+            self.assertFalse(approved["payload"]["execution_enabled"])
+            self.assertFalse(approved["payload"]["execution_started"])
+
+            with sqlite3.connect(database) as db:
+                events = db.execute(
+                    """SELECT event_type, actor_type, source, task_id
+                       FROM audit_events
+                       WHERE event_type='authorization.extension_review_recorded'"""
+                ).fetchall()
+                self.assertEqual(len(events), 1)
+                self.assertEqual(events[0], (
+                    "authorization.extension_review_recorded",
+                    "extension",
+                    "firefox_extension",
+                    task["task_id"],
+                ))
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM capability_tokens").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM execution_attempts").fetchone()[0], 0)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM authorization_requests").fetchone()[0], 0)
+
     def test_extension_review_approval_requires_negotiated_capability(self):
         payload = {
             "task_id": "clea-task-0001", "request_revision": 1,
