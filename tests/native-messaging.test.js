@@ -133,6 +133,73 @@ test("Native Messaging rejects a Host review acknowledgement that enables execut
   assert.match(result.error, /NATIVE_REVIEW_ACK_INVALID/);
 });
 
+test("Native Messaging records a Host execution-intent receipt without authorizing execution", async () => {
+  const sent = [];
+  const script = "Get-Host | Select-Object Name";
+  const task = {
+    protocol: "CLEA", version: "1.0", task_id: "clea-ps-intent-0001",
+    task_type: "command", title: "Inspect Host", executor: "powershell",
+    action: "run_script", parameters: { script },
+    metadata: { source_kind: "powershell_code_block" }
+  };
+  const scriptHash = createHash("sha256").update(script, "utf8").digest("hex");
+  const reviewReceipt = {
+    recorded: true, authorization_record_id: "clea-review-record-0001",
+    task_id: task.task_id, request_revision: 1,
+    task_digest: "a".repeat(64), script_sha256: scriptHash
+  };
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    const payload = message.message_type === "hello"
+      ? { selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["execution_intent_record"], execution_enabled: false }
+      : { recorded: true, execution_intent_id: "clea-intent-record-0001",
+          task_id: task.task_id, request_revision: 1, task_digest: "a".repeat(64),
+          script_sha256: scriptHash, review_authorization_record_id: reviewReceipt.authorization_record_id,
+          requested_at_utc: "2026-12-21T01:02:03.004Z",
+          host_recorded_at_utc: "2026-12-21T01:02:04.004Z",
+          execution_authorized: false, execution_started: false, execution_enabled: false };
+    respond({
+      protocol: "CLEA-NM", version: 1,
+      message_type: message.message_type === "hello" ? "hello_ack" : "execution_intent_ack",
+      request_id: message.request_id, payload
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.recordExecutionIntent(
+    runtime, "test-build", task, reviewReceipt,
+    "clea-reviewer-12345678-1234-1234-1234-123456789012",
+    "2026-12-21T01:02:03.004Z"
+  );
+  assert.equal(result.recorded, true);
+  assert.equal(result.receipt.execution_authorized, false);
+  assert.deepEqual(sent.map(item => item.message_type), ["hello", "execution_intent_request"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["execution_intent_record"]);
+  assert.equal(sent[1].payload.review_authorization_record_id, reviewReceipt.authorization_record_id);
+  assert.equal(sent[1].payload.script_sha256, scriptHash);
+});
+
+test("Native Messaging rejects execution-intent request when the script differs from Host review receipt", async () => {
+  const task = {
+    protocol: "CLEA", version: "1.0", task_id: "clea-ps-intent-0002",
+    task_type: "command", title: "Inspect Host", executor: "powershell",
+    action: "run_script", parameters: { script: "Get-Date" },
+    metadata: { source_kind: "powershell_code_block" }
+  };
+  const port = createPort(() => { throw new Error("Native Host must not be contacted"); });
+  const client = loadClient({ runtime: { connectNative: () => port } });
+  const result = await client.recordExecutionIntent(
+    { connectNative: () => port }, "test-build", task,
+    { recorded: true, authorization_record_id: "clea-review-record-0001",
+      task_id: task.task_id, request_revision: 1, task_digest: "a".repeat(64),
+      script_sha256: "b".repeat(64) },
+    "reviewer", "2026-12-21T01:02:03.004Z"
+  );
+  assert.equal(result.recorded, false);
+  assert.match(result.error, /NATIVE_EXECUTION_INTENT_SCRIPT_HASH_MISMATCH/);
+});
+
 test("Native Messaging check completes hello and ping without enabling execution", async () => {
   const sent = [];
   const port = createPort((message, respond) => {
