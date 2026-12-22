@@ -159,11 +159,18 @@
                 warning: "最后一个代码块已有执行结果，但任务组会话清理客户端不可用"
               };
             } else {
-              sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
-                browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
-              );
-              if (!sessionCleanup?.closed && sessionCleanup?.error) {
-                sessionCleanup = { ...sessionCleanup, warning: sessionCleanup.error };
+              try {
+                sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+                  browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
+                );
+                if (!sessionCleanup?.closed && sessionCleanup?.error) {
+                  sessionCleanup = { ...sessionCleanup, warning: sessionCleanup.error };
+                }
+              } catch (error) {
+                sessionCleanup = {
+                  closed: false,
+                  warning: error?.message || "任务组会话清理失败"
+                };
               }
             }
           }
