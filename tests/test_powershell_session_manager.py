@@ -272,6 +272,36 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         except Exception as exc:
             errors.append(exc)
 
+    def test_session_close_removes_temp_directory_even_when_process_shutdown_fails(self):
+        class BrokenInput:
+            def write(self, value):
+                raise BrokenPipeError("stdin already closed")
+            def flush(self):
+                raise BrokenPipeError("stdin already closed")
+
+        class BrokenProcess:
+            stdin = BrokenInput()
+            stdout = None
+            stderr = None
+            def poll(self):
+                return None
+            def wait(self, timeout=None):
+                raise TimeoutError("process did not exit")
+            def kill(self):
+                raise OSError("process handle unavailable")
+
+        temp_dir = tempfile.TemporaryDirectory(prefix="clea-ps-session-test-")
+        session = object.__new__(_PowerShellProcessSession)
+        session._closed = False
+        session._job_handle = None
+        session._process = BrokenProcess()
+        session._temp_dir = __import__("pathlib").Path(temp_dir.name)
+        session.close()
+
+        self.assertTrue(session._closed)
+        self.assertFalse(session._temp_dir.exists())
+        temp_dir.cleanup()
+
     def test_session_capacity_is_bounded(self):
         for index in range(4):
             self.execute(f"clea-task-session-{index:02d}", "Write-Output ok")
