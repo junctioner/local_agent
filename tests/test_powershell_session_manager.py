@@ -484,6 +484,25 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertTrue(session._closed)
         self.assertIsNone(session._job_handle)
 
+    def test_session_close_removes_temp_directory_when_job_close_raises(self):
+        temp_dir = tempfile.TemporaryDirectory(prefix="clea-ps-session-job-close-")
+        session = object.__new__(_PowerShellProcessSession)
+        session._closed = False
+        session._job_handle = 456
+        session._process = None
+        session._temp_dir = __import__("pathlib").Path(temp_dir.name)
+
+        with patch(
+            "host.clea_host.application.powershell_session_manager._close_windows_kill_job",
+            side_effect=OSError("CloseHandle failed"),
+        ):
+            session.close()
+
+        self.assertTrue(session._closed)
+        self.assertFalse(session._temp_dir.exists())
+        self.assertIsNone(session._job_handle)
+        temp_dir.cleanup()
+
     def test_session_capacity_is_bounded(self):
         for index in range(4):
             self.execute(f"clea-task-session-{index:02d}", "Write-Output ok")
