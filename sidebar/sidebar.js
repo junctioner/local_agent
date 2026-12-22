@@ -330,16 +330,18 @@ function renderPowerShellQueue(tasks) {
   if (powerShellQueuePosition) powerShellQueuePosition.textContent = current
     ? "1 / " + powerShellQueueTasks.length
     : "0 / 0";
-  if (powershellCommandDraft) powershellCommandDraft.disabled = !current ||
-    current.status !== "pending_confirmation";
-  if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = !current ||
+  // The editor is also an interactive terminal when the captured queue is empty.
+  if (powershellCommandDraft) powershellCommandDraft.disabled = false;
+  if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = Boolean(current) &&
     (current.status !== "pending_confirmation" &&
       !(current.status === "review_approved" && !current.execution_intent?.execution_intent_id));
   if (executePowerShellCommandButton && current?.status === "review_approved") {
     executePowerShellCommandButton.textContent = current.execution_intent?.execution_intent_id
       ? "执行请求已提交 · 等待处理"
       : "重试执行请求";
-  } else if (executePowerShellCommandButton) executePowerShellCommandButton.textContent = "执行当前命令";
+  } else if (executePowerShellCommandButton) {
+    executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令";
+  }
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
   if (powershellComposerStatus) powershellComposerStatus.textContent = "";
@@ -383,11 +385,76 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     }
     return;
   }
-  if (!task || !script.trim()) {
-    if (powershellComposerStatus) powershellComposerStatus.textContent = "当前没有可执行命令或草稿为空";
+  if (!script.trim()) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent = "命令为空";
     return;
   }
   executePowerShellCommandButton.disabled = true;
+  skipPowerShellCommandButton.disabled = true;
+  powershellCommandDraft.disabled = true;
+  if (!task) {
+    // Manual terminal commands become ordinary Host-reviewed tasks in one persistent
+    // terminal session. They do not bypass review, execution-intent, or Host checks.
+    try {
+      const sessionKey = "clea.powershellManualSession";
+      const sessionStored = await browser.storage.local.get(sessionKey);
+      let session = sessionStored[sessionKey];
+      if (!session || typeof session.task_group_id !== "string" ||
+          !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(session.task_group_id) ||
+          !Number.isInteger(session.next_block_sequence) || session.next_block_sequence < 0) {
+        const sessionToken = globalThis.crypto.randomUUID();
+        session = {
+          task_group_id: "clea-ps-group-manual-" + sessionToken,
+          next_block_sequence: 0,
+          created_at: new Date().toISOString()
+        };
+      }
+      const sequence = session.next_block_sequence;
+      const taskId = "clea-manual-" + globalThis.crypto.randomUUID();
+      const codeBlockId = "clea-ps-block-manual-" + globalThis.crypto.randomUUID();
+      const workingDirectory = workingDirectoryInput?.value?.trim() ||
+        DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+      const title = script.trim().split(/\\r?\\n/, 1)[0].slice(0, 120) || "手动 PowerShell 命令";
+      task = {
+        task_key: taskId, task_id: taskId, title, status: "pending_confirmation",
+        source_kind: "powershell_code_block", language: "powershell",
+        task_group_id: session.task_group_id, code_block_id: codeBlockId,
+        block_sequence: sequence, raw: script, manual_terminal_session: true,
+        first_seen_at: new Date().toISOString(), last_seen_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(), state_history: [{
+          from: null, to: "pending_confirmation", at: new Date().toISOString(),
+          details: { source: "manual_terminal" }
+        }],
+        task: {
+          task_type: "command", title, executor: "powershell", action: "run_script",
+          parameters: { script, working_directory: workingDirectory },
+          confirmation: "required", result_mode: "draft",
+          metadata: {
+            source_kind: "powershell_code_block", response_id: "manual-terminal",
+            block_index: sequence, task_group_id: session.task_group_id,
+            code_block_id: codeBlockId, block_sequence: sequence,
+            manual_terminal_session: true
+          }
+        }
+      };
+      const storedTasks = await browser.storage.local.get(TASK_STORAGE_KEY);
+      const tasks = Array.isArray(storedTasks[TASK_STORAGE_KEY]) ? [...storedTasks[TASK_STORAGE_KEY]] : [];
+      tasks.push(task);
+      session.next_block_sequence = sequence + 1;
+      await browser.storage.local.set({
+        [TASK_STORAGE_KEY]: tasks,
+        [sessionKey]: session
+      });
+      activePowerShellQueueTask = task;
+      if (powershellComposerStatus) powershellComposerStatus.textContent = "手动命令已登记；正在提交 Host 审核…";
+    } catch (error) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "创建手动命令任务失败 · " + (error?.message || String(error));
+      powershellCommandDraft.disabled = false;
+      executePowerShellCommandButton.disabled = false;
+      return;
+    }
+  }
   skipPowerShellCommandButton.disabled = true;
   powershellCommandDraft.disabled = true;
   if (powershellComposerStatus) powershellComposerStatus.textContent = "正在保存修改版本并提交审核…";
