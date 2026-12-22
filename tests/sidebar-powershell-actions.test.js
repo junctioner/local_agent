@@ -67,3 +67,13 @@ test("cls and clear persist hidden PowerShell history IDs across sidebar reloads
   assert.ok(source.includes('hiddenPowerShellHistoryTaskIds.has(card.dataset.taskId)'));
   assert.ok(source.includes('changes[POWERSHELL_HIDDEN_HISTORY_KEY]'));
 });
+
+
+test("interrupted PowerShell execution results are recovered before the queue advances", () => {
+  assert.match(source, /NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY/);
+  assert.match(source, /void recoverPowerShellExecutionResults\(tasks\)/);
+  assert.match(source, /POWERSHELL_RESULT_RECOVERY_RETRY_MS/);
+  assert.match(source, /执行结果未知；为防止重复执行，队列已暂停/);
+  assert.match(source, /Host 尚未找到执行记录；不会自动重放/);
+  assert.match(source, /!\["completed", "failed", "timed_out"\]\.includes\(task\.host_execution_result\?\.status\)/);
+});
