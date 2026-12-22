@@ -898,3 +898,65 @@ test("Host generation identity survives a background module restart", async () =
   assert.equal(storageData["clea.hostSessionIdentity"].host_instance_id, "persistent-host-two");
   assert.equal(storageData["clea.hostSessionIdentity"].generation, 2);
 });
+
+
+test("Host identity hydration falls back to a valid sidebar snapshot when the primary record is malformed", async () => {
+  const storageData = {
+    "clea.hostSessionIdentity": { host_instance_id: "", generation: 0 },
+    "clea.hostSessionState": {
+      connected: false, host_instance_id: "legacy-valid-host", generation: 7,
+      powershell_context_preserved: null
+    }
+  };
+  const storage = {
+    async get(keys) {
+      return Object.fromEntries(keys.filter(key =>
+        Object.prototype.hasOwnProperty.call(storageData, key)
+      ).map(key => [key, storageData[key]]));
+    },
+    async set(values) { Object.assign(storageData, values); }
+  };
+  const runtime = { connectNative: () => createPort((message, respond) => {
+    respond({ protocol: "CLEA-NM", version: 1,
+      message_type: message.message_type === "hello" ? "hello_ack" : "pong",
+      request_id: message.request_id,
+      payload: message.message_type === "hello"
+        ? { selected_version: 1, host_version: "0.4.0",
+            host_instance_id: "legacy-valid-host",
+            capabilities: message.payload.requested_capabilities,
+            execution_enabled: false }
+        : { host_uptime_seconds: 1, execution_enabled: false }
+    });
+  }) };
+  const result = await loadClient({ runtime, storage: { local: storage } })
+    .check(runtime, "test-build");
+  assert.equal(result.connected, true);
+  assert.equal(result.host_session.generation, 7);
+  assert.equal(result.host_session.powershell_context_preserved, true);
+  assert.equal(storageData["clea.hostSessionIdentity"].generation, 7);
+});
+
+test("Host identity storage failures do not block the authoritative Host handshake", async () => {
+  const storage = {
+    async get() { throw new Error("storage read unavailable"); },
+    async set() { throw new Error("storage write unavailable"); }
+  };
+  const runtime = { connectNative: () => createPort((message, respond) => {
+    respond({ protocol: "CLEA-NM", version: 1,
+      message_type: message.message_type === "hello" ? "hello_ack" : "pong",
+      request_id: message.request_id,
+      payload: message.message_type === "hello"
+        ? { selected_version: 1, host_version: "0.4.0",
+            host_instance_id: "storage-unavailable-host",
+            capabilities: message.payload.requested_capabilities,
+            execution_enabled: false }
+        : { host_uptime_seconds: 1, execution_enabled: false }
+    });
+  }) };
+  const client = loadClient({ runtime, storage: { local: storage } });
+  const result = await client.check(runtime, "test-build");
+  assert.equal(result.connected, true);
+  assert.equal(result.host_session.host_instance_id, "storage-unavailable-host");
+  assert.equal(result.host_session.generation, 1);
+  assert.equal(result.host_session.powershell_context_preserved, null);
+});
