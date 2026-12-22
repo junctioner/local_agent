@@ -29,6 +29,29 @@
   ];
   let sharedPort = null;
   let sharedPortPromise = null;
+  let lastHostInstanceId = null;
+  let hostGeneration = 0;
+  let hostSessionState = Object.freeze({
+    connected: false, host_instance_id: null, host_version: null,
+    generation: 0, powershell_context_preserved: null
+  });
+  const hostSessionListeners = new Set();
+
+  function publishHostSession(event) {
+    for (const listener of Array.from(hostSessionListeners)) {
+      try { listener(Object.freeze({ ...event })); } catch {}
+    }
+  }
+
+  function getHostSessionState() {
+    return { ...hostSessionState };
+  }
+
+  function onHostSessionChanged(listener) {
+    if (typeof listener !== "function") throw new TypeError("HOST_SESSION_LISTENER_INVALID");
+    hostSessionListeners.add(listener);
+    return () => hostSessionListeners.delete(listener);
+  }
 
   function getPortState(port) {
     let state = portStates.get(port);
@@ -65,7 +88,17 @@
       for (const pending of Array.from(state.pending.values())) {
         pending.finish(new Error("NATIVE_HOST_DISCONNECTED: " + detail));
       }
-      if (sharedPort === port) sharedPort = null;
+      if (sharedPort === port) {
+        sharedPort = null;
+        powershellGroupPorts.clear();
+        hostSessionState = Object.freeze({
+          ...hostSessionState, connected: false, powershell_context_preserved: null
+        });
+        publishHostSession({
+          type: "host_disconnected", ...getHostSessionState(),
+          reason: "native_host_disconnected"
+        });
+      }
     });
     return state;
   }
@@ -139,6 +172,34 @@
         state.hostInstanceId = hello.payload.host_instance_id;
         state.capabilities = capabilities.slice();
         state.handshaken = true;
+
+        const previousHostInstanceId = lastHostInstanceId;
+        const hostChanged = previousHostInstanceId !== null &&
+          previousHostInstanceId !== state.hostInstanceId;
+        if (previousHostInstanceId === null || hostChanged) hostGeneration += 1;
+        lastHostInstanceId = state.hostInstanceId;
+        hostSessionState = Object.freeze({
+          connected: true,
+          host_instance_id: state.hostInstanceId,
+          host_version: state.hostVersion,
+          generation: hostGeneration,
+          powershell_context_preserved: previousHostInstanceId === null
+            ? null : !hostChanged
+        });
+        if (hostChanged) {
+          // Cached task-group ports belong to the previous Host generation.
+          // Never let a later block reuse them after a Host restart.
+          powershellGroupPorts.clear();
+          publishHostSession({
+            type: "host_generation_changed",
+            previous_host_instance_id: previousHostInstanceId,
+            ...getHostSessionState(),
+            powershell_context_preserved: false,
+            reason: "native_host_instance_changed"
+          });
+        } else if (previousHostInstanceId === null) {
+          publishHostSession({ type: "host_connected", ...getHostSessionState() });
+        }
         return port;
       } catch (error) {
         if (port) {
@@ -193,6 +254,7 @@
         connected: true,
         host_version: helloAck.payload.host_version || "unknown",
         host_instance_id: helloAck.payload.host_instance_id || null,
+        host_session: getHostSessionState(),
         capabilities: helloAck.payload.capabilities,
         host_uptime_seconds: pong.payload.host_uptime_seconds,
         execution_enabled: false
@@ -453,12 +515,18 @@
             result.session_context.block_sequence !== sessionContext.block_sequence))) {
         throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
       }
-      return { executed: true, result };
+      return {
+        executed: true, result,
+        host_session: getHostSessionState()
+      };
     } catch (error) {
       if (groupId && port && powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
       /* Keep the global Native Host connection alive after command errors. */
-      return { executed: false, stage: "handshake_or_execute",
-        error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
+      return {
+        executed: false, stage: "handshake_or_execute",
+        error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED",
+        host_session: getHostSessionState()
+      };
     } finally {
       /* The global Native Host connection outlives individual commands. */
     }
@@ -725,5 +793,9 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult, queryPowerShellExecutionResult });
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({
+    HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent,
+    executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult,
+    queryPowerShellExecutionResult, getHostSessionState, onHostSessionChanged
+  });
 })();

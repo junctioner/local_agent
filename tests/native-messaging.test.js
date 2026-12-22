@@ -805,3 +805,53 @@ test("PowerShell Host restart reconnects with a new generation and never replays
   assert.equal(secondSent[0].payload.extension_build, "test-build");
   assert.equal(secondSent[1].payload.task_id, "clea-task-after-restart");
 });
+
+
+test("Host generation changes are published and invalidate the previous PowerShell context", async () => {
+  let connects = 0;
+  const ports = [];
+  const runtime = { connectNative: () => {
+    connects += 1;
+    const hostId = connects === 1 ? "generation-host-one" : "generation-host-two";
+    const port = createPort((message, respond) => {
+      if (message.message_type === "hello") {
+        respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack",
+          request_id: message.request_id, payload: {
+            selected_version: 1, host_version: "0.4.0", host_instance_id: hostId,
+            capabilities: ALL_CAPABILITIES, execution_enabled: false
+          } });
+      } else {
+        respond({ protocol: "CLEA-NM", version: 1, message_type: "pong",
+          request_id: message.request_id,
+          payload: { host_uptime_seconds: 1, execution_enabled: false } });
+      }
+    });
+    ports.push(port);
+    return port;
+  }};
+  const client = loadClient({ runtime });
+  const events = [];
+  const unsubscribe = client.onHostSessionChanged(event => events.push(event));
+  const first = await client.check(runtime, "test-build");
+  assert.equal(first.connected, true);
+  assert.equal(first.host_session.generation, 1);
+  assert.equal(first.host_session.powershell_context_preserved, null);
+  assert.equal(client.getHostSessionState().host_instance_id, "generation-host-one");
+
+  ports[0].disconnect();
+  assert.equal(client.getHostSessionState().connected, false);
+  const second = await client.check(runtime, "test-build");
+  assert.equal(second.connected, true);
+  assert.equal(second.host_instance_id, "generation-host-two");
+  assert.equal(second.host_session.generation, 2);
+  assert.equal(second.host_session.powershell_context_preserved, false);
+  assert.equal(client.getHostSessionState().connected, true);
+
+  const changed = events.find(event => event.type === "host_generation_changed");
+  assert.ok(changed);
+  assert.equal(changed.previous_host_instance_id, "generation-host-one");
+  assert.equal(changed.host_instance_id, "generation-host-two");
+  assert.equal(changed.powershell_context_preserved, false);
+  assert.equal(connects, 2);
+  unsubscribe();
+});
