@@ -660,21 +660,39 @@ class PowerShellSessionManager:
                 )
                 self._initial_working_directory = os.path.abspath(working_directory)
 
+            execution_started = time.monotonic()
             try:
                 result = session.execute(command_script, timeout_seconds)
             except Exception as exc:
-                # A dead interpreter is replaced, but the failing command is
-                # never replayed automatically.
-                if getattr(exc, "code", None) in {
-                    "POWERSHELL_SESSION_NOT_RUNNING", "POWERSHELL_SESSION_EXITED"
-                }:
+                # The command was dispatched but no trustworthy completion
+                # result exists. Replace the interpreter, record this attempt
+                # as failed, advance the group sequence, and never replay it.
+                try:
                     self._restart_session(working_directory)
-                if task_group_id is None:
-                    with self._condition:
+                except PowerShellSessionError as restart_error:
+                    if restart_error.code == "POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN":
+                        raise
+                error_code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
+                with self._condition:
+                    self._blocks_executed += 1
+                    if task_group_id is not None:
+                        self._group_sequences[group_id] = block_sequence + 1
+                    result = {
+                        "status": "failed", "exit_code": 1,
+                        "stdout": "", "stderr": error_code,
+                        "duration_ms": int((time.monotonic() - execution_started) * 1000),
+                        "session_alive": self._session is not None,
+                        "session_restarted": self._session is not None,
+                        ("task_group_id" if task_group_id is not None else "task_id"): group_id,
+                        "session_reused": self._blocks_executed > 1,
+                        "blocks_executed": self._blocks_executed,
+                        "session_scope": "global",
+                    }
+                    if task_id is not None and task_group_id is None:
                         if self._active_group == group_id:
                             self._active_group = None
                             self._condition.notify_all()
-                raise
+                return result
 
             with self._condition:
                 self._blocks_executed += 1
