@@ -106,7 +106,8 @@
           reviewedAt = persisted.receipt.reviewed_at_utc;
           hostTaskReceipt = persisted.task_receipt || null;
         }
-        const nextStatus = decision === "approve" ? "review_approved" : "rejected";
+        const nextStatus = decision === "approve" ? "review_approved"
+          : decision === "skip" ? "skipped" : "rejected";
         const moved = transition(task, nextStatus, {
           actor: "user", action: "manual_review", decision, execution_started: false
         });
