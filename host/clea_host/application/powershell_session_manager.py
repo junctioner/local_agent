@@ -260,6 +260,7 @@ class PowerShellSessionManager:
         self._idle_seconds = idle_seconds
         self._max_sessions = max_sessions
         self._sessions: dict[str, dict] = {}
+        self._closing_sessions: set[str] = set()
         self._lock = threading.RLock()
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
@@ -276,6 +277,8 @@ class PowerShellSessionManager:
         normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
         with self._lock:
             self._expire_idle_locked()
+            if task_id in self._closing_sessions:
+                raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
             entry = self._sessions.get(task_id)
             if entry is None:
                 if len(self._sessions) >= self._max_sessions:
@@ -321,12 +324,22 @@ class PowerShellSessionManager:
     def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
         """Close exactly one response/task-group session after its final block."""
         with self._lock:
-            entry = self._sessions.pop(task_group_id, None)
-        if entry is not None:
-            # Wait for an in-flight block to finish before disposing its interpreter.
+            entry = self._sessions.get(task_group_id)
+            if entry is None:
+                return {"closed": False, "task_group_id": task_group_id, "reason": reason}
+            self._closing_sessions.add(task_group_id)
+        try:
+            # Keep the group marked as closing while waiting for an in-flight block.
+            # New blocks must not create a replacement session during this window.
             with entry["execution_lock"]:
+                with self._lock:
+                    if self._sessions.get(task_group_id) is entry:
+                        self._sessions.pop(task_group_id, None)
                 entry["session"].close()
-        return {"closed": entry is not None, "task_group_id": task_group_id, "reason": reason}
+            return {"closed": True, "task_group_id": task_group_id, "reason": reason}
+        finally:
+            with self._lock:
+                self._closing_sessions.discard(task_group_id)
 
     def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
         """Backward-compatible alias for legacy task-scoped sessions."""
@@ -347,14 +360,39 @@ class PowerShellSessionManager:
         expired = [task_id for task_id, entry in self._sessions.items()
                    if now - entry["last_used"] >= self._idle_seconds]
         for task_id in expired:
-            self._close_locked(task_id, "idle_timeout")
+            entry = self._sessions.get(task_id)
+            if entry is None:
+                continue
+            # Never wait for an execution lock while holding the manager lock:
+            # an executing block needs that manager lock to publish its result.
+            # A busy session is checked again on the next manager operation.
+            if not entry["execution_lock"].acquire(blocking=False):
+                continue
+            try:
+                if (self._sessions.get(task_id) is entry and
+                        now - entry["last_used"] >= self._idle_seconds):
+                    self._sessions.pop(task_id, None)
+                    entry["session"].close()
+            finally:
+                entry["execution_lock"].release()
 
     def close_all(self, reason: str = "host_shutdown") -> int:
         with self._lock:
-            task_ids = list(self._sessions)
-            for task_id in task_ids:
-                self._close_locked(task_id, reason)
-            return len(task_ids)
+            entries = list(self._sessions.items())
+            self._closing_sessions.update(task_id for task_id, _ in entries)
+        closed = 0
+        try:
+            for task_id, entry in entries:
+                with entry["execution_lock"]:
+                    with self._lock:
+                        if self._sessions.get(task_id) is entry:
+                            self._sessions.pop(task_id, None)
+                    entry["session"].close()
+                    closed += 1
+        finally:
+            with self._lock:
+                self._closing_sessions.difference_update(task_id for task_id, _ in entries)
+        return closed
 
     def snapshot(self) -> list[dict]:
         with self._lock:
