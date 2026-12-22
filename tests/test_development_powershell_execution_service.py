@@ -83,6 +83,32 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertTrue(result["execution_verified"])
         self.assertFalse(result["execution_enabled"])
 
+    def test_legacy_single_block_task_also_uses_global_session_manager(self):
+        class RecordingSessionManager:
+            def __init__(self):
+                self.calls = []
+
+            def execute_block(self, **kwargs):
+                self.calls.append(kwargs)
+                return {
+                    "status": "completed", "exit_code": 0, "stdout": "global-session",
+                    "stderr": "", "duration_ms": 1, "session_alive": True,
+                    "session_reused": True, "blocks_executed": 5,
+                }
+
+        manager = RecordingSessionManager()
+        service = DevelopmentPowerShellExecutionService(
+            uow_factory=self.runtime._write_uow_factory,
+            runner=lambda *args: self.fail("production path must not use one-shot runner"),
+            session_manager=manager,
+        )
+        result = service.execute(**self.request())
+        self.assertEqual(len(manager.calls), 1)
+        self.assertEqual(manager.calls[0]["task_id"], self.task["task_id"])
+        self.assertNotIn("task_group_id", manager.calls[0])
+        self.assertEqual(result["stdout"], "global-session")
+        self.assertEqual(result["session_scope"], "global")
+
     def test_session_context_is_checked_against_digest_bound_task_metadata(self):
         context = {
             "task_group_id": "clea-ps-group-response-12345678",
