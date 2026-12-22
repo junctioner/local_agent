@@ -232,6 +232,71 @@ def _create_windows_kill_job(process: subprocess.Popen) -> int | None:
     return int(job)
 
 
+
+def _resume_suspended_windows_process(process: subprocess.Popen) -> None:
+    """Resume the sole primary thread after the process has entered its Job Object.
+
+    Popen does not expose the primary thread handle. CREATE_SUSPENDED guarantees
+    that user code has not run, so Toolhelp must report exactly the initial
+    thread. Any ambiguity fails closed and the caller terminates the process.
+    """
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class THREADENTRY32(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ThreadID", wintypes.DWORD),
+            ("th32OwnerProcessID", wintypes.DWORD),
+            ("tpBasePri", wintypes.LONG),
+            ("tpDeltaPri", wintypes.LONG),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.Thread32First.argtypes = [wintypes.HANDLE, ctypes.POINTER(THREADENTRY32)]
+    kernel32.Thread32First.restype = wintypes.BOOL
+    kernel32.Thread32Next.argtypes = [wintypes.HANDLE, ctypes.POINTER(THREADENTRY32)]
+    kernel32.Thread32Next.restype = wintypes.BOOL
+    kernel32.OpenThread.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenThread.restype = wintypes.HANDLE
+    kernel32.ResumeThread.argtypes = [wintypes.HANDLE]
+    kernel32.ResumeThread.restype = wintypes.DWORD
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x00000004, 0)  # TH32CS_SNAPTHREAD
+    invalid_handle = ctypes.c_void_p(-1).value
+    if not snapshot or snapshot == invalid_handle:
+        raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+    thread_handle = None
+    try:
+        entry = THREADENTRY32()
+        entry.dwSize = ctypes.sizeof(THREADENTRY32)
+        thread_ids = []
+        found = kernel32.Thread32First(snapshot, ctypes.byref(entry))
+        while found:
+            if int(entry.th32OwnerProcessID) == int(process.pid):
+                thread_ids.append(int(entry.th32ThreadID))
+            found = kernel32.Thread32Next(snapshot, ctypes.byref(entry))
+        if len(thread_ids) != 1:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+        thread_handle = kernel32.OpenThread(0x0002, False, thread_ids[0])
+        if not thread_handle:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+        previous_suspend_count = kernel32.ResumeThread(thread_handle)
+        if previous_suspend_count != 1:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+    finally:
+        if thread_handle:
+            kernel32.CloseHandle(thread_handle)
+        kernel32.CloseHandle(snapshot)
+
 def _close_windows_kill_job(job_handle: int | None) -> None:
     if job_handle is None or os.name != "nt":
         return
@@ -286,15 +351,19 @@ class _PowerShellProcessSession:
                 "Invoke-Expression $__cleaCommand } "
                 "catch { [Console]::Error.WriteLine($_.ToString()) } }"
             )
+            creationflags = flags | (0x00000004 if os.name == "nt" else 0)  # CREATE_SUSPENDED
             self._process = subprocess.Popen(
                 [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
                  "-Command", control_loop],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="ascii", errors="strict", bufsize=1,
-                shell=False, cwd=working_directory, creationflags=flags,
+                shell=False, cwd=working_directory, creationflags=creationflags,
                 start_new_session=(os.name != "nt"),
             )
+            # On Windows the primary thread remains suspended until containment
+            # succeeds. No PowerShell code can execute before Job assignment.
             self._job_handle = _create_windows_kill_job(self._process)
+            _resume_suspended_windows_process(self._process)
         except Exception:
             process = getattr(self, "_process", None)
             if process is not None and process.poll() is None:
