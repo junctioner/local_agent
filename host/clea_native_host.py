@@ -576,7 +576,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         if session.task_intake_runtime is None and session.create_task_intake_runtime:
             try:
                 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
-                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path(), powershell_session_manager=session.powershell_session_manager)
             except Exception:
                 return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
         if session.task_intake_runtime is None:
@@ -626,7 +626,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         if session.task_intake_runtime is None and session.create_task_intake_runtime:
             try:
                 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
-                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path(), powershell_session_manager=session.powershell_session_manager)
             except Exception:
                 return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
         if session.task_intake_runtime is None:
@@ -705,7 +705,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         if session.task_intake_runtime is None and session.create_task_intake_runtime:
             try:
                 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
-                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path(), powershell_session_manager=session.powershell_session_manager)
             except Exception:
                 return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
         if session.task_intake_runtime is None:
