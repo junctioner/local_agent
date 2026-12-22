@@ -94,6 +94,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
                     "status": "completed", "exit_code": 0, "stdout": "global-session",
                     "stderr": "", "duration_ms": 1, "session_alive": True,
                     "session_reused": True, "blocks_executed": 5,
+                    "session_scope": "global",
                 }
 
         manager = RecordingSessionManager()
