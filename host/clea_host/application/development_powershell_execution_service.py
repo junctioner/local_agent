@@ -56,7 +56,9 @@ class DevelopmentPowerShellExecutionService:
                     stderr TEXT NOT NULL DEFAULT '',
                     started_at_utc TEXT NOT NULL,
                     finished_at_utc TEXT,
-                    duration_ms INTEGER
+                    duration_ms INTEGER,
+                    host_pid INTEGER,
+                    host_creation_time INTEGER
                 ) STRICT
             """)
             columns = {row["name"] for row in uow.connection.execute(
@@ -65,6 +67,14 @@ class DevelopmentPowerShellExecutionService:
             if "duration_ms" not in columns:
                 uow.connection.execute(
                     "ALTER TABLE development_execution_attempts ADD COLUMN duration_ms INTEGER"
+                )
+            if "host_pid" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN host_pid INTEGER"
+                )
+            if "host_creation_time" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN host_creation_time INTEGER"
                 )
             uow.commit()
 
@@ -128,6 +138,11 @@ class DevelopmentPowerShellExecutionService:
                     Path(temp_path).unlink(missing_ok=True)
                 except OSError:
                     pass
+
+    @staticmethod
+    def _host_process_creation_time() -> int | None:
+        from .powershell_session_manager import _process_creation_time
+        return _process_creation_time(os.getpid())
 
     def execute(self, *, task_id: str, request_revision: int, task_digest: str,
                 script_sha256: str, review_authorization_record_id: str,
@@ -229,10 +244,11 @@ class DevelopmentPowerShellExecutionService:
                 """INSERT INTO development_execution_attempts
                    (attempt_id,task_id,request_revision,execution_intent_id,
                     authorization_record_id,task_digest,script_sha256,permit_kind,
-                    status,started_at_utc)
-                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?)""",
+                    status,started_at_utc,host_pid,host_creation_time)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
                 (attempt_id, task_id, request_revision, execution_intent_id,
-                 review_authorization_record_id, task_digest, script_sha256, now)
+                 review_authorization_record_id, task_digest, script_sha256, now,
+                 os.getpid(), self._host_process_creation_time())
             )
             uow.commit()
 
