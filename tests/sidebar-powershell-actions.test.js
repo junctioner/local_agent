@@ -9,7 +9,7 @@ test("PowerShell execution is driven by the persistent editable command queue", 
   assert.match(source, /function renderPowerShellQueue\(tasks\)/);
   assert.match(source, /const current = powerShellQueueTasks\[0\] \|\| null/);
   assert.match(source, /powershellCommandDraft\.value = current\?\.task\?\.parameters\?\.script \|\| current\?\.raw \|\| ""/);
-  assert.match(source, /executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令"/);
+  assert.ok(source.includes('executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令"'));
   assert.match(source, /skipPowerShellCommandButton/);
 });
 
