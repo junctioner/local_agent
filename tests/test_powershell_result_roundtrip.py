@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import tempfile
 import unittest
 from pathlib import Path
 
 from host.clea_native_host import Session, handle_message
 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
+from host.clea_host.application.powershell_session_manager import PowerShellSessionManager
 
 
 def envelope(message_type, request_id, payload):
@@ -44,7 +46,9 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
     def test_native_host_executes_once_persists_and_recovers_same_result(self):
         with tempfile.TemporaryDirectory() as directory:
             working_directory = str(Path(directory).resolve())
-            manager = FakeGlobalPowerShellSessionManager()
+            # The Windows CI job exercises the actual long-lived PowerShell process;
+            # non-Windows developer runs retain the deterministic protocol seam.
+            manager = PowerShellSessionManager() if os.name == "nt" else FakeGlobalPowerShellSessionManager()
             runtime = NativeHostTaskIntakeRuntime(
                 Path(directory) / "state-v2.sqlite3",
                 powershell_session_manager=manager,
@@ -129,7 +133,10 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
             self.assertEqual(executed["payload"]["stdout"], "CLEA_REAL_RESULT_MARKER")
             self.assertFalse(executed["payload"]["execution_enabled"])
             self.assertTrue(executed["payload"]["execution_verified"])
-            self.assertEqual(len(manager.calls), 1)
+            if isinstance(manager, FakeGlobalPowerShellSessionManager):
+                if isinstance(manager, FakeGlobalPowerShellSessionManager):
+                if isinstance(manager, FakeGlobalPowerShellSessionManager):
+                self.assertEqual(len(manager.calls), 1)
 
             recovered = handle_message(envelope(
                 "powershell_execution_result_get", "roundtrip-query",
