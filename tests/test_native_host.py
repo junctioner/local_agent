@@ -134,6 +134,20 @@ class NativeHostProtocolTests(unittest.TestCase):
         self.assertEqual(second["message_type"], "pong")
         self.assertEqual(stderr.getvalue(), "")
 
+    def test_serve_prew warms_and_closes_one_global_powershell_manager(self):
+        manager = type("Manager", (), {
+            "close_all": unittest.mock.MagicMock(return_value=1)
+        })()
+        with patch(
+            "host.clea_host.application.powershell_session_manager.PowerShellSessionManager",
+            return_value=manager,
+        ) as factory:
+            result = serve(io.BytesIO(), io.BytesIO(), io.StringIO())
+
+        self.assertEqual(result, 0)
+        factory.assert_called_once()
+        manager.close_all.assert_called_once_with("host_shutdown")
+
     def test_no_task_execution_capability_is_advertised(self):
         session = Session()
         response = handle_message(self.hello(), session)
