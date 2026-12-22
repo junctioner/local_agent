@@ -103,6 +103,18 @@
           return { error: { code: "HOST_EXECUTION_INTENT_PERSIST_FAILED",
             message: persisted?.error || "Host 未确认执行请求；任务状态未改变" } };
         }
+        // Persist the one-shot intent before dispatch. If the extension stops after
+        // Host execution starts, the next sidebar load can recover by this receipt.
+        tasks[index] = {
+          ...task,
+          execution_intent: persisted.receipt,
+          execution_permit_kind: "development_temporary",
+          execution_authorized: false,
+          execution_started: false,
+          execution_enabled: false
+        };
+        await browser.storage.local.set({ "clea.protocolTasks": tasks });
+
         const sessionContext = blockIdentity.present ? {
           task_group_id: blockIdentity.task_group_id,
           code_block_id: blockIdentity.code_block_id,
@@ -114,35 +126,31 @@
           execution = await nativeMessaging.executeDevelopmentPowerShell(
             browser.runtime, extensionBuild, persisted.receipt, sessionContext
           );
-          executionResult = execution?.result && typeof execution.result === "object"
-            ? { ...execution.result }
-            : {
-                status: "failed",
-                error: execution?.error || "Host 未返回 PowerShell 执行结果"
-              };
-          if (!execution?.executed || executionResult.status !== "completed") {
-            executionResult.status = "failed";
-            executionResult.error = executionResult.error || execution?.error ||
-              "PowerShell 命令执行失败";
+          if (execution?.executed && execution.result &&
+              ["completed", "failed", "timed_out"].includes(execution.result.status)) {
+            executionResult = { ...execution.result };
+          } else {
+            // A lost/invalid acknowledgement is not proof that execution failed.
+            // Keep the queue blocked until the durable Host attempt is queried.
+            executionResult = {
+              status: "unknown",
+              error: execution?.error || "Host 执行结果尚未确认"
+            };
           }
         } catch (error) {
           executionResult = {
-            status: "failed",
-            error: error?.message || "PowerShell 执行通信异常"
+            status: "unknown",
+            error: error?.message || "PowerShell 执行通信中断；结果尚未确认"
           };
         }
 
-        // Any returned execution outcome is terminal for this queue item.
-        // A failed command is retained in history but must not block later commands.
+        // Only a Host-confirmed terminal result advances this queue item.
         tasks[index] = {
-          ...task,
-          execution_intent: persisted.receipt,
-          execution_permit_kind: "development_temporary",
-          execution_authorized: false,
+          ...tasks[index],
           execution_started: true,
-          execution_enabled: false,
           host_execution_result: executionResult,
-          execution_outcome: executionResult.status === "completed" ? "succeeded" : "failed"
+          execution_outcome: executionResult.status === "completed" ? "succeeded"
+            : ["failed", "timed_out"].includes(executionResult.status) ? "failed" : "unknown"
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
 
@@ -151,7 +159,8 @@
         let sessionCleanup = null;
         // A manually operated terminal is intentionally long-lived across individual
         // commands; its session expires through the Host's normal idle-session policy.
-        if (blockIdentity.present && task.manual_terminal_session !== true) {
+        if (blockIdentity.present && task.manual_terminal_session !== true &&
+            ["completed", "failed", "timed_out"].includes(executionResult.status)) {
           const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
           const finalSequence = groupBlocks.reduce((max, item) =>
             Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
