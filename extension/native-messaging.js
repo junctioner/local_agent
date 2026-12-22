@@ -111,8 +111,10 @@
   }
 
   async function getSharedPort(runtime, extensionBuild, timeoutMs = 7000) {
-    if (sharedPort && !getPortState(sharedPort).closed) return sharedPort;
+    // While the first connection is handshaking, every concurrent caller must
+    // await that same promise rather than sending a second hello prematurely.
     if (sharedPortPromise) return sharedPortPromise;
+    if (sharedPort && !getPortState(sharedPort).closed) return sharedPort;
     sharedPortPromise = (async () => {
       let port;
       try {
