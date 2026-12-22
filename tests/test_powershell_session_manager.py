@@ -280,6 +280,34 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertFalse(self.created[0].closed)
         self.assertEqual(len(self.manager.snapshot()), 1)
 
+    def test_cancelling_waiting_group_unblocks_it_with_closed_error(self):
+        active = "clea-ps-group-active-12345678"
+        waiting = "clea-ps-group-waiting-12345678"
+        self.manager.execute_block(
+            task_group_id=active, block_sequence=0, script="Write-Output active",
+            working_directory=self.temp.name,
+        )
+        errors = []
+        worker = threading.Thread(target=lambda: self._capture_thread_error(
+            errors, lambda: self.manager.execute_block(
+                task_group_id=waiting, block_sequence=0, script="Write-Output waiting",
+                working_directory=self.temp.name,
+            )
+        ))
+        worker.start()
+        deadline = time.monotonic() + 2
+        while waiting not in self.manager._waiting_groups and time.monotonic() < deadline:
+            time.sleep(0.005)
+        self.assertIn(waiting, self.manager._waiting_groups)
+
+        self.manager.close_group(waiting, "task_group_cancelled")
+        worker.join(3)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], PowerShellSessionError)
+        self.assertEqual(errors[0].code, "POWERSHELL_SESSION_CLOSED")
+        self.manager.close_group(active)
+
     def test_working_directory_is_selected_once_and_then_context_is_preserved(self):
         self.execute("clea-task-session-04", "Set-Location .")
         other_directory = os.path.dirname(self.temp.name)
