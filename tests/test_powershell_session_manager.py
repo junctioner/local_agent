@@ -223,7 +223,7 @@ class WindowsJobObjectTests(unittest.TestCase):
             self.addCleanup(shutil.rmtree, session._temp_dir, True)
             creationflags = popen.call_args.kwargs["creationflags"]
             self.assertTrue(
-                creationflags & subprocess.CREATE_SUSPENDED,
+                creationflags & 0x00000004,
                 "PowerShell must be created suspended on Windows",
             )
             self.assertEqual(events, ["create", "assign", "resume"])
