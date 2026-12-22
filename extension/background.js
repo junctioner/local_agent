@@ -6,7 +6,21 @@ const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
 const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
+const HOST_SESSION_STORAGE_KEY = "clea.hostSessionState";
 let writeQueue = Promise.resolve();
+
+// Publish Native Host lifecycle changes to extension storage so the sidebar can
+// render the same global session snapshot without opening another Native Host port.
+globalThis.CLEA_NATIVE_MESSAGING.onHostSessionChanged(event => {
+  const snapshot = globalThis.CLEA_NATIVE_MESSAGING.getHostSessionState();
+  browser.storage.local.set({
+    [HOST_SESSION_STORAGE_KEY]: {
+      ...snapshot,
+      event_type: event?.type || "host_session_changed",
+      event_at: new Date().toISOString()
+    }
+  }).catch(error => console.error("CLEA Host session state persistence failed", error));
+});
 
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
 

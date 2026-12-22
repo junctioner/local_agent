@@ -291,3 +291,9 @@ header{padding-bottom:6px}
 #powershell-path-prompt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #powershell-queue-position{flex:none;white-space:nowrap}
 #powershell-command-draft{min-height:38px;max-height:80px;height:38px;resize:vertical}
+
+
+/* Global Native Host lifecycle indicator; informational only, never an execution control. */
+.powershell-host-status{padding:5px 10px;background:#172033;color:#a5b4c7;border:1px solid #263244;border-top:0;font:10px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.powershell-host-status[data-state="connected"]{color:#86efac}
+.powershell-host-status[data-state="disconnected"]{color:#fca5a5}

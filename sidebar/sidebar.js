@@ -293,6 +293,30 @@ const executePowerShellCommandButton = document.getElementById("execute-powershe
 const skipPowerShellCommandButton = document.getElementById("skip-powershell-command");
 const powerShellCurrentLabel = document.getElementById("powershell-current-label");
 const powerShellQueuePosition = document.getElementById("powershell-queue-position");
+const powerShellHostStatus = document.getElementById("powershell-host-status");
+const HOST_SESSION_STORAGE_KEY = "clea.hostSessionState";
+
+function renderHostSessionState(state) {
+  if (!powerShellHostStatus) return;
+  if (!state || typeof state !== "object") {
+    powerShellHostStatus.textContent = "Native Host · 尚未连接";
+    powerShellHostStatus.dataset.state = "unknown";
+    return;
+  }
+  const generation = Number.isInteger(state.generation) ? state.generation : 0;
+  const instance = typeof state.host_instance_id === "string" && state.host_instance_id
+    ? " · 实例 " + state.host_instance_id.slice(0, 12) : "";
+  if (state.connected === true) {
+    const context = state.powershell_context_preserved === true ? "上下文已保留"
+      : state.powershell_context_preserved === false ? "上下文未保留" : "上下文状态未知";
+    powerShellHostStatus.textContent = "Native Host · 已连接 · 代际 " + generation + instance + " · " + context;
+    powerShellHostStatus.dataset.state = "connected";
+  } else {
+    const event = state.event_type === "host_disconnected" ? "连接已断开" : "当前未连接";
+    powerShellHostStatus.textContent = "Native Host · " + event + " · 最近代际 " + generation + instance;
+    powerShellHostStatus.dataset.state = "disconnected";
+  }
+}
 let activePowerShellQueueTask = null;
 let powerShellQueueTasks = [];
 const powerShellResultRecoveryInFlight = new Set();
@@ -1497,8 +1521,9 @@ async function load() {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
       PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY,
-      POWERSHELL_HIDDEN_HISTORY_KEY
+      POWERSHELL_HIDDEN_HISTORY_KEY, HOST_SESSION_STORAGE_KEY
     ]);
+    renderHostSessionState(stored[HOST_SESSION_STORAGE_KEY]);
     hiddenPowerShellHistoryTaskIds.clear();
     for (const taskId of Array.isArray(stored[POWERSHELL_HIDDEN_HISTORY_KEY])
       ? stored[POWERSHELL_HIDDEN_HISTORY_KEY] : []) {
@@ -1535,6 +1560,7 @@ async function load() {
 // 监听本地存储变化，让后台新写入的响应和协议结果即时反映到侧边栏。
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes[HOST_SESSION_STORAGE_KEY]) renderHostSessionState(changes[HOST_SESSION_STORAGE_KEY].newValue);
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
   if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
   if (changes[RESPONSE_FLOW_DIAGNOSTIC_KEY]) renderResponseFlowDiagnostics(changes[RESPONSE_FLOW_DIAGNOSTIC_KEY].newValue || []);
