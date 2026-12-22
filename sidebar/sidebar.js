@@ -407,14 +407,26 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     // terminal session. They do not bypass review, execution-intent, or Host checks.
     try {
       const sessionKey = "clea.powershellManualSession";
+      const hostCheck = await browser.runtime.sendMessage(
+        messageContract.request(messageContract.TYPES.NATIVE_HOST_CHECK)
+      );
+      if (!hostCheck?.ok || !hostCheck.data?.host_instance_id) {
+        throw new Error(hostCheck?.error?.message || "Windows Native Host 未连接");
+      }
+      const hostInstanceId = hostCheck.data.host_instance_id;
       const sessionStored = await browser.storage.local.get(sessionKey);
       let session = sessionStored[sessionKey];
-      if (!session || typeof session.task_group_id !== "string" ||
+      const lastCommandAt = Date.parse(session?.last_command_at || "");
+      const sessionExpired = !Number.isFinite(lastCommandAt) ||
+        Date.now() - lastCommandAt >= 14 * 60 * 1000;
+      if (!session || session.host_instance_id !== hostInstanceId || sessionExpired ||
+          typeof session.task_group_id !== "string" ||
           !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(session.task_group_id) ||
           !Number.isInteger(session.next_block_sequence) || session.next_block_sequence < 0) {
         const sessionToken = globalThis.crypto.randomUUID();
         session = {
           task_group_id: "clea-ps-group-manual-" + sessionToken,
+          host_instance_id: hostInstanceId,
           next_block_sequence: 0,
           created_at: new Date().toISOString()
         };
@@ -451,6 +463,8 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
       const tasks = Array.isArray(storedTasks[TASK_STORAGE_KEY]) ? [...storedTasks[TASK_STORAGE_KEY]] : [];
       tasks.push(task);
       session.next_block_sequence = sequence + 1;
+      session.last_command_at = new Date().toISOString();
+      session.host_instance_id = hostInstanceId;
       await browser.storage.local.set({
         [TASK_STORAGE_KEY]: tasks,
         [sessionKey]: session
@@ -488,6 +502,9 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
       task_id: task.task_id
     });
     const executionResult = executionResponse?.execution_result;
+    if (task.manual_terminal_session === true && executionResult?.session_alive === false) {
+      await browser.storage.local.set({ "clea.powershellManualSession": null });
+    }
     if (!executionResult || typeof executionResult.status !== "string") {
       throw new Error("Host 未返回可确认的执行结果；当前命令保持队首");
     }
