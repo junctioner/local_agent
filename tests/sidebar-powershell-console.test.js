@@ -80,7 +80,7 @@ test("PowerShell queue advances after both successful and failed execution outco
   const handler = fs.readFileSync(
     path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
   );
-  assert.match(handler, /["completed", "failed", "timed_out"].includes(execution.result.status)/);
+  assert.match(handler, /\["completed", "failed", "timed_out"\]\.includes\(execution\.result\.status\)/);
   assert.match(handler, /host_execution_result: executionResult/);
   assert.match(handler, /execution_outcome: executionResult\.status === "completed"/);
   assert.match(handler, /\["failed", "timed_out"\]\.includes\(executionResult\.status\)/);
