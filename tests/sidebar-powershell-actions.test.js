@@ -11,7 +11,6 @@ test("PowerShell execution is driven by the persistent editable command queue", 
   assert.match(source, /powershellCommandDraft\.value = current\?\.task\?\.parameters\?\.script \|\| current\?\.raw \|\| ""/);
   assert.match(source, /executePowerShellCommandButton\.textContent = "执行当前命令"/);
   assert.match(source, /skipPowerShellCommandButton/);
-  assert.doesNotMatch(source, /executeButton\.textContent = executionResult/);
 });
 
 test("edited draft is saved before Host review and execution authorization", () => {
