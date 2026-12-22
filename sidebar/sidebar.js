@@ -731,7 +731,7 @@ function renderTasks(tasks, observations = []) {
           ? task.task.parameters.script
           : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
         const scriptSummary = document.createElement("summary");
-        const firstCommandLine = commandText.split(/\\r?\\n/).find(line => line.trim()) || "(空命令)";
+        const firstCommandLine = commandText.split(/\r?\n/).find(line => line.trim()) || "(空命令)";
         scriptSummary.textContent = "> " + firstCommandLine.trim();
         const scriptNode = document.createElement("pre");
         scriptNode.className = "result-output";
@@ -876,7 +876,7 @@ function renderTasks(tasks, observations = []) {
             outputDetails.open = false;
             const outputSummary = document.createElement("summary");
             const outputPreview = (executionResult.stdout || executionResult.stderr || "")
-              .split(/\\r?\\n/).find(line => line.trim()) || "(无输出)";
+              .split(/\r?\n/).find(line => line.trim()) || "(无输出)";
             outputSummary.textContent = executionResult.status === "completed"
               ? "结果： " + outputPreview.trim()
               : "错误： " + outputPreview.trim();
