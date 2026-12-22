@@ -165,6 +165,61 @@ class WindowsJobObjectTests(unittest.TestCase):
         kernel32.CloseHandle.assert_called_once_with(456)
 
 
+    def test_powershell_is_created_suspended_assigned_then_resumed(self):
+        import io
+
+        events = []
+
+        class Process:
+            pid = 123
+            _handle = 456
+            stdin = io.StringIO()
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+
+            def poll(self):
+                return None
+
+        process = Process()
+
+        def create_process(*args, **kwargs):
+            events.append("create")
+            return process
+
+        def assign_job(child):
+            self.assertIs(child, process)
+            events.append("assign")
+            return 789
+
+        def resume_process(child):
+            self.assertIs(child, process)
+            events.append("resume")
+
+        with tempfile.TemporaryDirectory() as working_directory:
+            with patch("shutil.which", return_value="powershell.exe"), \\
+                 patch("subprocess.Popen", side_effect=create_process) as popen, \\
+                 patch(
+                     "host.clea_host.application.powershell_session_manager._create_windows_kill_job",
+                     side_effect=assign_job,
+                 ), \\
+                 patch(
+                     "host.clea_host.application.powershell_session_manager._resume_suspended_windows_process",
+                     side_effect=resume_process,
+                 ), \\
+                 patch("threading.Thread"), \\
+                 patch.object(_PowerShellProcessSession, "_write_control"), \\
+                 patch.object(_PowerShellProcessSession, "_wait_for_marker"):
+                session = _PowerShellProcessSession(working_directory)
+
+            self.addCleanup(shutil.rmtree, session._temp_dir, True)
+            creationflags = popen.call_args.kwargs["creationflags"]
+            self.assertTrue(
+                creationflags & subprocess.CREATE_SUSPENDED,
+                "PowerShell must be created suspended on Windows",
+            )
+            self.assertEqual(events, ["create", "assign", "resume"])
+
+
 class WindowsJobObjectIntegrationTests(unittest.TestCase):
     @unittest.skipUnless(
         os.name == "nt" and shutil.which("powershell.exe"),
