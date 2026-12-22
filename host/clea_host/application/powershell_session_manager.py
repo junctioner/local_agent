@@ -46,8 +46,30 @@ def _ps_literal(value: str) -> str:
 
 
 def _process_is_alive(pid: int) -> bool:
-    if pid <= 0:
+    if type(pid) is not int or pid <= 0:
         return False
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        if not handle:
+            # Access denied means the PID exists but cannot be inspected.
+            return ctypes.get_last_error() == 5
+        try:
+            wait_result = kernel32.WaitForSingleObject(handle, 0)
+            return wait_result == 0x00000102  # WAIT_TIMEOUT => still running
+        finally:
+            kernel32.CloseHandle(handle)
+
     try:
         os.kill(pid, 0)
         return True
@@ -57,7 +79,6 @@ def _process_is_alive(pid: int) -> bool:
         return False
     except OSError:
         return False
-
 
 def _cleanup_stale_session_directories(temp_root: str | Path | None = None) -> int:
     """Remove only CLEA session folders whose recorded owning Host PID is gone."""
