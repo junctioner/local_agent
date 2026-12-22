@@ -526,6 +526,86 @@
     }
   }
 
+  async function queryPowerShellExecutionResult(runtime, extensionBuild, taskId, timeoutMs = 7000) {
+    let port;
+    try {
+      if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
+        throw new Error("NATIVE_EXECUTION_RESULT_QUERY_TASK_ID_INVALID");
+      }
+      port = runtime.connectNative(HOST_NAME);
+      const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+        supported_versions: [VERSION],
+        extension_build: extensionBuild,
+        requested_capabilities: ["powershell_execution_result_query"]
+      }), "hello_ack", timeoutMs);
+      const capabilities = hello.payload.capabilities;
+      if (hello.payload.selected_version !== VERSION ||
+          hello.payload.execution_enabled !== false ||
+          !Array.isArray(capabilities) || capabilities.length !== 1 ||
+          capabilities[0] !== "powershell_execution_result_query") {
+        throw new Error("NATIVE_POWERSHELL_RESULT_QUERY_HANDSHAKE_UNSAFE");
+      }
+      const response = await exchange(
+        port,
+        makeMessage("powershell_execution_result_get", nextRequestId(), { task_id: taskId }),
+        "powershell_execution_result_query_ack",
+        timeoutMs
+      );
+      const data = response.payload;
+      if (data.task_id !== taskId || typeof data.found !== "boolean" ||
+          data.execution_enabled !== false) {
+        throw new Error("NATIVE_POWERSHELL_RESULT_QUERY_INVALID");
+      }
+      if (!data.found) {
+        return { found: false, task_id: taskId, execution_verified: false, execution_enabled: false };
+      }
+      const result = data.result;
+      const expectedKeys = [
+        "attempt_id", "duration_ms", "execution_enabled", "execution_intent_id",
+        "execution_verified", "exit_code", "finished_at_utc", "outcome_unknown",
+        "permit_kind", "request_revision", "review_authorization_record_id",
+        "script_sha256", "started_at_utc", "status", "stderr", "stdout",
+        "task_digest", "task_id"
+      ].sort().join(",");
+      if (!result || Object.keys(result).sort().join(",") !== expectedKeys ||
+          result.task_id !== taskId ||
+          typeof result.attempt_id !== "string" || !result.attempt_id ||
+          typeof result.execution_intent_id !== "string" || !result.execution_intent_id ||
+          !Number.isInteger(result.request_revision) || result.request_revision < 1 ||
+          typeof result.review_authorization_record_id !== "string" ||
+          !/^[a-f0-9]{64}$/.test(result.task_digest || "") ||
+          !/^[a-f0-9]{64}$/.test(result.script_sha256 || "") ||
+          !["running", "completed", "failed", "timed_out", "unknown"].includes(result.status) ||
+          typeof result.outcome_unknown !== "boolean" ||
+          (result.exit_code !== null && !Number.isInteger(result.exit_code)) ||
+          typeof result.stdout !== "string" || result.stdout.length > 32768 ||
+          typeof result.stderr !== "string" || result.stderr.length > 32768 ||
+          (result.duration_ms !== null && (!Number.isInteger(result.duration_ms) || result.duration_ms < 0)) ||
+          typeof result.started_at_utc !== "string" ||
+          (result.finished_at_utc !== null && typeof result.finished_at_utc !== "string") ||
+          result.permit_kind !== "development_temporary" ||
+          typeof result.execution_verified !== "boolean" ||
+          result.execution_enabled !== false ||
+          (result.status === "unknown" && (!result.outcome_unknown || result.execution_verified)) ||
+          (["completed", "failed", "timed_out"].includes(result.status) &&
+            (result.outcome_unknown || !result.execution_verified))) {
+        throw new Error("NATIVE_POWERSHELL_RESULT_QUERY_INVALID");
+      }
+      return {
+        found: true, task_id: taskId, result,
+        execution_verified: result.execution_verified,
+        execution_enabled: false
+      };
+    } catch (error) {
+      return { found: false, stage: "handshake_or_query",
+        error: error?.message || "NATIVE_POWERSHELL_RESULT_QUERY_FAILED" };
+    } finally {
+      if (port) {
+        try { port.disconnect(); } catch {}
+      }
+    }
+  }
+
   async function closePowerShellGroupSession(runtime, extensionBuild, taskGroupId, reason = "task_group_completed", timeoutMs = 7000) {
     let port;
     let reusedGroupPort = false;
@@ -568,5 +648,5 @@
     }
   }
 
-  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult });
+  globalThis.CLEA_NATIVE_MESSAGING = Object.freeze({ HOST_NAME, check, submitTask, recordExtensionReviewApproval, recordExecutionIntent, executeDevelopmentPowerShell, closePowerShellGroupSession, queryTask, queryTaskResult, queryPowerShellExecutionResult });
 })();
