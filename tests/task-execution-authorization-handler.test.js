@@ -35,7 +35,9 @@ function harness(initialTasks = [], options = {}) {
     async executeDevelopmentPowerShell(runtime, build, receipt) {
       state.executionCalls += 1;
       assert.equal(receipt.execution_intent_id, "host-execution-intent-0001");
-      if (options.executionFailure) return { executed: false, error: "SCRIPT_FAILED" };
+      if (options.executionFailure || options.executionFailureOnCall === state.executionCalls) {
+        return { executed: false, error: "SCRIPT_FAILED" };
+      }
       return { executed: true, result: {
         task_id: receipt.task_id, attempt_id: "clea-dev-attempt-test",
         status: "completed", exit_code: 0, stdout: "CLEA_POWERSHELL_EXECUTION_OK",
@@ -158,6 +160,50 @@ test("closes the shared session only after the final block in the group succeeds
   assert.equal(lastResult.ok, true);
   assert.deepEqual(state.closeCalls, [{ groupId: identity.task_group_id, reason: "task_group_completed" }]);
   assert.equal(lastResult.data.session_cleanup.closed, true);
+});
+
+
+test("a failed non-final block keeps its group session alive for the next queued block", async () => {
+  const groupId = "clea-ps-group-response-failure-1234";
+  const first = validTask({
+    task_id: "clea-ps-first-failed-0001",
+    raw: "Write-Output first",
+    task_group_id: groupId,
+    code_block_id: "clea-ps-block-first-00000001",
+    block_sequence: 0,
+    reviewed_block_identity: { present: true, valid: true, task_group_id: groupId,
+      code_block_id: "clea-ps-block-first-00000001", block_sequence: 0 },
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Write-Output first" },
+      metadata: { source_kind: "powershell_code_block", task_group_id: groupId,
+        code_block_id: "clea-ps-block-first-00000001", block_sequence: 0 } }
+  });
+  const second = validTask({
+    task_id: "clea-ps-second-success-001",
+    raw: "Write-Output second",
+    task_group_id: groupId,
+    code_block_id: "clea-ps-block-second-00001",
+    block_sequence: 1,
+    reviewed_block_identity: { present: true, valid: true, task_group_id: groupId,
+      code_block_id: "clea-ps-block-second-00001", block_sequence: 1 },
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Write-Output second" },
+      metadata: { source_kind: "powershell_code_block", task_group_id: groupId,
+        code_block_id: "clea-ps-block-second-00001", block_sequence: 1 } }
+  });
+  const { handler, state } = harness([first, second], { executionFailureOnCall: 1 });
+
+  const failed = await handler(message(first.task_id), sender);
+  assert.equal(failed.ok, true);
+  assert.equal(failed.data.execution_result.status, "failed");
+  assert.equal(state.tasks[0].host_execution_result.status, "failed");
+  assert.equal(state.closeCalls.length, 0);
+
+  const succeeded = await handler(message(second.task_id), sender);
+  assert.equal(succeeded.ok, true);
+  assert.equal(succeeded.data.execution_result.status, "completed");
+  assert.deepEqual(state.closeCalls, [{ groupId, reason: "task_group_completed" }]);
+  assert.equal(state.executionCalls, 2);
 });
 
 test("records a failed execution outcome and closes the final task-group session", async () => {
