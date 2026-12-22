@@ -134,8 +134,6 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
             self.assertFalse(executed["payload"]["execution_enabled"])
             self.assertTrue(executed["payload"]["execution_verified"])
             if isinstance(manager, FakeGlobalPowerShellSessionManager):
-                if isinstance(manager, FakeGlobalPowerShellSessionManager):
-                if isinstance(manager, FakeGlobalPowerShellSessionManager):
                 self.assertEqual(len(manager.calls), 1)
 
             recovered = handle_message(envelope(
@@ -158,7 +156,8 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
             )
             self.assertTrue(recovered["payload"]["execution_verified"])
             self.assertFalse(recovered["payload"]["execution_enabled"])
-            self.assertEqual(len(manager.calls), 1)
+            if isinstance(manager, FakeGlobalPowerShellSessionManager):
+                self.assertEqual(len(manager.calls), 1)
 
             duplicate = handle_message(envelope(
                 "powershell_execution_request", "roundtrip-replay",
@@ -174,7 +173,9 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
             ), session)
             self.assertEqual(duplicate["message_type"], "host_error")
             self.assertEqual(duplicate["payload"]["code"], "TEMPORARY_PERMIT_ALREADY_CONSUMED")
-            self.assertEqual(len(manager.calls), 1)
+            if isinstance(manager, FakeGlobalPowerShellSessionManager):
+                self.assertEqual(len(manager.calls), 1)
+            manager.close_all("test_complete")
 
 
 if __name__ == "__main__":
