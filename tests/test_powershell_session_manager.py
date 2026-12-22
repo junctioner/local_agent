@@ -196,20 +196,29 @@ class WindowsJobObjectTests(unittest.TestCase):
             events.append("resume")
 
         with tempfile.TemporaryDirectory() as working_directory:
-            with patch("shutil.which", return_value="powershell.exe"), \\
-                 patch("subprocess.Popen", side_effect=create_process) as popen, \\
-                 patch(
-                     "host.clea_host.application.powershell_session_manager._create_windows_kill_job",
-                     side_effect=assign_job,
-                 ), \\
-                 patch(
-                     "host.clea_host.application.powershell_session_manager._resume_suspended_windows_process",
-                     side_effect=resume_process,
-                 ), \\
-                 patch("threading.Thread"), \\
-                 patch.object(_PowerShellProcessSession, "_write_control"), \\
-                 patch.object(_PowerShellProcessSession, "_wait_for_marker"):
-                session = _PowerShellProcessSession(working_directory)
+            from contextlib import ExitStack
+
+        with ExitStack() as stack:
+            stack.enter_context(patch("shutil.which", return_value="powershell.exe"))
+            popen = stack.enter_context(
+                patch("subprocess.Popen", side_effect=create_process)
+            )
+            stack.enter_context(patch(
+                "host.clea_host.application.powershell_session_manager._create_windows_kill_job",
+                side_effect=assign_job,
+            ))
+            stack.enter_context(patch(
+                "host.clea_host.application.powershell_session_manager._resume_suspended_windows_process",
+                side_effect=resume_process,
+            ))
+            stack.enter_context(patch("threading.Thread"))
+            stack.enter_context(
+                patch.object(_PowerShellProcessSession, "_write_control")
+            )
+            stack.enter_context(
+                patch.object(_PowerShellProcessSession, "_wait_for_marker")
+            )
+            session = _PowerShellProcessSession(working_directory)
 
             self.addCleanup(shutil.rmtree, session._temp_dir, True)
             creationflags = popen.call_args.kwargs["creationflags"]
