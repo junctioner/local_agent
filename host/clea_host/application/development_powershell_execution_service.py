@@ -268,7 +268,7 @@ class DevelopmentPowerShellExecutionService:
             "permit_kind": "development_temporary",
             "execution_verified": True, "execution_enabled": False,
             **({"session_context": session_context} if session_context is not None else {}),
-            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence") if key in result}),
+            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence", "session_restarted", "interrupt_attempted", "session_scope") if key in result}),
         }
 
     def _finish(self, attempt_id: str, status: str, exit_code: int | None,
