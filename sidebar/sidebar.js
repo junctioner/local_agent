@@ -92,13 +92,16 @@ function isValidWindowsWorkingDirectory(value) {
     !/[<>:"|?*]/.test(value.trim().slice(3)) &&
     value.trim().length <= 512;
 }
+let configuredPowerShellWorkingDirectory = DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+
 async function loadPowerShellWorkingDirectory() {
   if (!workingDirectoryInput) return;
   try {
     const stored = await browser.storage.local.get(POWERSHELL_WORKING_DIRECTORY_KEY);
     const configured = stored[POWERSHELL_WORKING_DIRECTORY_KEY];
-    workingDirectoryInput.value = isValidWindowsWorkingDirectory(configured)
+    configuredPowerShellWorkingDirectory = isValidWindowsWorkingDirectory(configured)
       ? configured : DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+    workingDirectoryInput.value = configuredPowerShellWorkingDirectory;
     if (!configured) {
       await browser.storage.local.set({
         [POWERSHELL_WORKING_DIRECTORY_KEY]: DEFAULT_POWERSHELL_WORKING_DIRECTORY
@@ -121,6 +124,7 @@ saveWorkingDirectoryButton?.addEventListener("click", async () => {
   if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent = "正在保存…";
   try {
     await browser.storage.local.set({ [POWERSHELL_WORKING_DIRECTORY_KEY]: value });
+    configuredPowerShellWorkingDirectory = value;
     if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
       "已保存；仅新识别的 PowerShell 任务使用此目录";
   } catch (error) {
@@ -322,7 +326,8 @@ function renderPowerShellQueue(tasks) {
   if (pathPrompt) {
     const parameters = current?.task?.parameters || {};
     const workingDirectory = parameters.working_directory || parameters.cwd ||
-      current?.working_directory || current?.workingDirectory || "";
+      current?.working_directory || current?.workingDirectory ||
+      configuredPowerShellWorkingDirectory;
     pathPrompt.textContent = "当前路径：> " + (workingDirectory
       ? compactMiddlePath(String(workingDirectory), 42)
       : "路径未设置");
