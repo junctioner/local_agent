@@ -61,7 +61,8 @@ test("PowerShell commands are persisted as an ordered queue and edited drafts us
   assert.match(source, /TASK_EXECUTION_AUTHORIZE/);
   assert.match(html, /id="execute-powershell-command"/);
   assert.match(html, /id="skip-powershell-command"/);
-  assert.match(source, /队列已暂停，不会自动跳过/);
+  assert.match(source, /执行成功；正在加载下一条命令/);
+  assert.match(source, /执行失败（已记录）；正在加载下一条命令/);
 });
 
 test("queue skip does not cancel the entire PowerShell task-group session", () => {
@@ -72,4 +73,18 @@ test("queue skip does not cancel the entire PowerShell task-group session", () =
   assert.match(review, /rejectCancelsGroup \|\| skippedFinalBlock/);
   assert.match(source, /decision: "skip"/);
   assert.match(source, /队列跳过 · 未执行/);
+});
+
+
+test("PowerShell queue advances after both successful and failed execution outcomes", () => {
+  const handler = fs.readFileSync(
+    path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
+  );
+  assert.match(handler, /executionResult\.status = "failed"/);
+  assert.match(handler, /host_execution_result: executionResult/);
+  assert.match(handler, /execution_outcome: executionResult\.status === "completed" \? "succeeded" : "failed"/);
+  assert.match(handler, /Keep a task-group session alive after an individual command failure/);
+  assert.match(source, /const executionResult = executionResponse\?\.execution_result/);
+  assert.match(source, /executionResult\.status === "completed"/);
+  assert.match(source, /执行失败（已记录）；正在加载下一条命令/);
 });
