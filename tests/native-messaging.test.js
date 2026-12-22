@@ -994,3 +994,36 @@ test("Host identity hydration ignores invalid records and initializes a clean ge
   assert.equal(result.host_session.generation, 1);
   assert.equal(result.host_session.powershell_context_preserved, null);
 });
+
+
+test("Native Messaging rejects an empty or whitespace-only Host instance identity", async () => {
+  for (const hostId of ["", "   ", "\\t\\n"]) {
+    const storageData = {};
+    const storage = {
+      async get(keys) {
+        return Object.fromEntries(keys.filter(key =>
+          Object.prototype.hasOwnProperty.call(storageData, key)
+        ).map(key => [key, storageData[key]]));
+      },
+      async set(values) { Object.assign(storageData, values); }
+    };
+    const runtime = { connectNative: () => createPort((message, respond) => {
+      respond({ protocol: "CLEA-NM", version: 1,
+        message_type: message.message_type === "hello" ? "hello_ack" : "pong",
+        request_id: message.request_id,
+        payload: message.message_type === "hello"
+          ? { selected_version: 1, host_version: "0.4.0", host_instance_id: hostId,
+              capabilities: message.payload.requested_capabilities,
+              execution_enabled: false }
+          : { host_uptime_seconds: 1, execution_enabled: false }
+      });
+    }) };
+    const client = loadClient({ runtime, storage: { local: storage } });
+    const result = await client.check(runtime, "test-build");
+    assert.equal(result.connected, false, JSON.stringify({ hostId, result }));
+    assert.match(result.error, /NATIVE_HANDSHAKE_UNSAFE/);
+    assert.equal(client.getHostSessionState().host_instance_id, null);
+    assert.equal(client.getHostSessionState().generation, 0);
+    assert.equal(storageData["clea.hostSessionIdentity"], undefined);
+  }
+});
