@@ -218,7 +218,8 @@
             capabilities.length !== ALL_CAPABILITIES.length ||
             !ALL_CAPABILITIES.every(name => capabilities.includes(name)) ||
             typeof hello.payload.host_version !== "string" ||
-            typeof hello.payload.host_instance_id !== "string") {
+            typeof hello.payload.host_instance_id !== "string" ||
+            hello.payload.host_instance_id.trim().length === 0) {
           throw new Error("NATIVE_HANDSHAKE_UNSAFE");
         }
         state.hostVersion = hello.payload.host_version;
