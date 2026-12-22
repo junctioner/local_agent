@@ -759,7 +759,9 @@ class PowerShellSessionManager:
                 "session_scope": "global",
                 "working_directory": self._initial_working_directory or self._session_working_directory,
                 "blocks_executed": self._blocks_executed,
-                "session_alive": bool(session is not None and getattr(session, "_closed", False) is False),
+                "session_alive": not bool(
+                    getattr(session, "_closed", getattr(session, "closed", False))
+                ),
                 "active_task_group_id": self._active_group,
                 "waiting_task_group_ids": list(self._waiting_groups),
             }]
