@@ -15,6 +15,9 @@ const host = fs.readFileSync(
 const hostStore = fs.readFileSync(
   path.join(__dirname, "../host/clea_host/native_host_task_intake.py"), "utf8"
 );
+const executionHandler = fs.readFileSync(
+  path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
+);
 
 test("extension exposes the Host's durable PowerShell attempt query", () => {
   assert.match(nativeMessaging, /queryPowerShellExecutionResult/);
@@ -47,4 +50,20 @@ test("missing or unknown execution outcomes are never automatically replayed", (
   assert.doesNotMatch(recoveryHandler, /executeDevelopmentPowerShell\s*\(/);
   assert.match(hostStore, /outcome_unknown/);
   assert.match(hostStore, /"unknown" if outcome_unknown else row\["status"\]/);
+});
+
+
+test("execution intent is durable before PowerShell is dispatched", () => {
+  const intentPersist = executionHandler.indexOf('await browser.storage.local.set({ "clea.protocolTasks": tasks });');
+  const dispatch = executionHandler.indexOf("nativeMessaging.executeDevelopmentPowerShell(");
+  assert.ok(intentPersist >= 0 && dispatch > intentPersist);
+  assert.match(executionHandler, /execution_intent: persisted\.receipt/);
+  assert.match(executionHandler, /status: "unknown"/);
+  assert.match(executionHandler, /Only a Host-confirmed terminal result advances this queue item/);
+});
+
+test("recovered terminal outcomes release the final non-manual task group", () => {
+  assert.match(background, /closePowerShellGroupSession\(/);
+  assert.match(background, /\["completed", "failed", "timed_out"\]\.includes\(queried\.result\.status\)/);
+  assert.match(background, /task\.manual_terminal_session !== true/);
 });
