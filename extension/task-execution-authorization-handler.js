@@ -148,7 +148,9 @@
         // Keep a task-group session alive after an individual command failure so
         // the next block in the same group can continue using the shared context.
         let sessionCleanup = null;
-        if (blockIdentity.present) {
+        // A manually operated terminal is intentionally long-lived across individual
+        // commands; its session expires through the Host's normal idle-session policy.
+        if (blockIdentity.present && task.manual_terminal_session !== true) {
           const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
           const finalSequence = groupBlocks.reduce((max, item) =>
             Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
