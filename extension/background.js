@@ -637,6 +637,11 @@ browser.runtime.onMessage.addListener((message, sender) => {
         if (latestTask.execution_intent?.execution_intent_id !== intent.execution_intent_id) {
           throw new Error("EXECUTION_INTENT_CHANGED_DURING_RESULT_RECOVERY");
         }
+        // A query can race the original execution reply. Never let an older
+        // running/not-found snapshot overwrite a terminal result already saved.
+        if (["completed", "failed", "timed_out"].includes(
+          latestTask.host_execution_result?.status
+        )) return;
         current[index] = {
           ...latestTask,
           execution_result_recovery: {
