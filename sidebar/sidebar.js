@@ -292,6 +292,14 @@ const powerShellQueuePosition = document.getElementById("powershell-queue-positi
 let activePowerShellQueueTask = null;
 let powerShellQueueTasks = [];
 
+function compactMiddlePath(value, maxLength = 42) {
+  if (value.length <= maxLength) return value;
+  const available = Math.max(8, maxLength - 3);
+  const left = Math.ceil(available / 2);
+  const right = Math.floor(available / 2);
+  return value.slice(0, left) + "..." + value.slice(-right);
+}
+
 function renderPowerShellQueue(tasks) {
   powerShellQueueTasks = tasks.filter(task =>
     task.source_kind === "powershell_code_block" &&
@@ -307,8 +315,18 @@ function renderPowerShellQueue(tasks) {
     }
   }
   if (powerShellCurrentLabel) powerShellCurrentLabel.textContent = current
-    ? "当前命令 · " + (current.title || current.task_id)
+    ? "命令队列"
     : "命令队列 · 暂无待执行命令";
+  const pathPrompt = document.getElementById("powershell-path-prompt");
+  if (pathPrompt) {
+    const parameters = current?.task?.parameters || {};
+    const workingDirectory = parameters.working_directory || parameters.cwd ||
+      current?.working_directory || current?.workingDirectory || "";
+    pathPrompt.textContent = "当前路径：> " + (workingDirectory
+      ? compactMiddlePath(String(workingDirectory), 42)
+      : "路径未设置");
+    pathPrompt.title = workingDirectory ? String(workingDirectory) : "";
+  }
   if (powerShellQueuePosition) powerShellQueuePosition.textContent = current
     ? "1 / " + powerShellQueueTasks.length
     : "0 / 0";
@@ -706,14 +724,17 @@ function renderTasks(tasks, observations = []) {
       if (task.source_kind === "powershell_code_block") {
         const scriptDetails = document.createElement("details");
         scriptDetails.className = "powershell-script-details";
-        scriptDetails.open = true;
-        const scriptSummary = document.createElement("summary");
-        scriptSummary.textContent = "查看完整 PowerShell 脚本";
-        const scriptNode = document.createElement("pre");
-        scriptNode.className = "result-output";
-        scriptNode.textContent = typeof task.task?.parameters?.script === "string"
+        scriptDetails.open = false;
+        scriptDetails.classList.add("powershell-command-details");
+        const commandText = typeof task.task?.parameters?.script === "string"
           ? task.task.parameters.script
           : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
+        const scriptSummary = document.createElement("summary");
+        const firstCommandLine = commandText.split(/\\r?\\n/).find(line => line.trim()) || "(空命令)";
+        scriptSummary.textContent = "> " + firstCommandLine.trim();
+        const scriptNode = document.createElement("pre");
+        scriptNode.className = "result-output";
+        scriptNode.textContent = commandText;
         scriptDetails.append(scriptSummary, scriptNode);
         card.append(scriptDetails);
 
@@ -848,17 +869,21 @@ function renderTasks(tasks, observations = []) {
             " · 退出码：" + (executionResult.exit_code === null ? "无（超时）" : executionResult.exit_code) +
             " · 耗时：" + executionResult.duration_ms + " ms";
           card.append(executionNode);
-          if (executionResult.stdout) {
-            const stdoutNode = document.createElement("pre");
-            stdoutNode.className = "task-output";
-            stdoutNode.textContent = executionResult.stdout;
-            card.append(stdoutNode);
-          }
-          if (executionResult.stderr) {
-            const stderrNode = document.createElement("pre");
-            stderrNode.className = "task-output task-error";
-            stderrNode.textContent = executionResult.stderr;
-            card.append(stderrNode);
+          if (executionResult.stdout || executionResult.stderr) {
+            const outputDetails = document.createElement("details");
+            outputDetails.className = "powershell-result-details";
+            outputDetails.open = false;
+            const outputSummary = document.createElement("summary");
+            const outputPreview = (executionResult.stdout || executionResult.stderr || "")
+              .split(/\\r?\\n/).find(line => line.trim()) || "(无输出)";
+            outputSummary.textContent = executionResult.status === "completed"
+              ? "结果： " + outputPreview.trim()
+              : "错误： " + outputPreview.trim();
+            const outputNode = document.createElement("pre");
+            outputNode.className = "task-output" + (executionResult.stderr ? " task-error" : "");
+            outputNode.textContent = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\\n");
+            outputDetails.append(outputSummary, outputNode);
+            card.append(outputDetails);
           }
         }
       }
