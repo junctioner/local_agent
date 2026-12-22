@@ -408,6 +408,25 @@ class PowerShellSessionManagerTests(unittest.TestCase):
             self.assertFalse(os.path.exists(stale))
             self.assertTrue(os.path.isdir(active))
 
+    def test_startup_cleanup_uses_process_creation_time_to_detect_pid_reuse(self):
+        with tempfile.TemporaryDirectory() as root:
+            stale = os.path.join(root, "clea-ps-session-reused-pid")
+            os.mkdir(stale)
+            with open(os.path.join(stale, "owner.pid"), "w", encoding="ascii") as handle:
+                handle.write("4321")
+            with open(os.path.join(stale, "owner.creation_time"), "w", encoding="ascii") as handle:
+                handle.write("987654321")
+
+            with patch(
+                "host.clea_host.application.powershell_session_manager._process_is_alive",
+                return_value=False,
+            ) as is_alive:
+                removed = _cleanup_stale_session_directories(root)
+
+            is_alive.assert_called_once_with(4321, 987654321)
+            self.assertEqual(removed, 1)
+            self.assertFalse(os.path.exists(stale))
+
     def test_session_close_removes_temp_directory_even_when_process_shutdown_fails(self):
         class BrokenInput:
             def write(self, value):
