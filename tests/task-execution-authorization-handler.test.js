@@ -35,8 +35,18 @@ function harness(initialTasks = [], options = {}) {
     async executeDevelopmentPowerShell(runtime, build, receipt) {
       state.executionCalls += 1;
       assert.equal(receipt.execution_intent_id, "host-execution-intent-0001");
+      assert.equal(state.tasks[0].execution_intent.execution_intent_id,
+        "host-execution-intent-0001", "execution intent must be persisted before dispatch");
+      if (options.executionTransportFailure) {
+        return { executed: false, error: "NATIVE_DISCONNECTED" };
+      }
       if (options.executionFailure || options.executionFailureOnCall === state.executionCalls) {
-        return { executed: false, error: "SCRIPT_FAILED" };
+        return { executed: true, result: {
+          task_id: receipt.task_id, attempt_id: "clea-dev-attempt-test",
+          status: "failed", exit_code: 1, stdout: "", stderr: "SCRIPT_FAILED",
+          duration_ms: 5, permit_kind: "development_temporary",
+          execution_verified: true, execution_enabled: false
+        } };
       }
       return { executed: true, result: {
         task_id: receipt.task_id, attempt_id: "clea-dev-attempt-test",
@@ -312,4 +322,25 @@ test("storage failure after Host commit is reported after the one-shot execution
   assert.equal(result.error.code, "TASK_EXECUTION_AUTHORIZATION_FAILED");
   await state.queue;
   assert.equal(state.tasks[0].status, "review_approved");
+});
+
+
+test("an unconfirmed Native Messaging outcome is persisted as unknown and is not treated as a command failure", async () => {
+  const identity = { task_group_id: "clea-ps-group-response-uncertain1",
+    code_block_id: "clea-ps-block-task-uncertain1", block_sequence: 0 };
+  const candidate = validTask({ ...identity,
+    reviewed_block_identity: { present: true, valid: true, ...identity },
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Write-Output uncertain" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate], { executionTransportFailure: true });
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.execution_result.status, "unknown");
+  assert.equal(state.tasks[0].execution_intent.execution_intent_id, "host-execution-intent-0001");
+  assert.equal(state.tasks[0].host_execution_result.status, "unknown");
+  assert.equal(state.tasks[0].execution_outcome, "unknown");
+  assert.equal(state.closeCalls.length, 0);
+  assert.equal(state.executionCalls, 1);
 });
