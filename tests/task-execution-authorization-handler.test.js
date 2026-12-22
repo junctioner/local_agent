@@ -285,7 +285,7 @@ test("rejects duplicate local intent after the Host receipt is stored", async ()
   const second = await handler(message(), sender);
   assert.equal(second.ok, false);
   assert.equal(second.error.code, "TASK_NOT_EXECUTION_ELIGIBLE");
-  assert.equal(state.writes, 1);
+  assert.equal(state.writes, 2);
   assert.equal(state.nativeCalls, 1);
   assert.equal(state.executionCalls, 1);
 });
@@ -315,13 +315,14 @@ test("Host failure leaves the reviewed task unchanged", async () => {
   assert.equal(state.executionCalls, 0);
 });
 
-test("storage failure after Host commit is reported after the one-shot execution", async () => {
+test("local receipt persistence failure prevents PowerShell dispatch after Host intent commit", async () => {
   const { handler, state } = harness([validTask()], { failWrite: true });
   const result = await handler(message(), sender);
   assert.equal(result.ok, false);
   assert.equal(result.error.code, "TASK_EXECUTION_AUTHORIZATION_FAILED");
   await state.queue;
   assert.equal(state.tasks[0].status, "review_approved");
+  assert.equal(state.executionCalls, 0);
 });
 
 
