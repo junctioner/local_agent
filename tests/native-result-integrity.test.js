@@ -88,7 +88,7 @@ async function queryWithResult(result, suppliedHash) {
         request_id: request.request_id,
         payload: {
           selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
-          capabilities: ["task_result_query"], execution_enabled: false
+          capabilities: request.payload.requested_capabilities, execution_enabled: false
         }
       });
       return;
