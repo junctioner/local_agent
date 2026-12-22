@@ -661,6 +661,23 @@ browser.runtime.onMessage.addListener((message, sender) => {
         return contract.failure(message, "POWERSHELL_EXECUTION_RESULT_RECOVERY_STORE_FAILED",
           error?.message || "无法保存 Host 执行结果恢复记录");
       }
+      if (queried.found && ["completed", "failed", "timed_out"].includes(queried.result.status) &&
+          task.task_group_id && task.manual_terminal_session !== true) {
+        const groupBlocks = tasks.filter(item => item.task_group_id === task.task_group_id);
+        const finalSequence = groupBlocks.reduce((max, item) =>
+          Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
+        if (task.block_sequence === finalSequence &&
+            typeof globalThis.CLEA_NATIVE_MESSAGING.closePowerShellGroupSession === "function") {
+          try {
+            await globalThis.CLEA_NATIVE_MESSAGING.closePowerShellGroupSession(
+              browser.runtime, browser.runtime.getManifest().version,
+              task.task_group_id, "task_group_completed"
+            );
+          } catch (error) {
+            console.warn("CLEA recovered PowerShell task-group cleanup failed", error);
+          }
+        }
+      }
       return contract.success(message, {
         task_id: taskId,
         found: queried.found,
