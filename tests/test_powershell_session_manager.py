@@ -135,7 +135,8 @@ class WindowsJobObjectIntegrationTests(unittest.TestCase):
                 while time.monotonic() < deadline:
                     if os.path.exists(pid_file):
                         try:
-                            child_pid = int(open(pid_file, encoding="ascii").read().strip())
+                            with open(pid_file, encoding="ascii") as handle:
+                                child_pid = int(handle.read().strip())
                             break
                         except (OSError, ValueError):
                             pass
@@ -147,6 +148,8 @@ class WindowsJobObjectIntegrationTests(unittest.TestCase):
             finally:
                 _close_windows_kill_job(job_handle)
                 if process.poll() is None:
+                    if job_handle is None:
+                        process.kill()
                     process.wait(timeout=5)
             self.assertIsNotNone(process.poll(), "PowerShell survived Job Object closure")
             self.assertFalse(
