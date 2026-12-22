@@ -131,7 +131,7 @@
             !ALL_CAPABILITIES.every(name => capabilities.includes(name)) ||
             typeof hello.payload.host_version !== "string" ||
             typeof hello.payload.host_instance_id !== "string") {
-          throw new Error("NATIVE_GLOBAL_HOST_HANDSHAKE_UNSAFE");
+          throw new Error("NATIVE_HANDSHAKE_UNSAFE");
         }
         state.hostVersion = hello.payload.host_version;
         state.hostInstanceId = hello.payload.host_instance_id;
@@ -316,8 +316,6 @@
 
   async function recordExecutionIntent(runtime, extensionBuild, task, reviewReceipt, reviewerId, requestedAtUtc, timeoutMs = 7000) {
     let port;
-    try { port = await getSharedPort(runtime, extensionBuild, timeoutMs); }
-    catch (error) { return { recorded: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
     try {
       const script = task?.parameters?.script;
       if (!task || typeof task !== "object" || typeof task.task_id !== "string" ||
@@ -339,6 +337,7 @@
       if (actualScriptHash !== reviewReceipt.script_sha256) {
         throw new Error("NATIVE_EXECUTION_INTENT_SCRIPT_HASH_MISMATCH");
       }
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
       const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
         supported_versions: [VERSION], extension_build: extensionBuild,
         requested_capabilities: ["execution_intent_record"]
