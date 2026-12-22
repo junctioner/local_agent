@@ -655,8 +655,46 @@ function renderTasks(tasks, observations = []) {
     card.className = "protocol-task";
     card.dataset.sourceKind = task.source_kind || "";
     if (task.source_kind === "powershell_code_block") card.classList.add("powershell-command-entry");
+    const isPowerShellEntry = ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
+    if (isPowerShellEntry) {
+      const commandText = task.source_kind === "powershell_code_block"
+        ? (typeof task.task?.parameters?.script === "string" ? task.task.parameters.script : (typeof task.raw === "string" ? task.raw : "脚本内容缺失"))
+        : (task.task?.parameters?.script_path || task.source_file?.local_path || task.source_file?.name || "PowerShell 文件");
+      const commandDetails = document.createElement("details");
+      commandDetails.className = "powershell-command-details";
+      commandDetails.open = false;
+      const commandSummary = document.createElement("summary");
+      const commandPreview = String(commandText).split(/\r?\n/).find(line => line.trim()) || "(空命令)";
+      commandSummary.textContent = "> " + commandPreview.trim();
+      const commandNode = document.createElement("pre");
+      commandNode.className = "result-output";
+      commandNode.textContent = String(commandText);
+      commandDetails.append(commandSummary, commandNode);
+      card.append(commandDetails);
+
+      const executionResult = task.host_execution_result;
+      if (executionResult) {
+        const resultDetails = document.createElement("details");
+        resultDetails.className = "powershell-result-details";
+        resultDetails.open = false;
+        const resultSummary = document.createElement("summary");
+        const outputText = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\\n");
+        const outputPreview = outputText.split(/\r?\n/).find(line => line.trim()) || "(无输出)";
+        resultSummary.textContent = (executionResult.status === "completed" ? "结果： " : "错误： ") +
+          outputPreview.trim() + " · 退出码：" +
+          (executionResult.exit_code === null ? "超时" : executionResult.exit_code);
+        const outputNode = document.createElement("pre");
+        outputNode.className = "task-output" + (executionResult.stderr || executionResult.status !== "completed" ? " task-error" : "");
+        outputNode.textContent = outputText || ("执行状态：" + executionResult.status);
+        resultDetails.append(resultSummary, outputNode);
+        card.append(resultDetails);
+      }
+      tasksNode.append(card);
+      return;
+    }
+
     const title = document.createElement("strong");
-    title.textContent = task.source_kind === "powershell_code_block" ? String(Number.isInteger(task.block_index) ? task.block_index + 1 : 1) : (task.title || "未命名任务");
+    title.textContent = task.title || "未命名任务";
     if (task.source_kind === "powershell_code_block") title.classList.add("powershell-command-number");
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
