@@ -997,7 +997,7 @@ test("Host identity hydration ignores invalid records and initializes a clean ge
 
 
 test("Native Messaging rejects an empty or whitespace-only Host instance identity", async () => {
-  for (const hostId of ["", "   ", "\\t\\n"]) {
+  for (const hostId of ["", "   ", "\t\n"]) {
     const storageData = {};
     const storage = {
       async get(keys) {
