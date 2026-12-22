@@ -587,6 +587,91 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  // Recover a PowerShell execution outcome from the Host's durable attempt record.
+  // A missing or unknown outcome is never replayed automatically.
+  if (message.type === contract.TYPES.NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY) {
+    const taskId = message.payload?.task_id;
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
+      return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
+    }
+    if (typeof globalThis.CLEA_NATIVE_MESSAGING?.queryPowerShellExecutionResult !== "function") {
+      return Promise.resolve(contract.failure(message, "NATIVE_CLIENT_UNAVAILABLE",
+        "PowerShell 执行结果恢复客户端未加载"));
+    }
+    return browser.storage.local.get(TASK_STORAGE_KEY).then(async stored => {
+      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
+      const task = tasks.find(item => item.task_id === taskId);
+      const intent = task?.execution_intent;
+      if (!task || task.source_kind !== "powershell_code_block" ||
+          task.status !== "review_approved" ||
+          typeof intent?.execution_intent_id !== "string" ||
+          !task.host_review_receipt?.authorization_record_id) {
+        return contract.failure(message, "TASK_NOT_RECOVERABLE",
+          "任务没有可恢复的 Host 执行意图");
+      }
+      const queried = await globalThis.CLEA_NATIVE_MESSAGING.queryPowerShellExecutionResult(
+        browser.runtime, browser.runtime.getManifest().version, taskId
+      );
+      if (queried.error) {
+        return contract.failure(message, "NATIVE_POWERSHELL_RESULT_QUERY_FAILED",
+          queried.error, { stage: queried.stage || null });
+      }
+      if (queried.found) {
+        const result = queried.result;
+        if (result.execution_intent_id !== intent.execution_intent_id ||
+            result.request_revision !== intent.request_revision ||
+            result.task_digest !== intent.task_digest ||
+            result.script_sha256 !== intent.script_sha256 ||
+            result.review_authorization_record_id !== task.host_review_receipt.authorization_record_id) {
+          return contract.failure(message, "POWERSHELL_EXECUTION_RESULT_RECEIPT_MISMATCH",
+            "Host 执行结果与本地审核/执行回执不匹配，拒绝同步");
+        }
+      }
+      const queriedAt = new Date().toISOString();
+      const updateOperation = writeQueue.then(async () => {
+        const latest = await browser.storage.local.get(TASK_STORAGE_KEY);
+        const current = Array.isArray(latest[TASK_STORAGE_KEY]) ? [...latest[TASK_STORAGE_KEY]] : [];
+        const index = current.findIndex(item => item.task_id === taskId);
+        if (index < 0) throw new Error("TASK_NOT_FOUND");
+        const latestTask = current[index];
+        if (latestTask.execution_intent?.execution_intent_id !== intent.execution_intent_id) {
+          throw new Error("EXECUTION_INTENT_CHANGED_DURING_RESULT_RECOVERY");
+        }
+        current[index] = {
+          ...latestTask,
+          execution_result_recovery: {
+            status: queried.found ? queried.result.status : "not_found",
+            queried_at: queriedAt,
+            error: null
+          },
+          ...(queried.found ? {
+            host_execution_result: queried.result,
+            execution_outcome: queried.result.status === "completed" ? "succeeded"
+              : ["failed", "timed_out"].includes(queried.result.status) ? "failed"
+              : queried.result.status
+          } : {})
+        };
+        await browser.storage.local.set({ [TASK_STORAGE_KEY]: current });
+      });
+      writeQueue = updateOperation.catch(error =>
+        console.error("CLEA PowerShell execution result recovery storage failed", error));
+      try {
+        await updateOperation;
+      } catch (error) {
+        return contract.failure(message, "POWERSHELL_EXECUTION_RESULT_RECOVERY_STORE_FAILED",
+          error?.message || "无法保存 Host 执行结果恢复记录");
+      }
+      return contract.success(message, {
+        task_id: taskId,
+        found: queried.found,
+        status: queried.found ? queried.result.status : "not_found",
+        execution_verified: queried.found ? queried.result.execution_verified : false,
+        execution_enabled: false
+      });
+    }).catch(error => contract.failure(message, "POWERSHELL_EXECUTION_RESULT_RECOVERY_FAILED",
+      error?.message || "PowerShell 执行结果恢复失败"));
+  }
+
   // 只读取已登记任务的结果快照；结果不会因此被视为已验证执行。
   if (message.type === contract.TYPES.NATIVE_TASK_RESULT_QUERY) {
     const taskId = message.payload?.task_id;
