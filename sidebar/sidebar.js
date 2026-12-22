@@ -366,10 +366,13 @@ function renderPowerShellQueue(tasks) {
   if (powershellCommandDraft) powershellCommandDraft.disabled = false;
   if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = Boolean(current) &&
     (current.status !== "pending_confirmation" &&
-      !(current.status === "review_approved" && !current.execution_intent?.execution_intent_id));
+      !(current.status === "review_approved" && (
+        !current.execution_intent?.execution_intent_id ||
+        current.execution_result_recovery?.status !== "running"
+      )));
   if (executePowerShellCommandButton && current?.status === "review_approved") {
     executePowerShellCommandButton.textContent = current.execution_intent?.execution_intent_id
-      ? "执行请求已提交 · 等待处理"
+      ? "查询执行结果"
       : "重试执行请求";
   } else if (executePowerShellCommandButton) {
     executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令";
@@ -431,6 +434,39 @@ async function recoverPowerShellExecutionResults(tasks) {
 executePowerShellCommandButton?.addEventListener("click", async () => {
   let task = activePowerShellQueueTask;
   const script = powershellCommandDraft?.value || "";
+  if (task?.status === "review_approved" && task.execution_intent?.execution_intent_id) {
+    executePowerShellCommandButton.disabled = true;
+    skipPowerShellCommandButton.disabled = true;
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "正在查询 Host 已有执行记录；不会重新派发命令…";
+    try {
+      const response = await browser.runtime.sendMessage(messageContract.request(
+        messageContract.TYPES.NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY,
+        { task_id: task.task_id }
+      ));
+      if (!response?.ok) {
+        throw new Error(response?.error?.message || response?.error?.code || "执行结果查询失败");
+      }
+      const status = response.data?.status || "unknown";
+      if (["completed", "failed", "timed_out"].includes(status)) {
+        activePowerShellQueueTask = null;
+        if (powershellComposerStatus) powershellComposerStatus.textContent =
+          "Host 已确认执行结果：" + status + "；正在加载下一条命令…";
+      } else if (status === "running") {
+        if (powershellComposerStatus) powershellComposerStatus.textContent =
+          "Host 确认命令仍在执行；不会重复派发，请稍后再次查询";
+      } else {
+        if (powershellComposerStatus) powershellComposerStatus.textContent =
+          "Host 暂无可确认的执行记录；为防止重复执行，当前任务保留在队首";
+      }
+      await load();
+    } catch (error) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "执行结果查询失败；当前任务保留，不会重新执行 · " + (error?.message || String(error));
+      await load();
+    }
+    return;
+  }
   const clearScreenCommand = script.trim().toLowerCase();
   if (clearScreenCommand === "cls" || clearScreenCommand === "clear") {
     if (powershellHistoryNode) {
