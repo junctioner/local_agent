@@ -254,18 +254,29 @@ class DevelopmentPowerShellExecutionService:
 
         # Execution occurs only after the one-shot permit has been durably consumed.
         try:
-            if session_context is not None and self._session_manager is not None:
+            if self._session_manager is not None:
                 try:
-                    result = self._session_manager.execute_block(
-                        task_group_id=session_context["task_group_id"],
-                        block_sequence=session_context["block_sequence"],
-                        script=script, working_directory=working_directory,
-                        timeout_seconds=timeout_seconds,
-                    )
+                    if session_context is not None:
+                        result = self._session_manager.execute_block(
+                            task_group_id=session_context["task_group_id"],
+                            block_sequence=session_context["block_sequence"],
+                            script=script, working_directory=working_directory,
+                            timeout_seconds=timeout_seconds,
+                        )
+                    else:
+                        # Legacy single-block tasks also use the one global
+                        # interpreter; task_id is only a one-command queue unit.
+                        result = self._session_manager.execute_block(
+                            task_id=task_id, script=script,
+                            working_directory=working_directory,
+                            timeout_seconds=timeout_seconds,
+                        )
                 except Exception as exc:
                     code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
                     raise PowerShellExecutionError(code) from exc
             else:
+                # Injectable one-shot runner remains a test seam only. The
+                # Native Host production runtime always supplies the manager.
                 result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
