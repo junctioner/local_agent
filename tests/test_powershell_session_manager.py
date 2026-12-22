@@ -1,4 +1,4 @@
-"""Tests for task-scoped persistent PowerShell session ownership."""
+"""Tests for one global shared PowerShell session and task-group queue ordering."""
 from __future__ import annotations
 
 import os
