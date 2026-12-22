@@ -15,6 +15,7 @@ from host.clea_host.application.powershell_session_manager import (
     PowerShellSessionManager,
     _PowerShellProcessSession,
     _create_windows_kill_job,
+    _resume_suspended_windows_process,
     _close_windows_kill_job,
     _process_is_alive,
     _cleanup_stale_session_directories,
@@ -71,6 +72,64 @@ class WindowsJobObjectTests(unittest.TestCase):
         self.assertEqual(assigned_args[0], 456)
         self.assertEqual(assigned_args[1].value, 123)
         kernel32.CloseHandle.assert_not_called()
+
+    @patch("os.name", "nt")
+    @patch("ctypes.WinDLL", create=True)
+    def test_suspended_process_primary_thread_is_resumed(self, win_dll):
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = MagicMock()
+        win_dll.return_value = kernel32
+        kernel32.CreateToolhelp32Snapshot.return_value = 100
+        kernel32.OpenThread.return_value = 200
+        kernel32.ResumeThread.return_value = 1
+
+        def first_thread(snapshot, entry_pointer):
+            entry = ctypes.cast(
+                entry_pointer,
+                ctypes.POINTER(type("THREADENTRY32", (ctypes.Structure,), {
+                    "_fields_": [
+                        ("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                        ("th32ThreadID", wintypes.DWORD),
+                        ("th32OwnerProcessID", wintypes.DWORD),
+                        ("tpBasePri", wintypes.LONG), ("tpDeltaPri", wintypes.LONG),
+                        ("dwFlags", wintypes.DWORD),
+                    ]
+                })),
+            ).contents
+            entry.th32ThreadID = 456
+            entry.th32OwnerProcessID = 123
+            return 1
+
+        kernel32.Thread32First.side_effect = first_thread
+        kernel32.Thread32Next.return_value = 0
+        process = type("Process", (), {"pid": 123})()
+
+        _resume_suspended_windows_process(process)
+
+        kernel32.CreateToolhelp32Snapshot.assert_called_once_with(4, 0)
+        kernel32.OpenThread.assert_called_once_with(2, False, 456)
+        kernel32.ResumeThread.assert_called_once()
+        self.assertEqual(kernel32.CloseHandle.call_count, 2)
+
+    @patch("os.name", "nt")
+    @patch("ctypes.WinDLL", create=True)
+    def test_suspended_process_fails_closed_when_primary_thread_is_ambiguous(self, win_dll):
+        kernel32 = MagicMock()
+        win_dll.return_value = kernel32
+        kernel32.CreateToolhelp32Snapshot.return_value = 100
+        kernel32.Thread32First.return_value = 0
+
+        process = type("Process", (), {"pid": 123})()
+        with self.assertRaises(PowerShellSessionError) as raised:
+            _resume_suspended_windows_process(process)
+
+        self.assertEqual(
+            raised.exception.code, "POWERSHELL_PROCESS_RESUME_FAILED"
+        )
+        kernel32.OpenThread.assert_not_called()
+        kernel32.CloseHandle.assert_called_once_with(100)
 
     @patch("os.name", "nt")
     @patch("ctypes.WinDLL", create=True)
