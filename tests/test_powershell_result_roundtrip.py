@@ -130,7 +130,7 @@ class PowerShellResultRoundTripTests(unittest.TestCase):
             }), session)
             self.assertEqual(executed["message_type"], "powershell_execution_result")
             self.assertEqual(executed["payload"]["status"], "completed")
-            self.assertEqual(executed["payload"]["stdout"], "CLEA_REAL_RESULT_MARKER")
+            self.assertEqual(executed["payload"]["stdout"].rstrip("\r\n"), "CLEA_REAL_RESULT_MARKER")
             self.assertFalse(executed["payload"]["execution_enabled"])
             self.assertTrue(executed["payload"]["execution_verified"])
             if isinstance(manager, FakeGlobalPowerShellSessionManager):
