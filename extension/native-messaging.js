@@ -641,22 +641,35 @@
           !["task_group_completed", "execution_failed", "task_group_cancelled"].includes(reason)) {
         throw new Error("NATIVE_SESSION_CLOSE_REQUEST_INVALID");
       }
-      // A group that never executed has no Host-side reservation to release.
-      // Do not start a new Native Host merely to close a nonexistent group.
-      if (!powershellHostPort && !powershellHostConnectPromise) {
-        return { closed: true, task_group_id: taskGroupId, reason, session_scope: "global", host_connected: false };
-      }
-      return await withGlobalPowerShellHost(runtime, extensionBuild, timeoutMs, async port => {
-        const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
-          task_group_id: taskGroupId, reason
-        }), "powershell_session_close_ack", timeoutMs);
-        const payload = response.payload;
-        if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
-            typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
-          throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
+      // Check inside the same FIFO as execution: a close queued immediately
+      // after the first execution must observe the Port created by that call.
+      const run = async () => {
+        if (!powershellHostPort && !powershellHostConnectPromise) {
+          return { closed: true, task_group_id: taskGroupId, reason,
+            session_scope: "global", host_connected: false };
         }
-        return { closed: payload.closed, task_group_id: taskGroupId, reason, session_scope: "global" };
-      });
+        const port = await connectGlobalPowerShellHost(runtime, extensionBuild, timeoutMs);
+        try {
+          const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
+            task_group_id: taskGroupId, reason
+          }), "powershell_session_close_ack", timeoutMs);
+          const payload = response.payload;
+          if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
+              typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
+            throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
+          }
+          return { closed: payload.closed, task_group_id: taskGroupId, reason, session_scope: "global" };
+        } catch (error) {
+          const message = String(error?.message || error || "");
+          if (/NATIVE_HOST_TIMEOUT|NATIVE_HOST_DISCONNECTED|NATIVE_SEND_FAILED|NATIVE_RESPONSE_INVALID|NATIVE_RESPONSE_TYPE_INVALID/.test(message)) {
+            invalidateGlobalPowerShellHost(port);
+          }
+          throw error;
+        }
+      };
+      const pending = powershellHostQueue.then(run, run);
+      powershellHostQueue = pending.catch(() => {});
+      return await pending;
     } catch (error) {
       return { closed: false, stage: "handshake_or_close", error: error?.message || "NATIVE_SESSION_CLOSE_FAILED" };
     }
