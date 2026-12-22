@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import queue
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -271,7 +272,10 @@ class _PowerShellProcessSession:
         self._stderr_lines: queue.Queue[str | None] = queue.Queue()
         self._closed = False
         self._job_handle = None
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        flags = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        ) if os.name == "nt" else 0
         try:
             control_loop = (
                 "$global:ErrorActionPreference = 'Continue'; "
@@ -366,6 +370,21 @@ class _PowerShellProcessSession:
                           started: float, sequence: int) -> dict:
         # Terminate the whole Job Object before reading files so descendants cannot
         # keep writing to the session output after the timeout snapshot is taken.
+        interrupt_attempted = True
+        try:
+            # Best-effort cooperative interruption before the process-tree
+            # fallback. Native Messaging Hosts may have no attached console, so
+            # CTRL_BREAK can fail; the Job Object remains the reliable stop path.
+            if os.name == "nt":
+                self._process.send_signal(getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM))
+            else:
+                self._process.send_signal(signal.SIGINT)
+            try:
+                self._process.wait(timeout=0.25)
+            except Exception:
+                pass
+        except Exception:
+            pass
         try:
             job_handle = self._job_handle
             self._job_handle = None
@@ -400,6 +419,7 @@ class _PowerShellProcessSession:
             "stdout": stdout, "stderr": stderr,
             "duration_ms": int((time.monotonic() - started) * 1000),
             "block_sequence": sequence, "session_alive": False,
+            "interrupt_attempted": interrupt_attempted,
         }
 
     def execute(self, script: str, timeout_seconds: int) -> dict:
@@ -642,6 +662,11 @@ class PowerShellSessionManager:
                     "POWERSHELL_SESSION_NOT_RUNNING", "POWERSHELL_SESSION_EXITED"
                 }:
                     self._restart_session(working_directory)
+                if task_group_id is None:
+                    with self._condition:
+                        if self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
                 raise
 
             with self._condition:
@@ -662,6 +687,14 @@ class PowerShellSessionManager:
                 # the command whose outcome was already returned.
                 self._restart_session(working_directory)
                 result["session_restarted"] = True
+            if task_group_id is None:
+                # Legacy task_id calls are one-command scheduling units. They
+                # still share the global process, but cannot reserve the queue
+                # indefinitely because that protocol has no group-close event.
+                with self._condition:
+                    if self._active_group == group_id:
+                        self._active_group = None
+                        self._condition.notify_all()
             return result
 
     def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
@@ -711,6 +744,8 @@ class PowerShellSessionManager:
     def snapshot(self) -> list[dict]:
         with self._condition:
             session = self._session
+            if session is None:
+                return []
             return [{
                 "session_id": "global",
                 "session_scope": "global",
