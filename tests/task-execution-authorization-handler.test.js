@@ -160,7 +160,7 @@ test("closes the shared session only after the final block in the group succeeds
   assert.equal(lastResult.data.session_cleanup.closed, true);
 });
 
-test("closes the task-group session after an execution failure", async () => {
+test("records a failed execution outcome and closes the final task-group session", async () => {
   const identity = { task_group_id: "clea-ps-group-response-87654321",
     code_block_id: "clea-ps-block-task-12345678", block_sequence: 0 };
   const candidate = validTask({ ...identity, raw: "Write-Output test",
@@ -169,9 +169,9 @@ test("closes the task-group session after an execution failure", async () => {
       metadata: { source_kind: "powershell_code_block", ...identity } } });
   const { handler, state } = harness([candidate], { executionFailure: true });
   const result = await handler(message(), sender);
-  assert.equal(result.ok, false);
-  assert.equal(result.error.code, "HOST_POWERSHELL_EXECUTION_FAILED");
-  assert.deepEqual(state.closeCalls, [{ groupId: identity.task_group_id, reason: "execution_failed" }]);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.execution_result.status, "failed");
+  assert.deepEqual(state.closeCalls, [{ groupId: identity.task_group_id, reason: "task_group_completed" }]);
 });
 
 test("rejects execution when block identity differs from the reviewed identity", async () => {
