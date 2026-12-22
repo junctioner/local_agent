@@ -289,18 +289,30 @@ class _PowerShellProcessSession:
 
     def _timed_out_result(self, output_path: Path, error_path: Path,
                           started: float, sequence: int) -> dict:
-        # Stop the writer before reading partial output, then remove session files.
-        stdout = _decode_powershell_file(output_path)
-        stderr = _decode_powershell_file(error_path)
+        # Terminate the whole Job Object before reading files so descendants cannot
+        # keep writing to the session output after the timeout snapshot is taken.
         try:
-            self._process.kill()
-            self._process.wait(timeout=2)
-        except Exception:
-            pass
+            job_handle = self._job_handle
+            self._job_handle = None
+            if job_handle is not None:
+                try:
+                    _close_windows_kill_job(job_handle)
+                except Exception:
+                    # Fall back to terminating the interpreter if Job closure fails.
+                    self._process.kill()
+            else:
+                self._process.kill()
+            try:
+                self._process.wait(timeout=2)
+            except Exception:
+                pass
         finally:
             self._closed = True
-            _close_windows_kill_job(self._job_handle)
-            self._job_handle = None
+            if self._job_handle is not None:
+                _close_windows_kill_job(self._job_handle)
+                self._job_handle = None
+            stdout = _decode_powershell_file(output_path)
+            stderr = _decode_powershell_file(error_path)
             shutil.rmtree(self._temp_dir, ignore_errors=True)
         return {
             "status": "timed_out", "exit_code": None,
