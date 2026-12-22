@@ -43,6 +43,45 @@ def _decode_powershell_file(path: Path) -> str:
 def _ps_literal(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
+
+
+def _process_is_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return False
+
+
+def _cleanup_stale_session_directories(temp_root: str | Path | None = None) -> int:
+    """Remove only CLEA session folders whose recorded owning Host PID is gone."""
+    root = Path(temp_root) if temp_root is not None else Path(tempfile.gettempdir())
+    removed = 0
+    try:
+        candidates = root.glob("clea-ps-session-*")
+        for directory in candidates:
+            if not directory.is_dir():
+                continue
+            try:
+                pid = int((directory / "owner.pid").read_text(encoding="ascii").strip())
+            except (OSError, ValueError):
+                # Unmarked folders may belong to an older or concurrently starting Host.
+                continue
+            if _process_is_alive(pid):
+                continue
+            shutil.rmtree(directory, ignore_errors=True)
+            if not directory.exists():
+                removed += 1
+    except OSError:
+        return removed
+    return removed
+
 def _create_windows_kill_job(process: subprocess.Popen) -> int | None:
     """Attach PowerShell to a kill-on-close Job Object so Host crashes reap descendants."""
     if os.name != "nt":
@@ -132,6 +171,11 @@ class _PowerShellProcessSession:
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="clea-ps-session-"))
+        try:
+            (self._temp_dir / "owner.pid").write_text(str(os.getpid()), encoding="ascii")
+        except Exception:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            raise
         self._stdout_lines: queue.Queue[str | None] = queue.Queue()
         self._stderr_lines: queue.Queue[str | None] = queue.Queue()
         self._closed = False
@@ -324,7 +368,7 @@ class _PowerShellProcessSession:
                 try:
                     if process.stdin:
                         import base64
-                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\\n")
+                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n)
                         process.stdin.flush()
                     process.wait(timeout=2)
                 except Exception:
@@ -364,6 +408,7 @@ class PowerShellSessionManager:
         self._factory = session_factory or _PowerShellProcessSession
         self._idle_seconds = idle_seconds
         self._max_sessions = max_sessions
+        _cleanup_stale_session_directories()
         self._sessions: dict[str, dict] = {}
         self._closing_sessions: set[str] = set()
         self._shutting_down = False
