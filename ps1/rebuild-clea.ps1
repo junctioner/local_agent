@@ -222,11 +222,21 @@ if sqlite_version < (3, 37, 0):
         }
         if (-not [string]::IsNullOrWhiteSpace($FirefoxProfile)) { $WebExtArguments += @("--firefox-profile", $FirefoxProfile) }
 
-        Write-Host "Starting web-ext with the validated dist directory."
-        Write-Host "web-ext will launch a Firefox development session and keep watching for reloads."
-        Write-Host "Press Ctrl+C in this terminal to stop web-ext."
-        Write-Host "> $WebExtExecutable $($WebExtArguments -join ' ')"
-        Invoke-Checked -FilePath $WebExtExecutable -Arguments $WebExtArguments
+        Write-Host "Starting web-ext in the background with the validated dist directory."
+        $WebExtStdout = Join-Path ([System.IO.Path]::GetTempPath()) ("clea-web-ext-" + [guid]::NewGuid().ToString("N") + ".out.log")
+        $WebExtStderr = Join-Path ([System.IO.Path]::GetTempPath()) ("clea-web-ext-" + [guid]::NewGuid().ToString("N") + ".err.log")
+        $QuotedWebExtArguments = @($WebExtArguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\\"') + '"' })
+        $WebExtProcess = Start-Process -FilePath $WebExtExecutable -ArgumentList $QuotedWebExtArguments -WorkingDirectory $RepoRoot -RedirectStandardOutput $WebExtStdout -RedirectStandardError $WebExtStderr -PassThru
+        Start-Sleep -Milliseconds 750
+        $WebExtProcess.Refresh()
+        if ($WebExtProcess.HasExited) {
+            $WebExtExitCode = $WebExtProcess.ExitCode
+            $WebExtError = if (Test-Path $WebExtStderr) { Get-Content $WebExtStderr -Raw } else { "" }
+            throw "web-ext exited during startup with code $WebExtExitCode. $WebExtError"
+        }
+        Write-Host "web-ext started in background. PID: $($WebExtProcess.Id)"
+        Write-Host "web-ext stdout: $WebExtStdout"
+        Write-Host "web-ext stderr: $WebExtStderr"
     }
     else {
         Write-Section "7. BUILD SKIPPED"
@@ -238,7 +248,7 @@ if sqlite_version < (3, 37, 0):
     Write-Host "HEAD:   $Head"
     Write-Host "Tests:  $($Tests.Count)"
     Write-Host "Build:  $(if ($SkipBuild) { 'Skipped' } else { 'Completed' })"
-    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Exited' })"
+    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Started in background' })"
     exit 0
 }
 catch {
