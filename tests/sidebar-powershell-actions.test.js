@@ -60,10 +60,10 @@ test("PowerShell editor remains writable and executes standalone commands throug
 
 
 test("cls and clear persist hidden PowerShell history IDs across sidebar reloads", () => {
-  assert.match(source, /POWERSHELL_HIDDEN_HISTORY_KEY = "clea\\.powershellHiddenHistoryTaskIds"/);
-  assert.match(source, /browser\\.storage\\.local\\.set\\(\\{\\s*\\[POWERSHELL_HIDDEN_HISTORY_KEY\\]: \\[\\.\\.\\.hiddenPowerShellHistoryTaskIds\\]/);
-  assert.match(source, /stored\\[POWERSHELL_HIDDEN_HISTORY_KEY\\]/);
-  assert.match(source, /hiddenPowerShellHistoryTaskIds\\.clear\\(\\)/);
-  assert.match(source, /hiddenPowerShellHistoryTaskIds\\.has\\(card\\.dataset\\.taskId\\)/);
-  assert.match(source, /changes\\[POWERSHELL_HIDDEN_HISTORY_KEY\\]/);
+  assert.ok(source.includes('const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds"'));
+  assert.ok(source.includes('[POWERSHELL_HIDDEN_HISTORY_KEY]: [...hiddenPowerShellHistoryTaskIds]'));
+  assert.ok(source.includes('stored[POWERSHELL_HIDDEN_HISTORY_KEY]'));
+  assert.ok(source.includes('hiddenPowerShellHistoryTaskIds.clear()'));
+  assert.ok(source.includes('hiddenPowerShellHistoryTaskIds.has(card.dataset.taskId)'));
+  assert.ok(source.includes('changes[POWERSHELL_HIDDEN_HISTORY_KEY]'));
 });
