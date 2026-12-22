@@ -64,7 +64,7 @@ class WindowsJobObjectTests(unittest.TestCase):
         kernel32.AssignProcessToJobObject.assert_called_once()
         assigned_args = kernel32.AssignProcessToJobObject.call_args.args
         self.assertEqual(assigned_args[0], 456)
-        self.assertEqual(int(assigned_args[1]), 123)
+        self.assertEqual(assigned_args[1].value, 123)
         kernel32.CloseHandle.assert_not_called()
 
     @patch("os.name", "nt")
