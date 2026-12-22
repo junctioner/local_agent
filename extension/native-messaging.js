@@ -141,7 +141,7 @@
       } catch (error) {
         if (port) {
           if (sharedPort === port) sharedPort = null;
-          
+          try { port.disconnect(); } catch {}
         }
         throw error;
       }
