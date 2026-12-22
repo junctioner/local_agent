@@ -314,9 +314,7 @@ function renderPowerShellQueue(tasks) {
       powershellCommandDraft.value = current?.task?.parameters?.script || current?.raw || "";
     }
   }
-  if (powerShellCurrentLabel) powerShellCurrentLabel.textContent = current
-    ? "命令队列"
-    : "命令队列 · 暂无待执行命令";
+  if (powerShellCurrentLabel) powerShellCurrentLabel.textContent = "";
   const pathPrompt = document.getElementById("powershell-path-prompt");
   if (pathPrompt) {
     const parameters = current?.task?.parameters || {};
@@ -342,9 +340,7 @@ function renderPowerShellQueue(tasks) {
   } else if (executePowerShellCommandButton) executePowerShellCommandButton.textContent = "执行当前命令";
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
-  if (powershellComposerStatus) powershellComposerStatus.textContent = current
-    ? "已从本地任务数据库加载队首命令；修改仅在点击执行时保存。"
-    : "所有已捕捉命令均已处理，等待新命令。";
+  if (powershellComposerStatus) powershellComposerStatus.textContent = "";
 }
 
 async function sendPowerShellTaskMessage(type, payload) {
