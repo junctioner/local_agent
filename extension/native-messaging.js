@@ -45,10 +45,16 @@
         ]);
         const identity = stored?.[HOST_IDENTITY_STORAGE_KEY] || stored?.clea?.hostSessionIdentity;
         const fallback = stored?.["clea.hostSessionState"];
-        const candidate = identity && typeof identity === "object" ? identity : fallback;
-        if (candidate && typeof candidate.host_instance_id === "string" &&
-            candidate.host_instance_id.length > 0 &&
-            Number.isSafeInteger(candidate.generation) && candidate.generation >= 1) {
+        const isValidIdentity = candidate =>
+          candidate && typeof candidate === "object" &&
+          typeof candidate.host_instance_id === "string" &&
+          candidate.host_instance_id.length > 0 &&
+          Number.isSafeInteger(candidate.generation) && candidate.generation >= 1;
+        // Prefer the dedicated durable identity, but do not let a malformed or
+        // partially-written value mask the last known-good sidebar snapshot.
+        const candidate = isValidIdentity(identity) ? identity :
+          (isValidIdentity(fallback) ? fallback : null);
+        if (candidate) {
           lastHostInstanceId = candidate.host_instance_id;
           hostGeneration = candidate.generation;
         }
