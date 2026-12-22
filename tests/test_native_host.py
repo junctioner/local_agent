@@ -863,6 +863,50 @@ class NativeHostProtocolTests(unittest.TestCase):
             finally:
                 db.close()
 
+    def test_execution_host_prewarms_one_manager_before_creating_execution_runtime(self):
+        from unittest.mock import call
+        manager = MagicMock()
+        runtime = MagicMock()
+        runtime.execute_development_powershell.return_value = {
+            "task_id": "clea-exec-native-0001", "status": "completed",
+        }
+        session = Session(
+            ready=True,
+            capabilities={"powershell_execution"},
+            create_task_intake_runtime=True,
+        )
+        payload = {
+            "task_id": "clea-exec-native-0001",
+            "request_revision": 1,
+            "task_digest": "a" * 64,
+            "script_sha256": "b" * 64,
+            "review_authorization_record_id": "review-record-0001",
+            "execution_intent_id": "intent-record-0001",
+            "timeout_seconds": 30,
+        }
+        with patch(
+            "host.clea_host.application.powershell_session_manager.PowerShellSessionManager",
+            return_value=manager,
+        ) as manager_factory, patch(
+            "host.clea_host.native_host_task_intake.NativeHostTaskIntakeRuntime",
+            return_value=runtime,
+        ) as runtime_factory, patch(
+            "host.clea_native_host.default_database_path",
+            return_value=Path("C:/temp/clea-state.sqlite3"),
+        ):
+            response = handle_message(
+                envelope("powershell_execution_request", "execution-prewarm", payload),
+                session,
+            )
+
+        self.assertEqual(response["message_type"], "powershell_execution_result")
+        manager_factory.assert_called_once_with()
+        runtime_factory.assert_called_once_with(
+            Path("C:/temp/clea-state.sqlite3"),
+            powershell_session_manager=manager,
+        )
+        runtime.execute_development_powershell.assert_called_once_with(**payload)
+
     def test_powerShell_session_close_requires_capability_and_validates_payload(self):
         denied = handle_message(
             envelope("powershell_session_close", "close-no-cap", {
