@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 import time
 import unittest
 
@@ -166,6 +167,110 @@ class PowerShellSessionManagerTests(unittest.TestCase):
 
         self.assertEqual(self.manager.snapshot(), [])
         self.assertTrue(self.created[0].closed)
+
+    def test_idle_expiry_does_not_close_a_session_while_a_block_is_running(self):
+        started = threading.Event()
+        release = threading.Event()
+
+        class BlockingSession(FakePowerShellSession):
+            def execute(inner_self, script, timeout_seconds):
+                started.set()
+                if not release.wait(5):
+                    raise RuntimeError("test execution release timed out")
+                return super(BlockingSession, inner_self).execute(script, timeout_seconds)
+
+        session = BlockingSession(self.temp.name)
+        manager = PowerShellSessionManager(
+            session_factory=lambda working_directory: session,
+            idle_seconds=1, max_sessions=2,
+        )
+        errors = []
+
+        worker = threading.Thread(target=lambda: self._capture_thread_error(
+            errors, lambda: manager.execute_block(
+                task_id="clea-task-session-busy",
+                script="Write-Output busy",
+                working_directory=self.temp.name,
+                timeout_seconds=10,
+            )
+        ))
+        worker.start()
+        self.assertTrue(started.wait(2))
+        manager._sessions["clea-task-session-busy"]["last_used"] = time.monotonic() - 5
+
+        snapshot = manager.snapshot()
+        self.assertEqual(len(snapshot), 1)
+        self.assertFalse(session.closed)
+
+        release.set()
+        worker.join(3)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(errors, [])
+        manager.close_all()
+        self.assertTrue(session.closed)
+
+    def test_close_group_blocks_new_session_creation_until_inflight_block_finishes(self):
+        started = threading.Event()
+        release = threading.Event()
+
+        class BlockingSession(FakePowerShellSession):
+            def execute(inner_self, script, timeout_seconds):
+                started.set()
+                if not release.wait(5):
+                    raise RuntimeError("test execution release timed out")
+                return super(BlockingSession, inner_self).execute(script, timeout_seconds)
+
+        created = []
+        def factory(working_directory):
+            session = BlockingSession(working_directory)
+            created.append(session)
+            return session
+
+        manager = PowerShellSessionManager(session_factory=factory, idle_seconds=60)
+        group = "clea-ps-group-closing-12345678"
+        errors = []
+        worker = threading.Thread(target=lambda: self._capture_thread_error(
+            errors, lambda: manager.execute_block(
+                task_group_id=group, block_sequence=0, script="Write-Output first",
+                working_directory=self.temp.name, timeout_seconds=10,
+            )
+        ))
+        worker.start()
+        self.assertTrue(started.wait(2))
+
+        close_result = []
+        closer = threading.Thread(target=lambda: close_result.append(
+            manager.close_group(group, "task_group_completed")
+        ))
+        closer.start()
+        deadline = time.monotonic() + 2
+        while group not in manager._closing_sessions and time.monotonic() < deadline:
+            time.sleep(0.001)
+        self.assertIn(group, manager._closing_sessions)
+
+        with self.assertRaises(PowerShellSessionError) as raised:
+            manager.execute_block(
+                task_group_id=group, block_sequence=0, script="Write-Output replacement",
+                working_directory=self.temp.name, timeout_seconds=10,
+            )
+        self.assertEqual(raised.exception.code, "POWERSHELL_SESSION_CLOSED")
+
+        release.set()
+        worker.join(3)
+        closer.join(3)
+        self.assertFalse(worker.is_alive())
+        self.assertFalse(closer.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual(len(created), 1)
+        self.assertTrue(created[0].closed)
+        self.assertEqual(close_result[0]["closed"], True)
+
+    @staticmethod
+    def _capture_thread_error(errors, callback):
+        try:
+            callback()
+        except Exception as exc:
+            errors.append(exc)
 
     def test_session_capacity_is_bounded(self):
         for index in range(4):
