@@ -230,38 +230,24 @@ test("Native Messaging check completes hello and ping without enabling execution
   assert.equal(sent[0].payload.requested_capabilities[0], "health_check");
 });
 
-test("Native Messaging closes a task-group session through its dedicated Host capability", async () => {
-  const sent = [];
-  const port = createPort((message, respond) => {
-    sent.push(message);
-    if (message.message_type === "hello") {
-      respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
-        payload: { selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
-          capabilities: ["powershell_session_close"], execution_enabled: false } });
-    } else {
-      respond({ protocol: "CLEA-NM", version: 1, message_type: "powershell_session_close_ack", request_id: message.request_id,
-        payload: { task_group_id: "clea-ps-group-response-12345678", closed: true,
-          reason: "task_group_completed", execution_enabled: false } });
-    }
-  });
-  const runtime = { connectNative: () => port };
+test("Closing a task group without an active global PowerShell Host is an idempotent no-op", async () => {
+  let connects = 0;
+  const runtime = { connectNative: () => { connects += 1; throw new Error("should_not_connect"); } };
   const client = loadClient({ runtime });
   const result = await client.closePowerShellGroupSession(
     runtime, "test-build", "clea-ps-group-response-12345678"
   );
   assert.equal(result.closed, true);
-  assert.deepEqual(sent.map(item => item.message_type), ["hello", "powershell_session_close"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["powershell_session_close"]);
-  assert.equal(sent[1].payload.task_group_id, "clea-ps-group-response-12345678");
-  assert.equal(sent[1].payload.reason, "task_group_completed");
-  assert.deepEqual(Object.keys(sent[1].payload).sort(), ["reason", "task_group_id"]);
+  assert.equal(result.host_connected, false);
+  assert.equal(connects, 0);
 });
 
-test("PowerShell blocks in one task group reuse one Native Messaging connection until group close", async () => {
+test("PowerShell task groups share one persistent Native Host connection and interpreter lifetime", async () => {
   const sent = [];
   let connects = 0;
   let disconnects = 0;
-  const group = "clea-ps-group-response-12345678";
+  const firstGroup = "clea-ps-group-response-12345678";
+  const secondGroup = "clea-ps-group-response-abcdefgh";
   const makeResult = message => ({
     task_id: message.payload.task_id, attempt_id: "clea-attempt-" + message.payload.task_id,
     status: "completed", exit_code: 0, stdout: "shared", stderr: "", duration_ms: 1,
@@ -280,7 +266,8 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
       payload = makeResult(message);
     } else {
       type = "powershell_session_close_ack";
-      payload = { task_group_id: group, closed: true, reason: message.payload.reason, execution_enabled: false };
+      payload = { task_group_id: message.payload.task_group_id, closed: true,
+        reason: message.payload.reason, execution_enabled: false };
     }
     respond({ protocol: "CLEA-NM", version: 1, message_type: type, request_id: message.request_id, payload });
   });
@@ -291,21 +278,24 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
   const receipt = taskId => ({ task_id: taskId, request_revision: 1,
     task_digest: "a".repeat(64), script_sha256: "b".repeat(64),
     review_authorization_record_id: "review-record-0001", execution_intent_id: "intent-record-0001" });
-  const context = sequence => ({ task_group_id: group,
+  const context = (group, sequence) => ({ task_group_id: group,
     code_block_id: "clea-ps-block-task-" + String(sequence).padStart(8, "0"),
     block_sequence: sequence });
-  const first = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-first-001"), context(0));
-  const second = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-second-01"), context(1));
+  const first = await client.executeDevelopmentPowerShell(runtime, "test-build",
+    receipt("clea-task-first-001"), context(firstGroup, 0));
   assert.equal(first.executed, true);
+  const closedFirst = await client.closePowerShellGroupSession(runtime, "test-build", firstGroup);
+  assert.equal(closedFirst.closed, true);
+  const second = await client.executeDevelopmentPowerShell(runtime, "test-build",
+    receipt("clea-task-second-01"), context(secondGroup, 0));
   assert.equal(second.executed, true);
+  const closedSecond = await client.closePowerShellGroupSession(runtime, "test-build", secondGroup);
+  assert.equal(closedSecond.closed, true);
   assert.equal(connects, 1);
   assert.equal(disconnects, 0);
-  const closed = await client.closePowerShellGroupSession(runtime, "test-build", group);
-  assert.equal(closed.closed, true);
-  assert.equal(connects, 1);
-  assert.equal(disconnects, 1);
   assert.deepEqual(sent.map(item => item.message_type), [
-    "hello", "powershell_execution_request", "powershell_execution_request", "powershell_session_close"
+    "hello", "powershell_execution_request", "powershell_session_close",
+    "powershell_execution_request", "powershell_session_close"
   ]);
 });
 
