@@ -285,3 +285,9 @@ header{padding-bottom:6px}
 .powershell-history .powershell-command-details>summary,.powershell-history .powershell-result-details>summary{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:#dbeafe;line-height:1.4}
 .powershell-history .powershell-result-details>summary{color:#a7f3d0}
 .powershell-history .powershell-result-details .task-output{margin-top:4px}
+
+/* Compact single-line path and queue counter; shorter command editor. */
+.powershell-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#powershell-path-prompt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#powershell-queue-position{flex:none;white-space:nowrap}
+#powershell-command-draft{min-height:38px;max-height:80px;height:38px;resize:vertical}
