@@ -66,6 +66,7 @@ function harness(initialTasks = [], options = {}) {
       } };
     }
   };
+  if (options.executorUnavailable) delete nativeMessaging.executeDevelopmentPowerShell;
   const handler = sandbox.CLEA_CREATE_TASK_EXECUTION_AUTHORIZATION_HANDLER({
     browser, contract, isExtensionPageSender, nativeMessaging, extensionBuild: "test",
     getWriteQueue: () => state.queue,
@@ -277,6 +278,20 @@ test("rejects duplicate local intent after the Host receipt is stored", async ()
   assert.equal(state.writes, 1);
   assert.equal(state.nativeCalls, 1);
   assert.equal(state.executionCalls, 1);
+});
+
+
+test("executor preflight failure does not persist a one-shot Host execution intent", async () => {
+  const { handler, state } = harness([validTask()], { executorUnavailable: true });
+  const result = await handler(message(), sender);
+  assert.equal(result.ok, false);
+  assert.equal(result.error.code, "NATIVE_EXECUTOR_UNAVAILABLE");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.executionCalls, 0);
+  assert.equal(state.writes, 0);
+  assert.equal(state.tasks[0].status, "review_approved");
+  assert.equal(state.tasks[0].execution_intent, undefined);
+  assert.equal(state.tasks[0].host_execution_result, undefined);
 });
 
 test("Host failure leaves the reviewed task unchanged", async () => {
