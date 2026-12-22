@@ -1,0 +1,50 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const background = fs.readFileSync(
+  path.join(__dirname, "../extension/background.js"), "utf8"
+);
+const nativeMessaging = fs.readFileSync(
+  path.join(__dirname, "../extension/native-messaging.js"), "utf8"
+);
+const host = fs.readFileSync(
+  path.join(__dirname, "../host/clea_native_host.py"), "utf8"
+);
+const hostStore = fs.readFileSync(
+  path.join(__dirname, "../host/clea_host/native_host_task_intake.py"), "utf8"
+);
+
+test("extension exposes the Host's durable PowerShell attempt query", () => {
+  assert.match(nativeMessaging, /queryPowerShellExecutionResult/);
+  assert.match(nativeMessaging, /powershell_execution_result_query/);
+  assert.match(nativeMessaging, /powershell_execution_result_get/);
+  assert.match(host, /if message_type == "powershell_execution_result_get"/);
+  assert.match(hostStore, /def get_development_powershell_execution_result/);
+});
+
+test("recovery binds the returned attempt to the original execution and review receipts", () => {
+  assert.match(background, /NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY/);
+  assert.match(background, /result\.execution_intent_id !== intent\.execution_intent_id/);
+  assert.match(background, /result\.request_revision !== intent\.request_revision/);
+  assert.match(background, /result\.task_digest !== intent\.task_digest/);
+  assert.match(background, /result\.script_sha256 !== intent\.script_sha256/);
+  assert.match(background, /result\.review_authorization_record_id !== task\.host_review_receipt\.authorization_record_id/);
+  assert.match(background, /host_execution_result: queried\.result/);
+});
+
+test("missing or unknown execution outcomes are never automatically replayed", () => {
+  const recoveryStart = background.indexOf(
+    'if (message.type === contract.TYPES.NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY)'
+  );
+  const recoveryEnd = background.indexOf(
+    'if (message.type === contract.TYPES.NATIVE_TASK_RESULT_QUERY)', recoveryStart
+  );
+  assert.ok(recoveryStart >= 0 && recoveryEnd > recoveryStart);
+  const recoveryHandler = background.slice(recoveryStart, recoveryEnd);
+  assert.match(recoveryHandler, /"not_found"/);
+  assert.doesNotMatch(recoveryHandler, /executeDevelopmentPowerShell\s*\(/);
+  assert.match(hostStore, /outcome_unknown/);
+  assert.match(hostStore, /"unknown" if outcome_unknown else row\["status"\]/);
+});
