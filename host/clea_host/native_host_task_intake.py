@@ -281,7 +281,7 @@ class NativeHostTaskIntakeRuntime:
         self, *, task_id: str, script: str, working_directory: str,
         timeout_seconds: int = 30,
     ) -> dict[str, Any]:
-        """Run one already-authorized block in the task's persistent PowerShell session."""
+        """Run one already-authorized block in the global shared PowerShell session."""
         from .application.powershell_session_manager import PowerShellSessionError
         try:
             return self._powershell_session_manager.execute_block(
@@ -295,7 +295,7 @@ class NativeHostTaskIntakeRuntime:
             }
 
     def close_powershell_group_session(self, task_group_id: str, reason: str = "task_group_completed") -> dict[str, Any]:
-        """Close the persistent interpreter owned by one response/task group."""
+        """Release a response/task-group queue reservation without closing the interpreter."""
         return self._powershell_session_manager.close_group(task_group_id, reason)
 
     def close_powershell_task_session(self, task_id: str, reason: str = "task_completed") -> dict[str, Any]:
