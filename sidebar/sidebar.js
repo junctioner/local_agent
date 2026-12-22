@@ -678,7 +678,7 @@ function renderTasks(tasks, observations = []) {
         resultDetails.className = "powershell-result-details";
         resultDetails.open = false;
         const resultSummary = document.createElement("summary");
-        const outputText = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\\n");
+        const outputText = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\n");
         const outputPreview = outputText.split(/\r?\n/).find(line => line.trim()) || "(无输出)";
         resultSummary.textContent = (executionResult.status === "completed" ? "结果： " : "错误： ") +
           outputPreview.trim() + " · 退出码：" +
