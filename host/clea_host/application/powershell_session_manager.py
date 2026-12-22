@@ -225,6 +225,8 @@ class _PowerShellProcessSession:
     def _timed_out_result(self, output_path: Path, error_path: Path,
                           started: float, sequence: int) -> dict:
         # Stop the writer before reading partial output, then remove session files.
+        stdout = _decode_powershell_file(output_path)
+        stderr = _decode_powershell_file(error_path)
         try:
             self._process.kill()
             self._process.wait(timeout=2)
@@ -235,8 +237,6 @@ class _PowerShellProcessSession:
             _close_windows_kill_job(self._job_handle)
             self._job_handle = None
             shutil.rmtree(self._temp_dir, ignore_errors=True)
-        stdout = _decode_powershell_file(output_path)
-        stderr = _decode_powershell_file(error_path)
         return {
             "status": "timed_out", "exit_code": None,
             "stdout": stdout, "stderr": stderr,
