@@ -195,10 +195,10 @@ class WindowsJobObjectTests(unittest.TestCase):
             self.assertIs(child, process)
             events.append("resume")
 
-        with tempfile.TemporaryDirectory() as working_directory:
-            from contextlib import ExitStack
+        from contextlib import ExitStack
 
-        with ExitStack() as stack:
+        with tempfile.TemporaryDirectory() as working_directory:
+            with ExitStack() as stack:
             stack.enter_context(patch("shutil.which", return_value="powershell.exe"))
             popen = stack.enter_context(
                 patch("subprocess.Popen", side_effect=create_process)
