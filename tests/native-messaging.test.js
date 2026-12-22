@@ -729,3 +729,79 @@ test("Global Native Messaging reconnects only after the shared Host disconnects"
   assert.equal(connects, 2);
   assert.equal(third.host_instance_id, "shared-host-2");
 });
+
+
+test("PowerShell Host restart reconnects with a new generation and never replays an uncertain command", async () => {
+  const firstSent = [];
+  const secondSent = [];
+  let connects = 0;
+  const group = "clea-ps-group-generation-12345678";
+  let firstPort;
+  firstPort = createPort((message, respond) => {
+    firstSent.push(message);
+    if (message.message_type === "hello") {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack",
+        request_id: message.request_id, payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "host-generation-one",
+          capabilities: message.payload.requested_capabilities, execution_enabled: false
+        } });
+    } else if (message.message_type === "powershell_execution_request") {
+      // Simulate the Host disappearing after dispatch but before the result is received.
+      firstPort.disconnect();
+    }
+  });
+  const makeSecondPort = () => createPort((message, respond) => {
+    secondSent.push(message);
+    if (message.message_type === "hello") {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack",
+        request_id: message.request_id, payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "host-generation-two",
+          capabilities: message.payload.requested_capabilities, execution_enabled: false
+        } });
+    } else {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "powershell_execution_result",
+        request_id: message.request_id, payload: {
+          task_id: message.payload.task_id, attempt_id: "clea-attempt-new-generation",
+          status: "completed", exit_code: 0, stdout: "new host session", stderr: "",
+          duration_ms: 1, permit_kind: "development_temporary",
+          execution_verified: true, execution_enabled: false,
+          session_context: message.payload.session_context
+        } });
+    }
+  });
+  const runtime = { connectNative: () => {
+    connects += 1;
+    return connects === 1 ? firstPort : makeSecondPort();
+  }};
+  const client = loadClient({ runtime });
+  const receipt = taskId => ({
+    task_id: taskId, request_revision: 1, task_digest: "a".repeat(64),
+    script_sha256: "b".repeat(64), review_authorization_record_id: "review-record-0001",
+    execution_intent_id: "intent-record-0001"
+  });
+  const context = sequence => ({
+    task_group_id: group,
+    code_block_id: "clea-ps-block-generation-" + String(sequence).padStart(8, "0"),
+    block_sequence: sequence
+  });
+
+  const uncertain = await client.executeDevelopmentPowerShell(
+    runtime, "test-build", receipt("clea-task-uncertain-01"), context(0), 1000
+  );
+  assert.equal(uncertain.executed, false);
+  assert.match(uncertain.error, /NATIVE_HOST_DISCONNECTED/);
+  assert.equal(firstSent.filter(item => item.message_type === "powershell_execution_request").length, 1);
+
+  const afterRestart = await client.executeDevelopmentPowerShell(
+    runtime, "test-build", receipt("clea-task-after-restart"), context(1), 1000
+  );
+  assert.equal(afterRestart.executed, true, afterRestart.error);
+  assert.equal(afterRestart.result.stdout, "new host session");
+  assert.equal(connects, 2);
+  assert.deepEqual(firstSent.map(item => item.message_type),
+    ["hello", "powershell_execution_request"]);
+  assert.deepEqual(secondSent.map(item => item.message_type),
+    ["hello", "powershell_execution_request"]);
+  assert.equal(secondSent[0].payload.extension_build, "test-build");
+  assert.equal(secondSent[1].payload.task_id, "clea-task-after-restart");
+});
