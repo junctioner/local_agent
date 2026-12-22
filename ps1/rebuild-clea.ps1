@@ -206,7 +206,7 @@ if sqlite_version < (3, 37, 0):
         Write-Section "9. RELOAD FIREFOX EXTENSION WITH WEB-EXT"
         $WebExtCommand = Get-Command "web-ext" -ErrorAction SilentlyContinue
         if (-not $WebExtCommand) {
-            $LocalWebExt = Join-Path $RepoRoot "node_modules\\.bin\\web-ext.cmd"
+            $LocalWebExt = Join-Path $RepoRoot "node_modules\.bin\web-ext.cmd"
             if (Test-Path $LocalWebExt -PathType Leaf) { $WebExtExecutable = $LocalWebExt }
             else { throw "web-ext was not found. Install it with: npm install --global web-ext" }
         }
@@ -226,10 +226,7 @@ if sqlite_version < (3, 37, 0):
         Write-Host "web-ext will launch a Firefox development session and keep watching for reloads."
         Write-Host "Press Ctrl+C in this terminal to stop web-ext."
         Write-Host "> $WebExtExecutable $($WebExtArguments -join ' ')"
-        # & $WebExtExecutable @WebExtArguments
-        #if ($LASTEXITCODE -ne 0) {
-        #    throw "web-ext run failed with exit code $LASTEXITCODE"
-        #}
+        Invoke-Checked -FilePath $WebExtExecutable -Arguments $WebExtArguments
     }
     else {
         Write-Section "7. BUILD SKIPPED"
@@ -241,7 +238,7 @@ if sqlite_version < (3, 37, 0):
     Write-Host "HEAD:   $Head"
     Write-Host "Tests:  $($Tests.Count)"
     Write-Host "Build:  $(if ($SkipBuild) { 'Skipped' } else { 'Completed' })"
-    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Started and exited' })"
+    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Exited' })"
     exit 0
 }
 catch {
