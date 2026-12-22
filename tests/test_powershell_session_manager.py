@@ -468,6 +468,56 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         manager.close_group(group)
         manager.close_all()
 
+    def test_failed_command_result_advances_group_sequence_without_restarting_session(self):
+        class FailedCommandSession(FakePowerShellSession):
+            def execute(inner_self, script, timeout_seconds):
+                inner_self.calls.append(script)
+                if len(inner_self.calls) == 1:
+                    return {
+                        "status": "failed", "exit_code": 1, "stdout": "",
+                        "stderr": "command failed", "duration_ms": 1,
+                        "block_sequence": 1, "session_alive": True,
+                    }
+                return {
+                    "status": "completed", "exit_code": 0, "stdout": "next command",
+                    "stderr": "", "duration_ms": 1,
+                    "block_sequence": 2, "session_alive": True,
+                }
+
+        created = []
+
+        def factory(working_directory):
+            session = FailedCommandSession(working_directory)
+            created.append(session)
+            return session
+
+        manager = PowerShellSessionManager(session_factory=factory)
+        group = "clea-ps-group-command-failure-12345678"
+        first = manager.execute_block(
+            task_group_id=group, block_sequence=0, script="Write-Error expected",
+            working_directory=self.temp.name,
+        )
+        self.assertEqual(first["status"], "failed")
+        self.assertEqual(first["stderr"], "command failed")
+        self.assertFalse(first.get("session_restarted", False))
+
+        second = manager.execute_block(
+            task_group_id=group, block_sequence=1, script="Write-Output next",
+            working_directory=self.temp.name,
+        )
+        self.assertEqual(second["status"], "completed")
+        self.assertEqual(second["stdout"], "next command")
+        self.assertEqual(len(created), 1)
+        self.assertEqual(
+            created[0].calls,
+            [
+                "Set-Location -LiteralPath " + "'" + self.temp.name.replace("'", "''") + "'\\nWrite-Error expected",
+                "Write-Output next",
+            ],
+        )
+        manager.close_group(group)
+        manager.close_all()
+
     def test_timeout_restarts_global_session_without_replaying_command(self):
         class TimedOutSession(FakePowerShellSession):
             def execute(inner_self, script, timeout_seconds):
