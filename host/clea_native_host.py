@@ -623,6 +623,12 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
         timeout_seconds = payload.get("timeout_seconds")
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 120:
             return _error(request_id, "EXECUTION_TIMEOUT_INVALID", "Execution timeout must be 1-120 seconds")
+        if session.powershell_session_manager is None:
+            try:
+                from host.clea_host.application.powershell_session_manager import PowerShellSessionManager
+                session.powershell_session_manager = PowerShellSessionManager()
+            except Exception:
+                return _error(request_id, "POWERSHELL_SESSION_UNAVAILABLE", "Global PowerShell session could not be initialized")
         if session.task_intake_runtime is None and session.create_task_intake_runtime:
             try:
                 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
@@ -760,14 +766,9 @@ def serve(
         create_task_store=task_store is None,
         create_task_intake_runtime=task_store is None and task_intake_runtime is None,
     )
-    # Prewarm one global PowerShell process as the Native Host starts. If
-    # PowerShell is unavailable, keep the Host available for non-PowerShell
-    # operations; the execution path will fail closed when it is requested.
-    try:
-        from host.clea_host.application.powershell_session_manager import PowerShellSessionManager
-        session.powershell_session_manager = PowerShellSessionManager()
-    except Exception:
-        session.powershell_session_manager = None
+    # PowerShell is initialized only by the persistent execution Host on its
+    # first execution request. Short-lived Hosts used for review/query do not
+    # create unused interpreter processes.
     try:
         while True:
             try:
