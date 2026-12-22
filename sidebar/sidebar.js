@@ -295,6 +295,8 @@ const powerShellCurrentLabel = document.getElementById("powershell-current-label
 const powerShellQueuePosition = document.getElementById("powershell-queue-position");
 let activePowerShellQueueTask = null;
 let powerShellQueueTasks = [];
+const powerShellResultRecoveryInFlight = new Set();
+const POWERSHELL_RESULT_RECOVERY_RETRY_MS = 15000;
 // cls/clear hides terminal history persistently without deleting task or result records.
 const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds";
 const hiddenPowerShellHistoryTaskIds = new Set();
@@ -311,7 +313,7 @@ function renderPowerShellQueue(tasks) {
   powerShellQueueTasks = tasks.filter(task =>
     task.source_kind === "powershell_code_block" &&
     (task.status === "pending_confirmation" || task.status === "review_approved") &&
-    !task.host_execution_result
+    !["completed", "failed", "timed_out"].includes(task.host_execution_result?.status)
   );
   const current = powerShellQueueTasks[0] || null;
   const changed = current?.task_id !== activePowerShellQueueTask?.task_id;
@@ -350,13 +352,56 @@ function renderPowerShellQueue(tasks) {
   }
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
-  if (powershellComposerStatus) powershellComposerStatus.textContent = "";
+  if (powershellComposerStatus) {
+    const recoveryStatus = current?.execution_result_recovery?.status;
+    powershellComposerStatus.textContent = recoveryStatus === "unknown"
+      ? "执行结果未知；为防止重复执行，队列已暂停"
+      : recoveryStatus === "running"
+        ? "Host 仍报告命令正在执行；不会重复派发"
+        : recoveryStatus === "not_found"
+          ? "Host 尚未找到执行记录；不会自动重放，队列保持暂停"
+          : "";
+  }
 }
 
 async function sendPowerShellTaskMessage(type, payload) {
   const response = await browser.runtime.sendMessage(messageContract.request(type, payload));
   if (!response?.ok) throw new Error(response?.error?.message || response?.error?.code || "PowerShell 任务处理失败");
   return response.data;
+}
+
+async function recoverPowerShellExecutionResults(tasks) {
+  const now = Date.now();
+  const candidates = tasks.filter(task => {
+    if (task.source_kind !== "powershell_code_block" || task.status !== "review_approved" ||
+        typeof task.execution_intent?.execution_intent_id !== "string" ||
+        ["completed", "failed", "timed_out"].includes(task.host_execution_result?.status)) return false;
+    const lastQuery = Date.parse(task.execution_result_recovery?.queried_at || "");
+    return !Number.isFinite(lastQuery) || now - lastQuery >= POWERSHELL_RESULT_RECOVERY_RETRY_MS;
+  });
+  for (const task of candidates) {
+    if (powerShellResultRecoveryInFlight.has(task.task_id)) continue;
+    powerShellResultRecoveryInFlight.add(task.task_id);
+    try {
+      const response = await browser.runtime.sendMessage(messageContract.request(
+        messageContract.TYPES.NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY,
+        { task_id: task.task_id }
+      ));
+      if (!response?.ok && activePowerShellQueueTask?.task_id === task.task_id &&
+          powershellComposerStatus) {
+        powershellComposerStatus.textContent =
+          "执行结果恢复查询失败；队列保持暂停 · " +
+          (response?.error?.message || response?.error?.code || "Native Host 不可用");
+      }
+    } catch (error) {
+      if (activePowerShellQueueTask?.task_id === task.task_id && powershellComposerStatus) {
+        powershellComposerStatus.textContent =
+          "执行结果恢复查询失败；队列保持暂停 · " + (error?.message || String(error));
+      }
+    } finally {
+      powerShellResultRecoveryInFlight.delete(task.task_id);
+    }
+  }
 }
 
 executePowerShellCommandButton?.addEventListener("click", async () => {
@@ -1468,6 +1513,9 @@ async function load() {
     diagnosticState.loadStatus = "成功";
     renderTasks([...tasks, ...conflicts], observations);
     renderDiagnostics();
+    // A lost Native Messaging reply must be reconciled from the Host's durable
+    // attempt record before the queue can advance or the command can be retried.
+    void recoverPowerShellExecutionResults(tasks);
   } catch (error) {
     diagnosticState.loadStatus = "失败";
     diagnosticState.error = error?.message || String(error);
