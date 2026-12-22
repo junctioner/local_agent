@@ -511,7 +511,7 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(
             created[0].calls,
             [
-                "Set-Location -LiteralPath " + "'" + self.temp.name.replace("'", "''") + "'\\nWrite-Error expected",
+                "Set-Location -LiteralPath " + "'" + self.temp.name.replace("'", "''") + "'\nWrite-Error expected",
                 "Write-Output next",
             ],
         )
