@@ -30,10 +30,55 @@ class NativeHostTaskIntakeUnavailable(RuntimeError):
     """The current task database is absent, invalid, or incompatible."""
 
 
+class _LazyPowerShellSessionManager:
+    """Use the Host-prewarmed manager, or create one only when execution is requested."""
+
+    def __init__(self, manager=None):
+        import threading
+        self._manager = manager
+        self._lock = threading.RLock()
+
+    def _get(self):
+        with self._lock:
+            if self._manager is None:
+                from .application.powershell_session_manager import PowerShellSessionManager
+                self._manager = PowerShellSessionManager()
+            return self._manager
+
+    def execute_block(self, **kwargs):
+        return self._get().execute_block(**kwargs)
+
+    def close_group(self, *args, **kwargs):
+        if self._manager is None:
+            return {"closed": False, "session_closed": False}
+        return self._manager.close_group(*args, **kwargs)
+
+    def close_task(self, *args, **kwargs):
+        if self._manager is None:
+            return {"closed": False, "session_closed": False}
+        return self._manager.close_task(*args, **kwargs)
+
+    def close_all(self, *args, **kwargs):
+        if self._manager is None:
+            return 0
+        return self._manager.close_all(*args, **kwargs)
+
+    def snapshot(self):
+        if self._manager is None:
+            return []
+        return self._manager.snapshot()
+
+    def __del__(self):
+        try:
+            self.close_all("runtime_disposed")
+        except Exception:
+            pass
+
+
 class NativeHostTaskIntakeRuntime:
     """Production adapter exposing submit and metadata-only query operations."""
 
-    def __init__(self, database_path: str | Path):
+    def __init__(self, database_path: str | Path, *, powershell_session_manager=None):
         self.database_path = Path(database_path).expanduser()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -83,8 +128,9 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
-        from .application.powershell_session_manager import PowerShellSessionManager
-        self._powershell_session_manager = PowerShellSessionManager()
+        self._powershell_session_manager = _LazyPowerShellSessionManager(
+            powershell_session_manager
+        )
 
         from .application.development_powershell_execution_service import (
             DevelopmentPowerShellExecutionService,
