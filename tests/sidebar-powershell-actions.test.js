@@ -80,6 +80,7 @@ test("interrupted PowerShell execution results are recovered before the queue ad
 
 test("timed-out submitted execution exposes a result-query action without replay or unsafe skip", () => {
   assert.match(source, /current\.execution_intent\?\.execution_intent_id\s*\?\s*"查询执行结果"/);
+  assert.match(source, /current\.status === "review_approved" && current\.execution_intent\?\.execution_intent_id/);
   const handlerStart = source.indexOf('executePowerShellCommandButton?.addEventListener("click"');
   const handlerEnd = source.indexOf('skipPowerShellCommandButton?.addEventListener("click"', handlerStart);
   const handler = source.slice(handlerStart, handlerEnd);
