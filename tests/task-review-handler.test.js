@@ -214,3 +214,16 @@ test("storage failure returns an error and does not poison the shared write queu
   assert.equal(state.queue instanceof Promise, true);
   assert.equal(state.tasks[0].status, "pending_confirmation");
 });
+
+
+test("skip records a distinct skipped state without invoking Host review or execution", async () => {
+  const { handler, state } = harness([task()]);
+  const result = await handler(message("skip"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "skipped");
+  assert.equal(result.data.review_decision, "skip");
+  assert.equal(result.data.execution_started, false);
+  assert.equal(state.tasks[0].status, "skipped");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.writes, 1);
+});
