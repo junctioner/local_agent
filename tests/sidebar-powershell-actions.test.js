@@ -77,3 +77,17 @@ test("interrupted PowerShell execution results are recovered before the queue ad
   assert.match(source, /Host 尚未找到执行记录；不会自动重放/);
   assert.match(source, /!\["completed", "failed", "timed_out"\]\.includes\(task\.host_execution_result\?\.status\)/);
 });
+
+test("timed-out submitted execution exposes a result-query action without replay or unsafe skip", () => {
+  assert.match(source, /current\.execution_intent\?\.execution_intent_id\s*\?\s*"查询执行结果"/);
+  const handlerStart = source.indexOf('executePowerShellCommandButton?.addEventListener("click"');
+  const handlerEnd = source.indexOf('skipPowerShellCommandButton?.addEventListener("click"', handlerStart);
+  const handler = source.slice(handlerStart, handlerEnd);
+  assert.match(handler, /NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY/);
+  assert.match(handler, /Host 已确认执行结果：/);
+  assert.match(handler, /当前任务保留在队首/);
+  assert.match(handler, /不会重新派发命令/);
+  assert.ok(handler.indexOf("NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY") <
+    handler.indexOf("TASK_EXECUTION_AUTHORIZE"));
+  assert.match(source, /skipPowerShellCommandButton\.disabled = !current \|\|\s*current\.status !== "pending_confirmation"/);
+});
