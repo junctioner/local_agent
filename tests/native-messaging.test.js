@@ -281,15 +281,16 @@ test("PowerShell task groups share one persistent Native Host connection and int
   const context = (group, sequence) => ({ task_group_id: group,
     code_block_id: "clea-ps-block-task-" + String(sequence).padStart(8, "0"),
     block_sequence: sequence });
-  const [first, firstNext] = await Promise.all([
+  const firstGroupExecutions = Promise.all([
     client.executeDevelopmentPowerShell(runtime, "test-build",
       receipt("clea-task-first-001"), context(firstGroup, 0)),
     client.executeDevelopmentPowerShell(runtime, "test-build",
       receipt("clea-task-first-002"), context(firstGroup, 1))
   ]);
+  const firstGroupClose = client.closePowerShellGroupSession(runtime, "test-build", firstGroup);
+  const [[first, firstNext], closedFirst] = await Promise.all([firstGroupExecutions, firstGroupClose]);
   assert.equal(first.executed, true);
   assert.equal(firstNext.executed, true);
-  const closedFirst = await client.closePowerShellGroupSession(runtime, "test-build", firstGroup);
   assert.equal(closedFirst.closed, true);
   const second = await client.executeDevelopmentPowerShell(runtime, "test-build",
     receipt("clea-task-second-01"), context(secondGroup, 0));
