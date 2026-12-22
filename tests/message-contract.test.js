@@ -28,6 +28,7 @@ test("message contract exposes only the documented message types", () => {
       "CLEA_RESPONSE_UPSERT",
       "CLEA_DIAGNOSTIC_SNAPSHOT_UPSERT",
       "CLEA_TASK_REVIEW",
+      "CLEA_TASK_SCRIPT_UPDATE",
       "CLEA_TASK_EXECUTION_AUTHORIZE"
     ].sort()
   );
