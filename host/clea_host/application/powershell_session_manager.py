@@ -637,6 +637,9 @@ class PowerShellSessionManager:
                 if task_group_id is not None:
                     expected = self._group_sequences.get(group_id, 0)
                     if block_sequence != expected:
+                        if expected == 0 and self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
                         raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
                 session = self._session
                 if session is None:
