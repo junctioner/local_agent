@@ -6,11 +6,13 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import MagicMock, patch
 
 from host.clea_host.application.powershell_session_manager import (
     PowerShellSessionError,
     PowerShellSessionManager,
     _PowerShellProcessSession,
+    _create_windows_kill_job,
     _cleanup_stale_session_directories,
 )
 
@@ -38,6 +40,65 @@ class FakePowerShellSession:
 
     def close(self):
         self.closed = True
+
+
+class WindowsJobObjectTests(unittest.TestCase):
+    @patch("os.name", "nt")
+    @patch("ctypes.WinDLL", create=True)
+    def test_kill_job_is_configured_and_assigned_to_powershell_process(self, win_dll):
+        kernel32 = MagicMock()
+        win_dll.return_value = kernel32
+        kernel32.CreateJobObjectW.return_value = 456
+        kernel32.SetInformationJobObject.return_value = 1
+        kernel32.AssignProcessToJobObject.return_value = 1
+        process = type("Process", (), {"_handle": 123})()
+
+        handle = _create_windows_kill_job(process)
+
+        self.assertEqual(handle, 456)
+        kernel32.CreateJobObjectW.assert_called_once_with(None, None)
+        kernel32.SetInformationJobObject.assert_called_once()
+        args = kernel32.SetInformationJobObject.call_args.args
+        self.assertEqual(args[0], 456)
+        self.assertEqual(args[1], 9)  # JobObjectExtendedLimitInformation
+        kernel32.AssignProcessToJobObject.assert_called_once()
+        assigned_args = kernel32.AssignProcessToJobObject.call_args.args
+        self.assertEqual(assigned_args[0], 456)
+        self.assertEqual(int(assigned_args[1]), 123)
+        kernel32.CloseHandle.assert_not_called()
+
+    @patch("os.name", "nt")
+    @patch("ctypes.WinDLL", create=True)
+    def test_kill_job_closes_handle_and_fails_closed_when_assignment_fails(self, win_dll):
+        kernel32 = MagicMock()
+        win_dll.return_value = kernel32
+        kernel32.CreateJobObjectW.return_value = 456
+        kernel32.SetInformationJobObject.return_value = 1
+        kernel32.AssignProcessToJobObject.return_value = 0
+        process = type("Process", (), {"_handle": 123})()
+
+        with self.assertRaises(PowerShellSessionError) as raised:
+            _create_windows_kill_job(process)
+
+        self.assertEqual(raised.exception.code, "POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+        kernel32.AssignProcessToJobObject.assert_called_once()
+        kernel32.CloseHandle.assert_called_once_with(456)
+
+    @patch("os.name", "nt")
+    @patch("ctypes.WinDLL", create=True)
+    def test_kill_job_closes_handle_when_job_configuration_fails(self, win_dll):
+        kernel32 = MagicMock()
+        win_dll.return_value = kernel32
+        kernel32.CreateJobObjectW.return_value = 456
+        kernel32.SetInformationJobObject.return_value = 0
+        process = type("Process", (), {"_handle": 123})()
+
+        with self.assertRaises(PowerShellSessionError) as raised:
+            _create_windows_kill_job(process)
+
+        self.assertEqual(raised.exception.code, "POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+        kernel32.AssignProcessToJobObject.assert_not_called()
+        kernel32.CloseHandle.assert_called_once_with(456)
 
 
 class PowerShellSessionManagerTests(unittest.TestCase):
