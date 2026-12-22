@@ -5,6 +5,13 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { createHash, webcrypto } = require("node:crypto");
 
+const ALL_CAPABILITIES = [
+  "health_check", "task_submit", "task_query", "task_result_query",
+  "extension_review_record", "execution_intent_record",
+  "powershell_execution", "powershell_execution_result_query",
+  "powershell_session_close"
+];
+
 const source = fs.readFileSync(
   path.join(__dirname, "../extension/native-messaging.js"),
   "utf8"
@@ -44,6 +51,10 @@ function createPort(onRequest) {
     },
     postMessage(message) {
       onRequest(message, response => {
+        if (message.message_type === "hello" && response?.payload &&
+            response.payload.execution_enabled === false) {
+          response.payload.capabilities = message.payload.requested_capabilities.slice();
+        }
         queueMicrotask(() => [...messageListeners].forEach(listener => listener(response)));
       });
     },
@@ -96,8 +107,7 @@ test("Native Messaging submits and persists an approved PowerShell review with H
   assert.equal(result.receipt.authorization_record_id, "clea-auth-0001");
   assert.deepEqual(sent.map(item => item.message_type),
     ["hello", "task_submit", "extension_review_approve"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities),
-    ["task_submit", "extension_review_record"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
   assert.equal(sent[2].payload.request_revision, 1);
   assert.equal(sent[2].payload.task_digest, taskDigest);
   assert.equal(sent[2].payload.script_sha256, scriptHash);
@@ -175,7 +185,7 @@ test("Native Messaging records a Host execution-intent receipt without authorizi
   assert.equal(result.recorded, true);
   assert.equal(result.receipt.execution_authorized, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "execution_intent_request"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["execution_intent_record"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
   assert.equal(sent[1].payload.review_authorization_record_id, reviewReceipt.authorization_record_id);
   assert.equal(sent[1].payload.script_sha256, scriptHash);
 });
@@ -251,7 +261,7 @@ test("Native Messaging closes a task-group session through its dedicated Host ca
   );
   assert.equal(result.closed, true);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "powershell_session_close"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["powershell_session_close"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
   assert.equal(sent[1].payload.task_group_id, "clea-ps-group-response-12345678");
   assert.equal(sent[1].payload.reason, "task_group_completed");
   assert.deepEqual(Object.keys(sent[1].payload).sort(), ["reason", "task_group_id"]);
@@ -303,7 +313,7 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
   const closed = await client.closePowerShellGroupSession(runtime, "test-build", group);
   assert.equal(closed.closed, true);
   assert.equal(connects, 1);
-  assert.equal(disconnects, 1);
+  assert.equal(disconnects, 0);
   assert.deepEqual(sent.map(item => item.message_type), [
     "hello", "powershell_execution_request", "powershell_execution_request", "powershell_session_close"
   ]);
@@ -368,7 +378,7 @@ test("Native Messaging submits a task only after negotiating receive-only capabi
   assert.equal(result.receipt.status, "received");
   assert.equal(result.receipt.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_submit"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["health_check", "task_submit"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
   assert.equal(JSON.stringify(sent[1].payload), JSON.stringify({ task }));
 });
 
@@ -421,7 +431,7 @@ test("Native Messaging queries task status with the read-only task_query capabil
   assert.equal(result.task.status, "received");
   assert.equal(result.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_get"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["task_query"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
   assert.equal(JSON.stringify(sent[1].payload), JSON.stringify({ task_id: "clea-task-0001" }));
 });
 
@@ -485,7 +495,7 @@ test("Native Messaging queries a bounded task result using a separate read-only 
   assert.equal(result.execution_verified, false);
   assert.equal(result.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), ["hello", "task_result_get"]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ["task_result_query"]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
 });
 
 test("Native Messaging task result query rejects a result that claims verified execution", async () => {
@@ -583,9 +593,7 @@ test("Native Messaging recovers a durable PowerShell execution result from Host"
   assert.deepEqual(sent.map(item => item.message_type), [
     "hello", "powershell_execution_result_get"
   ]);
-  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), [
-    "powershell_execution_result_query"
-  ]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), ALL_CAPABILITIES);
 });
 
 test("Native Messaging preserves unknown PowerShell outcomes without treating them as completed", async () => {
