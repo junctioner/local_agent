@@ -199,34 +199,34 @@ class WindowsJobObjectTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as working_directory:
             with ExitStack() as stack:
-            stack.enter_context(patch("shutil.which", return_value="powershell.exe"))
-            popen = stack.enter_context(
-                patch("subprocess.Popen", side_effect=create_process)
-            )
-            stack.enter_context(patch(
-                "host.clea_host.application.powershell_session_manager._create_windows_kill_job",
-                side_effect=assign_job,
-            ))
-            stack.enter_context(patch(
-                "host.clea_host.application.powershell_session_manager._resume_suspended_windows_process",
-                side_effect=resume_process,
-            ))
-            stack.enter_context(patch("threading.Thread"))
-            stack.enter_context(
-                patch.object(_PowerShellProcessSession, "_write_control")
-            )
-            stack.enter_context(
-                patch.object(_PowerShellProcessSession, "_wait_for_marker")
-            )
-            session = _PowerShellProcessSession(working_directory)
-
-            self.addCleanup(shutil.rmtree, session._temp_dir, True)
-            creationflags = popen.call_args.kwargs["creationflags"]
-            self.assertTrue(
-                creationflags & 0x00000004,
-                "PowerShell must be created suspended on Windows",
-            )
-            self.assertEqual(events, ["create", "assign", "resume"])
+                stack.enter_context(patch("shutil.which", return_value="powershell.exe"))
+                popen = stack.enter_context(
+                    patch("subprocess.Popen", side_effect=create_process)
+                )
+                stack.enter_context(patch(
+                    "host.clea_host.application.powershell_session_manager._create_windows_kill_job",
+                    side_effect=assign_job,
+                ))
+                stack.enter_context(patch(
+                    "host.clea_host.application.powershell_session_manager._resume_suspended_windows_process",
+                    side_effect=resume_process,
+                ))
+                stack.enter_context(patch("threading.Thread"))
+                stack.enter_context(
+                    patch.object(_PowerShellProcessSession, "_write_control")
+                )
+                stack.enter_context(
+                    patch.object(_PowerShellProcessSession, "_wait_for_marker")
+                )
+                session = _PowerShellProcessSession(working_directory)
+    
+                self.addCleanup(shutil.rmtree, session._temp_dir, True)
+                creationflags = popen.call_args.kwargs["creationflags"]
+                self.assertTrue(
+                    creationflags & 0x00000004,
+                    "PowerShell must be created suspended on Windows",
+                )
+                self.assertEqual(events, ["create", "assign", "resume"])
 
 
 class WindowsJobObjectIntegrationTests(unittest.TestCase):
