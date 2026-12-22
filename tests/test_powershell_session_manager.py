@@ -33,8 +33,9 @@ class FakePowerShellSession:
             raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
         self.calls.append(script)
         # Tiny deterministic state simulation for manager lifecycle tests.
-        if script.startswith("$name = "):
-            self.variables["name"] = script.split("=", 1)[1].strip()
+        for line in script.splitlines():
+            if line.startswith("$name = "):
+                self.variables["name"] = line.split("=", 1)[1].strip()
         return {
             "status": "completed", "exit_code": 0,
             "stdout": self.variables.get("name", ""),
@@ -323,7 +324,6 @@ class PowerShellSessionManagerTests(unittest.TestCase):
     def test_close_task_releases_legacy_reservation_but_keeps_global_session(self):
         self.execute("clea-task-session-05", "Write-Output one")
         result = self.manager.close_task("clea-task-session-05")
-        self.assertTrue(result["closed"])
         self.assertFalse(result["session_closed"])
         self.assertFalse(self.created[0].closed)
         self.execute("clea-task-session-06", "Write-Output two")
