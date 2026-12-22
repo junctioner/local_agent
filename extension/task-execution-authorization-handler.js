@@ -107,20 +107,32 @@
           code_block_id: blockIdentity.code_block_id,
           block_sequence: blockIdentity.block_sequence
         } : null;
-        const execution = await nativeMessaging.executeDevelopmentPowerShell(
-          browser.runtime, extensionBuild, persisted.receipt, sessionContext
-        );
-        if (!execution?.executed || !execution.result || execution.result.status !== "completed") {
-          if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
-            await nativeMessaging.closePowerShellGroupSession(
-              browser.runtime, extensionBuild, blockIdentity.task_group_id, "execution_failed"
-            );
+        let execution;
+        let executionResult;
+        try {
+          execution = await nativeMessaging.executeDevelopmentPowerShell(
+            browser.runtime, extensionBuild, persisted.receipt, sessionContext
+          );
+          executionResult = execution?.result && typeof execution.result === "object"
+            ? { ...execution.result }
+            : {
+                status: "failed",
+                error: execution?.error || "Host 未返回 PowerShell 执行结果"
+              };
+          if (!execution?.executed || executionResult.status !== "completed") {
+            executionResult.status = "failed";
+            executionResult.error = executionResult.error || execution?.error ||
+              "PowerShell 命令执行失败";
           }
-          return { error: { code: "HOST_POWERSHELL_EXECUTION_FAILED",
-            message: execution?.error || (execution?.result?.status
-              ? `PowerShell 代码块执行状态为 ${execution.result.status}，任务组已终止`
-              : "Host 未返回真实 PowerShell 执行结果；执行意图已保存") } };
+        } catch (error) {
+          executionResult = {
+            status: "failed",
+            error: error?.message || "PowerShell 执行通信异常"
+          };
         }
+
+        // Any returned execution outcome is terminal for this queue item.
+        // A failed command is retained in history but must not block later commands.
         tasks[index] = {
           ...task,
           execution_intent: persisted.receipt,
@@ -128,9 +140,13 @@
           execution_authorized: false,
           execution_started: true,
           execution_enabled: false,
-          host_execution_result: execution.result
+          host_execution_result: executionResult,
+          execution_outcome: executionResult.status === "completed" ? "succeeded" : "failed"
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
+
+        // Keep a task-group session alive after an individual command failure so
+        // the next block in the same group can continue using the shared context.
         let sessionCleanup = null;
         if (blockIdentity.present) {
           const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
@@ -139,7 +155,7 @@
           if (blockIdentity.block_sequence === finalSequence) {
             if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
               return { error: { code: "NATIVE_SESSION_CLOSE_UNAVAILABLE",
-                message: "最后一个代码块已执行，但任务组会话清理客户端不可用" } };
+                message: "最后一个代码块已有执行结果，但任务组会话清理客户端不可用" } };
             }
             sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
               browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
@@ -150,7 +166,7 @@
             }
           }
         }
-        return { task: tasks[index], execution_result: execution.result, session_cleanup: sessionCleanup };
+        return { task: tasks[index], execution_result: executionResult, session_cleanup: sessionCleanup };
       });
 
       setWriteQueue(operation.catch(error => {
