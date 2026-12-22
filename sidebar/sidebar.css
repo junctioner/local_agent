@@ -115,3 +115,49 @@ h2{font-size:14px;margin:0 0 6px}
 .working-directory-section input{width:100%;min-width:0;padding:7px 8px;border:1px solid color-mix(in srgb,CanvasText 28%,transparent);border-radius:6px;background:Field;color:FieldText;font:inherit}
 .working-directory-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #working-directory-status{font-size:11px;color:GrayText}
+
+
+/* Four-tab Sidebar shell */
+body{height:100vh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:12px}
+header{flex:0 0 auto}
+.tab-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 0 10px;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent);flex:0 0 auto}
+.tab-button{min-width:0;padding:7px 3px;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:7px;background:transparent;color:CanvasText;font:inherit;font-size:12px;cursor:pointer}
+.tab-button:hover{background:color-mix(in srgb,CanvasText 7%,transparent)}
+.tab-button.is-active{background:Highlight;color:HighlightText;border-color:Highlight;font-weight:650}
+.tab-button:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+.tab-panels{flex:1 1 auto;min-height:0;overflow:hidden}
+.tab-panel{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 1px 14px}
+.tab-panel[hidden]{display:none}
+.tab-panel>.data-fieldset:first-child{margin-top:7px}
+
+/* PowerShell console: scrollable history above a persistent composer */
+.powershell-panel{display:flex;flex-direction:column;overflow:hidden;padding:0 0 0}
+.powershell-console-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:#111827;color:#e5e7eb;border:1px solid #263244;border-bottom:0;border-radius:8px 8px 0 0;flex:0 0 auto}
+.powershell-console-header>div{display:grid;gap:2px;min-width:0}
+.powershell-console-header strong{font:600 13px/1.3 ui-monospace,Consolas,monospace}
+.powershell-console-header span{font-size:10px;color:#9ca3af}
+#powershell-command-count{white-space:nowrap}
+.powershell-history{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px;background:#0b1220;color:#d1d5db;border-left:1px solid #263244;border-right:1px solid #263244;font:12px/1.5 ui-monospace,Consolas,monospace}
+.powershell-empty{margin:0;padding:26px 8px;text-align:center;color:#94a3b8}
+.powershell-history .protocol-task{padding:10px 0;border-top:1px solid #263244;gap:6px;color:#d1d5db}
+.powershell-history .protocol-task:first-child{border-top:0}
+.powershell-history .protocol-task>strong{color:#93c5fd;font:600 12px/1.5 ui-monospace,Consolas,monospace}
+.powershell-history .protocol-status{color:#a7f3d0}
+.powershell-history .meta{color:#9ca3af;font-size:10px}
+.powershell-history .powershell-script-details summary{color:#93c5fd;cursor:pointer}
+.powershell-history .result-output,.powershell-history .task-output{max-height:260px;overflow:auto;padding:8px;background:#111827;color:#d1fae5;border:1px solid #263244;border-radius:5px;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.powershell-history .task-error{color:#fca5a5;border-color:#7f1d1d}
+.powershell-history .task-review-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.powershell-history .action-button{border-color:#475569;color:#e5e7eb;background:#1e293b}
+.powershell-history .action-button:hover{background:#334155}
+.powershell-history .action-button:disabled{opacity:.55}
+.powershell-composer{flex:0 0 auto;padding:9px 10px 10px;background:#111827;color:#e5e7eb;border:1px solid #263244;border-top:0;border-radius:0 0 8px 8px;display:grid;gap:6px}
+.powershell-composer label{font-size:11px;font-weight:650;color:#cbd5e1}
+.powershell-composer textarea{width:100%;min-height:58px;max-height:150px;resize:vertical;padding:8px;border:1px solid #475569;border-radius:5px;background:#0b1220;color:#e5e7eb;font:12px/1.5 ui-monospace,Consolas,monospace}
+.powershell-composer textarea:focus{outline:2px solid #60a5fa;outline-offset:1px}
+.powershell-composer-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.powershell-composer-footer span{font-size:10px;line-height:1.4;color:#94a3b8}
+#copy-powershell-command{flex:0 0 auto;padding:6px 10px;border:1px solid #3b82f6;border-radius:5px;background:#1d4ed8;color:#fff;font:inherit;font-size:11px;cursor:pointer}
+#copy-powershell-command:disabled{opacity:.55;cursor:wait}
+#powershell-composer-status{font-size:10px;color:#a7f3d0;min-height:1em}
+@media(prefers-reduced-motion:no-preference){.tab-button{transition:background-color .12s ease,border-color .12s ease}}

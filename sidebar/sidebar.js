@@ -17,6 +17,9 @@ const responseFlowDiagnosticsStatusNode = document.getElementById("response-flow
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
+const powershellHistoryNode = document.getElementById("powershell-history");
+const powershellCommandCountNode = document.getElementById("powershell-command-count");
+const powershellSessionStatusNode = document.getElementById("powershell-session-status");
 const taskCountNode = document.getElementById("protocol-count");
 const protocolLogsNode = document.getElementById("protocol-logs");
 const protocolLogCountNode = document.getElementById("protocol-log-count");
@@ -60,6 +63,27 @@ const diagnosticState = {
   protocolLogs: []
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
+
+
+// Tab 切换只改变面板可见性，不卸载页面节点、不重置任务或执行状态。
+function initializeTabs() {
+  const buttons = [...document.querySelectorAll(".tab-button[data-tab]")];
+  const panels = [...document.querySelectorAll(".tab-panel[data-panel]")];
+  function activate(name) {
+    for (const button of buttons) {
+      const active = button.dataset.tab === name;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    }
+    for (const panel of panels) panel.hidden = panel.dataset.panel !== name;
+  }
+  for (const button of buttons) {
+    button.addEventListener("click", () => activate(button.dataset.tab));
+  }
+  activate("version");
+}
+initializeTabs();
 
 // Load and persist the Windows working directory used by newly recognized PowerShell tasks.
 function isValidWindowsWorkingDirectory(value) {
@@ -256,6 +280,33 @@ async function exportLocalBackup() {
 }
 exportBackupButton?.addEventListener("click", exportLocalBackup);
 
+
+// PowerShell 草稿区仅提供复制能力，不直接提交 Host 或启动进程。
+const powershellComposer = document.getElementById("powershell-composer");
+const powershellCommandDraft = document.getElementById("powershell-command-draft");
+const copyPowerShellCommandButton = document.getElementById("copy-powershell-command");
+const powershellComposerStatus = document.getElementById("powershell-composer-status");
+powershellComposer?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const command = powershellCommandDraft?.value || "";
+  if (!command.trim()) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent = "请先输入命令草稿";
+    return;
+  }
+  copyPowerShellCommandButton.disabled = true;
+  if (powershellComposerStatus) powershellComposerStatus.textContent = "正在复制…";
+  try {
+    await copyText(command);
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "命令已复制；请发送给 ChatGPT，随后按 CLEA 审核流程执行";
+  } catch (error) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "复制失败 · " + (error?.message || String(error));
+  } finally {
+    copyPowerShellCommandButton.disabled = false;
+  }
+});
+
 const clearResponsesButton = document.getElementById("clear-responses");
 const clearResponsesStatusNode = document.getElementById("clear-responses-status");
 const clearProtocolLogsButton = document.getElementById("clear-protocol-logs");
@@ -437,6 +488,10 @@ async function copyText(value) {
 
 // 分开展示已进入任务管理流程的记录和待完成确认观察，后者始终标记为不可执行。
 function renderTasks(tasks, observations = []) {
+  const powerShellScrollWasAtBottom = powershellHistoryNode
+    ? powershellHistoryNode.scrollHeight - powershellHistoryNode.scrollTop - powershellHistoryNode.clientHeight <= 48
+    : true;
+  if (powershellHistoryNode) powershellHistoryNode.replaceChildren();
   const resultCount = tasks.length + observations.length;
   taskCountNode.textContent = String(resultCount);
   diagnosticState.taskCount = resultCount;
@@ -446,6 +501,14 @@ function renderTasks(tasks, observations = []) {
     empty.className = "empty";
     empty.textContent = "尚未发现 CLEA 协议响应";
     tasksNode.append(empty);
+    if (powershellHistoryNode) {
+      const powershellEmpty = document.createElement("p");
+      powershellEmpty.className = "powershell-empty";
+      powershellEmpty.textContent = "等待 ChatGPT 提供 PowerShell 代码块……";
+      powershellHistoryNode.append(powershellEmpty);
+    }
+    if (powershellCommandCountNode) powershellCommandCountNode.textContent = "0 条命令";
+    if (powershellSessionStatusNode) powershellSessionStatusNode.textContent = "等待 PowerShell 任务";
     diagnosticState.targetFound = false;
     diagnosticState.targetStatus = "无记录";
     diagnosticState.targetHostStatus = "无回执";
@@ -474,6 +537,8 @@ function renderTasks(tasks, observations = []) {
   [...tasks].reverse().forEach(task => {
     const card = document.createElement("article");
     card.className = "protocol-task";
+    card.dataset.sourceKind = task.source_kind || "";
+    if (task.source_kind === "powershell_code_block") card.classList.add("powershell-command-entry");
     const title = document.createElement("strong");
     title.textContent = task.title || "未命名任务";
     const status = document.createElement("span");
@@ -541,6 +606,7 @@ function renderTasks(tasks, observations = []) {
       if (task.source_kind === "powershell_code_block") {
         const scriptDetails = document.createElement("details");
         scriptDetails.className = "powershell-script-details";
+        scriptDetails.open = true;
         const scriptSummary = document.createElement("summary");
         scriptSummary.textContent = "查看完整 PowerShell 脚本";
         const scriptNode = document.createElement("pre");
@@ -874,6 +940,35 @@ function renderTasks(tasks, observations = []) {
     }
     tasksNode.append(card);
   });
+
+  // Existing task cards (including their review/execute handlers) are moved, not cloned,
+  // into the terminal. This preserves event handlers and the established Host authorization path.
+  const powerShellCards = [...tasksNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"]')];
+  if (powershellHistoryNode) {
+    for (const card of powerShellCards.reverse()) powershellHistoryNode.append(card);
+    if (!powerShellCards.length) {
+      const empty = document.createElement("p");
+      empty.className = "powershell-empty";
+      empty.textContent = "等待 ChatGPT 提供 PowerShell 代码块……";
+      powershellHistoryNode.append(empty);
+    }
+    if (powershellCommandCountNode) {
+      powershellCommandCountNode.textContent = powerShellCards.length + " 条命令";
+    }
+    if (powershellSessionStatusNode) {
+      powershellSessionStatusNode.textContent = powerShellCards.length
+        ? "已加载任务 · 每个代码块独立审核"
+        : "等待 PowerShell 任务";
+    }
+    if (powerShellScrollWasAtBottom) powershellHistoryNode.scrollTop = powershellHistoryNode.scrollHeight;
+  }
+  if (!tasksNode.querySelector(".protocol-task")) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "暂无其他协议任务";
+    tasksNode.append(empty);
+  }
+
   const target = tasks.find(task => task.task_id === TARGET_DIAGNOSTIC_TASK_ID);
   diagnosticState.targetFound = Boolean(target);
   diagnosticState.targetStatus = target?.status || "无记录";
@@ -882,7 +977,7 @@ function renderTasks(tasks, observations = []) {
     : target?.host_receipt?.status
       ? "回执：" + target.host_receipt.status
       : "无回执";
-  diagnosticState.renderedCards = tasksNode.querySelectorAll(".protocol-task").length;
+  diagnosticState.renderedCards = tasksNode.querySelectorAll(".protocol-task").length + powerShellCards.length;
   renderDiagnostics();
 }
 
