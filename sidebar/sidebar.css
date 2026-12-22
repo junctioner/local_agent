@@ -285,4 +285,3 @@ header{padding-bottom:6px}
 .powershell-history .powershell-command-details>summary,.powershell-history .powershell-result-details>summary{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:#dbeafe;line-height:1.4}
 .powershell-history .powershell-result-details>summary{color:#a7f3d0}
 .powershell-history .powershell-result-details .task-output{margin-top:4px}
-.powershell-history .powershell-script-details{display:none}
