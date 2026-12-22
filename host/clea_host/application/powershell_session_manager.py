@@ -299,9 +299,15 @@ class _PowerShellProcessSession:
                     _close_windows_kill_job(job_handle)
                 except Exception:
                     # Fall back to terminating the interpreter if Job closure fails.
-                    self._process.kill()
+                    try:
+                        self._process.kill()
+                    except Exception:
+                        pass
             else:
-                self._process.kill()
+                try:
+                    self._process.kill()
+                except Exception:
+                    pass
             try:
                 self._process.wait(timeout=2)
             except Exception:
