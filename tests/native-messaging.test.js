@@ -401,7 +401,7 @@ test("Native Messaging task submit rejects a host that reports execution enabled
   const client = loadClient({ runtime });
   const result = await client.submitTask(runtime, "test-build", task);
   assert.equal(result.accepted, false);
-  assert.match(result.error, /NATIVE_TASK_HANDSHAKE_UNSAFE/);
+  assert.match(result.error, /NATIVE_HANDSHAKE_UNSAFE/);
 });
 
 
@@ -453,7 +453,7 @@ test("Native Messaging task query rejects unsafe execution flags and malformed r
   const client = loadClient({ runtime });
   const result = await client.queryTask(runtime, "test-build", "clea-task-0001");
   assert.equal(result.found, false);
-  assert.match(result.error, /NATIVE_QUERY_HANDSHAKE_UNSAFE/);
+  assert.match(result.error, /NATIVE_HANDSHAKE_UNSAFE/);
 });
 
 
