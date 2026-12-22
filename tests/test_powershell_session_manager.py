@@ -11,6 +11,7 @@ from host.clea_host.application.powershell_session_manager import (
     PowerShellSessionError,
     PowerShellSessionManager,
     _PowerShellProcessSession,
+    _cleanup_stale_session_directories,
 )
 
 
@@ -271,6 +272,23 @@ class PowerShellSessionManagerTests(unittest.TestCase):
             callback()
         except Exception as exc:
             errors.append(exc)
+
+    def test_startup_cleanup_removes_only_session_dirs_with_dead_owner_pids(self):
+        with tempfile.TemporaryDirectory() as root:
+            stale = os.path.join(root, "clea-ps-session-stale")
+            active = os.path.join(root, "clea-ps-session-active")
+            os.mkdir(stale)
+            os.mkdir(active)
+            with open(os.path.join(stale, "owner.pid"), "w", encoding="ascii") as handle:
+                handle.write("2000000000")
+            with open(os.path.join(active, "owner.pid"), "w", encoding="ascii") as handle:
+                handle.write(str(os.getpid()))
+
+            removed = _cleanup_stale_session_directories(root)
+
+            self.assertEqual(removed, 1)
+            self.assertFalse(os.path.exists(stale))
+            self.assertTrue(os.path.isdir(active))
 
     def test_session_close_removes_temp_directory_even_when_process_shutdown_fails(self):
         class BrokenInput:
