@@ -96,3 +96,14 @@ test("PowerShell sidebar uses compact vertical spacing without removing editor r
   assert.match(css, /#powershell-command-draft\{min-height:76px;max-height:160px/);
   assert.match(css, /\.powershell-history\{padding:5px 9px;line-height:1\.35\}/);
 });
+
+
+test("PowerShell editor shows a path prompt and terminal-like collapsible command/result rows", () => {
+  assert.match(html, /id="powershell-path-prompt">当前路径：&gt;/);
+  assert.doesNotMatch(html, /当前命令草稿（可编辑）/);
+  assert.match(source, /compactMiddlePath/);
+  assert.match(source, /powershell-command-number/);
+  assert.match(source, /powershell-command-details/);
+  assert.match(source, /powershell-result-details/);
+  assert.match(css, /text-overflow:ellipsis;white-space:nowrap/);
+});
