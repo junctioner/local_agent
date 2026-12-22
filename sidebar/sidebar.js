@@ -81,7 +81,7 @@ function initializeTabs() {
   for (const button of buttons) {
     button.addEventListener("click", () => activate(button.dataset.tab));
   }
-  activate("version");
+  activate("powershell");
 }
 initializeTabs();
 
