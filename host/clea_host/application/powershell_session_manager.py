@@ -43,6 +43,81 @@ def _decode_powershell_file(path: Path) -> str:
 def _ps_literal(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
+def _create_windows_kill_job(process: subprocess.Popen) -> int | None:
+    """Attach PowerShell to a kill-on-close Job Object so Host crashes reap descendants."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class BasicLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_longlong),
+            ("PerJobUserTimeLimit", ctypes.c_longlong),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount",
+        )]
+
+    class ExtendedLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", BasicLimitInformation),
+            ("IoInfo", IoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+    ]
+    kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        raise PowerShellSessionError("POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+    limits = ExtendedLimitInformation()
+    limits.BasicLimitInformation.LimitFlags = 0x00002000
+    configured = kernel32.SetInformationJobObject(
+        job, 9, ctypes.byref(limits), ctypes.sizeof(limits)
+    )
+    assigned = configured and kernel32.AssignProcessToJobObject(
+        job, wintypes.HANDLE(int(process._handle))
+    )
+    if not assigned:
+        kernel32.CloseHandle(job)
+        raise PowerShellSessionError("POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+    return int(job)
+
+
+def _close_windows_kill_job(job_handle: int | None) -> None:
+    if job_handle is None or os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.CloseHandle(wintypes.HANDLE(job_handle))
+
 
 class _PowerShellProcessSession:
     """One long-lived PowerShell process with a line-oriented Host control channel."""
@@ -60,6 +135,7 @@ class _PowerShellProcessSession:
         self._stdout_lines: queue.Queue[str | None] = queue.Queue()
         self._stderr_lines: queue.Queue[str | None] = queue.Queue()
         self._closed = False
+        self._job_handle = None
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
         try:
             control_loop = (
@@ -78,8 +154,18 @@ class _PowerShellProcessSession:
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="ascii", errors="strict", bufsize=1,
                 shell=False, cwd=working_directory, creationflags=flags,
+                start_new_session=(os.name != "nt"),
             )
+            self._job_handle = _create_windows_kill_job(self._process)
         except Exception:
+            process = getattr(self, "_process", None)
+            if process is not None and process.poll() is None:
+                try:
+                    process.kill()
+                    process.wait(timeout=2)
+                except Exception:
+                    pass
+            _close_windows_kill_job(self._job_handle)
             shutil.rmtree(self._temp_dir, ignore_errors=True)
             raise
 
@@ -144,10 +230,13 @@ class _PowerShellProcessSession:
             self._process.wait(timeout=2)
         except Exception:
             pass
-        self._closed = True
+        finally:
+            self._closed = True
+            _close_windows_kill_job(self._job_handle)
+            self._job_handle = None
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
         stdout = _decode_powershell_file(output_path)
         stderr = _decode_powershell_file(error_path)
-        shutil.rmtree(self._temp_dir, ignore_errors=True)
         return {
             "status": "timed_out", "exit_code": None,
             "stdout": stdout, "stderr": stderr,
@@ -230,20 +319,36 @@ class _PowerShellProcessSession:
             return
         self._closed = True
         process = getattr(self, "_process", None)
-        if process is not None and process.poll() is None:
-            try:
-                if process.stdin:
-                    import base64
-                    process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n")
-                    process.stdin.flush()
-                process.wait(timeout=2)
-            except Exception:
-                process.kill()
+        try:
+            if process is not None and process.poll() is None:
                 try:
+                    if process.stdin:
+                        import base64
+                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\\n")
+                        process.stdin.flush()
                     process.wait(timeout=2)
                 except Exception:
-                    pass
-        shutil.rmtree(self._temp_dir, ignore_errors=True)
+                    try:
+                        process.kill()
+                    except Exception:
+                        pass
+                    try:
+                        process.wait(timeout=2)
+                    except Exception:
+                        pass
+        finally:
+            # Closing the Job Object kills descendants that outlive PowerShell.
+            _close_windows_kill_job(getattr(self, "_job_handle", None))
+            self._job_handle = None
+            if process is not None:
+                for stream_name in ("stdin", "stdout", "stderr"):
+                    stream = getattr(process, stream_name, None)
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except Exception:
+                            pass
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
 
 
 class PowerShellSessionManager:
