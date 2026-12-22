@@ -63,7 +63,9 @@ test("PowerShell commands are persisted as an ordered queue and edited drafts us
 test("queue skip does not cancel the entire PowerShell task-group session", () => {
   const review = fs.readFileSync(path.join(__dirname, "../extension/task-review-handler.js"), "utf8");
   assert.match(review, /\["approve", "reject", "skip"\]/);
-  assert.match(review, /decision === "reject" && blockIdentity\.present/);
+  assert.match(review, /rejectCancelsGroup = decision === "reject"/);
+  assert.match(review, /skippedFinalBlock = decision === "skip"/);
+  assert.match(review, /rejectCancelsGroup \|\| skippedFinalBlock/);
   assert.match(source, /decision: "skip"/);
   assert.match(source, /队列跳过 · 未执行/);
 });
