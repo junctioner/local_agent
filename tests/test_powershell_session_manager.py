@@ -406,7 +406,8 @@ class PowerShellSessionManagerTests(unittest.TestCase):
             def __init__(self):
                 self.waiting = threading.Event()
             def acquire(self, *args, **kwargs):
-                self.waiting.set()
+                if threading.current_thread().name == "queued-block":
+                    self.waiting.set()
                 return original_lock.acquire(*args, **kwargs)
             def release(self):
                 return original_lock.release()
@@ -420,7 +421,7 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         entry["execution_lock"] = observed
         observed.acquire()
         errors = []
-        worker = threading.Thread(target=lambda: self._capture_thread_error(
+        worker = threading.Thread(name="queued-block", target=lambda: self._capture_thread_error(
             errors, lambda: self.manager.execute_block(
                 task_group_id=group, block_sequence=1, script="Write-Output queued",
                 working_directory=self.temp.name, timeout_seconds=10,
