@@ -154,15 +154,17 @@
             Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
           if (blockIdentity.block_sequence === finalSequence) {
             if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
-              return { error: { code: "NATIVE_SESSION_CLOSE_UNAVAILABLE",
-                message: "最后一个代码块已有执行结果，但任务组会话清理客户端不可用" } };
-            }
-            sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
-              browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
-            );
-            if (!sessionCleanup?.closed && sessionCleanup?.error) {
-              return { error: { code: "HOST_SESSION_CLEANUP_FAILED",
-                message: sessionCleanup.error } };
+              sessionCleanup = {
+                closed: false,
+                warning: "最后一个代码块已有执行结果，但任务组会话清理客户端不可用"
+              };
+            } else {
+              sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+                browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_completed"
+              );
+              if (!sessionCleanup?.closed && sessionCleanup?.error) {
+                sessionCleanup = { ...sessionCleanup, warning: sessionCleanup.error };
+              }
             }
           }
         }
