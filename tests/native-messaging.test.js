@@ -960,3 +960,37 @@ test("Host identity storage failures do not block the authoritative Host handsha
   assert.equal(result.host_session.generation, 1);
   assert.equal(result.host_session.powershell_context_preserved, null);
 });
+
+
+test("Host identity hydration ignores invalid records and initializes a clean generation", async () => {
+  const storageData = {
+    "clea.hostSessionIdentity": { host_instance_id: "stale-host", generation: -3 },
+    "clea.hostSessionState": { host_instance_id: "legacy-host", generation: 0 }
+  };
+  const storage = {
+    async get(keys) {
+      return Object.fromEntries(keys.filter(key =>
+        Object.prototype.hasOwnProperty.call(storageData, key)
+      ).map(key => [key, storageData[key]]));
+    },
+    async set(values) { Object.assign(storageData, values); }
+  };
+  const runtime = { connectNative: () => createPort((message, respond) => {
+    respond({ protocol: "CLEA-NM", version: 1,
+      message_type: message.message_type === "hello" ? "hello_ack" : "pong",
+      request_id: message.request_id,
+      payload: message.message_type === "hello"
+        ? { selected_version: 1, host_version: "0.4.0",
+            host_instance_id: "clean-host",
+            capabilities: message.payload.requested_capabilities,
+            execution_enabled: false }
+        : { host_uptime_seconds: 1, execution_enabled: false }
+    });
+  }) };
+  const result = await loadClient({ runtime, storage: { local: storage } })
+    .check(runtime, "test-build");
+  assert.equal(result.connected, true);
+  assert.equal(result.host_session.host_instance_id, "clean-host");
+  assert.equal(result.host_session.generation, 1);
+  assert.equal(result.host_session.powershell_context_preserved, null);
+});
