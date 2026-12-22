@@ -30,7 +30,7 @@ test("PowerShell history scrolls independently above a fixed composer", () => {
 
 test("PowerShell cards are moved into the console in chronological order without cloning", () => {
   assert.match(source, /querySelectorAll\('\.protocol-task\[data-source-kind\^="powershell_"\]'\)/);
-  assert.match(source, /for \(const card of powerShellCards\.reverse\(\)\) powershellHistoryNode\.append\(card\)/);
+  assert.match(source, /for \(const card of visiblePowerShellCards\.reverse\(\)\) powershellHistoryNode\.append\(card\)/);
   assert.match(source, /Existing task cards \(including their review\/execute handlers\) are moved, not cloned/);
 });
 
