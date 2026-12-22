@@ -380,6 +380,69 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertTrue(all(session.closed for session in self.created))
         self.assertEqual(self.manager.snapshot(), [])
 
+    def test_host_shutdown_rejects_new_sessions_after_cleanup_snapshot(self):
+        self.execute("clea-task-session-shutdown", "Write-Output existing")
+
+        self.assertEqual(self.manager.close_all("host_shutdown"), 1)
+        self.assertTrue(self.created[0].closed)
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.execute("clea-task-session-new", "Write-Output must-not-start")
+        self.assertEqual(
+            raised.exception.code, "POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN"
+        )
+        self.assertEqual(len(self.created), 1)
+        self.assertEqual(self.manager.snapshot(), [])
+
+    def test_queued_group_block_rechecks_closing_state_after_lock_acquisition(self):
+        group = "clea-ps-group-queued-close-1234"
+        self.manager.execute_block(
+            task_group_id=group, block_sequence=0, script="Write-Output first",
+            working_directory=self.temp.name, timeout_seconds=10,
+        )
+        entry = self.manager._sessions[group]
+        original_lock = entry["execution_lock"]
+
+        class ObservedLock:
+            def __init__(self):
+                self.waiting = threading.Event()
+            def acquire(self, *args, **kwargs):
+                self.waiting.set()
+                return original_lock.acquire(*args, **kwargs)
+            def release(self):
+                return original_lock.release()
+            def __enter__(self):
+                self.acquire()
+                return self
+            def __exit__(self, exc_type, exc, traceback):
+                self.release()
+
+        observed = ObservedLock()
+        entry["execution_lock"] = observed
+        observed.acquire()
+        errors = []
+        worker = threading.Thread(target=lambda: self._capture_thread_error(
+            errors, lambda: self.manager.execute_block(
+                task_group_id=group, block_sequence=1, script="Write-Output queued",
+                working_directory=self.temp.name, timeout_seconds=10,
+            )
+        ))
+        worker.start()
+        self.assertTrue(observed.waiting.wait(2))
+        with self.manager._lock:
+            self.manager._closing_sessions.add(group)
+        observed.release()
+        worker.join(3)
+
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], PowerShellSessionError)
+        self.assertEqual(errors[0].code, "POWERSHELL_SESSION_CLOSED")
+        self.assertEqual(self.created[0].calls, ["Write-Output first"])
+        with self.manager._lock:
+            self.manager._closing_sessions.discard(group)
+        entry["execution_lock"] = original_lock
+        self.manager.close_all()
+
 
 if __name__ == "__main__":
     unittest.main()
