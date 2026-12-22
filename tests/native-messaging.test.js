@@ -290,7 +290,7 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
       payload = makeResult(message);
     } else {
       type = "powershell_session_close_ack";
-      payload = { task_group_id: group, closed: true, reason: message.payload.reason, execution_enabled: false };
+      payload = { task_group_id: message.payload.task_group_id, closed: true, reason: message.payload.reason, execution_enabled: false };
     }
     respond({ protocol: "CLEA-NM", version: 1, message_type: type, request_id: message.request_id, payload });
   });
@@ -307,8 +307,8 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
   const otherGroup = "clea-ps-group-response-87654321";
   const first = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-first-001"), context(group, 0));
   const second = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-second-01"), context(otherGroup, 0));
-  assert.equal(first.executed, true);
-  assert.equal(second.executed, true);
+  assert.equal(first.executed, true, first.error);
+  assert.equal(second.executed, true, second.error);
   assert.equal(connects, 1);
   assert.equal(disconnects, 0);
   const closed = await client.closePowerShellGroupSession(runtime, "test-build", group);
