@@ -1,8 +1,7 @@
-"""Task-group-scoped persistent PowerShell sessions for sequential code-block execution.
+"""One prewarmed global PowerShell process shared by all CLEA task groups.
 
-A grouped session is owned by one CLEA task_group_id; legacy task_id sessions remain
-supported for compatibility. Sessions are in-memory and are never restored after
-Native Host restart. Every block must pass its own Host-side review/intent checks.
+Task groups reserve contiguous queue turns but do not own or isolate interpreter
+state. Every block must pass its own Host-side review and execution-intent checks.
 """
 from __future__ import annotations
 
