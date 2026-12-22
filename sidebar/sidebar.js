@@ -366,10 +366,7 @@ function renderPowerShellQueue(tasks) {
   if (powershellCommandDraft) powershellCommandDraft.disabled = false;
   if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = Boolean(current) &&
     (current.status !== "pending_confirmation" &&
-      !(current.status === "review_approved" && (
-        !current.execution_intent?.execution_intent_id ||
-        current.execution_result_recovery?.status !== "running"
-      )));
+      !(current.status === "review_approved" && current.execution_intent?.execution_intent_id));
   if (executePowerShellCommandButton && current?.status === "review_approved") {
     executePowerShellCommandButton.textContent = current.execution_intent?.execution_intent_id
       ? "查询执行结果"
