@@ -43,3 +43,19 @@ test("composer copies a draft and does not add a direct execution message path",
   assert.ok(composerStart >= 0 && composerEnd > composerStart);
   assert.doesNotMatch(source.slice(composerStart, composerEnd), /TASK_EXECUTION_AUTHORIZE|TASK_REVIEW/);
 });
+
+test("PowerShell commands are persisted as an ordered queue and edited drafts use the Host review path", () => {
+  const contract = fs.readFileSync(path.join(__dirname, "../extension/message-contract.js"), "utf8");
+  const background = fs.readFileSync(path.join(__dirname, "../extension/background.js"), "utf8");
+  assert.match(contract, /TASK_SCRIPT_UPDATE/);
+  assert.match(background, /clea\.powershellCommandQueue/);
+  assert.match(background, /TASK_SCRIPT_UPDATE/);
+  assert.match(background, /original_script/);
+  assert.match(source, /renderPowerShellQueue\(tasks\)/);
+  assert.match(source, /TASK_SCRIPT_UPDATE/);
+  assert.match(source, /TASK_REVIEW/);
+  assert.match(source, /TASK_EXECUTION_AUTHORIZE/);
+  assert.match(html, /id="execute-powershell-command"/);
+  assert.match(html, /id="skip-powershell-command"/);
+  assert.match(source, /队列已暂停，不会自动跳过/);
+});
