@@ -291,7 +291,8 @@ const powerShellCurrentLabel = document.getElementById("powershell-current-label
 const powerShellQueuePosition = document.getElementById("powershell-queue-position");
 let activePowerShellQueueTask = null;
 let powerShellQueueTasks = [];
-// cls/clear 仅隐藏当前终端历史；不修改持久化任务或执行结果。
+// cls/clear hides terminal history persistently without deleting task or result records.
+const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds";
 const hiddenPowerShellHistoryTaskIds = new Set();
 
 function compactMiddlePath(value, maxLength = 42) {
@@ -360,8 +361,12 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
   if (clearScreenCommand === "cls" || clearScreenCommand === "clear") {
     if (powershellHistoryNode) {
       for (const card of powershellHistoryNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"][data-task-id]')) {
-        hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
+        if (card.dataset.taskId) hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
       }
+      // Persist the hidden IDs so closing/reopening the sidebar does not restore cleared rows.
+      await browser.storage.local.set({
+        [POWERSHELL_HIDDEN_HISTORY_KEY]: [...hiddenPowerShellHistoryTaskIds]
+      });
       powershellHistoryNode.replaceChildren();
       const empty = document.createElement("p");
       empty.className = "powershell-empty";
@@ -1439,8 +1444,14 @@ async function load() {
   try {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
-      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY
+      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY,
+      POWERSHELL_HIDDEN_HISTORY_KEY
     ]);
+    hiddenPowerShellHistoryTaskIds.clear();
+    for (const taskId of Array.isArray(stored[POWERSHELL_HIDDEN_HISTORY_KEY])
+      ? stored[POWERSHELL_HIDDEN_HISTORY_KEY] : []) {
+      if (typeof taskId === "string" && taskId) hiddenPowerShellHistoryTaskIds.add(taskId);
+    }
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
     renderResponseFlowDiagnostics(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] || []);
     diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
@@ -1475,6 +1486,18 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (changes[GENERATION_DIAGNOSTIC_KEY]) {
     diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
     refreshGenerationDiagnosticExport();
+  }
+  if (changes[POWERSHELL_HIDDEN_HISTORY_KEY]) {
+    hiddenPowerShellHistoryTaskIds.clear();
+    for (const taskId of Array.isArray(changes[POWERSHELL_HIDDEN_HISTORY_KEY].newValue)
+      ? changes[POWERSHELL_HIDDEN_HISTORY_KEY].newValue : []) {
+      if (typeof taskId === "string" && taskId) hiddenPowerShellHistoryTaskIds.add(taskId);
+    }
+    browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])
+      .then(stored => renderTasks([
+        ...(stored[TASK_STORAGE_KEY] || []),
+        ...(stored[TASK_CONFLICT_KEY] || [])
+      ], stored[PROTOCOL_OBSERVATION_KEY] || []));
   }
   if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY] || changes[PROTOCOL_OBSERVATION_KEY]) {
     browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])
