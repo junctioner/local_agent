@@ -194,6 +194,31 @@ test("rejecting a grouped PowerShell block closes its persistent task-group sess
   }]);
   assert.equal(state.tasks[0].status, "rejected");
   assert.equal(state.nativeCalls, 0);
+  assert.equal(state.tasks[0].session_cleanup.status, "closed");
+});
+
+test("persists failed task-group session cleanup for rejected PowerShell blocks", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const candidate = task({
+    ...identity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Process" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate], { failClose: true });
+  const result = await handler(message("reject"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "rejected");
+  assert.equal(result.data.session_cleanup.closed, false);
+  assert.equal(state.tasks[0].status, "rejected");
+  assert.equal(state.tasks[0].session_cleanup.status, "failed");
+  assert.equal(state.tasks[0].session_cleanup.reason, "task_group_cancelled");
+  assert.equal(state.tasks[0].session_cleanup.error, "close failed");
+  assert.equal(typeof state.tasks[0].session_cleanup.attempted_at, "string");
 });
 
 test("attachment approval is blocked until Host eligibility supports attachments", async () => {
