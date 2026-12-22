@@ -78,6 +78,11 @@
             message: "Native Messaging 执行请求客户端未加载；任务状态未改变" } };
         }
 
+        if (typeof nativeMessaging?.executeDevelopmentPowerShell !== "function") {
+          return { error: { code: "NATIVE_EXECUTOR_UNAVAILABLE",
+            message: "Native Messaging PowerShell 执行客户端未加载；任务状态未改变" } };
+        }
+
         const identityKey = "clea.reviewerId";
         const identity = await browser.storage.local.get(identityKey);
         const reviewerId = identity[identityKey];
@@ -97,10 +102,6 @@
         if (!persisted?.recorded || !persisted.receipt) {
           return { error: { code: "HOST_EXECUTION_INTENT_PERSIST_FAILED",
             message: persisted?.error || "Host 未确认执行请求；任务状态未改变" } };
-        }
-        if (typeof nativeMessaging?.executeDevelopmentPowerShell !== "function") {
-          return { error: { code: "NATIVE_EXECUTOR_UNAVAILABLE",
-            message: "Native Messaging PowerShell 执行客户端未加载；执行意图已由 Host 保存" } };
         }
         const sessionContext = blockIdentity.present ? {
           task_group_id: blockIdentity.task_group_id,
