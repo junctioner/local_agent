@@ -129,7 +129,7 @@
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
         let sessionCleanup = null;
-        if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+        if (blockIdentity.present) {
           const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
           const finalSequence = groupBlocks.reduce((max, item) =>
             Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
@@ -137,10 +137,36 @@
           const skippedFinalBlock = decision === "skip" &&
             blockIdentity.block_sequence === finalSequence;
           if (rejectCancelsGroup || skippedFinalBlock) {
-            sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
-              browser.runtime, extensionBuild, blockIdentity.task_group_id,
-              rejectCancelsGroup ? "task_group_cancelled" : "task_group_completed"
-            );
+            const cleanupReason = rejectCancelsGroup ? "task_group_cancelled" : "task_group_completed";
+            const attemptedAt = new Date().toISOString();
+            if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
+              sessionCleanup = { closed: false, error: "Native Host 会话清理客户端不可用" };
+            } else {
+              try {
+                sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+                  browser.runtime, extensionBuild, blockIdentity.task_group_id, cleanupReason
+                );
+                if (!sessionCleanup?.closed) {
+                  sessionCleanup = {
+                    ...(sessionCleanup || {}),
+                    closed: false,
+                    error: sessionCleanup?.error || "Native Host 未确认关闭任务组会话"
+                  };
+                }
+              } catch (error) {
+                sessionCleanup = { closed: false, error: error?.message || "任务组会话清理异常" };
+              }
+            }
+            tasks[index] = {
+              ...tasks[index],
+              session_cleanup: {
+                status: sessionCleanup.closed ? "closed" : "failed",
+                reason: cleanupReason,
+                attempted_at: attemptedAt,
+                error: sessionCleanup.closed ? null : sessionCleanup.error
+              }
+            };
+            await browser.storage.local.set({ "clea.protocolTasks": tasks });
           }
         }
         return { task: tasks[index], session_cleanup: sessionCleanup };
