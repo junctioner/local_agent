@@ -368,7 +368,7 @@ class _PowerShellProcessSession:
                 try:
                     if process.stdin:
                         import base64
-                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n)
+                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n")
                         process.stdin.flush()
                     process.wait(timeout=2)
                 except Exception:
