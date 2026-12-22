@@ -35,13 +35,13 @@ test("new command arrivals only auto-scroll when the reader was already at the b
   assert.match(source, /if \(powerShellScrollWasAtBottom\) powershellHistoryNode\.scrollTop = powershellHistoryNode\.scrollHeight/);
 });
 
-test("composer copies a draft and does not add a direct execution message path", () => {
-  assert.match(source, /await copyText\(command\)/);
-  assert.match(html, /复制草稿不会执行命令/);
-  const composerStart = source.indexOf("powershellComposer?.addEventListener");
-  const composerEnd = source.indexOf("const clearResponsesButton", composerStart);
-  assert.ok(composerStart >= 0 && composerEnd > composerStart);
-  assert.doesNotMatch(source.slice(composerStart, composerEnd), /TASK_EXECUTION_AUTHORIZE|TASK_REVIEW/);
+test("PowerShell composer edits the active queue item and uses the reviewed execution flow", () => {
+  assert.match(html, /id="powershell-command-draft"/);
+  assert.match(html, /id="execute-powershell-command"/);
+  assert.match(source, /TASK_SCRIPT_UPDATE/);
+  assert.match(source, /TASK_REVIEW/);
+  assert.match(source, /TASK_EXECUTION_AUTHORIZE/);
+  assert.match(source, /修改版本会单独保存并经过 Host 审核/);
 });
 
 test("PowerShell commands are persisted as an ordered queue and edited drafts use the Host review path", () => {
