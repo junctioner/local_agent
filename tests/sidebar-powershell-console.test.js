@@ -107,3 +107,10 @@ test("PowerShell editor shows a path prompt and terminal-like collapsible comman
   assert.match(source, /powershell-result-details/);
   assert.match(css, /text-overflow:ellipsis;white-space:nowrap/);
 });
+
+test("PowerShell console path falls back to the configured version-panel working directory", () => {
+  assert.match(source, /let configuredPowerShellWorkingDirectory = DEFAULT_POWERSHELL_WORKING_DIRECTORY/);
+  assert.match(source, /configuredPowerShellWorkingDirectory = isValidWindowsWorkingDirectory\(configured\)/);
+  assert.match(source, /configuredPowerShellWorkingDirectory = value/);
+  assert.match(source, /current\?\.workingDirectory \|\|\s*configuredPowerShellWorkingDirectory/);
+});
