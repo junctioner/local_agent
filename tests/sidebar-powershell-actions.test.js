@@ -32,7 +32,7 @@ test("skip advances the queue without using the reject decision", () => {
   assert.doesNotMatch(skipHandler, /decision: "reject"/);
 });
 
-test("execution failures pause the current queue item", () => {
+test("pre-execution failures keep the current queue item pending for a safe retry", () => {
   assert.match(source, /队列已暂停，不会自动跳过/);
   assert.match(source, /当前脚本已锁定并通过审核/);
 });
