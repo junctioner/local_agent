@@ -291,6 +291,8 @@ const powerShellCurrentLabel = document.getElementById("powershell-current-label
 const powerShellQueuePosition = document.getElementById("powershell-queue-position");
 let activePowerShellQueueTask = null;
 let powerShellQueueTasks = [];
+// cls/clear 仅隐藏当前终端历史；不修改持久化任务或执行结果。
+const hiddenPowerShellHistoryTaskIds = new Set();
 
 function compactMiddlePath(value, maxLength = 42) {
   if (value.length <= maxLength) return value;
@@ -352,6 +354,35 @@ async function sendPowerShellTaskMessage(type, payload) {
 executePowerShellCommandButton?.addEventListener("click", async () => {
   const task = activePowerShellQueueTask;
   const script = powershellCommandDraft?.value || "";
+  const clearScreenCommand = script.trim().toLowerCase();
+  if (task && (clearScreenCommand === "cls" || clearScreenCommand === "clear")) {
+    if (powershellHistoryNode) {
+      for (const card of powershellHistoryNode.querySelectorAll(".powershell-command-entry[data-task-id]")) {
+        hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
+      }
+      powershellHistoryNode.replaceChildren();
+      const empty = document.createElement("p");
+      empty.className = "powershell-empty";
+      empty.textContent = "屏幕已清空";
+      powershellHistoryNode.append(empty);
+    }
+    if (powershellCommandCountNode) powershellCommandCountNode.textContent = "0 条命令";
+    if (powershellSessionStatusNode) powershellSessionStatusNode.textContent = "屏幕已清空";
+    executePowerShellCommandButton.disabled = true;
+    skipPowerShellCommandButton.disabled = true;
+    try {
+      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+        task_id: task.task_id, decision: "skip"
+      });
+      activePowerShellQueueTask = null;
+      if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留，正在加载下一条命令…";
+      await load();
+    } catch (error) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent = "清屏完成，但当前命令未能从队列跳过 · " + (error?.message || String(error));
+      await load();
+    }
+    return;
+  }
   if (!task || !script.trim()) {
     if (powershellComposerStatus) powershellComposerStatus.textContent = "当前没有可执行命令或草稿为空";
     return;
@@ -650,6 +681,7 @@ function renderTasks(tasks, observations = []) {
     const card = document.createElement("article");
     card.className = "protocol-task";
     card.dataset.sourceKind = task.source_kind || "";
+    card.dataset.taskId = task.task_id || "";
     if (task.source_kind === "powershell_code_block") card.classList.add("powershell-command-entry");
     const isPowerShellEntry = ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
     if (isPowerShellEntry) {
@@ -1104,20 +1136,21 @@ function renderTasks(tasks, observations = []) {
   // into the terminal. This preserves event handlers and the established Host authorization path.
   const powerShellCards = [...tasksNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"]')];
   if (powershellHistoryNode) {
-    for (const card of powerShellCards.reverse()) powershellHistoryNode.append(card);
-    if (!powerShellCards.length) {
+    const visiblePowerShellCards = powerShellCards.filter(card => !hiddenPowerShellHistoryTaskIds.has(card.dataset.taskId));
+    for (const card of visiblePowerShellCards.reverse()) powershellHistoryNode.append(card);
+    if (!visiblePowerShellCards.length) {
       const empty = document.createElement("p");
       empty.className = "powershell-empty";
       empty.textContent = "等待 ChatGPT 提供 PowerShell 代码块……";
       powershellHistoryNode.append(empty);
     }
     if (powershellCommandCountNode) {
-      powershellCommandCountNode.textContent = powerShellCards.length + " 条命令";
+      powershellCommandCountNode.textContent = visiblePowerShellCards.length + " 条命令";
     }
     if (powershellSessionStatusNode) {
-      powershellSessionStatusNode.textContent = powerShellCards.length
+      powershellSessionStatusNode.textContent = visiblePowerShellCards.length
         ? "已加载任务 · 每个代码块独立审核"
-        : "等待 PowerShell 任务";
+        : (hiddenPowerShellHistoryTaskIds.size ? "屏幕已清空" : "等待 PowerShell 任务");
     }
     if (powerShellScrollWasAtBottom) powershellHistoryNode.scrollTop = powershellHistoryNode.scrollHeight;
   }
