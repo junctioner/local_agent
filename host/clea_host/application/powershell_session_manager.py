@@ -517,167 +517,206 @@ class _PowerShellProcessSession:
 
 
 class PowerShellSessionManager:
-    """Own at most one persistent interpreter per task_id; never share across tasks."""
+    """Own one prewarmed PowerShell process shared by every CLEA task group.
+
+    Task groups are scheduling reservations only. They do not own or isolate a
+    process, and closing a group never destroys the shared interpreter.
+    """
 
     def __init__(self, *, session_factory: Callable | None = None,
                  idle_seconds: int = DEFAULT_IDLE_SECONDS,
                  max_sessions: int = MAX_SESSIONS):
+        # Keep the legacy keyword arguments accepted while retiring per-task
+        # expiration and multi-session capacity semantics.
         if type(idle_seconds) is not int or idle_seconds < 1:
             raise ValueError("idle_seconds must be a positive integer")
         if type(max_sessions) is not int or not 1 <= max_sessions <= MAX_SESSIONS:
             raise ValueError("max_sessions is outside the supported range")
         self._factory = session_factory or _PowerShellProcessSession
-        self._idle_seconds = idle_seconds
-        self._max_sessions = max_sessions
-        _cleanup_stale_session_directories()
-        self._sessions: dict[str, dict] = {}
-        self._closing_sessions: set[str] = set()
-        self._shutting_down = False
         self._lock = threading.RLock()
+        self._condition = threading.Condition(self._lock)
+        self._execution_lock = threading.Lock()
+        self._active_group: str | None = None
+        self._waiting_groups: list[str] = []
+        self._group_sequences: dict[str, int] = {}
+        self._shutting_down = False
+        self._blocks_executed = 0
+        self._has_executed = False
+        self._initial_working_directory: str | None = None
+        self._session_working_directory = os.path.abspath(os.getcwd())
+        _cleanup_stale_session_directories()
+        # Prewarm before the first user command. Startup fails closed if the
+        # interpreter cannot be created and complete its ready handshake.
+        self._session = self._factory(self._session_working_directory)
+
+    def _reserve_group(self, group_id: str) -> None:
+        with self._condition:
+            if self._shutting_down:
+                raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+            if self._active_group == group_id:
+                return
+            if group_id not in self._waiting_groups:
+                if self._active_group is None and not self._waiting_groups:
+                    self._active_group = group_id
+                    return
+                self._waiting_groups.append(group_id)
+            while not self._shutting_down:
+                if (self._active_group is None and self._waiting_groups
+                        and self._waiting_groups[0] == group_id):
+                    self._waiting_groups.pop(0)
+                    self._active_group = group_id
+                    return
+                if self._active_group == group_id:
+                    return
+                self._condition.wait()
+            raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+
+    def _restart_session(self, working_directory: str) -> None:
+        old_session = self._session
+        self._session = None
+        try:
+            if old_session is not None:
+                old_session.close()
+        except Exception:
+            pass
+        if self._shutting_down:
+            raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+        try:
+            self._session = self._factory(self._session_working_directory)
+            self._has_executed = False
+            self._initial_working_directory = None
+        except Exception as exc:
+            self._session = None
+            raise PowerShellSessionError("POWERSHELL_SESSION_RESTART_FAILED") from exc
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
                       block_sequence: int | None = None, script: str,
                       working_directory: str, timeout_seconds: int = 30) -> dict:
-        session_id = task_group_id if task_group_id is not None else task_id
-        if not isinstance(session_id, str) or not 8 <= len(session_id) <= 128:
+        group_id = task_group_id if task_group_id is not None else task_id
+        if not isinstance(group_id, str) or not 8 <= len(group_id) <= 128:
             raise PowerShellSessionError("SESSION_ID_INVALID")
-        if task_group_id is not None and (type(block_sequence) is not int or block_sequence < 0):
+        if task_group_id is not None and (
+                type(block_sequence) is not int or block_sequence < 0):
             raise PowerShellSessionError("BLOCK_SEQUENCE_INVALID")
-        task_id = session_id
         if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
-        normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
-        with self._lock:
-            if self._shutting_down:
-                raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
-            self._expire_idle_locked()
-            if task_id in self._closing_sessions:
-                raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
-            entry = self._sessions.get(task_id)
-            if entry is None:
-                if len(self._sessions) >= self._max_sessions:
-                    raise PowerShellSessionError("POWERSHELL_SESSION_LIMIT_REACHED")
-                session = self._factory(working_directory)
-                entry = {"session": session, "working_directory": normalized_cwd,
-                         "last_used": time.monotonic(), "blocks_executed": 0,
-                         "next_block_sequence": 0, "execution_lock": threading.Lock()}
-                self._sessions[task_id] = entry
-            elif entry["working_directory"] != normalized_cwd:
-                raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
-            entry["last_used"] = time.monotonic()
+        if not os.path.isdir(working_directory):
+            raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
+        if not isinstance(script, str) or not script.strip():
+            raise PowerShellSessionError("SCRIPT_INVALID")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 120:
+            raise PowerShellSessionError("EXECUTION_TIMEOUT_INVALID")
 
-        # Serialize blocks within one task, but do not block unrelated task sessions.
-        with entry["execution_lock"]:
-            with self._lock:
-                if self._shutting_down or task_id in self._closing_sessions:
+        self._reserve_group(group_id)
+        with self._execution_lock:
+            with self._condition:
+                if self._shutting_down:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+                if self._active_group != group_id:
                     raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
-                if self._sessions.get(task_id) is not entry:
-                    raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
-                if task_group_id is not None and block_sequence != entry["next_block_sequence"]:
-                    raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+                if task_group_id is not None:
+                    expected = self._group_sequences.get(group_id, 0)
+                    if block_sequence != expected:
+                        raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+                session = self._session
+                if session is None:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+
+            # The first command chooses the initial location. Thereafter the
+            # PowerShell process owns its current location and it is preserved
+            # across blocks and task groups.
+            command_script = script
+            if not self._has_executed:
+                command_script = (
+                    f"Set-Location -LiteralPath {_ps_literal(os.path.abspath(working_directory))}\n"
+                    + script
+                )
+                self._initial_working_directory = os.path.abspath(working_directory)
+
             try:
-                result = entry["session"].execute(script, timeout_seconds)
-            except Exception:
-                with self._lock:
-                    if self._sessions.get(task_id) is entry:
-                        self._close_locked(task_id, "process_error")
+                result = session.execute(command_script, timeout_seconds)
+            except Exception as exc:
+                # A dead interpreter is replaced, but the failing command is
+                # never replayed automatically.
+                if getattr(exc, "code", None) in {
+                    "POWERSHELL_SESSION_NOT_RUNNING", "POWERSHELL_SESSION_EXITED"
+                }:
+                    self._restart_session(working_directory)
                 raise
-            with self._lock:
-                if self._sessions.get(task_id) is entry:
-                    entry["last_used"] = time.monotonic()
-                    entry["blocks_executed"] += 1
-                    if task_group_id is not None:
-                        entry["next_block_sequence"] += 1
-                    result.update({
-                        ("task_group_id" if task_group_id is not None else "task_id"): task_id,
-                        "session_reused": entry["blocks_executed"] > 1,
-                        "blocks_executed": entry["blocks_executed"],
-                    })
-                    if not result.get("session_alive", True):
-                        self._close_locked(task_id, "process_exited")
+
+            with self._condition:
+                self._blocks_executed += 1
+                self._has_executed = True
+                if task_group_id is not None:
+                    self._group_sequences[group_id] = block_sequence + 1
+                result.update({
+                    ("task_group_id" if task_group_id is not None else "task_id"): group_id,
+                    "session_reused": self._blocks_executed > 1,
+                    "blocks_executed": self._blocks_executed,
+                    "session_scope": "global",
+                })
+
+            if not result.get("session_alive", True):
+                # Timeout/process exit destroys the old process tree. Start a
+                # fresh empty interpreter for subsequent commands; do not replay
+                # the command whose outcome was already returned.
+                self._restart_session(working_directory)
+                result["session_restarted"] = True
             return result
 
     def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
-        """Close exactly one response/task-group session after its final block."""
-        with self._lock:
-            entry = self._sessions.get(task_group_id)
-            if entry is None:
-                return {"closed": False, "task_group_id": task_group_id, "reason": reason}
-            self._closing_sessions.add(task_group_id)
-        try:
-            # Keep the group marked as closing while waiting for an in-flight block.
-            # New blocks must not create a replacement session during this window.
-            with entry["execution_lock"]:
-                with self._lock:
-                    if self._sessions.get(task_group_id) is entry:
-                        self._sessions.pop(task_group_id, None)
-                entry["session"].close()
-            return {"closed": True, "task_group_id": task_group_id, "reason": reason}
-        finally:
-            with self._lock:
-                self._closing_sessions.discard(task_group_id)
+        """Release a task-group scheduling reservation; keep the global process."""
+        with self._execution_lock:
+            with self._condition:
+                was_active = self._active_group == task_group_id
+                was_waiting = task_group_id in self._waiting_groups
+                if was_active:
+                    self._active_group = None
+                    self._group_sequences.pop(task_group_id, None)
+                if was_waiting:
+                    self._waiting_groups = [
+                        item for item in self._waiting_groups if item != task_group_id
+                    ]
+                    self._group_sequences.pop(task_group_id, None)
+                self._condition.notify_all()
+        return {
+            "closed": was_active or was_waiting,
+            "session_closed": False,
+            "task_group_id": task_group_id,
+            "reason": reason,
+            "session_scope": "global",
+        }
 
     def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
-        """Backward-compatible alias for legacy task-scoped sessions."""
         result = self.close_group(task_id, reason)
-        return {"closed": result["closed"], "task_id": task_id, "reason": reason}
-
-    def _close_locked(self, task_id: str, reason: str) -> bool:
-        entry = self._sessions.pop(task_id, None)
-        if entry is None:
-            return False
-        try:
-            entry["session"].close()
-        finally:
-            return True
-
-    def _expire_idle_locked(self) -> None:
-        now = time.monotonic()
-        expired = [task_id for task_id, entry in self._sessions.items()
-                   if now - entry["last_used"] >= self._idle_seconds]
-        for task_id in expired:
-            entry = self._sessions.get(task_id)
-            if entry is None:
-                continue
-            # Never wait for an execution lock while holding the manager lock:
-            # an executing block needs that manager lock to publish its result.
-            # A busy session is checked again on the next manager operation.
-            if not entry["execution_lock"].acquire(blocking=False):
-                continue
-            try:
-                if (self._sessions.get(task_id) is entry and
-                        now - entry["last_used"] >= self._idle_seconds):
-                    self._sessions.pop(task_id, None)
-                    entry["session"].close()
-            finally:
-                entry["execution_lock"].release()
+        return {
+            "closed": result["closed"], "session_closed": False,
+            "task_id": task_id, "reason": reason, "session_scope": "global",
+        }
 
     def close_all(self, reason: str = "host_shutdown") -> int:
-        with self._lock:
+        with self._condition:
+            if self._shutting_down:
+                return 0
             self._shutting_down = True
-            entries = list(self._sessions.items())
-            self._closing_sessions.update(task_id for task_id, _ in entries)
-        closed = 0
-        try:
-            for task_id, entry in entries:
-                with entry["execution_lock"]:
-                    with self._lock:
-                        if self._sessions.get(task_id) is entry:
-                            self._sessions.pop(task_id, None)
-                    entry["session"].close()
-                    closed += 1
-        finally:
-            with self._lock:
-                self._closing_sessions.difference_update(task_id for task_id, _ in entries)
-        return closed
+            self._condition.notify_all()
+        with self._execution_lock:
+            session = self._session
+            self._session = None
+            if session is not None:
+                session.close()
+                return 1
+        return 0
 
     def snapshot(self) -> list[dict]:
-        with self._lock:
-            self._expire_idle_locked()
+        with self._condition:
+            session = self._session
             return [{
-                "task_id": task_id,
-                "working_directory": entry["working_directory"],
-                "blocks_executed": entry["blocks_executed"],
-                "idle_seconds": round(time.monotonic() - entry["last_used"], 3),
-                "session_alive": True,
-            } for task_id, entry in self._sessions.items()]
+                "session_id": "global",
+                "session_scope": "global",
+                "working_directory": self._initial_working_directory or self._session_working_directory,
+                "blocks_executed": self._blocks_executed,
+                "session_alive": bool(session is not None and getattr(session, "_closed", False) is False),
+                "active_task_group_id": self._active_group,
+                "waiting_task_group_ids": list(self._waiting_groups),
+            }]
