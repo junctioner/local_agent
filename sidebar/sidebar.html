@@ -50,15 +50,19 @@
       <div id="powershell-history" class="powershell-history" role="log" aria-live="polite" aria-relevant="additions text">
         <p class="powershell-empty">等待 ChatGPT 提供 PowerShell 代码块……</p>
       </div>
-      <form id="powershell-composer" class="powershell-composer">
-        <label for="powershell-command-draft">命令草稿</label>
-        <textarea id="powershell-command-draft" rows="3" spellcheck="false" autocomplete="off" placeholder="在此整理 PowerShell 命令；复制后发送给 ChatGPT，由 CLEA 按现有审核流程处理。"></textarea>
+      <section id="powershell-composer" class="powershell-composer" aria-label="PowerShell 命令队列">
+        <div class="powershell-queue-heading"><strong id="powershell-current-label">命令队列 · 等待命令</strong><span id="powershell-queue-position">0 / 0</span></div>
+        <label for="powershell-command-draft">当前命令草稿（可编辑）</label>
+        <textarea id="powershell-command-draft" rows="5" spellcheck="false" autocomplete="off" placeholder="捕捉到的第一条 PowerShell 命令将显示在这里。"></textarea>
         <div class="powershell-composer-footer">
-          <span>复制草稿不会执行命令；执行仍须逐代码块审核和 Host 授权。</span>
-          <button id="copy-powershell-command" type="submit">复制命令</button>
+          <span>执行时保存并审核此处的修改版本；随后由 Host 校验并执行。</span>
+          <div class="powershell-queue-actions">
+            <button id="skip-powershell-command" type="button">不执行，加载下一条</button>
+            <button id="execute-powershell-command" type="button">执行当前命令</button>
+          </div>
         </div>
         <span id="powershell-composer-status" role="status" aria-live="polite"></span>
-      </form>
+      </section>
     </section>
     <section class="tab-panel" id="tab-diagnostics" role="tabpanel" aria-labelledby="tab-button-diagnostics" data-panel="diagnostics" hidden>
   <fieldset class="data-fieldset response-records">
