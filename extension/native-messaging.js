@@ -116,7 +116,7 @@
     sharedPortPromise = (async () => {
       let port;
       try {
-        port = await getSharedPort(runtime, extensionBuild, timeoutMs);
+        port = runtime.connectNative(HOST_NAME);
         sharedPort = port;
         const state = getPortState(port);
         const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
