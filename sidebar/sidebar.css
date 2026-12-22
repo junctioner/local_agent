@@ -161,3 +161,12 @@ header{flex:0 0 auto}
 #copy-powershell-command:disabled{opacity:.55;cursor:wait}
 #powershell-composer-status{font-size:10px;color:#a7f3d0;min-height:1em}
 @media(prefers-reduced-motion:no-preference){.tab-button{transition:background-color .12s ease,border-color .12s ease}}
+
+/* Ordered PowerShell queue editor */
+.powershell-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.powershell-queue-heading span{color:var(--muted,#9ca3af);font-size:12px}
+.powershell-queue-actions{display:flex;gap:8px;flex-wrap:wrap}
+#powershell-command-draft{width:100%;min-height:112px;resize:vertical;font-family:Consolas,"Cascadia Code",monospace}
+#execute-powershell-command{background:#2563eb;color:#fff}
+#skip-powershell-command{background:#374151;color:#f3f4f6}
+#execute-powershell-command:disabled,#skip-powershell-command:disabled{opacity:.45;cursor:not-allowed}
