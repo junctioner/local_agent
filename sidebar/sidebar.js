@@ -295,8 +295,7 @@ let powerShellQueueTasks = [];
 function renderPowerShellQueue(tasks) {
   powerShellQueueTasks = tasks.filter(task =>
     task.source_kind === "powershell_code_block" &&
-    (task.status === "pending_confirmation" ||
-      (task.status === "review_approved" && !task.execution_intent?.execution_intent_id)) &&
+    (task.status === "pending_confirmation" || task.status === "review_approved") &&
     !task.host_execution_result
   );
   const current = powerShellQueueTasks[0] || null;
@@ -316,7 +315,13 @@ function renderPowerShellQueue(tasks) {
   if (powershellCommandDraft) powershellCommandDraft.disabled = !current ||
     current.status !== "pending_confirmation";
   if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = !current ||
-    current.status !== "pending_confirmation";
+    (current.status !== "pending_confirmation" &&
+      !(current.status === "review_approved" && !current.execution_intent?.execution_intent_id));
+  if (executePowerShellCommandButton && current?.status === "review_approved") {
+    executePowerShellCommandButton.textContent = current.execution_intent?.execution_intent_id
+      ? "执行请求已提交 · 等待处理"
+      : "重试执行请求";
+  } else if (executePowerShellCommandButton) executePowerShellCommandButton.textContent = "执行当前命令";
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
   if (powershellComposerStatus) powershellComposerStatus.textContent = current
@@ -342,14 +347,21 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
   powershellCommandDraft.disabled = true;
   if (powershellComposerStatus) powershellComposerStatus.textContent = "正在保存修改版本并提交审核…";
   try {
-    await sendPowerShellTaskMessage(messageContract.TYPES.TASK_SCRIPT_UPDATE, {
-      task_id: task.task_id, script
-    });
-    await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
-      task_id: task.task_id, decision: "approve"
-    });
-    if (powershellComposerStatus) powershellComposerStatus.textContent =
-      "修改版本已保存并通过 Host 审核记录；正在请求执行…";
+    if (task.status === "pending_confirmation") {
+      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_SCRIPT_UPDATE, {
+        task_id: task.task_id, script
+      });
+      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+        task_id: task.task_id, decision: "approve"
+      });
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "修改版本已保存并通过 Host 审核记录；正在请求执行…";
+    } else if (task.status === "review_approved" && !task.execution_intent?.execution_intent_id) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "当前脚本已锁定并通过审核；正在重试执行请求…";
+    } else {
+      throw new Error("当前命令已提交执行请求或状态不可重试；队列保持暂停");
+    }
     await sendPowerShellTaskMessage(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
       task_id: task.task_id
     });
