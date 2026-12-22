@@ -363,6 +363,7 @@ class Session:
     seen_request_ids: set[str] = field(default_factory=set)
     task_store: TaskStore | None = None
     task_intake_runtime: Any = None
+    powershell_session_manager: Any = None
     legacy_result_reader: Any = None
     create_task_store: bool = False
     create_task_intake_runtime: bool = False
@@ -510,7 +511,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
             if session.task_intake_runtime is None and session.create_task_intake_runtime:
                 try:
                     from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
-                    session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path())
+                    session.task_intake_runtime = NativeHostTaskIntakeRuntime(default_database_path(), powershell_session_manager=session.powershell_session_manager)
                 except Exception:
                     return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry could not be initialized")
             if session.task_intake_runtime is None:
@@ -684,7 +685,7 @@ def handle_message(message: dict[str, Any], session: Session) -> dict[str, Any]:
                 })
             try:
                 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
-                session.task_intake_runtime = NativeHostTaskIntakeRuntime(database)
+                session.task_intake_runtime = NativeHostTaskIntakeRuntime(database, powershell_session_manager=session.powershell_session_manager)
             except Exception:
                 return _error(request_id, "TASK_STORE_UNAVAILABLE", "Current task registry is unavailable")
         try:
@@ -759,6 +760,14 @@ def serve(
         create_task_store=task_store is None,
         create_task_intake_runtime=task_store is None and task_intake_runtime is None,
     )
+    # Prewarm one global PowerShell process as the Native Host starts. If
+    # PowerShell is unavailable, keep the Host available for non-PowerShell
+    # operations; the execution path will fail closed when it is requested.
+    try:
+        from host.clea_host.application.powershell_session_manager import PowerShellSessionManager
+        session.powershell_session_manager = PowerShellSessionManager()
+    except Exception:
+        session.powershell_session_manager = None
     try:
         while True:
             try:
@@ -781,6 +790,12 @@ def serve(
                     close_sessions("host_shutdown")
                 except Exception:
                     print("CLEA Native Host: POWERSHELL_SESSION_CLEANUP_FAILED", file=error_stream)
+        manager = session.powershell_session_manager
+        if manager is not None:
+            try:
+                manager.close_all("host_shutdown")
+            except Exception:
+                print("CLEA Native Host: POWERSHELL_SESSION_CLEANUP_FAILED", file=error_stream)
 
 
 if __name__ == "__main__":
