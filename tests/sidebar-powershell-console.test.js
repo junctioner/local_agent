@@ -38,5 +38,8 @@ test("new command arrivals only auto-scroll when the reader was already at the b
 test("composer copies a draft and does not add a direct execution message path", () => {
   assert.match(source, /await copyText\(command\)/);
   assert.match(html, /复制草稿不会执行命令/);
-  assert.doesNotMatch(source, /powershellComposer.*TASK_EXECUTION_AUTHORIZE/s);
+  const composerStart = source.indexOf("powershellComposer?.addEventListener");
+  const composerEnd = source.indexOf("const clearResponsesButton", composerStart);
+  assert.ok(composerStart >= 0 && composerEnd > composerStart);
+  assert.doesNotMatch(source.slice(composerStart, composerEnd), /TASK_EXECUTION_AUTHORIZE|TASK_REVIEW/);
 });
