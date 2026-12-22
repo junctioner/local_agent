@@ -438,6 +438,52 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertFalse(session._temp_dir.exists())
         temp_dir.cleanup()
 
+    def test_timeout_stops_job_before_reading_partial_output(self):
+        events = []
+
+        class TimedOutProcess:
+            def kill(self):
+                events.append("kill")
+            def wait(self, timeout=None):
+                events.append("wait")
+
+        session = object.__new__(_PowerShellProcessSession)
+        session._closed = False
+        session._job_handle = 789
+        session._process = TimedOutProcess()
+        session._temp_dir = __import__("pathlib").Path("unused-timeout-session-dir")
+
+        def close_job(handle):
+            self.assertEqual(handle, 789)
+            events.append("close_job")
+
+        def read_output(path):
+            events.append("read_output")
+            return "partial"
+
+        with patch(
+            "host.clea_host.application.powershell_session_manager._close_windows_kill_job",
+            side_effect=close_job,
+        ), patch(
+            "host.clea_host.application.powershell_session_manager._decode_powershell_file",
+            side_effect=read_output,
+        ), patch(
+            "host.clea_host.application.powershell_session_manager.shutil.rmtree"
+        ):
+            result = session._timed_out_result(
+                __import__("pathlib").Path("out"),
+                __import__("pathlib").Path("err"),
+                time.monotonic(),
+                1,
+            )
+
+        self.assertLess(events.index("close_job"), events.index("read_output"))
+        self.assertEqual(events.count("read_output"), 2)
+        self.assertEqual(result["stdout"], "partial")
+        self.assertEqual(result["stderr"], "partial")
+        self.assertTrue(session._closed)
+        self.assertIsNone(session._job_handle)
+
     def test_session_capacity_is_bounded(self):
         for index in range(4):
             self.execute(f"clea-task-session-{index:02d}", "Write-Output ok")
