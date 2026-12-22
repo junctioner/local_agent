@@ -230,8 +230,13 @@ class _PowerShellProcessSession:
                     process.wait(timeout=2)
                 except Exception:
                     pass
-            _close_windows_kill_job(self._job_handle)
-            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            try:
+                _close_windows_kill_job(self._job_handle)
+            except Exception:
+                pass
+            finally:
+                self._job_handle = None
+                shutil.rmtree(self._temp_dir, ignore_errors=True)
             raise
 
         self._stdout_thread = threading.Thread(
@@ -420,18 +425,25 @@ class _PowerShellProcessSession:
                     except Exception:
                         pass
         finally:
-            # Closing the Job Object kills descendants that outlive PowerShell.
-            _close_windows_kill_job(getattr(self, "_job_handle", None))
+            # A Job Object close failure must not prevent stream and disk cleanup.
+            job_handle = getattr(self, "_job_handle", None)
             self._job_handle = None
-            if process is not None:
-                for stream_name in ("stdin", "stdout", "stderr"):
-                    stream = getattr(process, stream_name, None)
-                    if stream is not None:
-                        try:
-                            stream.close()
-                        except Exception:
-                            pass
-            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            try:
+                _close_windows_kill_job(job_handle)
+            except Exception:
+                pass
+            finally:
+                try:
+                    if process is not None:
+                        for stream_name in ("stdin", "stdout", "stderr"):
+                            stream = getattr(process, stream_name, None)
+                            if stream is not None:
+                                try:
+                                    stream.close()
+                                except Exception:
+                                    pass
+                finally:
+                    shutil.rmtree(self._temp_dir, ignore_errors=True)
 
 
 class PowerShellSessionManager:
