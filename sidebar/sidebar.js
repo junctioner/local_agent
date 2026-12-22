@@ -372,7 +372,7 @@ skipPowerShellCommandButton?.addEventListener("click", async () => {
   if (powershellComposerStatus) powershellComposerStatus.textContent = "正在记录“不执行”…";
   try {
     await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
-      task_id: task.task_id, decision: "reject"
+      task_id: task.task_id, decision: "skip"
     });
     activePowerShellQueueTask = null;
     if (powershellComposerStatus) powershellComposerStatus.textContent = "已记录不执行；正在加载下一条…";
@@ -634,7 +634,9 @@ function renderTasks(tasks, observations = []) {
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
         : task.status === "review_approved" && task.source_kind?.startsWith("powershell_")
           ? (task.host_execution_result ? "PowerShell 已执行" : "审核记录已保存 · 待执行")
-          : task.status === "rejected" && task.review_decision === "reject"
+          : task.status === "rejected" && task.review_decision === "skip"
+            ? "队列跳过 · 未执行"
+            : task.status === "rejected" && task.review_decision === "reject"
             ? "人工拒绝 · 未执行"
             : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
               ? "PowerShell 文件候选 · 暂不支持执行"
@@ -733,8 +735,8 @@ function renderTasks(tasks, observations = []) {
         const declineButton = document.createElement("button");
         declineButton.type = "button";
         declineButton.className = "action-button";
-        declineButton.textContent = "不执行";
-        declineButton.disabled = !isPendingPowerShell;
+        declineButton.textContent = "请在下方队列中跳过";
+        declineButton.disabled = true;
 
         const sendTaskReview = async decision => {
           const response = await browser.runtime.sendMessage(
