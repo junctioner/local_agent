@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -13,6 +15,8 @@ from host.clea_host.application.powershell_session_manager import (
     PowerShellSessionManager,
     _PowerShellProcessSession,
     _create_windows_kill_job,
+    _close_windows_kill_job,
+    _process_is_alive,
     _cleanup_stale_session_directories,
 )
 
@@ -99,6 +103,56 @@ class WindowsJobObjectTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, "POWERSHELL_PROCESS_CONTAINMENT_FAILED")
         kernel32.AssignProcessToJobObject.assert_not_called()
         kernel32.CloseHandle.assert_called_once_with(456)
+
+
+class WindowsJobObjectIntegrationTests(unittest.TestCase):
+    @unittest.skipUnless(
+        os.name == "nt" and shutil.which("powershell.exe"),
+        "Requires Windows PowerShell and Windows Job Objects",
+    )
+    def test_closing_job_terminates_powershell_and_its_child_process(self):
+        with tempfile.TemporaryDirectory() as temp:
+            pid_file = os.path.join(temp, "child.pid")
+            escaped_pid = pid_file.replace("'", "''")
+            command = (
+                "$child = Start-Process -FilePath 'ping.exe' "
+                "-ArgumentList @('127.0.0.1','-t') -PassThru; "
+                f"Set-Content -LiteralPath '{escaped_pid}' -Value $child.Id; "
+                "Wait-Process -Id $child.Id"
+            )
+            process = subprocess.Popen(
+                [shutil.which("powershell.exe"), "-NoLogo", "-NoProfile",
+                 "-NonInteractive", "-Command", command],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, shell=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            job_handle = None
+            try:
+                job_handle = _create_windows_kill_job(process)
+                deadline = time.monotonic() + 10
+                child_pid = None
+                while time.monotonic() < deadline:
+                    if os.path.exists(pid_file):
+                        try:
+                            child_pid = int(open(pid_file, encoding="ascii").read().strip())
+                            break
+                        except (OSError, ValueError):
+                            pass
+                    if process.poll() is not None:
+                        self.fail("PowerShell exited before creating its child process")
+                    time.sleep(0.05)
+                self.assertIsNotNone(child_pid, "PowerShell child PID was not recorded")
+                self.assertTrue(_process_is_alive(child_pid))
+            finally:
+                _close_windows_kill_job(job_handle)
+                if process.poll() is None:
+                    process.wait(timeout=5)
+            self.assertIsNotNone(process.poll(), "PowerShell survived Job Object closure")
+            self.assertFalse(
+                _process_is_alive(child_pid),
+                "Child process survived Job Object closure",
+            )
 
 
 class PowerShellSessionManagerTests(unittest.TestCase):
