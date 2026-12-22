@@ -301,21 +301,25 @@ test("PowerShell blocks in one task group reuse one Native Messaging connection 
   const receipt = taskId => ({ task_id: taskId, request_revision: 1,
     task_digest: "a".repeat(64), script_sha256: "b".repeat(64),
     review_authorization_record_id: "review-record-0001", execution_intent_id: "intent-record-0001" });
-  const context = sequence => ({ task_group_id: group,
+  const context = (groupId, sequence) => ({ task_group_id: groupId,
     code_block_id: "clea-ps-block-task-" + String(sequence).padStart(8, "0"),
     block_sequence: sequence });
-  const first = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-first-001"), context(0));
-  const second = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-second-01"), context(1));
+  const otherGroup = "clea-ps-group-response-87654321";
+  const first = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-first-001"), context(group, 0));
+  const second = await client.executeDevelopmentPowerShell(runtime, "test-build", receipt("clea-task-second-01"), context(otherGroup, 0));
   assert.equal(first.executed, true);
   assert.equal(second.executed, true);
   assert.equal(connects, 1);
   assert.equal(disconnects, 0);
   const closed = await client.closePowerShellGroupSession(runtime, "test-build", group);
+  const otherClosed = await client.closePowerShellGroupSession(runtime, "test-build", otherGroup);
   assert.equal(closed.closed, true);
+  assert.equal(otherClosed.closed, true);
   assert.equal(connects, 1);
   assert.equal(disconnects, 0);
   assert.deepEqual(sent.map(item => item.message_type), [
-    "hello", "powershell_execution_request", "powershell_execution_request", "powershell_session_close"
+    "hello", "powershell_execution_request", "powershell_execution_request",
+    "powershell_session_close", "powershell_session_close"
   ]);
 });
 
@@ -653,4 +657,75 @@ test("Native Messaging rejects a PowerShell result with a mismatched task identi
   );
   assert.equal(result.found, false);
   assert.match(result.error, /NATIVE_POWERSHELL_RESULT_QUERY_INVALID/);
+});
+
+
+test("Global Native Messaging connection multiplexes out-of-order responses by request ID", async () => {
+  const pending = [];
+  let connects = 0;
+  const port = createPort((message, respond) => {
+    if (message.message_type === "hello") {
+      respond({ protocol: "CLEA-NM", version: 1, message_type: "hello_ack",
+        request_id: message.request_id, payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "shared-host",
+          capabilities: ALL_CAPABILITIES, execution_enabled: false
+        } });
+      return;
+    }
+    if (message.message_type === "task_get") pending.push({ message, respond });
+    if (pending.length === 2) {
+      for (const item of pending.slice().reverse()) {
+        item.respond({ protocol: "CLEA-NM", version: 1, message_type: "task_query_ack",
+          request_id: item.message.request_id, payload: {
+            found: true, task_id: item.message.payload.task_id, status: "received",
+            created_at: "2026-12-22T00:00:00Z", updated_at: "2026-12-22T00:00:00Z",
+            payload_sha256: "a".repeat(64), result: null, execution_enabled: false
+          } });
+      }
+    }
+  });
+  const runtime = { connectNative: () => { connects += 1; return port; } };
+  const client = loadClient({ runtime });
+  const [a, b] = await Promise.all([
+    client.queryTask(runtime, "test-build", "clea-query-task-0001"),
+    client.queryTask(runtime, "test-build", "clea-query-task-0002")
+  ]);
+  assert.equal(connects, 1);
+  assert.equal(a.found, true);
+  assert.equal(b.found, true);
+  assert.equal(a.task.task_id, "clea-query-task-0001");
+  assert.equal(b.task.task_id, "clea-query-task-0002");
+});
+
+test("Global Native Messaging reconnects only after the shared Host disconnects", async () => {
+  let connects = 0;
+  const ports = [];
+  const runtime = { connectNative: () => {
+    connects += 1;
+    const hostId = "shared-host-" + connects;
+    const port = createPort((message, respond) => {
+      respond(message.message_type === "hello" ? {
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack",
+        request_id: message.request_id, payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: hostId,
+          capabilities: ALL_CAPABILITIES, execution_enabled: false
+        }
+      } : {
+        protocol: "CLEA-NM", version: 1, message_type: "pong",
+        request_id: message.request_id,
+        payload: { host_uptime_seconds: 1, execution_enabled: false }
+      });
+    });
+    ports.push(port);
+    return port;
+  }};
+  const client = loadClient({ runtime });
+  const first = await client.check(runtime, "test-build");
+  const second = await client.check(runtime, "test-build");
+  assert.equal(first.host_instance_id, second.host_instance_id);
+  assert.equal(connects, 1);
+  ports[0].disconnect();
+  const third = await client.check(runtime, "test-build");
+  assert.equal(connects, 2);
+  assert.equal(third.host_instance_id, "shared-host-2");
 });
