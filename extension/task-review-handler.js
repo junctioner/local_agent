@@ -38,7 +38,7 @@
       if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
         return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
       }
-      if (!["approve", "reject"].includes(decision)) {
+      if (!["approve", "reject", "skip"].includes(decision)) {
         return Promise.resolve(contract.failure(message, "TASK_REVIEW_DECISION_INVALID", "审核决定无效"));
       }
 
