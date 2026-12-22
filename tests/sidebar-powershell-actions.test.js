@@ -41,3 +41,19 @@ test("unsupported PowerShell attachments cannot be executed from the sidebar", (
   assert.match(source, /文件附件暂不支持执行/);
   assert.match(source, /executeButton\.disabled = true/);
 });
+
+
+test("PowerShell editor remains writable and executes standalone commands through Host-reviewed task flow", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../sidebar/sidebar.html"), "utf8");
+  const handler = fs.readFileSync(
+    path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
+  );
+  assert.match(html, /输入 PowerShell 命令；有捕获任务时显示队首命令/);
+  assert.match(source, /powershellCommandDraft\.disabled = false/);
+  assert.match(source, /if \(!task\) \{/);
+  assert.match(source, /manual_terminal_session: true/);
+  assert.match(source, /TASK_REVIEW/);
+  assert.match(source, /TASK_EXECUTION_AUTHORIZE/);
+  assert.match(handler, /task\.manual_terminal_session !== true/);
+  assert.match(source, /clea\.powershellManualSession/);
+});
