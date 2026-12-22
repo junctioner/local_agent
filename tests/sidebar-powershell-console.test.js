@@ -82,7 +82,8 @@ test("PowerShell queue advances after both successful and failed execution outco
   );
   assert.match(handler, /["completed", "failed", "timed_out"].includes(execution.result.status)/);
   assert.match(handler, /host_execution_result: executionResult/);
-  assert.match(handler, /execution_outcome: executionResult\.status === "completed" \? "succeeded" : "failed"/);
+  assert.match(handler, /execution_outcome: executionResult\.status === "completed"/);
+  assert.match(handler, /\["failed", "timed_out"\]\.includes\(executionResult\.status\)/);
   assert.match(handler, /Keep a task-group session alive after an individual command failure/);
   assert.match(source, /const executionResult = executionResponse\?\.execution_result/);
   assert.match(source, /executionResult\.status === "completed"/);
