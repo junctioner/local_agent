@@ -261,6 +261,7 @@ class PowerShellSessionManager:
         self._max_sessions = max_sessions
         self._sessions: dict[str, dict] = {}
         self._closing_sessions: set[str] = set()
+        self._shutting_down = False
         self._lock = threading.RLock()
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
@@ -276,6 +277,8 @@ class PowerShellSessionManager:
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
         normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
         with self._lock:
+            if self._shutting_down:
+                raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
             self._expire_idle_locked()
             if task_id in self._closing_sessions:
                 raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
@@ -295,6 +298,8 @@ class PowerShellSessionManager:
         # Serialize blocks within one task, but do not block unrelated task sessions.
         with entry["execution_lock"]:
             with self._lock:
+                if self._shutting_down or task_id in self._closing_sessions:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
                 if self._sessions.get(task_id) is not entry:
                     raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
                 if task_group_id is not None and block_sequence != entry["next_block_sequence"]:
@@ -378,6 +383,7 @@ class PowerShellSessionManager:
 
     def close_all(self, reason: str = "host_shutdown") -> int:
         with self._lock:
+            self._shutting_down = True
             entries = list(self._sessions.items())
             self._closing_sessions.update(task_id for task_id, _ in entries)
         closed = 0
