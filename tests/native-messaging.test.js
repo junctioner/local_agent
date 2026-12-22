@@ -520,3 +520,129 @@ test("Native Messaging task result query rejects a result that claims verified e
   assert.equal(result.found, false);
   assert.match(result.error, /NATIVE_TASK_RESULT_QUERY_INVALID/);
 });
+
+
+function makePowerShellExecutionAttempt(overrides = {}) {
+  return {
+    task_id: "clea-ps-recovery-task-001",
+    attempt_id: "clea-dev-attempt-0123456789abcdef",
+    request_revision: 2,
+    execution_intent_id: "clea-execution-intent-001",
+    review_authorization_record_id: "clea-review-record-001",
+    task_digest: "a".repeat(64),
+    script_sha256: "b".repeat(64),
+    status: "completed",
+    outcome_unknown: false,
+    exit_code: 0,
+    stdout: "RECOVERED_OUTPUT",
+    stderr: "",
+    started_at_utc: "2026-12-22T01:00:00Z",
+    finished_at_utc: "2026-12-22T01:00:01Z",
+    duration_ms: 1000,
+    permit_kind: "development_temporary",
+    execution_verified: true,
+    execution_enabled: false,
+    ...overrides
+  };
+}
+
+test("Native Messaging recovers a durable PowerShell execution result from Host", async () => {
+  const sent = [];
+  const resultPayload = makePowerShellExecutionAttempt();
+  const port = createPort((message, respond) => {
+    sent.push(message);
+    if (message.message_type === "hello") {
+      respond({
+        protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+        payload: {
+          selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+          capabilities: ["powershell_execution_result_query"], execution_enabled: false
+        }
+      });
+    } else {
+      respond({
+        protocol: "CLEA-NM", version: 1,
+        message_type: "powershell_execution_result_query_ack", request_id: message.request_id,
+        payload: {
+          found: true, task_id: "clea-ps-recovery-task-001",
+          result: resultPayload, execution_verified: true, execution_enabled: false
+        }
+      });
+    }
+  });
+  const runtime = { connectNative: () => port };
+  const client = loadClient({ runtime });
+  const result = await client.queryPowerShellExecutionResult(
+    runtime, "test-build", "clea-ps-recovery-task-001"
+  );
+  assert.equal(result.found, true);
+  assert.equal(result.result.stdout, "RECOVERED_OUTPUT");
+  assert.equal(result.result.execution_intent_id, "clea-execution-intent-001");
+  assert.equal(result.execution_verified, true);
+  assert.equal(result.execution_enabled, false);
+  assert.deepEqual(sent.map(item => item.message_type), [
+    "hello", "powershell_execution_result_get"
+  ]);
+  assert.deepEqual(Array.from(sent[0].payload.requested_capabilities), [
+    "powershell_execution_result_query"
+  ]);
+});
+
+test("Native Messaging preserves unknown PowerShell outcomes without treating them as completed", async () => {
+  const resultPayload = makePowerShellExecutionAttempt({
+    status: "unknown", outcome_unknown: true, exit_code: null,
+    finished_at_utc: null, execution_verified: false
+  });
+  const port = createPort((message, respond) => {
+    respond(message.message_type === "hello" ? {
+      protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+      payload: {
+        selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+        capabilities: ["powershell_execution_result_query"], execution_enabled: false
+      }
+    } : {
+      protocol: "CLEA-NM", version: 1,
+      message_type: "powershell_execution_result_query_ack", request_id: message.request_id,
+      payload: {
+        found: true, task_id: "clea-ps-recovery-task-001",
+        result: resultPayload, execution_verified: false, execution_enabled: false
+      }
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const result = await loadClient({ runtime }).queryPowerShellExecutionResult(
+    runtime, "test-build", "clea-ps-recovery-task-001"
+  );
+  assert.equal(result.found, true);
+  assert.equal(result.result.status, "unknown");
+  assert.equal(result.result.outcome_unknown, true);
+  assert.equal(result.execution_verified, false);
+});
+
+test("Native Messaging rejects a PowerShell result with a mismatched task identity", async () => {
+  const resultPayload = makePowerShellExecutionAttempt({
+    task_id: "clea-ps-other-task-001"
+  });
+  const port = createPort((message, respond) => {
+    respond(message.message_type === "hello" ? {
+      protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+      payload: {
+        selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+        capabilities: ["powershell_execution_result_query"], execution_enabled: false
+      }
+    } : {
+      protocol: "CLEA-NM", version: 1,
+      message_type: "powershell_execution_result_query_ack", request_id: message.request_id,
+      payload: {
+        found: true, task_id: "clea-ps-recovery-task-001",
+        result: resultPayload, execution_verified: true, execution_enabled: false
+      }
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const result = await loadClient({ runtime }).queryPowerShellExecutionResult(
+    runtime, "test-build", "clea-ps-recovery-task-001"
+  );
+  assert.equal(result.found, false);
+  assert.match(result.error, /NATIVE_POWERSHELL_RESULT_QUERY_INVALID/);
+});
