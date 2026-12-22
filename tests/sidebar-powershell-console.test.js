@@ -14,6 +14,10 @@ test("Sidebar exposes the four requested persistent tabs", () => {
   }
   assert.match(source, /initializeTabs\(\)/);
   assert.match(source, /panel\.hidden = panel\.dataset\.panel !== name/);
+  const tabOrder = [...html.matchAll(/data-tab="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(tabOrder, ["powershell", "diagnostics", "logs", "version"]);
+  assert.match(html, /id="tab-button-powershell"[^>]*is-active[^>]*aria-selected="true"/);
+  assert.match(source, /activate\("powershell"\)/);
 });
 
 test("PowerShell history scrolls independently above a fixed composer", () => {
