@@ -346,6 +346,23 @@ browser.runtime.onMessage.addListener((message, sender) => {
           [TASK_STORAGE_KEY]: policyTasks,
           [TASK_CONFLICT_KEY]: result.conflicts
         });
+        const queueStore = await browser.storage.local.get("clea.powershellCommandQueue");
+        const commandQueue = Array.isArray(queueStore["clea.powershellCommandQueue"])
+          ? [...queueStore["clea.powershellCommandQueue"]] : [];
+        const knownQueueIds = new Set(commandQueue.map(item => item.task_id));
+        for (const candidate of policyTasks) {
+          if (candidate.source_kind !== "powershell_code_block" || knownQueueIds.has(candidate.task_id)) continue;
+          const capturedScript = candidate.task?.parameters?.script || candidate.raw || "";
+          commandQueue.push({
+            task_id: candidate.task_id,
+            captured_script: capturedScript,
+            captured_at: candidate.created_at || candidate.captured_at || new Date().toISOString(),
+            queue_order: commandQueue.length,
+            status: candidate.status || "pending_confirmation"
+          });
+          knownQueueIds.add(candidate.task_id);
+        }
+        await browser.storage.local.set({ "clea.powershellCommandQueue": commandQueue });
       }
     });
 
@@ -406,6 +423,55 @@ browser.runtime.onMessage.addListener((message, sender) => {
   if (!isExtensionPageSender(sender)) {
     return Promise.resolve(contract.failure(message, "UNTRUSTED_EXTENSION_MESSAGE",
       "该消息只允许由 CLEA 扩展页面发起"));
+  }
+
+  // Persist the user's edited PowerShell draft before the normal Host review/authorization path.
+  if (message.type === contract.TYPES.TASK_SCRIPT_UPDATE) {
+    const taskId = message.payload?.task_id;
+    const script = message.payload?.script;
+    if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId) ||
+        typeof script !== "string" || !script.trim() || script.length > 64 * 1024) {
+      return Promise.resolve(contract.failure(message, "TASK_SCRIPT_UPDATE_INVALID",
+        "任务 ID 或 PowerShell 草稿无效（脚本上限 64 KB）"));
+    }
+    const operation = writeQueue.then(async () => {
+      const stored = await browser.storage.local.get(TASK_STORAGE_KEY);
+      const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? [...stored[TASK_STORAGE_KEY]] : [];
+      const index = tasks.findIndex(item => item.task_id === taskId);
+      if (index < 0) return { error: { code: "TASK_NOT_FOUND", message: "未找到待执行命令" } };
+      const task = tasks[index];
+      if (task.status !== "pending_confirmation" ||
+          task.source_kind !== "powershell_code_block" ||
+          task.task?.executor !== "powershell" || task.task?.action !== "run_script") {
+        return { error: { code: "TASK_NOT_EDITABLE", message: "命令已审核或状态不允许修改；未更改原任务" } };
+      }
+      const original = task.original_script ?? task.task?.parameters?.script ?? task.raw;
+      tasks[index] = {
+        ...task,
+        original_script: original,
+        raw: script,
+        task: {
+          ...task.task,
+          parameters: { ...task.task.parameters, script }
+        },
+        script_revision: (Number.isInteger(task.script_revision) ? task.script_revision : 0) + 1,
+        script_edited_at: new Date().toISOString(),
+        script_edited: script !== original
+      };
+      await browser.storage.local.set({ [TASK_STORAGE_KEY]: tasks });
+      return { task: tasks[index] };
+    });
+    writeQueue = operation.catch(error => console.error("CLEA PowerShell draft update failed", error));
+    return operation.then(result => result.error
+      ? contract.failure(message, result.error.code, result.error.message)
+      : contract.success(message, {
+          task_id: result.task.task_id,
+          script_revision: result.task.script_revision,
+          script_edited: result.task.script_edited,
+          persisted: true
+        })
+    ).catch(error => contract.failure(message, "TASK_SCRIPT_UPDATE_FAILED",
+      error?.message || "保存修改后的 PowerShell 命令失败"));
   }
 
   // Manual review records a human decision only; execution remains a separate, disabled capability.
