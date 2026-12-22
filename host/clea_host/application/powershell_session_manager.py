@@ -45,28 +45,87 @@ def _ps_literal(value: str) -> str:
 
 
 
-def _process_is_alive(pid: int) -> bool:
+def _process_creation_time(pid: int) -> int | None:
+    """Return the Windows process creation FILETIME, or None when unavailable."""
+    if os.name != "nt" or type(pid) is not int or pid <= 0:
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD),
+                    ("dwHighDateTime", wintypes.DWORD)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetProcessTimes.argtypes = [
+        wintypes.HANDLE, ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+    ]
+    kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        creation, exit_time, kernel_time, user_time = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+        if not kernel32.GetProcessTimes(
+            handle, ctypes.byref(creation), ctypes.byref(exit_time),
+            ctypes.byref(kernel_time), ctypes.byref(user_time)
+        ):
+            return None
+        return (int(creation.dwHighDateTime) << 32) | int(creation.dwLowDateTime)
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _process_is_alive(pid: int, expected_creation_time: int | None = None) -> bool:
     if type(pid) is not int or pid <= 0:
         return False
     if os.name == "nt":
         import ctypes
         from ctypes import wintypes
 
+        class FILETIME(ctypes.Structure):
+            _fields_ = [("dwLowDateTime", wintypes.DWORD),
+                        ("dwHighDateTime", wintypes.DWORD)]
+
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
         kernel32.OpenProcess.restype = wintypes.HANDLE
         kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
         kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.GetProcessTimes.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+            ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+        ]
+        kernel32.GetProcessTimes.restype = wintypes.BOOL
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
 
-        handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        access = 0x00100000  # SYNCHRONIZE
+        if expected_creation_time is not None:
+            access |= 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+        handle = kernel32.OpenProcess(access, False, pid)
         if not handle:
-            # Access denied means the PID exists but cannot be inspected.
-            return ctypes.get_last_error() == 5
+            # Access denied is treated conservatively as alive; never delete an
+            # owner's directory when its identity cannot be verified.
+            return ctypes.get_last_error() == 5 or expected_creation_time is not None
         try:
-            wait_result = kernel32.WaitForSingleObject(handle, 0)
-            return wait_result == 0x00000102  # WAIT_TIMEOUT => still running
+            if kernel32.WaitForSingleObject(handle, 0) != 0x00000102:
+                return False
+            if expected_creation_time is None:
+                return True
+            creation, exit_time, kernel_time, user_time = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+            if not kernel32.GetProcessTimes(
+                handle, ctypes.byref(creation), ctypes.byref(exit_time),
+                ctypes.byref(kernel_time), ctypes.byref(user_time)
+            ):
+                return True
+            actual = (int(creation.dwHighDateTime) << 32) | int(creation.dwLowDateTime)
+            return actual == expected_creation_time
         finally:
             kernel32.CloseHandle(handle)
 
@@ -91,10 +150,15 @@ def _cleanup_stale_session_directories(temp_root: str | Path | None = None) -> i
                 continue
             try:
                 pid = int((directory / "owner.pid").read_text(encoding="ascii").strip())
+                identity_path = directory / "owner.creation_time"
+                expected_creation_time = (
+                    int(identity_path.read_text(encoding="ascii").strip())
+                    if identity_path.exists() else None
+                )
             except (OSError, ValueError):
                 # Unmarked folders may belong to an older or concurrently starting Host.
                 continue
-            if _process_is_alive(pid):
+            if _process_is_alive(pid, expected_creation_time):
                 continue
             shutil.rmtree(directory, ignore_errors=True)
             if not directory.exists():
@@ -193,7 +257,13 @@ class _PowerShellProcessSession:
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="clea-ps-session-"))
         try:
-            (self._temp_dir / "owner.pid").write_text(str(os.getpid()), encoding="ascii")
+            owner_pid = os.getpid()
+            (self._temp_dir / "owner.pid").write_text(str(owner_pid), encoding="ascii")
+            creation_time = _process_creation_time(owner_pid)
+            if creation_time is not None:
+                (self._temp_dir / "owner.creation_time").write_text(
+                    str(creation_time), encoding="ascii"
+                )
         except Exception:
             shutil.rmtree(self._temp_dir, ignore_errors=True)
             raise
