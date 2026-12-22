@@ -567,7 +567,9 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     if (powershellComposerStatus) {
       powershellComposerStatus.textContent = executionResult.status === "completed"
         ? "执行成功；正在加载下一条命令…"
-        : "执行失败（已记录）；正在加载下一条命令…";
+        : ["failed", "timed_out"].includes(executionResult.status)
+          ? "执行失败（Host 已确认并记录）；正在加载下一条命令…"
+          : "执行结果尚未确认；正在查询 Host 记录，队列不会重放当前命令…";
     }
     await load();
   } catch (error) {
