@@ -354,7 +354,7 @@ async function sendPowerShellTaskMessage(type, payload) {
 }
 
 executePowerShellCommandButton?.addEventListener("click", async () => {
-  const task = activePowerShellQueueTask;
+  let task = activePowerShellQueueTask;
   const script = powershellCommandDraft?.value || "";
   const clearScreenCommand = script.trim().toLowerCase();
   if (task && (clearScreenCommand === "cls" || clearScreenCommand === "clear")) {
@@ -414,7 +414,7 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
       const codeBlockId = "clea-ps-block-manual-" + globalThis.crypto.randomUUID();
       const workingDirectory = workingDirectoryInput?.value?.trim() ||
         DEFAULT_POWERSHELL_WORKING_DIRECTORY;
-      const title = script.trim().split(/\\r?\\n/, 1)[0].slice(0, 120) || "手动 PowerShell 命令";
+      const title = script.trim().split(/\r?\n/, 1)[0].slice(0, 120) || "手动 PowerShell 命令";
       task = {
         task_key: taskId, task_id: taskId, title, status: "pending_confirmation",
         source_kind: "powershell_code_block", language: "powershell",
