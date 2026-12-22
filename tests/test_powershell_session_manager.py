@@ -235,27 +235,24 @@ class WindowsJobObjectIntegrationTests(unittest.TestCase):
         "Requires Windows PowerShell and Windows Job Objects",
     )
     def test_closing_job_terminates_powershell_and_its_child_process(self):
+        # Exercise the production session constructor: it creates PowerShell
+        # suspended, assigns it to the kill-on-close Job Object, then resumes it.
+        # Starting an unsuspended Popen here would reintroduce the very race this
+        # test is intended to guard against (the child could spawn before assign).
         with tempfile.TemporaryDirectory() as temp:
             pid_file = os.path.join(temp, "child.pid")
             escaped_pid = pid_file.replace("'", "''")
             command = (
                 "$child = Start-Process -FilePath 'ping.exe' "
                 "-ArgumentList @('127.0.0.1','-t') -PassThru; "
-                f"Set-Content -LiteralPath '{escaped_pid}' -Value $child.Id; "
-                "Wait-Process -Id $child.Id"
+                f"Set-Content -LiteralPath '{escaped_pid}' -Value $child.Id"
             )
-            process = subprocess.Popen(
-                [shutil.which("powershell.exe"), "-NoLogo", "-NoProfile",
-                 "-NonInteractive", "-Command", command],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, shell=False,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            job_handle = None
+            session = _PowerShellProcessSession(temp)
+            child_pid = None
             try:
-                job_handle = _create_windows_kill_job(process)
+                result = session.execute(command, timeout_seconds=10)
+                self.assertEqual(result["status"], "completed", result["stderr"])
                 deadline = time.monotonic() + 10
-                child_pid = None
                 while time.monotonic() < deadline:
                     if os.path.exists(pid_file):
                         try:
@@ -264,18 +261,16 @@ class WindowsJobObjectIntegrationTests(unittest.TestCase):
                             break
                         except (OSError, ValueError):
                             pass
-                    if process.poll() is not None:
-                        self.fail("PowerShell exited before creating its child process")
                     time.sleep(0.05)
                 self.assertIsNotNone(child_pid, "PowerShell child PID was not recorded")
                 self.assertTrue(_process_is_alive(child_pid))
             finally:
-                _close_windows_kill_job(job_handle)
-                if process.poll() is None:
-                    if job_handle is None:
-                        process.kill()
-                    process.wait(timeout=5)
-            self.assertIsNotNone(process.poll(), "PowerShell survived Job Object closure")
+                session.close()
+
+            self.assertIsNotNone(session._process.poll(), "PowerShell survived session closure")
+            deadline = time.monotonic() + 5
+            while child_pid is not None and _process_is_alive(child_pid) and time.monotonic() < deadline:
+                time.sleep(0.05)
             self.assertFalse(
                 _process_is_alive(child_pid),
                 "Child process survived Job Object closure",
