@@ -362,11 +362,19 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     } else {
       throw new Error("当前命令已提交执行请求或状态不可重试；队列保持暂停");
     }
-    await sendPowerShellTaskMessage(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
+    const executionResponse = await sendPowerShellTaskMessage(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
       task_id: task.task_id
     });
-    if (powershellComposerStatus) powershellComposerStatus.textContent = "执行完成；正在加载下一条命令…";
+    const executionResult = executionResponse?.execution_result;
+    if (!executionResult || typeof executionResult.status !== "string") {
+      throw new Error("Host 未返回可确认的执行结果；当前命令保持队首");
+    }
     activePowerShellQueueTask = null;
+    if (powershellComposerStatus) {
+      powershellComposerStatus.textContent = executionResult.status === "completed"
+        ? "执行成功；正在加载下一条命令…"
+        : "执行失败（已记录）；正在加载下一条命令…";
+    }
     await load();
   } catch (error) {
     if (powershellComposerStatus) powershellComposerStatus.textContent =
