@@ -5,22 +5,65 @@ const path = require("node:path");
 
 const source = fs.readFileSync(path.join(__dirname, "../sidebar/sidebar.js"), "utf8");
 
-test("pending PowerShell candidates expose direct execute and decline actions", () => {
-  assert.match(source, /executeButton\.textContent = executionResult \? "PowerShell 已执行" : "执行 PowerShell"/);
-  assert.match(source, /declineButton\.textContent = "不执行"/);
-  assert.doesNotMatch(source, /审核通过（不执行）/);
-  assert.doesNotMatch(source, /拒绝候选/);
+test("PowerShell execution is driven by the persistent editable command queue", () => {
+  assert.match(source, /function renderPowerShellQueue\(tasks\)/);
+  assert.match(source, /const current = powerShellQueueTasks\[0\] \|\| null/);
+  assert.match(source, /powershellCommandDraft\.value = current\?\.task\?\.parameters\?\.script \|\| current\?\.raw \|\| ""/);
+  assert.ok(source.includes('executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令"'));
+  assert.match(source, /skipPowerShellCommandButton/);
 });
 
-test("direct execution persists per-block Host review before requesting execution authorization", () => {
-  const reviewIndex = source.indexOf('await sendTaskReview("approve")');
+test("edited draft is saved before Host review and execution authorization", () => {
+  const updateIndex = source.indexOf("messageContract.TYPES.TASK_SCRIPT_UPDATE");
+  const reviewIndex = source.indexOf('await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW', updateIndex);
   const authorizeIndex = source.indexOf("messageContract.TYPES.TASK_EXECUTION_AUTHORIZE", reviewIndex);
-  assert.ok(reviewIndex >= 0, "direct action must persist the Host review receipt");
-  assert.ok(authorizeIndex > reviewIndex, "execution authorization must follow Host review persistence");
-  assert.match(source, /await sendTaskReview\("reject"\)/);
+  assert.ok(updateIndex >= 0, "edited draft must be persisted");
+  assert.ok(reviewIndex > updateIndex, "Host review must follow the script update");
+  assert.ok(authorizeIndex > reviewIndex, "execution authorization must follow Host review");
+  assert.match(source, /task_id: task\.task_id, script/);
+  assert.match(source, /decision: "approve"/);
+});
+
+test("skip advances the queue without using the reject decision", () => {
+  const skipHandler = source.slice(source.indexOf('skipPowerShellCommandButton?.addEventListener'));
+  assert.match(skipHandler, /decision: "skip"/);
+  assert.match(skipHandler, /activePowerShellQueueTask = null/);
+  assert.match(skipHandler, /await load\(\)/);
+  assert.doesNotMatch(skipHandler, /decision: "reject"/);
+});
+
+test("pre-execution failures keep the current queue item pending for a safe retry", () => {
+  assert.match(source, /队列已暂停，不会自动跳过/);
+  assert.match(source, /当前脚本已锁定并通过审核/);
 });
 
 test("unsupported PowerShell attachments cannot be executed from the sidebar", () => {
   assert.match(source, /文件附件暂不支持执行/);
   assert.match(source, /executeButton\.disabled = true/);
+});
+
+
+test("PowerShell editor remains writable and executes standalone commands through Host-reviewed task flow", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../sidebar/sidebar.html"), "utf8");
+  const handler = fs.readFileSync(
+    path.join(__dirname, "../extension/task-execution-authorization-handler.js"), "utf8"
+  );
+  assert.match(html, /输入 PowerShell 命令；有捕获任务时显示队首命令/);
+  assert.match(source, /powershellCommandDraft\.disabled = false/);
+  assert.match(source, /if \(!task\) \{/);
+  assert.match(source, /manual_terminal_session: true/);
+  assert.match(source, /TASK_REVIEW/);
+  assert.match(source, /TASK_EXECUTION_AUTHORIZE/);
+  assert.match(handler, /task\.manual_terminal_session !== true/);
+  assert.match(source, /clea\.powershellManualSession/);
+});
+
+
+test("cls and clear persist hidden PowerShell history IDs across sidebar reloads", () => {
+  assert.ok(source.includes('const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds"'));
+  assert.ok(source.includes('[POWERSHELL_HIDDEN_HISTORY_KEY]: [...hiddenPowerShellHistoryTaskIds]'));
+  assert.ok(source.includes('stored[POWERSHELL_HIDDEN_HISTORY_KEY]'));
+  assert.ok(source.includes('hiddenPowerShellHistoryTaskIds.clear()'));
+  assert.ok(source.includes('hiddenPowerShellHistoryTaskIds.has(card.dataset.taskId)'));
+  assert.ok(source.includes('changes[POWERSHELL_HIDDEN_HISTORY_KEY]'));
 });

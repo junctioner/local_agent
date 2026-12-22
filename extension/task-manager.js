@@ -1,7 +1,7 @@
 (() => {
   const TASK_STATES = new Set([
     "detected", "validating", "validated", "rejected", "pending_policy",
-    "pending_confirmation", "review_approved", "approved", "running", "succeeded", "failed",
+    "pending_confirmation", "skipped", "review_approved", "approved", "running", "succeeded", "failed",
     "timed_out", "partially_completed", "cancelled", "interrupted",
     "result_ready", "draft_inserted", "user_review", "conflict"
   ]);
@@ -11,7 +11,7 @@
     validating: ["validated", "rejected"],
     validated: ["pending_policy", "rejected", "cancelled"],
     pending_policy: ["pending_confirmation", "rejected", "cancelled"],
-    pending_confirmation: ["review_approved", "rejected", "cancelled"],
+    pending_confirmation: ["review_approved", "rejected", "skipped", "cancelled"],
     // A second, explicit user action is required to authorize execution.
     review_approved: ["approved"],
     approved: ["running", "cancelled"],
@@ -24,6 +24,7 @@
     result_ready: ["draft_inserted", "user_review"],
     draft_inserted: ["user_review"],
     rejected: [],
+    skipped: [],
     cancelled: [],
     user_review: [],
     conflict: []

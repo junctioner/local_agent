@@ -30,10 +30,55 @@ class NativeHostTaskIntakeUnavailable(RuntimeError):
     """The current task database is absent, invalid, or incompatible."""
 
 
+class _LazyPowerShellSessionManager:
+    """Use the Host-prewarmed manager, or create one only when execution is requested."""
+
+    def __init__(self, manager=None):
+        import threading
+        self._manager = manager
+        self._lock = threading.RLock()
+
+    def _get(self):
+        with self._lock:
+            if self._manager is None:
+                from .application.powershell_session_manager import PowerShellSessionManager
+                self._manager = PowerShellSessionManager()
+            return self._manager
+
+    def execute_block(self, **kwargs):
+        return self._get().execute_block(**kwargs)
+
+    def close_group(self, *args, **kwargs):
+        if self._manager is None:
+            return {"closed": False, "session_closed": False}
+        return self._manager.close_group(*args, **kwargs)
+
+    def close_task(self, *args, **kwargs):
+        if self._manager is None:
+            return {"closed": False, "session_closed": False}
+        return self._manager.close_task(*args, **kwargs)
+
+    def close_all(self, *args, **kwargs):
+        if self._manager is None:
+            return 0
+        return self._manager.close_all(*args, **kwargs)
+
+    def snapshot(self):
+        if self._manager is None:
+            return []
+        return self._manager.snapshot()
+
+    def __del__(self):
+        try:
+            self.close_all("runtime_disposed")
+        except Exception:
+            pass
+
+
 class NativeHostTaskIntakeRuntime:
     """Production adapter exposing submit and metadata-only query operations."""
 
-    def __init__(self, database_path: str | Path):
+    def __init__(self, database_path: str | Path, *, powershell_session_manager=None):
         self.database_path = Path(database_path).expanduser()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -83,8 +128,9 @@ class NativeHostTaskIntakeRuntime:
             clock=self._clock,
         )
 
-        from .application.powershell_session_manager import PowerShellSessionManager
-        self._powershell_session_manager = PowerShellSessionManager()
+        self._powershell_session_manager = _LazyPowerShellSessionManager(
+            powershell_session_manager
+        )
 
         from .application.development_powershell_execution_service import (
             DevelopmentPowerShellExecutionService,
@@ -281,7 +327,7 @@ class NativeHostTaskIntakeRuntime:
         self, *, task_id: str, script: str, working_directory: str,
         timeout_seconds: int = 30,
     ) -> dict[str, Any]:
-        """Run one already-authorized block in the task's persistent PowerShell session."""
+        """Run one already-authorized block in the global shared PowerShell session."""
         from .application.powershell_session_manager import PowerShellSessionError
         try:
             return self._powershell_session_manager.execute_block(
@@ -295,7 +341,7 @@ class NativeHostTaskIntakeRuntime:
             }
 
     def close_powershell_group_session(self, task_group_id: str, reason: str = "task_group_completed") -> dict[str, Any]:
-        """Close the persistent interpreter owned by one response/task group."""
+        """Release a response/task-group queue reservation without closing the interpreter."""
         return self._powershell_session_manager.close_group(task_group_id, reason)
 
     def close_powershell_task_session(self, task_id: str, reason: str = "task_completed") -> dict[str, Any]:
@@ -400,7 +446,8 @@ class NativeHostTaskIntakeRuntime:
                 """SELECT a.attempt_id, a.task_id, a.request_revision, a.execution_intent_id,
                           a.authorization_record_id, a.task_digest, a.script_sha256,
                           a.permit_kind, a.status, a.exit_code, a.stdout, a.stderr,
-                          a.started_at_utc, a.finished_at_utc, a.duration_ms
+                          a.started_at_utc, a.finished_at_utc, a.duration_ms,
+                          a.host_pid, a.host_creation_time
                    FROM development_execution_attempts a
                    JOIN tasks t ON t.task_id=a.task_id
                    JOIN task_revisions r ON r.task_id=a.task_id
@@ -414,6 +461,16 @@ class NativeHostTaskIntakeRuntime:
             return {"found": False, "task_id": task_id, "execution_enabled": False}
 
         duration_ms = row["duration_ms"]
+        outcome_unknown = False
+        if row["status"] == "running":
+            from .application.powershell_session_manager import _process_is_alive
+            owner_pid = row["host_pid"]
+            owner_creation_time = row["host_creation_time"]
+            outcome_unknown = (
+                owner_pid is None
+                or not _process_is_alive(owner_pid, owner_creation_time)
+            )
+        reported_status = "unknown" if outcome_unknown else row["status"]
 
         result = {
             "task_id": row["task_id"],
@@ -423,15 +480,16 @@ class NativeHostTaskIntakeRuntime:
             "review_authorization_record_id": row["authorization_record_id"],
             "task_digest": row["task_digest"],
             "script_sha256": row["script_sha256"],
-            "status": row["status"],
-            "exit_code": row["exit_code"],
+            "status": reported_status,
+            "outcome_unknown": outcome_unknown,
+            "exit_code": None if outcome_unknown else row["exit_code"],
             "stdout": (row["stdout"] or "")[-32 * 1024:],
             "stderr": (row["stderr"] or "")[-32 * 1024:],
             "started_at_utc": row["started_at_utc"],
             "finished_at_utc": row["finished_at_utc"],
             "duration_ms": duration_ms,
             "permit_kind": "development_temporary",
-            "execution_verified": row["status"] in {"completed", "failed", "timed_out"},
+            "execution_verified": reported_status in {"completed", "failed", "timed_out"},
             "execution_enabled": False,
         }
         return {"found": True, "task_id": task_id, "result": result,

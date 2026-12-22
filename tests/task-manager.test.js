@@ -407,3 +407,23 @@ test("PowerShell task group and code-block identity survive task persistence", (
   assert.deepEqual(result.tasks.map(task => task.block_sequence), [0, 1]);
   assert.ok(result.tasks.every(task => task.status === "pending_confirmation"));
 });
+
+
+test("PowerShell queue skip moves a pending candidate to skipped, not rejected", () => {
+  const candidateRecord = {
+    status: "pending_confirmation", task_id: "clea-ps-queue-skip-001",
+    title: "PowerShell candidate", source_kind: "powershell_code_block", raw: "Get-Date",
+    task: { task_type: "command", title: "PowerShell candidate", executor: "powershell",
+      action: "run_script", parameters: { script: "Get-Date" },
+      confirmation: "required", result_mode: "draft" }
+  };
+  const first = manager.CLEA_TASK_UPSERT_CANDIDATES(
+    [], [], [candidateRecord], record("assistant:queue-skip")
+  );
+  const skipped = manager.CLEA_TASK_TRANSITION(first.tasks[0], "skipped", {
+    actor: "user", action: "manual_review", decision: "skip", execution_started: false
+  });
+  assert.equal(skipped.ok, true);
+  assert.equal(skipped.task.status, "skipped");
+  assert.equal(manager.CLEA_TASK_TRANSITION(skipped.task, "review_approved").ok, false);
+});

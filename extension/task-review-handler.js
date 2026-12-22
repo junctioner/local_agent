@@ -38,7 +38,7 @@
       if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
         return Promise.resolve(contract.failure(message, "TASK_ID_INVALID", "任务 ID 无效"));
       }
-      if (!["approve", "reject"].includes(decision)) {
+      if (!["approve", "reject", "skip"].includes(decision)) {
         return Promise.resolve(contract.failure(message, "TASK_REVIEW_DECISION_INVALID", "审核决定无效"));
       }
 
@@ -106,7 +106,8 @@
           reviewedAt = persisted.receipt.reviewed_at_utc;
           hostTaskReceipt = persisted.task_receipt || null;
         }
-        const nextStatus = decision === "approve" ? "review_approved" : "rejected";
+        const nextStatus = decision === "approve" ? "review_approved"
+          : decision === "skip" ? "skipped" : "rejected";
         const moved = transition(task, nextStatus, {
           actor: "user", action: "manual_review", decision, execution_started: false
         });
@@ -128,11 +129,45 @@
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
         let sessionCleanup = null;
-        if (decision === "reject" && blockIdentity.present &&
-            typeof nativeMessaging?.closePowerShellGroupSession === "function") {
-          sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
-            browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_cancelled"
-          );
+        if (blockIdentity.present) {
+          const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
+          const finalSequence = groupBlocks.reduce((max, item) =>
+            Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
+          const rejectCancelsGroup = decision === "reject";
+          const skippedFinalBlock = decision === "skip" &&
+            blockIdentity.block_sequence === finalSequence;
+          if (rejectCancelsGroup || skippedFinalBlock) {
+            const cleanupReason = rejectCancelsGroup ? "task_group_cancelled" : "task_group_completed";
+            const attemptedAt = new Date().toISOString();
+            if (typeof nativeMessaging?.closePowerShellGroupSession !== "function") {
+              sessionCleanup = { closed: false, error: "Native Host 会话清理客户端不可用" };
+            } else {
+              try {
+                sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+                  browser.runtime, extensionBuild, blockIdentity.task_group_id, cleanupReason
+                );
+                if (!sessionCleanup?.closed) {
+                  sessionCleanup = {
+                    ...(sessionCleanup || {}),
+                    closed: false,
+                    error: sessionCleanup?.error || "Native Host 未确认关闭任务组会话"
+                  };
+                }
+              } catch (error) {
+                sessionCleanup = { closed: false, error: error?.message || "任务组会话清理异常" };
+              }
+            }
+            tasks[index] = {
+              ...tasks[index],
+              session_cleanup: {
+                status: sessionCleanup.closed ? "closed" : "failed",
+                reason: cleanupReason,
+                attempted_at: attemptedAt,
+                error: sessionCleanup.closed ? null : sessionCleanup.error
+              }
+            };
+            await browser.storage.local.set({ "clea.protocolTasks": tasks });
+          }
         }
         return { task: tasks[index], session_cleanup: sessionCleanup };
       });

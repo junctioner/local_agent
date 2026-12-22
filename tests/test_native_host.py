@@ -5,7 +5,7 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from host.clea_native_host import (
     MAX_FRAME_BYTES,
@@ -133,6 +133,19 @@ class NativeHostProtocolTests(unittest.TestCase):
         self.assertEqual(first["message_type"], "hello_ack")
         self.assertEqual(second["message_type"], "pong")
         self.assertEqual(stderr.getvalue(), "")
+
+    def test_serve_prewarm_and_shutdown_use_one_global_powershell_manager(self):
+        manager = MagicMock()
+        manager.close_all.return_value = 1
+        with patch(
+            "host.clea_host.application.powershell_session_manager.PowerShellSessionManager",
+            return_value=manager,
+        ) as factory:
+            result = serve(io.BytesIO(), io.BytesIO(), io.StringIO())
+
+        self.assertEqual(result, 0)
+        factory.assert_called_once()
+        manager.close_all.assert_called_once_with("host_shutdown")
 
     def test_no_task_execution_capability_is_advertised(self):
         session = Session()

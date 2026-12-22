@@ -1,14 +1,14 @@
-"""Task-group-scoped persistent PowerShell sessions for sequential code-block execution.
+"""One prewarmed global PowerShell process shared by all CLEA task groups.
 
-A grouped session is owned by one CLEA task_group_id; legacy task_id sessions remain
-supported for compatibility. Sessions are in-memory and are never restored after
-Native Host restart. Every block must pass its own Host-side review/intent checks.
+Task groups reserve contiguous queue turns but do not own or isolate interpreter
+state. Every block must pass its own Host-side review and execution-intent checks.
 """
 from __future__ import annotations
 
 import os
 import queue
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -44,6 +44,270 @@ def _ps_literal(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
+
+def _process_creation_time(pid: int) -> int | None:
+    """Return the Windows process creation FILETIME, or None when unavailable."""
+    if os.name != "nt" or type(pid) is not int or pid <= 0:
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD),
+                    ("dwHighDateTime", wintypes.DWORD)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetProcessTimes.argtypes = [
+        wintypes.HANDLE, ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+    ]
+    kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        creation, exit_time, kernel_time, user_time = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+        if not kernel32.GetProcessTimes(
+            handle, ctypes.byref(creation), ctypes.byref(exit_time),
+            ctypes.byref(kernel_time), ctypes.byref(user_time)
+        ):
+            return None
+        return (int(creation.dwHighDateTime) << 32) | int(creation.dwLowDateTime)
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _process_is_alive(pid: int, expected_creation_time: int | None = None) -> bool:
+    if type(pid) is not int or pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class FILETIME(ctypes.Structure):
+            _fields_ = [("dwLowDateTime", wintypes.DWORD),
+                        ("dwHighDateTime", wintypes.DWORD)]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.GetProcessTimes.argtypes = [
+            wintypes.HANDLE, ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+            ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+        ]
+        kernel32.GetProcessTimes.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        access = 0x00100000  # SYNCHRONIZE
+        if expected_creation_time is not None:
+            access |= 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+        handle = kernel32.OpenProcess(access, False, pid)
+        if not handle:
+            # Access denied is treated conservatively as alive; never delete an
+            # owner's directory when its identity cannot be verified.
+            return ctypes.get_last_error() == 5 or expected_creation_time is not None
+        try:
+            if kernel32.WaitForSingleObject(handle, 0) != 0x00000102:
+                return False
+            if expected_creation_time is None:
+                return True
+            creation, exit_time, kernel_time, user_time = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+            if not kernel32.GetProcessTimes(
+                handle, ctypes.byref(creation), ctypes.byref(exit_time),
+                ctypes.byref(kernel_time), ctypes.byref(user_time)
+            ):
+                return True
+            actual = (int(creation.dwHighDateTime) << 32) | int(creation.dwLowDateTime)
+            return actual == expected_creation_time
+        finally:
+            kernel32.CloseHandle(handle)
+
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return False
+
+def _cleanup_stale_session_directories(temp_root: str | Path | None = None) -> int:
+    """Remove only CLEA session folders whose recorded owning Host PID is gone."""
+    root = Path(temp_root) if temp_root is not None else Path(tempfile.gettempdir())
+    removed = 0
+    try:
+        candidates = root.glob("clea-ps-session-*")
+        for directory in candidates:
+            if not directory.is_dir():
+                continue
+            try:
+                pid = int((directory / "owner.pid").read_text(encoding="ascii").strip())
+                identity_path = directory / "owner.creation_time"
+                expected_creation_time = (
+                    int(identity_path.read_text(encoding="ascii").strip())
+                    if identity_path.exists() else None
+                )
+            except (OSError, ValueError):
+                # Unmarked folders may belong to an older or concurrently starting Host.
+                continue
+            if _process_is_alive(pid, expected_creation_time):
+                continue
+            shutil.rmtree(directory, ignore_errors=True)
+            if not directory.exists():
+                removed += 1
+    except OSError:
+        return removed
+    return removed
+
+def _create_windows_kill_job(process: subprocess.Popen) -> int | None:
+    """Attach PowerShell to a kill-on-close Job Object so Host crashes reap descendants."""
+    if os.name != "nt":
+        return None
+    import ctypes
+    from ctypes import wintypes
+
+    class BasicLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_longlong),
+            ("PerJobUserTimeLimit", ctypes.c_longlong),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
+
+    class IoCounters(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_ulonglong) for name in (
+            "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+            "ReadTransferCount", "WriteTransferCount", "OtherTransferCount",
+        )]
+
+    class ExtendedLimitInformation(ctypes.Structure):
+        _fields_ = [
+            ("BasicLimitInformation", BasicLimitInformation),
+            ("IoInfo", IoCounters),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+    ]
+    kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    job = kernel32.CreateJobObjectW(None, None)
+    if not job:
+        raise PowerShellSessionError("POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+    limits = ExtendedLimitInformation()
+    limits.BasicLimitInformation.LimitFlags = 0x00002000
+    configured = kernel32.SetInformationJobObject(
+        job, 9, ctypes.byref(limits), ctypes.sizeof(limits)
+    )
+    assigned = configured and kernel32.AssignProcessToJobObject(
+        job, wintypes.HANDLE(int(process._handle))
+    )
+    if not assigned:
+        kernel32.CloseHandle(job)
+        raise PowerShellSessionError("POWERSHELL_PROCESS_CONTAINMENT_FAILED")
+    return int(job)
+
+
+
+def _resume_suspended_windows_process(process: subprocess.Popen) -> None:
+    """Resume the sole primary thread after the process has entered its Job Object.
+
+    Popen does not expose the primary thread handle. CREATE_SUSPENDED guarantees
+    that user code has not run, so Toolhelp must report exactly the initial
+    thread. Any ambiguity fails closed and the caller terminates the process.
+    """
+    if os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class THREADENTRY32(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wintypes.DWORD),
+            ("cntUsage", wintypes.DWORD),
+            ("th32ThreadID", wintypes.DWORD),
+            ("th32OwnerProcessID", wintypes.DWORD),
+            ("tpBasePri", wintypes.LONG),
+            ("tpDeltaPri", wintypes.LONG),
+            ("dwFlags", wintypes.DWORD),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
+    kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    kernel32.Thread32First.argtypes = [wintypes.HANDLE, ctypes.POINTER(THREADENTRY32)]
+    kernel32.Thread32First.restype = wintypes.BOOL
+    kernel32.Thread32Next.argtypes = [wintypes.HANDLE, ctypes.POINTER(THREADENTRY32)]
+    kernel32.Thread32Next.restype = wintypes.BOOL
+    kernel32.OpenThread.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenThread.restype = wintypes.HANDLE
+    kernel32.ResumeThread.argtypes = [wintypes.HANDLE]
+    kernel32.ResumeThread.restype = wintypes.DWORD
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x00000004, 0)  # TH32CS_SNAPTHREAD
+    invalid_handle = ctypes.c_void_p(-1).value
+    if not snapshot or snapshot == invalid_handle:
+        raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+    thread_handle = None
+    try:
+        entry = THREADENTRY32()
+        entry.dwSize = ctypes.sizeof(THREADENTRY32)
+        thread_ids = []
+        found = kernel32.Thread32First(snapshot, ctypes.byref(entry))
+        while found:
+            if int(entry.th32OwnerProcessID) == int(process.pid):
+                thread_ids.append(int(entry.th32ThreadID))
+            found = kernel32.Thread32Next(snapshot, ctypes.byref(entry))
+        if len(thread_ids) != 1:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+        thread_handle = kernel32.OpenThread(0x0002, False, thread_ids[0])
+        if not thread_handle:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+        previous_suspend_count = kernel32.ResumeThread(thread_handle)
+        if previous_suspend_count != 1:
+            raise PowerShellSessionError("POWERSHELL_PROCESS_RESUME_FAILED")
+    finally:
+        if thread_handle:
+            kernel32.CloseHandle(thread_handle)
+        kernel32.CloseHandle(snapshot)
+
+def _close_windows_kill_job(job_handle: int | None) -> None:
+    if job_handle is None or os.name != "nt":
+        return
+    import ctypes
+    from ctypes import wintypes
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.CloseHandle(wintypes.HANDLE(job_handle))
+
+
 class _PowerShellProcessSession:
     """One long-lived PowerShell process with a line-oriented Host control channel."""
 
@@ -57,10 +321,25 @@ class _PowerShellProcessSession:
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="clea-ps-session-"))
+        try:
+            owner_pid = os.getpid()
+            (self._temp_dir / "owner.pid").write_text(str(owner_pid), encoding="ascii")
+            creation_time = _process_creation_time(owner_pid)
+            if creation_time is not None:
+                (self._temp_dir / "owner.creation_time").write_text(
+                    str(creation_time), encoding="ascii"
+                )
+        except Exception:
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            raise
         self._stdout_lines: queue.Queue[str | None] = queue.Queue()
         self._stderr_lines: queue.Queue[str | None] = queue.Queue()
         self._closed = False
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        self._job_handle = None
+        flags = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        ) if os.name == "nt" else 0
         try:
             control_loop = (
                 "$global:ErrorActionPreference = 'Continue'; "
@@ -72,15 +351,34 @@ class _PowerShellProcessSession:
                 "Invoke-Expression $__cleaCommand } "
                 "catch { [Console]::Error.WriteLine($_.ToString()) } }"
             )
+            creationflags = flags | (0x00000004 if os.name == "nt" else 0)  # CREATE_SUSPENDED
             self._process = subprocess.Popen(
                 [executable, "-NoLogo", "-NoProfile", "-NonInteractive",
                  "-Command", control_loop],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="ascii", errors="strict", bufsize=1,
-                shell=False, cwd=working_directory, creationflags=flags,
+                shell=False, cwd=working_directory, creationflags=creationflags,
+                start_new_session=(os.name != "nt"),
             )
+            # On Windows the primary thread remains suspended until containment
+            # succeeds. No PowerShell code can execute before Job assignment.
+            self._job_handle = _create_windows_kill_job(self._process)
+            _resume_suspended_windows_process(self._process)
         except Exception:
-            shutil.rmtree(self._temp_dir, ignore_errors=True)
+            process = getattr(self, "_process", None)
+            if process is not None and process.poll() is None:
+                try:
+                    process.kill()
+                    process.wait(timeout=2)
+                except Exception:
+                    pass
+            try:
+                _close_windows_kill_job(self._job_handle)
+            except Exception:
+                pass
+            finally:
+                self._job_handle = None
+                shutil.rmtree(self._temp_dir, ignore_errors=True)
             raise
 
         self._stdout_thread = threading.Thread(
@@ -138,21 +436,58 @@ class _PowerShellProcessSession:
 
     def _timed_out_result(self, output_path: Path, error_path: Path,
                           started: float, sequence: int) -> dict:
-        # Stop the writer before reading partial output, then remove session files.
+        # Terminate the whole Job Object before reading files so descendants cannot
+        # keep writing to the session output after the timeout snapshot is taken.
+        interrupt_attempted = True
         try:
-            self._process.kill()
-            self._process.wait(timeout=2)
+            # Best-effort cooperative interruption before the process-tree
+            # fallback. Native Messaging Hosts may have no attached console, so
+            # CTRL_BREAK can fail; the Job Object remains the reliable stop path.
+            if os.name == "nt":
+                self._process.send_signal(getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM))
+            else:
+                self._process.send_signal(signal.SIGINT)
+            try:
+                self._process.wait(timeout=0.25)
+            except Exception:
+                pass
         except Exception:
             pass
-        self._closed = True
-        stdout = _decode_powershell_file(output_path)
-        stderr = _decode_powershell_file(error_path)
-        shutil.rmtree(self._temp_dir, ignore_errors=True)
+        try:
+            job_handle = self._job_handle
+            self._job_handle = None
+            if job_handle is not None:
+                try:
+                    _close_windows_kill_job(job_handle)
+                except Exception:
+                    # Fall back to terminating the interpreter if Job closure fails.
+                    try:
+                        self._process.kill()
+                    except Exception:
+                        pass
+            else:
+                try:
+                    self._process.kill()
+                except Exception:
+                    pass
+            try:
+                self._process.wait(timeout=2)
+            except Exception:
+                pass
+        finally:
+            self._closed = True
+            if self._job_handle is not None:
+                _close_windows_kill_job(self._job_handle)
+                self._job_handle = None
+            stdout = _decode_powershell_file(output_path)
+            stderr = _decode_powershell_file(error_path)
+            shutil.rmtree(self._temp_dir, ignore_errors=True)
         return {
             "status": "timed_out", "exit_code": None,
             "stdout": stdout, "stderr": stderr,
             "duration_ms": int((time.monotonic() - started) * 1000),
             "block_sequence": sequence, "session_alive": False,
+            "interrupt_attempted": interrupt_attempted,
         }
 
     def execute(self, script: str, timeout_seconds: int) -> dict:
@@ -230,139 +565,290 @@ class _PowerShellProcessSession:
             return
         self._closed = True
         process = getattr(self, "_process", None)
-        if process is not None and process.poll() is None:
-            try:
-                if process.stdin:
-                    import base64
-                    process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n")
-                    process.stdin.flush()
-                process.wait(timeout=2)
-            except Exception:
-                process.kill()
+        try:
+            if process is not None and process.poll() is None:
                 try:
+                    if process.stdin:
+                        import base64
+                        process.stdin.write(base64.b64encode(b"exit").decode("ascii") + "\n")
+                        process.stdin.flush()
                     process.wait(timeout=2)
                 except Exception:
-                    pass
-        shutil.rmtree(self._temp_dir, ignore_errors=True)
+                    try:
+                        process.kill()
+                    except Exception:
+                        pass
+                    try:
+                        process.wait(timeout=2)
+                    except Exception:
+                        pass
+        finally:
+            # A Job Object close failure must not prevent stream and disk cleanup.
+            job_handle = getattr(self, "_job_handle", None)
+            self._job_handle = None
+            try:
+                _close_windows_kill_job(job_handle)
+            except Exception:
+                pass
+            finally:
+                try:
+                    if process is not None:
+                        for stream_name in ("stdin", "stdout", "stderr"):
+                            stream = getattr(process, stream_name, None)
+                            if stream is not None:
+                                try:
+                                    stream.close()
+                                except Exception:
+                                    pass
+                finally:
+                    shutil.rmtree(self._temp_dir, ignore_errors=True)
 
 
 class PowerShellSessionManager:
-    """Own at most one persistent interpreter per task_id; never share across tasks."""
+    """Own one prewarmed PowerShell process shared by every CLEA task group.
+
+    Task groups are scheduling reservations only. They do not own or isolate a
+    process, and closing a group never destroys the shared interpreter.
+    """
 
     def __init__(self, *, session_factory: Callable | None = None,
                  idle_seconds: int = DEFAULT_IDLE_SECONDS,
                  max_sessions: int = MAX_SESSIONS):
+        # Keep the legacy keyword arguments accepted while retiring per-task
+        # expiration and multi-session capacity semantics.
         if type(idle_seconds) is not int or idle_seconds < 1:
             raise ValueError("idle_seconds must be a positive integer")
         if type(max_sessions) is not int or not 1 <= max_sessions <= MAX_SESSIONS:
             raise ValueError("max_sessions is outside the supported range")
         self._factory = session_factory or _PowerShellProcessSession
-        self._idle_seconds = idle_seconds
-        self._max_sessions = max_sessions
-        self._sessions: dict[str, dict] = {}
         self._lock = threading.RLock()
+        self._condition = threading.Condition(self._lock)
+        self._execution_lock = threading.Lock()
+        self._active_group: str | None = None
+        self._waiting_groups: list[str] = []
+        self._closed_groups: set[str] = set()
+        self._group_sequences: dict[str, int] = {}
+        self._shutting_down = False
+        self._blocks_executed = 0
+        self._has_executed = False
+        self._initial_working_directory: str | None = None
+        self._session_working_directory = os.path.abspath(os.getcwd())
+        _cleanup_stale_session_directories()
+        # Prewarm before the first user command. Startup fails closed if the
+        # interpreter cannot be created and complete its ready handshake.
+        self._session = self._factory(self._session_working_directory)
+
+    def _reserve_group(self, group_id: str) -> None:
+        with self._condition:
+            if self._shutting_down:
+                raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+            if group_id in self._closed_groups:
+                raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
+            if self._active_group == group_id:
+                return
+            if group_id not in self._waiting_groups:
+                if self._active_group is None and not self._waiting_groups:
+                    self._active_group = group_id
+                    return
+                self._waiting_groups.append(group_id)
+            while not self._shutting_down:
+                if group_id in self._closed_groups:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
+                if (self._active_group is None and self._waiting_groups
+                        and self._waiting_groups[0] == group_id):
+                    self._waiting_groups.pop(0)
+                    self._active_group = group_id
+                    return
+                if self._active_group == group_id:
+                    return
+                self._condition.wait()
+            raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+
+    def _restart_session(self, working_directory: str) -> None:
+        old_session = self._session
+        self._session = None
+        try:
+            if old_session is not None:
+                old_session.close()
+        except Exception:
+            pass
+        if self._shutting_down:
+            raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+        try:
+            self._session = self._factory(self._session_working_directory)
+            self._has_executed = False
+            self._initial_working_directory = None
+        except Exception as exc:
+            self._session = None
+            raise PowerShellSessionError("POWERSHELL_SESSION_RESTART_FAILED") from exc
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
                       block_sequence: int | None = None, script: str,
                       working_directory: str, timeout_seconds: int = 30) -> dict:
-        session_id = task_group_id if task_group_id is not None else task_id
-        if not isinstance(session_id, str) or not 8 <= len(session_id) <= 128:
+        group_id = task_group_id if task_group_id is not None else task_id
+        if not isinstance(group_id, str) or not 8 <= len(group_id) <= 128:
             raise PowerShellSessionError("SESSION_ID_INVALID")
-        if task_group_id is not None and (type(block_sequence) is not int or block_sequence < 0):
+        if task_group_id is not None and (
+                type(block_sequence) is not int or block_sequence < 0):
             raise PowerShellSessionError("BLOCK_SEQUENCE_INVALID")
-        task_id = session_id
         if not isinstance(working_directory, str) or not os.path.isabs(working_directory):
             raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
-        normalized_cwd = os.path.normcase(os.path.abspath(working_directory))
-        with self._lock:
-            self._expire_idle_locked()
-            entry = self._sessions.get(task_id)
-            if entry is None:
-                if len(self._sessions) >= self._max_sessions:
-                    raise PowerShellSessionError("POWERSHELL_SESSION_LIMIT_REACHED")
-                session = self._factory(working_directory)
-                entry = {"session": session, "working_directory": normalized_cwd,
-                         "last_used": time.monotonic(), "blocks_executed": 0,
-                         "next_block_sequence": 0, "execution_lock": threading.Lock()}
-                self._sessions[task_id] = entry
-            elif entry["working_directory"] != normalized_cwd:
-                raise PowerShellSessionError("POWERSHELL_SESSION_WORKING_DIRECTORY_MISMATCH")
-            entry["last_used"] = time.monotonic()
+        if not os.path.isdir(working_directory):
+            raise PowerShellSessionError("WORKING_DIRECTORY_INVALID")
+        if not isinstance(script, str) or not script.strip():
+            raise PowerShellSessionError("SCRIPT_INVALID")
+        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 120:
+            raise PowerShellSessionError("EXECUTION_TIMEOUT_INVALID")
 
-        # Serialize blocks within one task, but do not block unrelated task sessions.
-        with entry["execution_lock"]:
-            with self._lock:
-                if self._sessions.get(task_id) is not entry:
+        self._reserve_group(group_id)
+        with self._execution_lock:
+            with self._condition:
+                if self._shutting_down:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+                if self._active_group != group_id:
                     raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
-                if task_group_id is not None and block_sequence != entry["next_block_sequence"]:
-                    raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+                if task_group_id is not None:
+                    expected = self._group_sequences.get(group_id, 0)
+                    if block_sequence != expected:
+                        if expected == 0 and self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
+                        raise PowerShellSessionError("POWERSHELL_BLOCK_SEQUENCE_MISMATCH")
+                session = self._session
+                if session is None:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_NOT_RUNNING")
+
+            # The first command chooses the initial location. Thereafter the
+            # PowerShell process owns its current location and it is preserved
+            # across blocks and task groups.
+            command_script = script
+            if not self._has_executed:
+                command_script = (
+                    f"Set-Location -LiteralPath {_ps_literal(os.path.abspath(working_directory))}\n"
+                    + script
+                )
+                self._initial_working_directory = os.path.abspath(working_directory)
+
+            execution_started = time.monotonic()
             try:
-                result = entry["session"].execute(script, timeout_seconds)
-            except Exception:
-                with self._lock:
-                    if self._sessions.get(task_id) is entry:
-                        self._close_locked(task_id, "process_error")
-                raise
-            with self._lock:
-                if self._sessions.get(task_id) is entry:
-                    entry["last_used"] = time.monotonic()
-                    entry["blocks_executed"] += 1
+                result = session.execute(command_script, timeout_seconds)
+            except Exception as exc:
+                # The command was dispatched but no trustworthy completion
+                # result exists. Replace the interpreter, record this attempt
+                # as failed, advance the group sequence, and never replay it.
+                try:
+                    self._restart_session(working_directory)
+                except PowerShellSessionError as restart_error:
+                    if restart_error.code == "POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN":
+                        raise
+                error_code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
+                with self._condition:
+                    self._blocks_executed += 1
                     if task_group_id is not None:
-                        entry["next_block_sequence"] += 1
-                    result.update({
-                        ("task_group_id" if task_group_id is not None else "task_id"): task_id,
-                        "session_reused": entry["blocks_executed"] > 1,
-                        "blocks_executed": entry["blocks_executed"],
-                    })
-                    if not result.get("session_alive", True):
-                        self._close_locked(task_id, "process_exited")
+                        self._group_sequences[group_id] = block_sequence + 1
+                    result = {
+                        "status": "failed", "exit_code": 1,
+                        "stdout": "", "stderr": error_code,
+                        "duration_ms": int((time.monotonic() - execution_started) * 1000),
+                        "session_alive": self._session is not None,
+                        "session_restarted": self._session is not None,
+                        ("task_group_id" if task_group_id is not None else "task_id"): group_id,
+                        "session_reused": self._blocks_executed > 1,
+                        "blocks_executed": self._blocks_executed,
+                        "session_scope": "global",
+                    }
+                    if task_id is not None and task_group_id is None:
+                        if self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
+                return result
+
+            with self._condition:
+                self._blocks_executed += 1
+                self._has_executed = True
+                if task_group_id is not None:
+                    self._group_sequences[group_id] = block_sequence + 1
+                result.update({
+                    ("task_group_id" if task_group_id is not None else "task_id"): group_id,
+                    "session_reused": self._blocks_executed > 1,
+                    "blocks_executed": self._blocks_executed,
+                    "session_scope": "global",
+                })
+
+            if not result.get("session_alive", True):
+                # Timeout/process exit destroys the old process tree. Start a
+                # fresh empty interpreter for subsequent commands; do not replay
+                # the command whose outcome was already returned.
+                self._restart_session(working_directory)
+                result["session_restarted"] = True
+            if task_group_id is None:
+                # Legacy task_id calls are one-command scheduling units. They
+                # still share the global process, but cannot reserve the queue
+                # indefinitely because that protocol has no group-close event.
+                with self._condition:
+                    if self._active_group == group_id:
+                        self._active_group = None
+                        self._condition.notify_all()
             return result
 
     def close_group(self, task_group_id: str, reason: str = "task_group_completed") -> dict:
-        """Close exactly one response/task-group session after its final block."""
-        with self._lock:
-            entry = self._sessions.pop(task_group_id, None)
-        if entry is not None:
-            # Wait for an in-flight block to finish before disposing its interpreter.
-            with entry["execution_lock"]:
-                entry["session"].close()
-        return {"closed": entry is not None, "task_group_id": task_group_id, "reason": reason}
+        """Release a task-group scheduling reservation; keep the global process."""
+        with self._execution_lock:
+            with self._condition:
+                was_active = self._active_group == task_group_id
+                was_waiting = task_group_id in self._waiting_groups
+                self._closed_groups.add(task_group_id)
+                if was_active:
+                    self._active_group = None
+                    self._group_sequences.pop(task_group_id, None)
+                if was_waiting:
+                    self._waiting_groups = [
+                        item for item in self._waiting_groups if item != task_group_id
+                    ]
+                    self._group_sequences.pop(task_group_id, None)
+                self._condition.notify_all()
+        return {
+            "closed": was_active or was_waiting,
+            "session_closed": False,
+            "task_group_id": task_group_id,
+            "reason": reason,
+            "session_scope": "global",
+        }
 
     def close_task(self, task_id: str, reason: str = "task_completed") -> dict:
-        """Backward-compatible alias for legacy task-scoped sessions."""
         result = self.close_group(task_id, reason)
-        return {"closed": result["closed"], "task_id": task_id, "reason": reason}
-
-    def _close_locked(self, task_id: str, reason: str) -> bool:
-        entry = self._sessions.pop(task_id, None)
-        if entry is None:
-            return False
-        try:
-            entry["session"].close()
-        finally:
-            return True
-
-    def _expire_idle_locked(self) -> None:
-        now = time.monotonic()
-        expired = [task_id for task_id, entry in self._sessions.items()
-                   if now - entry["last_used"] >= self._idle_seconds]
-        for task_id in expired:
-            self._close_locked(task_id, "idle_timeout")
+        return {
+            "closed": result["closed"], "session_closed": False,
+            "task_id": task_id, "reason": reason, "session_scope": "global",
+        }
 
     def close_all(self, reason: str = "host_shutdown") -> int:
-        with self._lock:
-            task_ids = list(self._sessions)
-            for task_id in task_ids:
-                self._close_locked(task_id, reason)
-            return len(task_ids)
+        with self._condition:
+            if self._shutting_down:
+                return 0
+            self._shutting_down = True
+            self._condition.notify_all()
+        with self._execution_lock:
+            session = self._session
+            self._session = None
+            if session is not None:
+                session.close()
+                return 1
+        return 0
 
     def snapshot(self) -> list[dict]:
-        with self._lock:
-            self._expire_idle_locked()
+        with self._condition:
+            session = self._session
+            if session is None:
+                return []
             return [{
-                "task_id": task_id,
-                "working_directory": entry["working_directory"],
-                "blocks_executed": entry["blocks_executed"],
-                "idle_seconds": round(time.monotonic() - entry["last_used"], 3),
-                "session_alive": True,
-            } for task_id, entry in self._sessions.items()]
+                "session_id": "global",
+                "session_scope": "global",
+                "working_directory": self._initial_working_directory or self._session_working_directory,
+                "blocks_executed": self._blocks_executed,
+                "session_alive": not bool(
+                    getattr(session, "_closed", getattr(session, "closed", False))
+                ),
+                "active_task_group_id": self._active_group,
+                "waiting_task_group_ids": list(self._waiting_groups),
+            }]

@@ -194,6 +194,31 @@ test("rejecting a grouped PowerShell block closes its persistent task-group sess
   }]);
   assert.equal(state.tasks[0].status, "rejected");
   assert.equal(state.nativeCalls, 0);
+  assert.equal(state.tasks[0].session_cleanup.status, "closed");
+});
+
+test("persists failed task-group session cleanup for rejected PowerShell blocks", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const candidate = task({
+    ...identity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Process" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([candidate], { failClose: true });
+  const result = await handler(message("reject"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "rejected");
+  assert.equal(result.data.session_cleanup.closed, false);
+  assert.equal(state.tasks[0].status, "rejected");
+  assert.equal(state.tasks[0].session_cleanup.status, "failed");
+  assert.equal(state.tasks[0].session_cleanup.reason, "task_group_cancelled");
+  assert.equal(state.tasks[0].session_cleanup.error, "close failed");
+  assert.equal(typeof state.tasks[0].session_cleanup.attempted_at, "string");
 });
 
 test("attachment approval is blocked until Host eligibility supports attachments", async () => {
@@ -213,4 +238,81 @@ test("storage failure returns an error and does not poison the shared write queu
   await state.queue;
   assert.equal(state.queue instanceof Promise, true);
   assert.equal(state.tasks[0].status, "pending_confirmation");
+});
+
+
+test("skip records a distinct skipped state without invoking Host review or execution", async () => {
+  const { handler, state } = harness([task()]);
+  const result = await handler(message("skip"), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "skipped");
+  assert.equal(result.data.review_decision, "skip");
+  assert.equal(result.data.execution_started, false);
+  assert.equal(state.tasks[0].status, "skipped");
+  assert.equal(state.nativeCalls, 0);
+  assert.equal(state.writes, 1);
+});
+
+
+test("skipping the final PowerShell block closes its task-group session", async () => {
+  const identity = {
+    task_group_id: "clea-ps-group-response-12345678",
+    code_block_id: "clea-ps-block-task-12345678",
+    block_sequence: 1
+  };
+  const firstBlock = task({
+    task_id: "clea-ps-group-first-001",
+    task_group_id: identity.task_group_id,
+    code_block_id: "clea-ps-block-first-12345678",
+    block_sequence: 0,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "$value = 1" },
+      metadata: { source_kind: "powershell_code_block",
+        task_group_id: identity.task_group_id,
+        code_block_id: "clea-ps-block-first-12345678", block_sequence: 0 } }
+  });
+  const finalBlock = task({
+    ...identity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "Get-Date" },
+      metadata: { source_kind: "powershell_code_block", ...identity } }
+  });
+  const { handler, state } = harness([firstBlock, finalBlock]);
+  const result = await handler(message("skip", finalBlock.task_id), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "skipped");
+  assert.deepEqual(state.closeCalls, [{
+    groupId: identity.task_group_id, reason: "task_group_completed"
+  }]);
+});
+
+test("skipping a non-final PowerShell block keeps its task-group session open", async () => {
+  const groupId = "clea-ps-group-response-12345678";
+  const firstIdentity = {
+    task_group_id: groupId,
+    code_block_id: "clea-ps-block-first-12345678",
+    block_sequence: 0
+  };
+  const firstBlock = task({
+    ...firstIdentity,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "$value = 1" },
+      metadata: { source_kind: "powershell_code_block", ...firstIdentity } }
+  });
+  const finalBlock = task({
+    task_id: "clea-ps-group-final-001",
+    task_group_id: groupId,
+    code_block_id: "clea-ps-block-final-12345678",
+    block_sequence: 1,
+    task: { executor: "powershell", action: "run_script",
+      parameters: { script: "$value + 1" },
+      metadata: { source_kind: "powershell_code_block",
+        task_group_id: groupId,
+        code_block_id: "clea-ps-block-final-12345678", block_sequence: 1 } }
+  });
+  const { handler, state } = harness([firstBlock, finalBlock]);
+  const result = await handler(message("skip", firstBlock.task_id), sender);
+  assert.equal(result.ok, true);
+  assert.equal(result.data.status, "skipped");
+  assert.equal(state.closeCalls?.length || 0, 0);
 });

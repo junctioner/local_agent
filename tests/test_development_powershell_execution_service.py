@@ -7,6 +7,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from host.clea_host.native_host_task_intake import NativeHostTaskIntakeRuntime
 from host.clea_host.application.development_powershell_execution_service import (
@@ -81,6 +82,33 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertEqual(result["permit_kind"], "development_temporary")
         self.assertTrue(result["execution_verified"])
         self.assertFalse(result["execution_enabled"])
+
+    def test_legacy_single_block_task_also_uses_global_session_manager(self):
+        class RecordingSessionManager:
+            def __init__(self):
+                self.calls = []
+
+            def execute_block(self, **kwargs):
+                self.calls.append(kwargs)
+                return {
+                    "status": "completed", "exit_code": 0, "stdout": "global-session",
+                    "stderr": "", "duration_ms": 1, "session_alive": True,
+                    "session_reused": True, "blocks_executed": 5,
+                    "session_scope": "global",
+                }
+
+        manager = RecordingSessionManager()
+        service = DevelopmentPowerShellExecutionService(
+            uow_factory=self.runtime._write_uow_factory,
+            runner=lambda *args: self.fail("production path must not use one-shot runner"),
+            session_manager=manager,
+        )
+        result = service.execute(**self.request())
+        self.assertEqual(len(manager.calls), 1)
+        self.assertEqual(manager.calls[0]["task_id"], self.task["task_id"])
+        self.assertNotIn("task_group_id", manager.calls[0])
+        self.assertEqual(result["stdout"], "global-session")
+        self.assertEqual(result["session_scope"], "global")
 
     def test_session_context_is_checked_against_digest_bound_task_metadata(self):
         context = {
@@ -265,6 +293,36 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         queried = self.runtime.get_development_powershell_execution_result("clea-unknown-task")
         self.assertFalse(queried["found"])
         self.assertFalse(queried["execution_enabled"])
+
+    def test_running_attempt_owned_by_dead_host_is_reported_as_unknown(self):
+        self.service(lambda *args: self.fail("runner must not execute"))
+        with self.runtime._write_uow_factory() as uow:
+            uow.connection.execute(
+                """INSERT INTO development_execution_attempts
+                   (attempt_id,task_id,request_revision,execution_intent_id,
+                    authorization_record_id,task_digest,script_sha256,permit_kind,
+                    status,started_at_utc,host_pid,host_creation_time)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
+                ("clea-attempt-unknown-0001", self.task["task_id"], 1,
+                 self.intent["execution_intent_id"], self.review["authorization_record_id"],
+                 self.task_receipt["task_digest"], self.script_sha256,
+                 "2026-12-22T10:00:00.000Z", os.getpid(), 123456789),
+            )
+            uow.commit()
+
+        with patch(
+            "host.clea_host.application.powershell_session_manager._process_is_alive",
+            return_value=False,
+        ):
+            queried = self.runtime.get_development_powershell_execution_result(
+                self.task["task_id"]
+            )
+
+        self.assertTrue(queried["found"])
+        self.assertEqual(queried["result"]["status"], "unknown")
+        self.assertTrue(queried["result"]["outcome_unknown"])
+        self.assertIsNone(queried["result"]["exit_code"])
+        self.assertFalse(queried["result"]["execution_verified"])
 
     def test_execution_result_query_preserves_timeout_state(self):
         self.service(lambda script, timeout, working_directory: {

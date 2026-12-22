@@ -81,7 +81,7 @@ function initializeTabs() {
   for (const button of buttons) {
     button.addEventListener("click", () => activate(button.dataset.tab));
   }
-  activate("version");
+  activate("powershell");
 }
 initializeTabs();
 
@@ -92,13 +92,16 @@ function isValidWindowsWorkingDirectory(value) {
     !/[<>:"|?*]/.test(value.trim().slice(3)) &&
     value.trim().length <= 512;
 }
+let configuredPowerShellWorkingDirectory = DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+
 async function loadPowerShellWorkingDirectory() {
   if (!workingDirectoryInput) return;
   try {
     const stored = await browser.storage.local.get(POWERSHELL_WORKING_DIRECTORY_KEY);
     const configured = stored[POWERSHELL_WORKING_DIRECTORY_KEY];
-    workingDirectoryInput.value = isValidWindowsWorkingDirectory(configured)
+    configuredPowerShellWorkingDirectory = isValidWindowsWorkingDirectory(configured)
       ? configured : DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+    workingDirectoryInput.value = configuredPowerShellWorkingDirectory;
     if (!configured) {
       await browser.storage.local.set({
         [POWERSHELL_WORKING_DIRECTORY_KEY]: DEFAULT_POWERSHELL_WORKING_DIRECTORY
@@ -121,6 +124,7 @@ saveWorkingDirectoryButton?.addEventListener("click", async () => {
   if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent = "正在保存…";
   try {
     await browser.storage.local.set({ [POWERSHELL_WORKING_DIRECTORY_KEY]: value });
+    configuredPowerShellWorkingDirectory = value;
     if (workingDirectoryStatusNode) workingDirectoryStatusNode.textContent =
       "已保存；仅新识别的 PowerShell 任务使用此目录";
   } catch (error) {
@@ -281,29 +285,272 @@ async function exportLocalBackup() {
 exportBackupButton?.addEventListener("click", exportLocalBackup);
 
 
-// PowerShell 草稿区仅提供复制能力，不直接提交 Host 或启动进程。
+// PowerShell commands are queued from persisted task records and reviewed one at a time.
 const powershellComposer = document.getElementById("powershell-composer");
 const powershellCommandDraft = document.getElementById("powershell-command-draft");
-const copyPowerShellCommandButton = document.getElementById("copy-powershell-command");
 const powershellComposerStatus = document.getElementById("powershell-composer-status");
-powershellComposer?.addEventListener("submit", async event => {
-  event.preventDefault();
-  const command = powershellCommandDraft?.value || "";
-  if (!command.trim()) {
-    if (powershellComposerStatus) powershellComposerStatus.textContent = "请先输入命令草稿";
+const executePowerShellCommandButton = document.getElementById("execute-powershell-command");
+const skipPowerShellCommandButton = document.getElementById("skip-powershell-command");
+const powerShellCurrentLabel = document.getElementById("powershell-current-label");
+const powerShellQueuePosition = document.getElementById("powershell-queue-position");
+let activePowerShellQueueTask = null;
+let powerShellQueueTasks = [];
+// cls/clear hides terminal history persistently without deleting task or result records.
+const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds";
+const hiddenPowerShellHistoryTaskIds = new Set();
+
+function compactMiddlePath(value, maxLength = 42) {
+  if (value.length <= maxLength) return value;
+  const available = Math.max(8, maxLength - 3);
+  const left = Math.ceil(available / 2);
+  const right = Math.floor(available / 2);
+  return value.slice(0, left) + "..." + value.slice(-right);
+}
+
+function renderPowerShellQueue(tasks) {
+  powerShellQueueTasks = tasks.filter(task =>
+    task.source_kind === "powershell_code_block" &&
+    (task.status === "pending_confirmation" || task.status === "review_approved") &&
+    !task.host_execution_result
+  );
+  const current = powerShellQueueTasks[0] || null;
+  const changed = current?.task_id !== activePowerShellQueueTask?.task_id;
+  if (changed) {
+    activePowerShellQueueTask = current;
+    if (powershellCommandDraft) {
+      powershellCommandDraft.value = current?.task?.parameters?.script || current?.raw || "";
+    }
+  }
+  if (powerShellCurrentLabel) powerShellCurrentLabel.textContent = "";
+  const pathPrompt = document.getElementById("powershell-path-prompt");
+  if (pathPrompt) {
+    const parameters = current?.task?.parameters || {};
+    const workingDirectory = parameters.working_directory || parameters.cwd ||
+      current?.working_directory || current?.workingDirectory ||
+      configuredPowerShellWorkingDirectory;
+    pathPrompt.textContent = "当前路径：> " + (workingDirectory
+      ? compactMiddlePath(String(workingDirectory), 42)
+      : "路径未设置");
+    pathPrompt.title = workingDirectory ? String(workingDirectory) : "";
+  }
+  if (powerShellQueuePosition) powerShellQueuePosition.textContent = current
+    ? "1 / " + powerShellQueueTasks.length
+    : "0 / 0";
+  // The editor is also an interactive terminal when the captured queue is empty.
+  if (powershellCommandDraft) powershellCommandDraft.disabled = false;
+  if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = Boolean(current) &&
+    (current.status !== "pending_confirmation" &&
+      !(current.status === "review_approved" && !current.execution_intent?.execution_intent_id));
+  if (executePowerShellCommandButton && current?.status === "review_approved") {
+    executePowerShellCommandButton.textContent = current.execution_intent?.execution_intent_id
+      ? "执行请求已提交 · 等待处理"
+      : "重试执行请求";
+  } else if (executePowerShellCommandButton) {
+    executePowerShellCommandButton.textContent = current ? "执行当前命令" : "执行命令";
+  }
+  if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
+    current.status !== "pending_confirmation";
+  if (powershellComposerStatus) powershellComposerStatus.textContent = "";
+}
+
+async function sendPowerShellTaskMessage(type, payload) {
+  const response = await browser.runtime.sendMessage(messageContract.request(type, payload));
+  if (!response?.ok) throw new Error(response?.error?.message || response?.error?.code || "PowerShell 任务处理失败");
+  return response.data;
+}
+
+executePowerShellCommandButton?.addEventListener("click", async () => {
+  let task = activePowerShellQueueTask;
+  const script = powershellCommandDraft?.value || "";
+  const clearScreenCommand = script.trim().toLowerCase();
+  if (clearScreenCommand === "cls" || clearScreenCommand === "clear") {
+    if (powershellHistoryNode) {
+      for (const card of powershellHistoryNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"][data-task-id]')) {
+        if (card.dataset.taskId) hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
+      }
+      // Persist the hidden IDs so closing/reopening the sidebar does not restore cleared rows.
+      await browser.storage.local.set({
+        [POWERSHELL_HIDDEN_HISTORY_KEY]: [...hiddenPowerShellHistoryTaskIds]
+      });
+      powershellHistoryNode.replaceChildren();
+      const empty = document.createElement("p");
+      empty.className = "powershell-empty";
+      empty.textContent = "屏幕已清空";
+      powershellHistoryNode.append(empty);
+    }
+    if (powershellCommandCountNode) powershellCommandCountNode.textContent = "0 条命令";
+    if (powershellSessionStatusNode) powershellSessionStatusNode.textContent = "屏幕已清空";
+    executePowerShellCommandButton.disabled = true;
+    skipPowerShellCommandButton.disabled = true;
+    try {
+      if (task) {
+        await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+          task_id: task.task_id, decision: "skip"
+        });
+        activePowerShellQueueTask = null;
+        if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留，正在加载下一条命令…";
+        await load();
+      } else {
+        if (powershellCommandDraft) {
+          powershellCommandDraft.value = "";
+          powershellCommandDraft.disabled = false;
+        }
+        if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = false;
+        if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = true;
+        if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留";
+      }
+    } catch (error) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent = "清屏完成，但当前命令未能从队列跳过 · " + (error?.message || String(error));
+      await load();
+    }
     return;
   }
-  copyPowerShellCommandButton.disabled = true;
-  if (powershellComposerStatus) powershellComposerStatus.textContent = "正在复制…";
+  if (!script.trim()) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent = "命令为空";
+    return;
+  }
+  executePowerShellCommandButton.disabled = true;
+  skipPowerShellCommandButton.disabled = true;
+  powershellCommandDraft.disabled = true;
+  if (!task) {
+    // Manual terminal commands become ordinary Host-reviewed tasks in one persistent
+    // terminal session. They do not bypass review, execution-intent, or Host checks.
+    try {
+      const sessionKey = "clea.powershellManualSession";
+      const hostCheck = await browser.runtime.sendMessage(
+        messageContract.request(messageContract.TYPES.NATIVE_HOST_CHECK)
+      );
+      if (!hostCheck?.ok || !hostCheck.data?.host_instance_id) {
+        throw new Error(hostCheck?.error?.message || "Windows Native Host 未连接");
+      }
+      const hostInstanceId = hostCheck.data.host_instance_id;
+      const sessionStored = await browser.storage.local.get(sessionKey);
+      let session = sessionStored[sessionKey];
+      const lastCommandAt = Date.parse(session?.last_command_at || "");
+      const sessionExpired = !Number.isFinite(lastCommandAt) ||
+        Date.now() - lastCommandAt >= 14 * 60 * 1000;
+      if (!session || session.host_instance_id !== hostInstanceId || sessionExpired ||
+          typeof session.task_group_id !== "string" ||
+          !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(session.task_group_id) ||
+          !Number.isInteger(session.next_block_sequence) || session.next_block_sequence < 0) {
+        const sessionToken = globalThis.crypto.randomUUID();
+        session = {
+          task_group_id: "clea-ps-group-manual-" + sessionToken,
+          host_instance_id: hostInstanceId,
+          next_block_sequence: 0,
+          created_at: new Date().toISOString()
+        };
+      }
+      const sequence = session.next_block_sequence;
+      const taskId = "clea-manual-" + globalThis.crypto.randomUUID();
+      const codeBlockId = "clea-ps-block-manual-" + globalThis.crypto.randomUUID();
+      const workingDirectory = workingDirectoryInput?.value?.trim() ||
+        DEFAULT_POWERSHELL_WORKING_DIRECTORY;
+      const title = script.trim().split(/\r?\n/, 1)[0].slice(0, 120) || "手动 PowerShell 命令";
+      task = {
+        task_key: taskId, task_id: taskId, title, status: "pending_confirmation",
+        source_kind: "powershell_code_block", language: "powershell",
+        task_group_id: session.task_group_id, code_block_id: codeBlockId,
+        block_sequence: sequence, raw: script, manual_terminal_session: true,
+        first_seen_at: new Date().toISOString(), last_seen_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(), state_history: [{
+          from: null, to: "pending_confirmation", at: new Date().toISOString(),
+          details: { source: "manual_terminal" }
+        }],
+        task: {
+          task_type: "command", title, executor: "powershell", action: "run_script",
+          parameters: { script, working_directory: workingDirectory },
+          confirmation: "required", result_mode: "draft",
+          metadata: {
+            source_kind: "powershell_code_block", response_id: "manual-terminal",
+            block_index: sequence, task_group_id: session.task_group_id,
+            code_block_id: codeBlockId, block_sequence: sequence,
+            manual_terminal_session: true
+          }
+        }
+      };
+      const storedTasks = await browser.storage.local.get(TASK_STORAGE_KEY);
+      const tasks = Array.isArray(storedTasks[TASK_STORAGE_KEY]) ? [...storedTasks[TASK_STORAGE_KEY]] : [];
+      tasks.push(task);
+      session.next_block_sequence = sequence + 1;
+      session.last_command_at = new Date().toISOString();
+      session.host_instance_id = hostInstanceId;
+      await browser.storage.local.set({
+        [TASK_STORAGE_KEY]: tasks,
+        [sessionKey]: session
+      });
+      activePowerShellQueueTask = task;
+      if (powershellComposerStatus) powershellComposerStatus.textContent = "手动命令已登记；正在提交 Host 审核…";
+    } catch (error) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "创建手动命令任务失败 · " + (error?.message || String(error));
+      powershellCommandDraft.disabled = false;
+      executePowerShellCommandButton.disabled = false;
+      return;
+    }
+  }
+  skipPowerShellCommandButton.disabled = true;
+  powershellCommandDraft.disabled = true;
+  if (powershellComposerStatus) powershellComposerStatus.textContent = "正在保存修改版本并提交审核…";
   try {
-    await copyText(command);
-    if (powershellComposerStatus) powershellComposerStatus.textContent =
-      "命令已复制；请发送给 ChatGPT，随后按 CLEA 审核流程执行";
+    if (task.status === "pending_confirmation") {
+      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_SCRIPT_UPDATE, {
+        task_id: task.task_id, script
+      });
+      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+        task_id: task.task_id, decision: "approve"
+      });
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "修改版本已保存并通过 Host 审核记录；正在请求执行…";
+    } else if (task.status === "review_approved" && !task.execution_intent?.execution_intent_id) {
+      if (powershellComposerStatus) powershellComposerStatus.textContent =
+        "当前脚本已锁定并通过审核；正在重试执行请求…";
+    } else {
+      throw new Error("当前命令已提交执行请求或状态不可重试；队列保持暂停");
+    }
+    const executionResponse = await sendPowerShellTaskMessage(messageContract.TYPES.TASK_EXECUTION_AUTHORIZE, {
+      task_id: task.task_id
+    });
+    const executionResult = executionResponse?.execution_result;
+    if (task.manual_terminal_session === true && executionResult?.session_alive === false) {
+      await browser.storage.local.set({ "clea.powershellManualSession": null });
+    }
+    if (!executionResult || typeof executionResult.status !== "string") {
+      throw new Error("Host 未返回可确认的执行结果；当前命令保持队首");
+    }
+    activePowerShellQueueTask = null;
+    if (powershellComposerStatus) {
+      powershellComposerStatus.textContent = executionResult.status === "completed"
+        ? "执行成功；正在加载下一条命令…"
+        : "执行失败（已记录）；正在加载下一条命令…";
+    }
+    await load();
   } catch (error) {
     if (powershellComposerStatus) powershellComposerStatus.textContent =
-      "复制失败 · " + (error?.message || String(error));
-  } finally {
-    copyPowerShellCommandButton.disabled = false;
+      "未能完成当前命令 · " + (error?.message || String(error)) + "。队列已暂停，不会自动跳过。";
+    console.error("CLEA queued PowerShell execution failed", error);
+    await load();
+  }
+});
+
+skipPowerShellCommandButton?.addEventListener("click", async () => {
+  const task = activePowerShellQueueTask;
+  if (!task) return;
+  skipPowerShellCommandButton.disabled = true;
+  executePowerShellCommandButton.disabled = true;
+  if (powershellComposerStatus) powershellComposerStatus.textContent = "正在记录“不执行”…";
+  try {
+    await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+      task_id: task.task_id, decision: "skip"
+    });
+    activePowerShellQueueTask = null;
+    if (powershellComposerStatus) powershellComposerStatus.textContent = "已记录不执行；正在加载下一条…";
+    await load();
+  } catch (error) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "未能记录不执行 · " + (error?.message || String(error));
+    console.error("CLEA queued PowerShell skip failed", error);
+    await load();
   }
 });
 
@@ -538,9 +785,49 @@ function renderTasks(tasks, observations = []) {
     const card = document.createElement("article");
     card.className = "protocol-task";
     card.dataset.sourceKind = task.source_kind || "";
+    card.dataset.taskId = task.task_id || "";
     if (task.source_kind === "powershell_code_block") card.classList.add("powershell-command-entry");
+    const isPowerShellEntry = ["powershell_code_block", "powershell_file_attachment"].includes(task.source_kind);
+    if (isPowerShellEntry) {
+      const commandText = task.source_kind === "powershell_code_block"
+        ? (typeof task.task?.parameters?.script === "string" ? task.task.parameters.script : (typeof task.raw === "string" ? task.raw : "脚本内容缺失"))
+        : (task.task?.parameters?.script_path || task.source_file?.local_path || task.source_file?.name || "PowerShell 文件");
+      const commandDetails = document.createElement("details");
+      commandDetails.className = "powershell-command-details";
+      commandDetails.open = false;
+      const commandSummary = document.createElement("summary");
+      const commandPreview = String(commandText).split(/\r?\n/).find(line => line.trim()) || "(空命令)";
+      commandSummary.textContent = "> " + commandPreview.trim();
+      const commandNode = document.createElement("pre");
+      commandNode.className = "result-output";
+      commandNode.textContent = String(commandText);
+      commandDetails.append(commandSummary, commandNode);
+      card.append(commandDetails);
+
+      const executionResult = task.host_execution_result;
+      if (executionResult) {
+        const resultDetails = document.createElement("details");
+        resultDetails.className = "powershell-result-details";
+        resultDetails.open = false;
+        const resultSummary = document.createElement("summary");
+        const outputText = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\n");
+        const outputPreview = outputText.split(/\r?\n/).find(line => line.trim()) || "(无输出)";
+        resultSummary.textContent = (executionResult.status === "completed" ? "结果： " : "错误： ") +
+          outputPreview.trim() + " · 退出码：" +
+          (executionResult.exit_code === null ? "超时" : executionResult.exit_code);
+        const outputNode = document.createElement("pre");
+        outputNode.className = "task-output" + (executionResult.stderr || executionResult.status !== "completed" ? " task-error" : "");
+        outputNode.textContent = outputText || ("执行状态：" + executionResult.status);
+        resultDetails.append(resultSummary, outputNode);
+        card.append(resultDetails);
+      }
+      tasksNode.append(card);
+      return;
+    }
+
     const title = document.createElement("strong");
     title.textContent = task.title || "未命名任务";
+    if (task.source_kind === "powershell_code_block") title.classList.add("powershell-command-number");
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
     const statusClass = task.status === "validated" ? "validated"
@@ -556,7 +843,9 @@ function renderTasks(tasks, observations = []) {
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
         : task.status === "review_approved" && task.source_kind?.startsWith("powershell_")
           ? (task.host_execution_result ? "PowerShell 已执行" : "审核记录已保存 · 待执行")
-          : task.status === "rejected" && task.review_decision === "reject"
+          : task.status === "rejected" && task.review_decision === "skip"
+            ? "队列跳过 · 未执行"
+            : task.status === "rejected" && task.review_decision === "reject"
             ? "人工拒绝 · 未执行"
             : task.status === "pending_confirmation" && task.source_kind === "powershell_file_attachment"
               ? "PowerShell 文件候选 · 暂不支持执行"
@@ -606,14 +895,17 @@ function renderTasks(tasks, observations = []) {
       if (task.source_kind === "powershell_code_block") {
         const scriptDetails = document.createElement("details");
         scriptDetails.className = "powershell-script-details";
-        scriptDetails.open = true;
-        const scriptSummary = document.createElement("summary");
-        scriptSummary.textContent = "查看完整 PowerShell 脚本";
-        const scriptNode = document.createElement("pre");
-        scriptNode.className = "result-output";
-        scriptNode.textContent = typeof task.task?.parameters?.script === "string"
+        scriptDetails.open = false;
+        scriptDetails.classList.add("powershell-command-details");
+        const commandText = typeof task.task?.parameters?.script === "string"
           ? task.task.parameters.script
           : (typeof task.raw === "string" ? task.raw : "脚本内容缺失");
+        const scriptSummary = document.createElement("summary");
+        const firstCommandLine = commandText.split(/\r?\n/).find(line => line.trim()) || "(空命令)";
+        scriptSummary.textContent = "> " + firstCommandLine.trim();
+        const scriptNode = document.createElement("pre");
+        scriptNode.className = "result-output";
+        scriptNode.textContent = commandText;
         scriptDetails.append(scriptSummary, scriptNode);
         card.append(scriptDetails);
 
@@ -650,14 +942,13 @@ function renderTasks(tasks, observations = []) {
         executeButton.type = "button";
         executeButton.className = "action-button";
         const executionResult = task.host_execution_result;
-        executeButton.textContent = executionResult ? "PowerShell 已执行" : "执行 PowerShell";
-        executeButton.disabled = Boolean(executionResult || task.execution_started === true ||
-          task.execution_intent?.execution_intent_id);
+        executeButton.textContent = executionResult ? "PowerShell 已执行" : "请在下方命令草稿中执行";
+        executeButton.disabled = true;
         const declineButton = document.createElement("button");
         declineButton.type = "button";
         declineButton.className = "action-button";
-        declineButton.textContent = "不执行";
-        declineButton.disabled = !isPendingPowerShell;
+        declineButton.textContent = "请在下方队列中跳过";
+        declineButton.disabled = true;
 
         const sendTaskReview = async decision => {
           const response = await browser.runtime.sendMessage(
@@ -721,7 +1012,7 @@ function renderTasks(tasks, observations = []) {
         if (task.source_kind === "powershell_code_block") {
           const executionNotice = document.createElement("div");
           executionNotice.className = "meta";
-          executionNotice.textContent = "点击“执行 PowerShell”后将以当前 Windows 用户权限运行（不提权、不提供沙箱）；每个代码块独立审核和授权。";
+          executionNotice.textContent = "请在下方命令队列中编辑并执行；修改版本会单独保存并经过 Host 审核。";
           card.append(executionNotice);
         }
         actions.append(executeButton, declineButton);
@@ -749,17 +1040,21 @@ function renderTasks(tasks, observations = []) {
             " · 退出码：" + (executionResult.exit_code === null ? "无（超时）" : executionResult.exit_code) +
             " · 耗时：" + executionResult.duration_ms + " ms";
           card.append(executionNode);
-          if (executionResult.stdout) {
-            const stdoutNode = document.createElement("pre");
-            stdoutNode.className = "task-output";
-            stdoutNode.textContent = executionResult.stdout;
-            card.append(stdoutNode);
-          }
-          if (executionResult.stderr) {
-            const stderrNode = document.createElement("pre");
-            stderrNode.className = "task-output task-error";
-            stderrNode.textContent = executionResult.stderr;
-            card.append(stderrNode);
+          if (executionResult.stdout || executionResult.stderr) {
+            const outputDetails = document.createElement("details");
+            outputDetails.className = "powershell-result-details";
+            outputDetails.open = false;
+            const outputSummary = document.createElement("summary");
+            const outputPreview = (executionResult.stdout || executionResult.stderr || "")
+              .split(/\r?\n/).find(line => line.trim()) || "(无输出)";
+            outputSummary.textContent = executionResult.status === "completed"
+              ? "结果： " + outputPreview.trim()
+              : "错误： " + outputPreview.trim();
+            const outputNode = document.createElement("pre");
+            outputNode.className = "task-output" + (executionResult.stderr ? " task-error" : "");
+            outputNode.textContent = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\\n");
+            outputDetails.append(outputSummary, outputNode);
+            card.append(outputDetails);
           }
         }
       }
@@ -945,20 +1240,21 @@ function renderTasks(tasks, observations = []) {
   // into the terminal. This preserves event handlers and the established Host authorization path.
   const powerShellCards = [...tasksNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"]')];
   if (powershellHistoryNode) {
-    for (const card of powerShellCards.reverse()) powershellHistoryNode.append(card);
-    if (!powerShellCards.length) {
+    const visiblePowerShellCards = powerShellCards.filter(card => !hiddenPowerShellHistoryTaskIds.has(card.dataset.taskId));
+    for (const card of visiblePowerShellCards.reverse()) powershellHistoryNode.append(card);
+    if (!visiblePowerShellCards.length) {
       const empty = document.createElement("p");
       empty.className = "powershell-empty";
       empty.textContent = "等待 ChatGPT 提供 PowerShell 代码块……";
       powershellHistoryNode.append(empty);
     }
     if (powershellCommandCountNode) {
-      powershellCommandCountNode.textContent = powerShellCards.length + " 条命令";
+      powershellCommandCountNode.textContent = visiblePowerShellCards.length + " 条命令";
     }
     if (powershellSessionStatusNode) {
-      powershellSessionStatusNode.textContent = powerShellCards.length
+      powershellSessionStatusNode.textContent = visiblePowerShellCards.length
         ? "已加载任务 · 每个代码块独立审核"
-        : "等待 PowerShell 任务";
+        : (hiddenPowerShellHistoryTaskIds.size ? "屏幕已清空" : "等待 PowerShell 任务");
     }
     if (powerShellScrollWasAtBottom) powershellHistoryNode.scrollTop = powershellHistoryNode.scrollHeight;
   }
@@ -969,6 +1265,7 @@ function renderTasks(tasks, observations = []) {
     tasksNode.append(empty);
   }
 
+  renderPowerShellQueue(tasks);
   const target = tasks.find(task => task.task_id === TARGET_DIAGNOSTIC_TASK_ID);
   diagnosticState.targetFound = Boolean(target);
   diagnosticState.targetStatus = target?.status || "无记录";
@@ -1152,8 +1449,14 @@ async function load() {
   try {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
-      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY
+      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY,
+      POWERSHELL_HIDDEN_HISTORY_KEY
     ]);
+    hiddenPowerShellHistoryTaskIds.clear();
+    for (const taskId of Array.isArray(stored[POWERSHELL_HIDDEN_HISTORY_KEY])
+      ? stored[POWERSHELL_HIDDEN_HISTORY_KEY] : []) {
+      if (typeof taskId === "string" && taskId) hiddenPowerShellHistoryTaskIds.add(taskId);
+    }
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
     renderResponseFlowDiagnostics(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] || []);
     diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
@@ -1188,6 +1491,18 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (changes[GENERATION_DIAGNOSTIC_KEY]) {
     diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
     refreshGenerationDiagnosticExport();
+  }
+  if (changes[POWERSHELL_HIDDEN_HISTORY_KEY]) {
+    hiddenPowerShellHistoryTaskIds.clear();
+    for (const taskId of Array.isArray(changes[POWERSHELL_HIDDEN_HISTORY_KEY].newValue)
+      ? changes[POWERSHELL_HIDDEN_HISTORY_KEY].newValue : []) {
+      if (typeof taskId === "string" && taskId) hiddenPowerShellHistoryTaskIds.add(taskId);
+    }
+    browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])
+      .then(stored => renderTasks([
+        ...(stored[TASK_STORAGE_KEY] || []),
+        ...(stored[TASK_CONFLICT_KEY] || [])
+      ], stored[PROTOCOL_OBSERVATION_KEY] || []));
   }
   if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY] || changes[PROTOCOL_OBSERVATION_KEY]) {
     browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])

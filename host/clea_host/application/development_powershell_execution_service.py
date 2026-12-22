@@ -56,7 +56,9 @@ class DevelopmentPowerShellExecutionService:
                     stderr TEXT NOT NULL DEFAULT '',
                     started_at_utc TEXT NOT NULL,
                     finished_at_utc TEXT,
-                    duration_ms INTEGER
+                    duration_ms INTEGER,
+                    host_pid INTEGER,
+                    host_creation_time INTEGER
                 ) STRICT
             """)
             columns = {row["name"] for row in uow.connection.execute(
@@ -65,6 +67,14 @@ class DevelopmentPowerShellExecutionService:
             if "duration_ms" not in columns:
                 uow.connection.execute(
                     "ALTER TABLE development_execution_attempts ADD COLUMN duration_ms INTEGER"
+                )
+            if "host_pid" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN host_pid INTEGER"
+                )
+            if "host_creation_time" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN host_creation_time INTEGER"
                 )
             uow.commit()
 
@@ -128,6 +138,11 @@ class DevelopmentPowerShellExecutionService:
                     Path(temp_path).unlink(missing_ok=True)
                 except OSError:
                     pass
+
+    @staticmethod
+    def _host_process_creation_time() -> int | None:
+        from .powershell_session_manager import _process_creation_time
+        return _process_creation_time(os.getpid())
 
     def execute(self, *, task_id: str, request_revision: int, task_digest: str,
                 script_sha256: str, review_authorization_record_id: str,
@@ -229,27 +244,39 @@ class DevelopmentPowerShellExecutionService:
                 """INSERT INTO development_execution_attempts
                    (attempt_id,task_id,request_revision,execution_intent_id,
                     authorization_record_id,task_digest,script_sha256,permit_kind,
-                    status,started_at_utc)
-                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?)""",
+                    status,started_at_utc,host_pid,host_creation_time)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
                 (attempt_id, task_id, request_revision, execution_intent_id,
-                 review_authorization_record_id, task_digest, script_sha256, now)
+                 review_authorization_record_id, task_digest, script_sha256, now,
+                 os.getpid(), self._host_process_creation_time())
             )
             uow.commit()
 
         # Execution occurs only after the one-shot permit has been durably consumed.
         try:
-            if session_context is not None and self._session_manager is not None:
+            if self._session_manager is not None:
                 try:
-                    result = self._session_manager.execute_block(
-                        task_group_id=session_context["task_group_id"],
-                        block_sequence=session_context["block_sequence"],
-                        script=script, working_directory=working_directory,
-                        timeout_seconds=timeout_seconds,
-                    )
+                    if session_context is not None:
+                        result = self._session_manager.execute_block(
+                            task_group_id=session_context["task_group_id"],
+                            block_sequence=session_context["block_sequence"],
+                            script=script, working_directory=working_directory,
+                            timeout_seconds=timeout_seconds,
+                        )
+                    else:
+                        # Legacy single-block tasks also use the one global
+                        # interpreter; task_id is only a one-command queue unit.
+                        result = self._session_manager.execute_block(
+                            task_id=task_id, script=script,
+                            working_directory=working_directory,
+                            timeout_seconds=timeout_seconds,
+                        )
                 except Exception as exc:
                     code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
                     raise PowerShellExecutionError(code) from exc
             else:
+                # Injectable one-shot runner remains a test seam only. The
+                # Native Host production runtime always supplies the manager.
                 result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
@@ -268,7 +295,7 @@ class DevelopmentPowerShellExecutionService:
             "permit_kind": "development_temporary",
             "execution_verified": True, "execution_enabled": False,
             **({"session_context": session_context} if session_context is not None else {}),
-            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence") if key in result}),
+            **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence", "session_restarted", "interrupt_attempted", "session_scope") if key in result}),
         }
 
     def _finish(self, attempt_id: str, status: str, exit_code: int | None,
