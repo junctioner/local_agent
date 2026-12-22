@@ -3,7 +3,9 @@
   const PROTOCOL = "CLEA-NM";
   const VERSION = 1;
   let requestCounter = 0;
-  const powershellGroupPorts = new Map();
+  let powershellHostPort = null;
+  let powershellHostConnectPromise = null;
+  let powershellHostQueue = Promise.resolve();
 
   function nextRequestId() {
     requestCounter += 1;
@@ -70,6 +72,67 @@
         finish(new Error("NATIVE_SEND_FAILED: " + (error?.message || "unknown")));
       }
     });
+  }
+
+
+  async function connectGlobalPowerShellHost(runtime, extensionBuild, timeoutMs) {
+    if (powershellHostPort) return powershellHostPort;
+    if (powershellHostConnectPromise) return powershellHostConnectPromise;
+    powershellHostConnectPromise = (async () => {
+      const port = runtime.connectNative(HOST_NAME);
+      try {
+        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+          supported_versions: [VERSION],
+          extension_build: extensionBuild,
+          requested_capabilities: ["powershell_execution", "powershell_session_close"]
+        }), "hello_ack", timeoutMs);
+        const capabilities = hello.payload.capabilities;
+        if (hello.payload.selected_version !== VERSION ||
+            hello.payload.execution_enabled !== false ||
+            !Array.isArray(capabilities) ||
+            capabilities.length !== 2 ||
+            !capabilities.includes("powershell_execution") ||
+            !capabilities.includes("powershell_session_close")) {
+          throw new Error("NATIVE_GLOBAL_POWERSHELL_HANDSHAKE_UNSAFE");
+        }
+        powershellHostPort = port;
+        port.onDisconnect.addListener(() => {
+          if (powershellHostPort === port) powershellHostPort = null;
+        });
+        return port;
+      } catch (error) {
+        try { port.disconnect(); } catch {}
+        throw error;
+      }
+    })();
+    try {
+      return await powershellHostConnectPromise;
+    } finally {
+      powershellHostConnectPromise = null;
+    }
+  }
+
+  function invalidateGlobalPowerShellHost(port) {
+    if (powershellHostPort === port) powershellHostPort = null;
+    try { port.disconnect(); } catch {}
+  }
+
+  function withGlobalPowerShellHost(runtime, extensionBuild, timeoutMs, operation) {
+    const run = async () => {
+      const port = await connectGlobalPowerShellHost(runtime, extensionBuild, timeoutMs);
+      try {
+        return await operation(port);
+      } catch (error) {
+        const message = String(error?.message || error || "");
+        if (/NATIVE_HOST_TIMEOUT|NATIVE_HOST_DISCONNECTED|NATIVE_SEND_FAILED|NATIVE_RESPONSE_INVALID|NATIVE_RESPONSE_TYPE_INVALID/.test(message)) {
+          invalidateGlobalPowerShellHost(port);
+        }
+        throw error;
+      }
+    };
+    const pending = powershellHostQueue.then(run, run);
+    powershellHostQueue = pending.catch(() => {});
+    return pending;
   }
 
   async function check(runtime, extensionBuild, timeoutMs = 3000) {
@@ -297,9 +360,6 @@
   }
 
   async function executeDevelopmentPowerShell(runtime, extensionBuild, receipt, sessionContext = null, timeoutMs = 150000) {
-    let port;
-    let ownsPort = false;
-    const groupId = sessionContext?.task_group_id || null;
     try {
       if (!receipt || typeof receipt.task_id !== "string" ||
           !Number.isInteger(receipt.request_revision) ||
@@ -320,69 +380,37 @@
         throw new Error("NATIVE_SESSION_CONTEXT_INVALID");
       }
 
-      if (groupId && powershellGroupPorts.has(groupId)) {
-        port = powershellGroupPorts.get(groupId);
-      } else {
-        port = runtime.connectNative(HOST_NAME);
-        ownsPort = true;
-        const requested = groupId
-          ? ["powershell_execution", "powershell_session_close"]
-          : ["powershell_execution"];
-        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
-          supported_versions: [VERSION], extension_build: extensionBuild,
-          requested_capabilities: requested
-        }), "hello_ack", timeoutMs);
-        const capabilities = hello.payload.capabilities;
-        if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
-            !Array.isArray(capabilities) || capabilities.length !== requested.length ||
-            !requested.every(name => capabilities.includes(name))) {
-          throw new Error("NATIVE_EXECUTION_HANDSHAKE_UNSAFE");
+      return await withGlobalPowerShellHost(runtime, extensionBuild, timeoutMs, async port => {
+        const response = await exchange(port, makeMessage("powershell_execution_request", nextRequestId(), {
+          task_id: receipt.task_id,
+          request_revision: receipt.request_revision,
+          task_digest: receipt.task_digest,
+          script_sha256: receipt.script_sha256,
+          review_authorization_record_id: receipt.review_authorization_record_id,
+          execution_intent_id: receipt.execution_intent_id,
+          timeout_seconds: 30,
+          ...(sessionContext ? { session_context: sessionContext } : {})
+        }), "powershell_execution_result", timeoutMs);
+        const result = response.payload;
+        if (result.task_id !== receipt.task_id ||
+            typeof result.attempt_id !== "string" ||
+            !["completed", "failed", "timed_out"].includes(result.status) ||
+            (result.exit_code !== null && !Number.isInteger(result.exit_code)) ||
+            typeof result.stdout !== "string" || result.stdout.length > 24576 ||
+            typeof result.stderr !== "string" || result.stderr.length > 24576 ||
+            result.permit_kind !== "development_temporary" ||
+            result.execution_verified !== true || result.execution_enabled !== false ||
+            (sessionContext && (!result.session_context ||
+              result.session_context.task_group_id !== sessionContext.task_group_id ||
+              result.session_context.code_block_id !== sessionContext.code_block_id ||
+              result.session_context.block_sequence !== sessionContext.block_sequence))) {
+          throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
         }
-        if (groupId) {
-          powershellGroupPorts.set(groupId, port);
-          port.onDisconnect.addListener(() => {
-            if (powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
-          });
-        }
-      }
-
-      const response = await exchange(port, makeMessage("powershell_execution_request", nextRequestId(), {
-        task_id: receipt.task_id,
-        request_revision: receipt.request_revision,
-        task_digest: receipt.task_digest,
-        script_sha256: receipt.script_sha256,
-        review_authorization_record_id: receipt.review_authorization_record_id,
-        execution_intent_id: receipt.execution_intent_id,
-        timeout_seconds: 30,
-        ...(sessionContext ? { session_context: sessionContext } : {})
-      }), "powershell_execution_result", timeoutMs);
-      const result = response.payload;
-      if (result.task_id !== receipt.task_id ||
-          typeof result.attempt_id !== "string" ||
-          !["completed", "failed", "timed_out"].includes(result.status) ||
-          (result.exit_code !== null && !Number.isInteger(result.exit_code)) ||
-          typeof result.stdout !== "string" || result.stdout.length > 24576 ||
-          typeof result.stderr !== "string" || result.stderr.length > 24576 ||
-          result.permit_kind !== "development_temporary" ||
-          result.execution_verified !== true || result.execution_enabled !== false ||
-          (sessionContext && (!result.session_context ||
-            result.session_context.task_group_id !== sessionContext.task_group_id ||
-            result.session_context.code_block_id !== sessionContext.code_block_id ||
-            result.session_context.block_sequence !== sessionContext.block_sequence))) {
-        throw new Error("NATIVE_EXECUTION_RESULT_INVALID");
-      }
-      return { executed: true, result };
+        return { executed: true, result };
+      });
     } catch (error) {
-      if (groupId && port && powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
-      if (port && (ownsPort || groupId)) {
-        try { port.disconnect(); } catch {}
-      }
       return { executed: false, stage: "handshake_or_execute",
         error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
-    } finally {
-      if (!groupId && port) {
-        try { port.disconnect(); } catch {}
-      }
     }
   }
 
@@ -608,43 +636,28 @@
   }
 
   async function closePowerShellGroupSession(runtime, extensionBuild, taskGroupId, reason = "task_group_completed", timeoutMs = 7000) {
-    let port;
-    let reusedGroupPort = false;
     try {
       if (typeof taskGroupId !== "string" || !/^clea-ps-group-[A-Za-z0-9._-]{8,120}$/.test(taskGroupId) ||
           !["task_group_completed", "execution_failed", "task_group_cancelled"].includes(reason)) {
         throw new Error("NATIVE_SESSION_CLOSE_REQUEST_INVALID");
       }
-      if (powershellGroupPorts.has(taskGroupId)) {
-        port = powershellGroupPorts.get(taskGroupId);
-        reusedGroupPort = true;
-      } else {
-        port = runtime.connectNative(HOST_NAME);
-        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
-          supported_versions: [VERSION], extension_build: extensionBuild,
-          requested_capabilities: ["powershell_session_close"]
-        }), "hello_ack", timeoutMs);
-        if (hello.payload.selected_version !== VERSION || hello.payload.execution_enabled !== false ||
-            !Array.isArray(hello.payload.capabilities) || hello.payload.capabilities.length !== 1 ||
-            hello.payload.capabilities[0] !== "powershell_session_close") {
-          throw new Error("NATIVE_SESSION_CLOSE_HANDSHAKE_UNSAFE");
+      // A group that never executed has no Host-side reservation to release.
+      // Do not start a new Native Host merely to close a nonexistent group.
+      if (!powershellHostPort && !powershellHostConnectPromise) {
+        return { closed: true, task_group_id: taskGroupId, reason, session_scope: "global", host_connected: false };
+      }
+      return await withGlobalPowerShellHost(runtime, extensionBuild, timeoutMs, async port => {
+        const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
+          task_group_id: taskGroupId, reason
+        }), "powershell_session_close_ack", timeoutMs);
+        const payload = response.payload;
+        if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
+            typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
+          throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
         }
-      }
-      const response = await exchange(port, makeMessage("powershell_session_close", nextRequestId(), {
-        task_group_id: taskGroupId, reason
-      }), "powershell_session_close_ack", timeoutMs);
-      const payload = response.payload;
-      if (payload.task_group_id !== taskGroupId || payload.reason !== reason ||
-          typeof payload.closed !== "boolean" || payload.execution_enabled !== false) {
-        throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
-      }
-      powershellGroupPorts.delete(taskGroupId);
-      try { port.disconnect(); } catch {}
-      return { closed: payload.closed, task_group_id: taskGroupId, reason };
+        return { closed: payload.closed, task_group_id: taskGroupId, reason, session_scope: "global" };
+      });
     } catch (error) {
-      if (!reusedGroupPort && port) {
-        try { port.disconnect(); } catch {}
-      }
       return { closed: false, stage: "handshake_or_close", error: error?.message || "NATIVE_SESSION_CLOSE_FAILED" };
     }
   }
