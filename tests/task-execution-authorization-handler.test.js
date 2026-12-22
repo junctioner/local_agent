@@ -329,7 +329,7 @@ test("local receipt persistence failure prevents PowerShell dispatch after Host 
 test("an unconfirmed Native Messaging outcome is persisted as unknown and is not treated as a command failure", async () => {
   const identity = { task_group_id: "clea-ps-group-response-uncertain1",
     code_block_id: "clea-ps-block-task-uncertain1", block_sequence: 0 };
-  const candidate = validTask({ ...identity,
+  const candidate = validTask({ ...identity, raw: "Write-Output uncertain",
     reviewed_block_identity: { present: true, valid: true, ...identity },
     task: { executor: "powershell", action: "run_script",
       parameters: { script: "Write-Output uncertain" },
