@@ -170,3 +170,86 @@ header{flex:0 0 auto}
 #execute-powershell-command{background:#2563eb;color:#fff}
 #skip-powershell-command{background:#374151;color:#f3f4f6}
 #execute-powershell-command:disabled,#skip-powershell-command:disabled{opacity:.45;cursor:not-allowed}
+
+/* PowerShell queue composer polish */
+.powershell-panel{gap:0}
+.powershell-console-header{
+  padding:11px 13px;
+  background:linear-gradient(135deg,#111827 0%,#172554 100%);
+  border-color:#334155;
+}
+.powershell-console-header strong{font-size:13px;letter-spacing:.02em}
+.powershell-console-header span{color:#a5b4fc}
+#powershell-command-count{
+  padding:3px 8px;border:1px solid #475569;border-radius:999px;
+  background:#1e293b;color:#cbd5e1;font-size:10px;
+}
+.powershell-history{
+  padding:10px 13px;background:#0b1120;border-color:#334155;
+}
+.powershell-composer{
+  gap:9px;padding:12px 13px 13px;
+  background:linear-gradient(180deg,#172033 0%,#111827 100%);
+  border-color:#334155;
+}
+.powershell-queue-heading{align-items:center;gap:8px}
+#powershell-current-label{font-size:12px;color:#f8fafc}
+.powershell-queue-heading span{
+  flex:0 0 auto;padding:2px 8px;border:1px solid #475569;border-radius:999px;
+  background:#0f172a;color:#cbd5e1;font-variant-numeric:tabular-nums;
+}
+.powershell-composer>label{
+  color:#cbd5e1;font-size:11px;letter-spacing:.02em;
+}
+#powershell-command-draft{
+  min-height:126px;max-height:220px;padding:10px 11px;
+  border:1px solid #475569;border-radius:8px;
+  background:#080f1d;color:#e2e8f0;
+  box-shadow:inset 0 1px 3px rgb(0 0 0 / 22%);
+  font:12px/1.6 "Cascadia Code",Consolas,monospace;
+  tab-size:4;
+}
+#powershell-command-draft:focus{
+  border-color:#60a5fa;outline:2px solid rgb(59 130 246 / 25%);outline-offset:1px;
+}
+.powershell-composer-footer{
+  display:flex;flex-direction:column;align-items:stretch;gap:9px;
+}
+.powershell-composer-footer>span{
+  color:#94a3b8;font-size:10px;line-height:1.5;
+}
+.powershell-queue-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:8px;width:100%;
+}
+.powershell-queue-actions button{
+  min-width:0;min-height:36px;padding:7px 9px;border:1px solid transparent;
+  border-radius:7px;font:600 11px/1.3 system-ui,sans-serif;
+  cursor:pointer;transition:filter .12s ease,transform .12s ease,background-color .12s ease;
+}
+#skip-powershell-command{
+  background:#263449;color:#dbeafe;border-color:#475569;
+}
+#skip-powershell-command:hover:not(:disabled){background:#334155}
+#execute-powershell-command{
+  background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%);
+  color:#fff;border-color:#3b82f6;box-shadow:0 2px 7px rgb(37 99 235 / 24%);
+}
+#execute-powershell-command:hover:not(:disabled){filter:brightness(1.12)}
+.powershell-queue-actions button:active:not(:disabled){transform:translateY(1px)}
+.powershell-queue-actions button:focus-visible{
+  outline:2px solid #93c5fd;outline-offset:2px;
+}
+#execute-powershell-command:disabled,#skip-powershell-command:disabled{
+  opacity:.42;filter:saturate(.55);cursor:not-allowed;box-shadow:none;
+}
+#powershell-composer-status{
+  min-height:1.2em;padding:0 1px;color:#a7f3d0;font-size:10px;line-height:1.45;
+}
+@media(max-width:320px){
+  .powershell-queue-actions{grid-template-columns:1fr}
+  .powershell-queue-actions button{min-height:34px}
+}
+@media(prefers-reduced-motion:reduce){
+  .powershell-queue-actions button{transition:none}
+}
