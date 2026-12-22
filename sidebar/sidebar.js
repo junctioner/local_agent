@@ -357,7 +357,7 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
   let task = activePowerShellQueueTask;
   const script = powershellCommandDraft?.value || "";
   const clearScreenCommand = script.trim().toLowerCase();
-  if (task && (clearScreenCommand === "cls" || clearScreenCommand === "clear")) {
+  if (clearScreenCommand === "cls" || clearScreenCommand === "clear") {
     if (powershellHistoryNode) {
       for (const card of powershellHistoryNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"][data-task-id]')) {
         hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
@@ -373,12 +373,22 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     executePowerShellCommandButton.disabled = true;
     skipPowerShellCommandButton.disabled = true;
     try {
-      await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
-        task_id: task.task_id, decision: "skip"
-      });
-      activePowerShellQueueTask = null;
-      if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留，正在加载下一条命令…";
-      await load();
+      if (task) {
+        await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
+          task_id: task.task_id, decision: "skip"
+        });
+        activePowerShellQueueTask = null;
+        if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留，正在加载下一条命令…";
+        await load();
+      } else {
+        if (powershellCommandDraft) {
+          powershellCommandDraft.value = "";
+          powershellCommandDraft.disabled = false;
+        }
+        if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = false;
+        if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = true;
+        if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留";
+      }
     } catch (error) {
       if (powershellComposerStatus) powershellComposerStatus.textContent = "清屏完成，但当前命令未能从队列跳过 · " + (error?.message || String(error));
       await load();
