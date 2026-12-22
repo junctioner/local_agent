@@ -557,6 +557,7 @@ class PowerShellSessionManager:
         self._execution_lock = threading.Lock()
         self._active_group: str | None = None
         self._waiting_groups: list[str] = []
+        self._closed_groups: set[str] = set()
         self._group_sequences: dict[str, int] = {}
         self._shutting_down = False
         self._blocks_executed = 0
@@ -572,6 +573,8 @@ class PowerShellSessionManager:
         with self._condition:
             if self._shutting_down:
                 raise PowerShellSessionError("POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN")
+            if group_id in self._closed_groups:
+                raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
             if self._active_group == group_id:
                 return
             if group_id not in self._waiting_groups:
@@ -580,6 +583,8 @@ class PowerShellSessionManager:
                     return
                 self._waiting_groups.append(group_id)
             while not self._shutting_down:
+                if group_id in self._closed_groups:
+                    raise PowerShellSessionError("POWERSHELL_SESSION_CLOSED")
                 if (self._active_group is None and self._waiting_groups
                         and self._waiting_groups[0] == group_id):
                     self._waiting_groups.pop(0)
@@ -705,6 +710,7 @@ class PowerShellSessionManager:
             with self._condition:
                 was_active = self._active_group == task_group_id
                 was_waiting = task_group_id in self._waiting_groups
+                self._closed_groups.add(task_group_id)
                 if was_active:
                     self._active_group = None
                     self._group_sequences.pop(task_group_id, None)
