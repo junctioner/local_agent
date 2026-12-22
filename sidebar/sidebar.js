@@ -357,7 +357,7 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
   const clearScreenCommand = script.trim().toLowerCase();
   if (task && (clearScreenCommand === "cls" || clearScreenCommand === "clear")) {
     if (powershellHistoryNode) {
-      for (const card of powershellHistoryNode.querySelectorAll(".powershell-command-entry[data-task-id]")) {
+      for (const card of powershellHistoryNode.querySelectorAll('.protocol-task[data-source-kind^="powershell_"][data-task-id]')) {
         hiddenPowerShellHistoryTaskIds.add(card.dataset.taskId);
       }
       powershellHistoryNode.replaceChildren();
