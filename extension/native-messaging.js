@@ -585,6 +585,7 @@
           (result.finished_at_utc !== null && typeof result.finished_at_utc !== "string") ||
           result.permit_kind !== "development_temporary" ||
           typeof result.execution_verified !== "boolean" ||
+          data.execution_verified !== result.execution_verified ||
           result.execution_enabled !== false ||
           (result.status === "unknown" && (!result.outcome_unknown || result.execution_verified)) ||
           (["completed", "failed", "timed_out"].includes(result.status) &&
