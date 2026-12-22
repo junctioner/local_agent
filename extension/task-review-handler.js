@@ -128,11 +128,19 @@
         };
         await browser.storage.local.set({ "clea.protocolTasks": tasks });
         let sessionCleanup = null;
-        if (decision === "reject" && blockIdentity.present &&
-            typeof nativeMessaging?.closePowerShellGroupSession === "function") {
-          sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
-            browser.runtime, extensionBuild, blockIdentity.task_group_id, "task_group_cancelled"
-          );
+        if (blockIdentity.present && typeof nativeMessaging?.closePowerShellGroupSession === "function") {
+          const groupBlocks = tasks.filter(item => item.task_group_id === blockIdentity.task_group_id);
+          const finalSequence = groupBlocks.reduce((max, item) =>
+            Number.isInteger(item.block_sequence) ? Math.max(max, item.block_sequence) : max, -1);
+          const rejectCancelsGroup = decision === "reject";
+          const skippedFinalBlock = decision === "skip" &&
+            blockIdentity.block_sequence === finalSequence;
+          if (rejectCancelsGroup || skippedFinalBlock) {
+            sessionCleanup = await nativeMessaging.closePowerShellGroupSession(
+              browser.runtime, extensionBuild, blockIdentity.task_group_id,
+              rejectCancelsGroup ? "task_group_cancelled" : "task_group_completed"
+            );
+          }
         }
         return { task: tasks[index], session_cleanup: sessionCleanup };
       });
