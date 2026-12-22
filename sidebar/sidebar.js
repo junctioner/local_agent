@@ -656,7 +656,8 @@ function renderTasks(tasks, observations = []) {
     card.dataset.sourceKind = task.source_kind || "";
     if (task.source_kind === "powershell_code_block") card.classList.add("powershell-command-entry");
     const title = document.createElement("strong");
-    title.textContent = task.title || "未命名任务";
+    title.textContent = task.source_kind === "powershell_code_block" ? String(Number.isInteger(task.block_index) ? task.block_index + 1 : 1) : (task.title || "未命名任务");
+    if (task.source_kind === "powershell_code_block") title.classList.add("powershell-command-number");
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
     const statusClass = task.status === "validated" ? "validated"
