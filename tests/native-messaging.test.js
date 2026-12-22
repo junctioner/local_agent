@@ -855,3 +855,46 @@ test("Host generation changes are published and invalidate the previous PowerShe
   assert.equal(connects, 2);
   unsubscribe();
 });
+
+
+test("Host generation identity survives a background module restart", async () => {
+  const storageData = {};
+  const storage = {
+    async get(keys) {
+      const result = {};
+      for (const key of keys) if (Object.prototype.hasOwnProperty.call(storageData, key)) result[key] = storageData[key];
+      return result;
+    },
+    async set(values) { Object.assign(storageData, values); }
+  };
+  const makeRuntime = hostId => ({ connectNative: () => createPort((message, respond) => {
+    const payload = message.message_type === "hello"
+      ? { selected_version: 1, host_version: "0.4.0", host_instance_id: hostId,
+          capabilities: message.payload.requested_capabilities, execution_enabled: false }
+      : { host_uptime_seconds: 2, execution_enabled: false };
+    respond({ protocol: "CLEA-NM", version: 1,
+      message_type: message.message_type === "hello" ? "hello_ack" : "pong",
+      request_id: message.request_id, payload });
+  }) });
+
+  const firstClient = loadClient({ runtime: makeRuntime("persistent-host-one"), storage: { local: storage } });
+  const first = await firstClient.check(makeRuntime("persistent-host-one"), "test-build");
+  assert.equal(first.connected, true);
+  assert.equal(first.host_session.generation, 1);
+  assert.equal(storageData["clea.hostSessionIdentity"].host_instance_id, "persistent-host-one");
+  assert.equal(storageData["clea.hostSessionIdentity"].generation, 1);
+
+  // Simulate Firefox restarting the background script while the Native Host stays alive.
+  const restartedClient = loadClient({ runtime: makeRuntime("persistent-host-one"), storage: { local: storage } });
+  const sameHost = await restartedClient.check(makeRuntime("persistent-host-one"), "test-build");
+  assert.equal(sameHost.host_session.generation, 1);
+  assert.equal(sameHost.host_session.powershell_context_preserved, true);
+
+  // A real Host restart after the background restart must advance the durable generation.
+  const newHostClient = loadClient({ runtime: makeRuntime("persistent-host-two"), storage: { local: storage } });
+  const newHost = await newHostClient.check(makeRuntime("persistent-host-two"), "test-build");
+  assert.equal(newHost.host_session.generation, 2);
+  assert.equal(newHost.host_session.powershell_context_preserved, false);
+  assert.equal(storageData["clea.hostSessionIdentity"].host_instance_id, "persistent-host-two");
+  assert.equal(storageData["clea.hostSessionIdentity"].generation, 2);
+});

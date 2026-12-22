@@ -1,5 +1,6 @@
 (() => {
   const HOST_NAME = "com.junctioner.clea";
+  const HOST_IDENTITY_STORAGE_KEY = "clea.hostSessionIdentity";
   const PROTOCOL = "CLEA-NM";
   const VERSION = 1;
   let requestCounter = 0;
@@ -31,6 +32,49 @@
   let sharedPortPromise = null;
   let lastHostInstanceId = null;
   let hostGeneration = 0;
+  let hostIdentityHydrated = false;
+  let hostIdentityHydrationPromise = null;
+
+  async function hydrateHostIdentity() {
+    if (hostIdentityHydrated) return;
+    if (hostIdentityHydrationPromise) return hostIdentityHydrationPromise;
+    hostIdentityHydrationPromise = (async () => {
+      try {
+        const stored = await browser.storage?.local?.get?.([
+          HOST_IDENTITY_STORAGE_KEY, "clea.hostSessionState"
+        ]);
+        const identity = stored?.[HOST_IDENTITY_STORAGE_KEY] || stored?.clea?.hostSessionIdentity;
+        const fallback = stored?.["clea.hostSessionState"];
+        const candidate = identity && typeof identity === "object" ? identity : fallback;
+        if (candidate && typeof candidate.host_instance_id === "string" &&
+            candidate.host_instance_id.length > 0 &&
+            Number.isSafeInteger(candidate.generation) && candidate.generation >= 1) {
+          lastHostInstanceId = candidate.host_instance_id;
+          hostGeneration = candidate.generation;
+        }
+      } catch {
+        // Storage may be unavailable in isolated tests or during browser shutdown.
+        // The current Host handshake remains authoritative; no command is replayed.
+      } finally {
+        hostIdentityHydrated = true;
+      }
+    })();
+    return hostIdentityHydrationPromise;
+  }
+
+  async function persistHostIdentity() {
+    try {
+      await browser.storage?.local?.set?.({
+        [HOST_IDENTITY_STORAGE_KEY]: {
+          host_instance_id: lastHostInstanceId,
+          generation: hostGeneration,
+          updated_at: new Date().toISOString()
+        }
+      });
+    } catch {
+      // Keep the live session functional if durable diagnostics cannot be written.
+    }
+  }
   let hostSessionState = Object.freeze({
     connected: false, host_instance_id: null, host_version: null,
     generation: 0, powershell_context_preserved: null
@@ -144,6 +188,9 @@
   }
 
   async function getSharedPort(runtime, extensionBuild, timeoutMs = 7000) {
+    // Restore the last observed Host identity before comparing the next handshake.
+    // This preserves generation continuity across Firefox background restarts.
+    await hydrateHostIdentity();
     // While the first connection is handshaking, every concurrent caller must
     // await that same promise rather than sending a second hello prematurely.
     if (sharedPortPromise) return sharedPortPromise;
@@ -178,6 +225,7 @@
           previousHostInstanceId !== state.hostInstanceId;
         if (previousHostInstanceId === null || hostChanged) hostGeneration += 1;
         lastHostInstanceId = state.hostInstanceId;
+        await persistHostIdentity();
         hostSessionState = Object.freeze({
           connected: true,
           host_instance_id: state.hostInstanceId,
