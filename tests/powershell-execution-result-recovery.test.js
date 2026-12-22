@@ -35,6 +35,8 @@ test("recovery binds the returned attempt to the original execution and review r
   assert.match(background, /result\.script_sha256 !== intent\.script_sha256/);
   assert.match(background, /result\.review_authorization_record_id !== task\.host_review_receipt\.authorization_record_id/);
   assert.match(background, /host_execution_result: queried\.result/);
+  assert.match(background, /Never let an older/);
+  assert.match(background, /latestTask\.host_execution_result\?\.status/);
 });
 
 test("missing or unknown execution outcomes are never automatically replayed", () => {
