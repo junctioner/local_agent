@@ -88,3 +88,11 @@ test("PowerShell queue advances after both successful and failed execution outco
   assert.match(source, /executionResult\.status === "completed"/);
   assert.match(source, /执行失败（已记录）；正在加载下一条命令/);
 });
+
+
+test("PowerShell sidebar uses compact vertical spacing without removing editor room", () => {
+  assert.match(css, /body\{padding:8px\}/);
+  assert.match(css, /\.powershell-composer\{gap:5px;padding:7px 9px\}/);
+  assert.match(css, /#powershell-command-draft\{min-height:76px;max-height:160px/);
+  assert.match(css, /\.powershell-history\{padding:5px 9px;line-height:1\.35\}/);
+});
