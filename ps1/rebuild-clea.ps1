@@ -58,7 +58,7 @@ try {
     $GitStatus = @(& git status --porcelain)
     if ($LASTEXITCODE -ne 0) { throw "Unable to check Git working tree." }
     if ($GitStatus.Count -gt 0) {
-        Write-Host ($GitStatus -join "\`n") -ForegroundColor Yellow
+        Write-Host ($GitStatus -join "`n") -ForegroundColor Yellow
         throw "Working tree is not clean. Commit or stash changes before rebuilding."
     }
 
@@ -142,13 +142,13 @@ if sqlite_version < (3, 37, 0):
         if ($UnsupportedTests.Count -gt 0) { throw "Unsupported test file extensions: $($UnsupportedTests -join ', ')" }
 
         if ($JavaScriptTests.Count -gt 0) {
-            Write-Host "\`nRunning JavaScript tests..." -ForegroundColor Cyan
+            Write-Host "`nRunning JavaScript tests..." -ForegroundColor Cyan
             Invoke-Checked -FilePath "node" -Arguments (@("--test") + $JavaScriptTests)
         }
         if ($PythonTests.Count -gt 0) {
             if (-not (Test-Path $PythonPath -PathType Leaf)) { throw "Python executable not found: $PythonPath" }
             foreach ($PythonTest in $PythonTests) {
-                Write-Host "\`nRunning Python test: $PythonTest" -ForegroundColor Cyan
+                Write-Host "`nRunning Python test: $PythonTest" -ForegroundColor Cyan
                 $PythonTestName = Split-Path $PythonTest -Leaf
                 Invoke-Checked -FilePath $PythonPath -Arguments @("-m", "unittest", "discover", "-s", "tests", "-p", $PythonTestName, "-v")
             }
