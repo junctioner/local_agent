@@ -20,50 +20,88 @@
     };
   }
 
+  const portStates = new WeakMap();
+  const ALL_CAPABILITIES = [
+    "health_check", "task_submit", "task_query", "task_result_query",
+    "extension_review_record", "execution_intent_record",
+    "powershell_execution", "powershell_execution_result_query",
+    "powershell_session_close"
+  ];
+  let sharedPort = null;
+  let sharedPortPromise = null;
+
+  function getPortState(port) {
+    let state = portStates.get(port);
+    if (state) return state;
+    state = { pending: new Map(), handshaken: false, closed: false,
+      hostVersion: null, hostInstanceId: null, capabilities: [] };
+    portStates.set(port, state);
+    port.onMessage.addListener(response => {
+      if (!response || typeof response.request_id !== "string") return;
+      const pending = state.pending.get(response.request_id);
+      if (!pending) return;
+      if (Object.keys(response).sort().join(",") !==
+          ["message_type", "payload", "protocol", "request_id", "version"].sort().join(",") ||
+          response.protocol !== PROTOCOL || response.version !== VERSION ||
+          typeof response.message_type !== "string" ||
+          !response.payload || typeof response.payload !== "object" ||
+          Array.isArray(response.payload)) {
+        pending.finish(new Error("NATIVE_RESPONSE_INVALID"));
+        return;
+      }
+      if (response.message_type === "host_error") {
+        pending.finish(new Error("NATIVE_HOST_" + (response.payload.code || "ERROR")));
+        return;
+      }
+      if (response.message_type !== pending.expectedType) {
+        pending.finish(new Error("NATIVE_RESPONSE_TYPE_INVALID"));
+        return;
+      }
+      pending.finish(null, response);
+    });
+    port.onDisconnect.addListener(() => {
+      state.closed = true;
+      const detail = browser.runtime.lastError?.message || "Native Host disconnected";
+      for (const pending of Array.from(state.pending.values())) {
+        pending.finish(new Error("NATIVE_HOST_DISCONNECTED: " + detail));
+      }
+      if (sharedPort === port) sharedPort = null;
+    });
+    return state;
+  }
+
   function exchange(port, request, expectedType, timeoutMs) {
+    const state = getPortState(port);
+    if (state.closed) return Promise.reject(new Error("NATIVE_HOST_DISCONNECTED"));
+    // The first hello negotiates the complete capability set. Later helpers keep
+    // their local capability contract without attempting a second Host handshake.
+    if (request.message_type === "hello" && state.handshaken) {
+      const requested = request.payload?.requested_capabilities;
+      if (!Array.isArray(requested) || requested.some(item => !state.capabilities.includes(item))) {
+        return Promise.reject(new Error("NATIVE_CAPABILITY_NOT_NEGOTIATED"));
+      }
+      return Promise.resolve({
+        protocol: PROTOCOL, version: VERSION, message_type: "hello_ack",
+        request_id: request.request_id,
+        payload: {
+          selected_version: VERSION, host_version: state.hostVersion,
+          host_instance_id: state.hostInstanceId, capabilities: requested.slice(),
+          execution_enabled: false
+        }
+      });
+    }
     return new Promise((resolve, reject) => {
       let settled = false;
-      const cleanup = () => {
-        clearTimeout(timer);
-        port.onMessage.removeListener(onMessage);
-        port.onDisconnect.removeListener(onDisconnect);
-      };
       const finish = (error, value) => {
         if (settled) return;
         settled = true;
-        cleanup();
+        clearTimeout(timer);
+        state.pending.delete(request.request_id);
         if (error) reject(error);
         else resolve(value);
       };
-      const onMessage = response => {
-        if (!response || Object.keys(response).sort().join(",") !==
-            ["message_type", "payload", "protocol", "request_id", "version"].sort().join(",") ||
-            response.protocol !== PROTOCOL ||
-            response.version !== VERSION ||
-            response.request_id !== request.request_id ||
-            typeof response.message_type !== "string" ||
-            !response.payload || typeof response.payload !== "object" ||
-            Array.isArray(response.payload)) {
-          finish(new Error("NATIVE_RESPONSE_INVALID"));
-          return;
-        }
-        if (response.message_type === "host_error") {
-          finish(new Error("NATIVE_HOST_" + (response.payload.code || "ERROR")));
-          return;
-        }
-        if (response.message_type !== expectedType) {
-          finish(new Error("NATIVE_RESPONSE_TYPE_INVALID"));
-          return;
-        }
-        finish(null, response);
-      };
-      const onDisconnect = () => {
-        const detail = browser.runtime.lastError?.message || "Native Host disconnected";
-        finish(new Error("NATIVE_HOST_DISCONNECTED: " + detail));
-      };
       const timer = setTimeout(() => finish(new Error("NATIVE_HOST_TIMEOUT")), timeoutMs);
-      port.onMessage.addListener(onMessage);
-      port.onDisconnect.addListener(onDisconnect);
+      state.pending.set(request.request_id, { expectedType, finish });
       try {
         port.postMessage(request);
       } catch (error) {
@@ -72,10 +110,53 @@
     });
   }
 
+  async function getSharedPort(runtime, extensionBuild, timeoutMs = 7000) {
+    if (sharedPort && !getPortState(sharedPort).closed) return sharedPort;
+    if (sharedPortPromise) return sharedPortPromise;
+    sharedPortPromise = (async () => {
+      let port;
+      try {
+        port = await getSharedPort(runtime, extensionBuild, timeoutMs);
+        sharedPort = port;
+        const state = getPortState(port);
+        const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
+          supported_versions: [VERSION], extension_build: extensionBuild,
+          requested_capabilities: ALL_CAPABILITIES
+        }), "hello_ack", timeoutMs);
+        const capabilities = hello.payload.capabilities;
+        if (hello.payload.selected_version !== VERSION ||
+            hello.payload.execution_enabled !== false ||
+            !Array.isArray(capabilities) ||
+            capabilities.length !== ALL_CAPABILITIES.length ||
+            !ALL_CAPABILITIES.every(name => capabilities.includes(name)) ||
+            typeof hello.payload.host_version !== "string" ||
+            typeof hello.payload.host_instance_id !== "string") {
+          throw new Error("NATIVE_GLOBAL_HOST_HANDSHAKE_UNSAFE");
+        }
+        state.hostVersion = hello.payload.host_version;
+        state.hostInstanceId = hello.payload.host_instance_id;
+        state.capabilities = capabilities.slice();
+        state.handshaken = true;
+        return port;
+      } catch (error) {
+        if (port) {
+          if (sharedPort === port) sharedPort = null;
+          
+        }
+        throw error;
+      }
+    })();
+    try {
+      return await sharedPortPromise;
+    } finally {
+      sharedPortPromise = null;
+    }
+  }
+
   async function check(runtime, extensionBuild, timeoutMs = 3000) {
     let port;
     try {
-      port = runtime.connectNative(HOST_NAME);
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
     } catch (error) {
       return { connected: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
     }
@@ -117,7 +198,7 @@
     } catch (error) {
       return { connected: false, stage: "handshake_or_ping", error: error?.message || "NATIVE_CHECK_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
@@ -125,7 +206,7 @@
   async function submitTask(runtime, extensionBuild, task, timeoutMs = 5000) {
     let port;
     try {
-      port = runtime.connectNative(HOST_NAME);
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
     } catch (error) {
       return { accepted: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
     }
@@ -163,7 +244,7 @@
     } catch (error) {
       return { accepted: false, stage: "handshake_or_submit", error: error?.message || "NATIVE_TASK_SUBMIT_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
@@ -177,7 +258,7 @@
 
   async function recordExtensionReviewApproval(runtime, extensionBuild, task, reviewerId, reviewedAtUtc, timeoutMs = 7000) {
     let port;
-    try { port = runtime.connectNative(HOST_NAME); }
+    try { port = await getSharedPort(runtime, extensionBuild, timeoutMs); }
     catch (error) { return { recorded: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
     try {
       const script = task?.parameters?.script;
@@ -229,13 +310,13 @@
     } catch (error) {
       return { recorded: false, stage: "handshake_or_record", error: error?.message || "NATIVE_REVIEW_RECORD_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
   async function recordExecutionIntent(runtime, extensionBuild, task, reviewReceipt, reviewerId, requestedAtUtc, timeoutMs = 7000) {
     let port;
-    try { port = runtime.connectNative(HOST_NAME); }
+    try { port = await getSharedPort(runtime, extensionBuild, timeoutMs); }
     catch (error) { return { recorded: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" }; }
     try {
       const script = task?.parameters?.script;
@@ -292,7 +373,7 @@
     } catch (error) {
       return { recorded: false, stage: "handshake_or_record", error: error?.message || "NATIVE_EXECUTION_INTENT_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
@@ -323,7 +404,7 @@
       if (groupId && powershellGroupPorts.has(groupId)) {
         port = powershellGroupPorts.get(groupId);
       } else {
-        port = runtime.connectNative(HOST_NAME);
+        port = await getSharedPort(runtime, extensionBuild, timeoutMs);
         ownsPort = true;
         const requested = groupId
           ? ["powershell_execution", "powershell_session_close"]
@@ -374,22 +455,18 @@
       return { executed: true, result };
     } catch (error) {
       if (groupId && port && powershellGroupPorts.get(groupId) === port) powershellGroupPorts.delete(groupId);
-      if (port && (ownsPort || groupId)) {
-        try { port.disconnect(); } catch {}
-      }
+      /* Keep the global Native Host connection alive after command errors. */
       return { executed: false, stage: "handshake_or_execute",
         error: error?.message || "NATIVE_POWERSHELL_EXECUTION_FAILED" };
     } finally {
-      if (!groupId && port) {
-        try { port.disconnect(); } catch {}
-      }
+      /* The global Native Host connection outlives individual commands. */
     }
   }
 
   async function queryTask(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
-      port = runtime.connectNative(HOST_NAME);
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
     } catch (error) {
       return { found: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
     }
@@ -429,7 +506,7 @@
     } catch (error) {
       return { found: false, stage: "handshake_or_query", error: error?.message || "NATIVE_TASK_QUERY_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
@@ -461,7 +538,7 @@
   async function queryTaskResult(runtime, extensionBuild, taskId, timeoutMs = 5000) {
     let port;
     try {
-      port = runtime.connectNative(HOST_NAME);
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
     } catch (error) {
       return { found: false, stage: "connect", error: error?.message || "NATIVE_CONNECT_FAILED" };
     }
@@ -522,7 +599,7 @@
     } catch (error) {
       return { found: false, stage: "handshake_or_query", error: error?.message || "NATIVE_TASK_RESULT_QUERY_FAILED" };
     } finally {
-      try { port.disconnect(); } catch {}
+      
     }
   }
 
@@ -532,7 +609,7 @@
       if (typeof taskId !== "string" || !/^[A-Za-z0-9._-]{8,128}$/.test(taskId)) {
         throw new Error("NATIVE_EXECUTION_RESULT_QUERY_TASK_ID_INVALID");
       }
-      port = runtime.connectNative(HOST_NAME);
+      port = await getSharedPort(runtime, extensionBuild, timeoutMs);
       const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
         supported_versions: [VERSION],
         extension_build: extensionBuild,
@@ -602,7 +679,7 @@
         error: error?.message || "NATIVE_POWERSHELL_RESULT_QUERY_FAILED" };
     } finally {
       if (port) {
-        try { port.disconnect(); } catch {}
+        
       }
     }
   }
@@ -619,7 +696,7 @@
         port = powershellGroupPorts.get(taskGroupId);
         reusedGroupPort = true;
       } else {
-        port = runtime.connectNative(HOST_NAME);
+        port = await getSharedPort(runtime, extensionBuild, timeoutMs);
         const hello = await exchange(port, makeMessage("hello", nextRequestId(), {
           supported_versions: [VERSION], extension_build: extensionBuild,
           requested_capabilities: ["powershell_session_close"]
@@ -639,12 +716,10 @@
         throw new Error("NATIVE_SESSION_CLOSE_ACK_INVALID");
       }
       powershellGroupPorts.delete(taskGroupId);
-      try { port.disconnect(); } catch {}
+      
       return { closed: payload.closed, task_group_id: taskGroupId, reason };
     } catch (error) {
-      if (!reusedGroupPort && port) {
-        try { port.disconnect(); } catch {}
-      }
+      /* Do not tear down the shared Host when one group-close call fails. */
       return { closed: false, stage: "handshake_or_close", error: error?.message || "NATIVE_SESSION_CLOSE_FAILED" };
     }
   }
