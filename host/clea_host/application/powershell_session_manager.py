@@ -685,6 +685,7 @@ class PowerShellSessionManager:
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
                       block_sequence: int | None = None, execution_attempt_id: str | None = None,
+                      on_execution_started: Callable[[], None] | None = None,
                       script: str, working_directory: str, timeout_seconds: int = 30) -> dict:
         group_id = task_group_id if task_group_id is not None else task_id
         if not isinstance(group_id, str) or not 8 <= len(group_id) <= 128:
@@ -733,6 +734,14 @@ class PowerShellSessionManager:
             execution_started = time.monotonic()
             with self._condition:
                 self._active_execution_attempt_id = execution_attempt_id
+            if on_execution_started is not None:
+                try:
+                    on_execution_started()
+                except Exception as exc:
+                    with self._condition:
+                        self._active_execution_attempt_id = None
+                    error_code = getattr(exc, "code", None) or "EXECUTION_PHASE_START_PERSIST_FAILED"
+                    raise PowerShellSessionError(error_code) from exc
             try:
                 result = session.execute(command_script, timeout_seconds)
             except Exception as exc:
