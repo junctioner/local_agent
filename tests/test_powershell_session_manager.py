@@ -502,7 +502,7 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(len(self.created), 1)
         self.assertEqual(len(self.created[0].calls), 2)
 
-    def test_process_error_is_recorded_and_group_sequence_advances_after_restart(self):
+    def test_process_error_is_unknown_and_retires_group_after_restart(self):
         class CrashingSession(FakePowerShellSession):
             def execute(inner_self, script, timeout_seconds):
                 inner_self.calls.append(script)
@@ -520,17 +520,22 @@ class PowerShellSessionManagerTests(unittest.TestCase):
             task_group_id=group, block_sequence=0, script="Write-Output first",
             working_directory=self.temp.name,
         )
-        self.assertEqual(first["status"], "failed")
+        self.assertEqual(first["status"], "unknown")
         self.assertTrue(first["session_restarted"])
+        self.assertTrue(first["session_context_lost"])
+        self.assertTrue(first["queue_release_safe"])
+        self.assertIsNone(first["exit_code"])
         self.assertEqual(first["stderr"], "POWERSHELL_SESSION_NOT_RUNNING")
 
-        second = manager.execute_block(
-            task_group_id=group, block_sequence=1, script="Write-Output second",
-            working_directory=self.temp.name,
-        )
-        self.assertEqual(second["status"], "completed")
+        # A restarted interpreter cannot safely continue the old group's
+        # in-memory context. Later blocks in that group must not be dispatched.
+        with self.assertRaises(PowerShellSessionError) as raised:
+            manager.execute_block(
+                task_group_id=group, block_sequence=1, script="Write-Output second",
+                working_directory=self.temp.name,
+            )
+        self.assertEqual(raised.exception.code, "POWERSHELL_SESSION_CLOSED")
         self.assertEqual(len(created), 2)
-        manager.close_group(group)
         manager.close_all()
 
     def test_failed_command_result_advances_group_sequence_without_restarting_session(self):
