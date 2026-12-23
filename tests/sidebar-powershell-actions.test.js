@@ -37,6 +37,17 @@ test("pre-execution failures keep the current queue item pending for a safe retr
   assert.match(source, /当前脚本已锁定并通过审核/);
 });
 
+
+test("unknown results can leave the queue only after Host proves safe release and user acknowledges", () => {
+  assert.match(source, /host_execution_result\?\.queue_release_safe === true/);
+  assert.match(source, /确认结果未知并继续/);
+  assert.match(source, /queue_disposition: groupId\s*\?\s*"abandoned_unknown_session"/);
+  assert.match(source, /queue_disposition: groupId\s*\?\s*"abandoned_unknown_session"/);
+  assert.match(source, /不会修改执行记录，也不会重放命令/);
+  assert.match(source, /task\.queue_disposition !== "abandoned_unknown_session"/);
+  assert.match(source, /整个任务组已隔离/);
+});
+
 test("unsupported PowerShell attachments cannot be executed from the sidebar", () => {
   assert.match(source, /文件附件暂不支持执行/);
   assert.match(source, /executeButton\.disabled = true/);
