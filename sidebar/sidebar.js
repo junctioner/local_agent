@@ -493,14 +493,14 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     executePowerShellCommandButton.disabled = true;
     skipPowerShellCommandButton.disabled = true;
     try {
-      if (task) {
+      if (task?.status === "pending_confirmation") {
         await sendPowerShellTaskMessage(messageContract.TYPES.TASK_REVIEW, {
           task_id: task.task_id, decision: "skip"
         });
         activePowerShellQueueTask = null;
         if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留，正在加载下一条命令…";
         await load();
-      } else {
+      } else if (!task) {
         if (powershellCommandDraft) {
           powershellCommandDraft.value = "";
           powershellCommandDraft.disabled = false;
@@ -508,6 +508,10 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
         if (executePowerShellCommandButton) executePowerShellCommandButton.disabled = false;
         if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = true;
         if (powershellComposerStatus) powershellComposerStatus.textContent = "已清屏；历史数据仍保留";
+      } else {
+        if (powershellComposerStatus) powershellComposerStatus.textContent =
+          "已清屏；已提交任务未被跳过，仍保留在队首。若结果未知，请使用明确的隔离操作。";
+        await load();
       }
     } catch (error) {
       if (powershellComposerStatus) powershellComposerStatus.textContent = "清屏完成，但当前命令未能从队列跳过 · " + (error?.message || String(error));
