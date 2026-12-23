@@ -291,6 +291,7 @@ const powershellCommandDraft = document.getElementById("powershell-command-draft
 const powershellComposerStatus = document.getElementById("powershell-composer-status");
 const executePowerShellCommandButton = document.getElementById("execute-powershell-command");
 const skipPowerShellCommandButton = document.getElementById("skip-powershell-command");
+const acknowledgeUnknownPowerShellCommandButton = document.getElementById("acknowledge-unknown-powershell-command");
 const powerShellCurrentLabel = document.getElementById("powershell-current-label");
 const powerShellQueuePosition = document.getElementById("powershell-queue-position");
 const powerShellHostStatus = document.getElementById("powershell-host-status");
@@ -337,6 +338,8 @@ function renderPowerShellQueue(tasks) {
   powerShellQueueTasks = tasks.filter(task =>
     task.source_kind === "powershell_code_block" &&
     (task.status === "pending_confirmation" || task.status === "review_approved") &&
+    task.queue_disposition !== "acknowledged_unknown" &&
+    task.queue_disposition !== "abandoned_unknown_session" &&
     !["completed", "failed", "timed_out"].includes(task.host_execution_result?.status)
   );
   const current = powerShellQueueTasks[0] || null;
@@ -376,6 +379,13 @@ function renderPowerShellQueue(tasks) {
   }
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
+  const canAcknowledgeUnknown = current?.execution_result_recovery?.status === "unknown" &&
+    current?.host_execution_result?.status === "unknown" &&
+    current?.host_execution_result?.queue_release_safe === true;
+  if (acknowledgeUnknownPowerShellCommandButton) {
+    acknowledgeUnknownPowerShellCommandButton.hidden = !canAcknowledgeUnknown;
+    acknowledgeUnknownPowerShellCommandButton.disabled = !canAcknowledgeUnknown;
+  }
   if (powershellComposerStatus) {
     const recoveryStatus = current?.execution_result_recovery?.status;
     powershellComposerStatus.textContent = recoveryStatus === "unknown"
@@ -427,6 +437,55 @@ async function recoverPowerShellExecutionResults(tasks) {
     }
   }
 }
+
+acknowledgeUnknownPowerShellCommandButton?.addEventListener("click", async () => {
+  const task = activePowerShellQueueTask;
+  if (!task || task.execution_result_recovery?.status !== "unknown" ||
+      task.host_execution_result?.status !== "unknown" ||
+      task.host_execution_result?.queue_release_safe !== true) return;
+
+  acknowledgeUnknownPowerShellCommandButton.disabled = true;
+  executePowerShellCommandButton.disabled = true;
+  skipPowerShellCommandButton.disabled = true;
+  if (powershellComposerStatus) {
+    powershellComposerStatus.textContent =
+      "正在记录未知结果确认；不会修改执行记录，也不会重放命令…";
+  }
+  try {
+    const stored = await browser.storage.local.get(TASK_STORAGE_KEY);
+    const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? [...stored[TASK_STORAGE_KEY]] : [];
+    const groupId = typeof task.task_group_id === "string" ? task.task_group_id : null;
+    let updated = 0;
+    const next = tasks.map(item => {
+      const matches = groupId
+        ? item.task_group_id === groupId
+        : item.task_id === task.task_id;
+      if (!matches) return item;
+      updated += 1;
+      return {
+        ...item,
+        queue_disposition: groupId
+          ? "abandoned_unknown_session"
+          : "acknowledged_unknown",
+        queue_disposition_at: new Date().toISOString(),
+        queue_disposition_reason: "user_acknowledged_unknown_execution_outcome"
+      };
+    });
+    if (!updated) throw new Error("TASK_NOT_FOUND");
+    await browser.storage.local.set({ [TASK_STORAGE_KEY]: next });
+    activePowerShellQueueTask = null;
+    if (powershellComposerStatus) {
+      powershellComposerStatus.textContent = groupId
+        ? "已确认结果未知；整个任务组已隔离，历史保留且不会重放，正在加载其他任务组…"
+        : "已确认结果未知；当前任务已从待执行队列隔离，历史保留且不会重放…";
+    }
+    await load();
+  } catch (error) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "未知结果确认未能保存；队列保持暂停 · " + (error?.message || String(error));
+    await load();
+  }
+});
 
 executePowerShellCommandButton?.addEventListener("click", async () => {
   let task = activePowerShellQueueTask;
