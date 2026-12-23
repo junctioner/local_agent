@@ -28,19 +28,14 @@ function Invoke-Checked {
 
     Write-Host "> $FilePath $($Arguments -join ' ')"
 
-    # Git and other native tools may write successful status messages to stderr.
-    # Under ErrorActionPreference=Stop PowerShell can turn that stream into a
-    # terminating error before LASTEXITCODE is checked. Use Continue only for
-    # the native invocation; the process exit code remains the success signal.
-    $PreviousErrorActionPreference = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = "Continue"
-        & $FilePath @Arguments
-        $CommandExitCode = $LASTEXITCODE
+    # Native tools (notably Git) may write successful status messages to stderr.
+    # Merge stderr into stdout and print both as ordinary console text so PowerShell
+    # does not surface successful stderr output as NativeCommandError records.
+    # The native process exit code remains the sole success/failure signal.
+    & $FilePath @Arguments 2>&1 | ForEach-Object {
+        Write-Host ([string]$_)
     }
-    finally {
-        $ErrorActionPreference = $PreviousErrorActionPreference
-    }
+    $CommandExitCode = $LASTEXITCODE
 
     if ($CommandExitCode -ne 0) {
         throw "Command failed with exit code $CommandExitCode : $FilePath"
