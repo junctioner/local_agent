@@ -6,7 +6,6 @@ const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const GENERATION_DIAGNOSTICS_KEY = "clea.generationDiagnostics";
 const MAX_DIAGNOSTIC_TABS = 12;
 const MAX_DIAGNOSTIC_SNAPSHOT_BYTES = 96 * 1024;
-const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
 const contract = globalThis.CLEA_MESSAGE_CONTRACT;
@@ -217,9 +216,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
       }
 
       await browser.storage.local.set({
-        [STORAGE_KEY]: records.slice(-MAX_RECORDS),
-        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics.slice(-MAX_RECORDS),
-        [PROTOCOL_OBSERVATION_KEY]: observations.slice(-MAX_RECORDS)
+        [STORAGE_KEY]: records,
+        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics,
+        [PROTOCOL_OBSERVATION_KEY]: observations
       });
 
       // Only an explicitly validated parser outcome may enter task management.
