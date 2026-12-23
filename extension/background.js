@@ -756,6 +756,42 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }).catch(error => contract.failure(message, "TASK_LOOKUP_FAILED", error?.message || "读取任务失败"));
   }
 
+  // 将 PowerShell 输出文本追加到当前 ChatGPT 输入框；不写入任务存储、不自动发送。
+  if (message.type === contract.TYPES.COMPOSER_FILL) {
+    const draft = message.payload?.draft;
+    if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) {
+      return Promise.resolve(contract.failure(message, "DRAFT_INVALID", "填入内容为空或超出长度限制"));
+    }
+    return (async () => {
+      let tabs;
+      try { tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true }); }
+      catch (error) { return contract.failure(message, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页"); }
+      const tab = tabs.find(item => Number.isInteger(item.id) && (() => {
+        try {
+          const url = new URL(item.url || "");
+          return url.protocol === "https:" &&
+            (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com");
+        } catch { return false; }
+      })());
+      if (!tab) return contract.failure(message, "ACTIVE_TAB_NOT_CHATGPT", "请先切换到目标 ChatGPT 对话页面");
+      try {
+        const response = await browser.tabs.sendMessage(tab.id,
+          contract.request(contract.TYPES.CONTENT_DRAFT_INSERT, { draft, append: true }));
+        if (!response?.ok) return contract.failure(message,
+          response?.error?.code || "DRAFT_INSERT_FAILED",
+          response?.error?.message || "未能将内容填入 ChatGPT 输入框");
+        return contract.success(message, {
+          inserted: true, appended: true, sent: false,
+          character_count: response.data?.character_count || draft.length
+        });
+      } catch (error) {
+        return contract.failure(message, "CONTENT_RECEIVER_UNAVAILABLE",
+          "ChatGPT 页面接收端不可用；请刷新 ChatGPT 页面后重试。",
+          { cause: error?.message || "tabs.sendMessage failed" });
+      }
+    })();
+  }
+
   // 将可用结果整理为草稿并写入 ChatGPT 空输入框；不自动发送、不执行任务。
   if (message.type === contract.TYPES.DRAFT_PREPARE) {
     const taskId = message.payload?.task_id;
