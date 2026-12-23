@@ -768,7 +768,17 @@ class PowerShellSessionManager:
                     self._active_execution_attempt_id = None
                     self._blocks_executed += 1
                     if task_group_id is not None:
-                        self._group_sequences[group_id] = block_sequence + 1
+                        # The interpreter was replaced, so the group's in-memory
+                        # PowerShell context no longer exists. Retire the whole
+                        # group; later blocks must be re-submitted as a new group.
+                        self._closed_groups.add(group_id)
+                        self._group_sequences.pop(group_id, None)
+                        self._waiting_groups = [
+                            item for item in self._waiting_groups if item != group_id
+                        ]
+                        if self._active_group == group_id:
+                            self._active_group = None
+                        self._condition.notify_all()
                     session_restarted = self._session is not None
                     result = {
                         "status": "unknown", "exit_code": None,
