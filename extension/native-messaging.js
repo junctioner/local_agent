@@ -763,7 +763,7 @@
       const result = data.result;
       const expectedKeys = [
         "attempt_id", "duration_ms", "execution_enabled", "execution_intent_id",
-        "execution_verified", "exit_code", "finished_at_utc", "outcome_unknown",
+        "execution_verified", "exit_code", "finished_at_utc", "outcome_unknown", "queue_release_safe",
         "permit_kind", "request_revision", "review_authorization_record_id",
         "script_sha256", "started_at_utc", "status", "stderr", "stdout",
         "task_digest", "task_id"
@@ -778,6 +778,8 @@
           !/^[a-f0-9]{64}$/.test(result.script_sha256 || "") ||
           !["running", "completed", "failed", "timed_out", "unknown"].includes(result.status) ||
           typeof result.outcome_unknown !== "boolean" ||
+          typeof result.queue_release_safe !== "boolean" ||
+          (result.status !== "unknown" && result.queue_release_safe) ||
           (result.exit_code !== null && !Number.isInteger(result.exit_code)) ||
           typeof result.stdout !== "string" || result.stdout.length > 32768 ||
           typeof result.stderr !== "string" || result.stderr.length > 32768 ||
