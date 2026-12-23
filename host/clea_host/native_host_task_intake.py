@@ -447,7 +447,7 @@ class NativeHostTaskIntakeRuntime:
                           a.authorization_record_id, a.task_digest, a.script_sha256,
                           a.permit_kind, a.status, a.exit_code, a.stdout, a.stderr,
                           a.started_at_utc, a.finished_at_utc, a.duration_ms,
-                          a.host_pid, a.host_creation_time, a.execution_phase
+                          a.host_pid, a.host_creation_time, a.execution_phase, a.queue_release_safe
                    FROM development_execution_attempts a
                    JOIN tasks t ON t.task_id=a.task_id
                    JOIN task_revisions r ON r.task_id=a.task_id
@@ -462,7 +462,9 @@ class NativeHostTaskIntakeRuntime:
 
         duration_ms = row["duration_ms"]
         outcome_unknown = False
+        safe_to_advance = bool(row["queue_release_safe"])
         if row["status"] == "running":
+            import os
             from .application.powershell_session_manager import _process_is_alive
             owner_pid = row["host_pid"]
             owner_creation_time = row["host_creation_time"]
@@ -483,6 +485,12 @@ class NativeHostTaskIntakeRuntime:
             # boundary has not been durably crossed. Never infer it is running.
             phase_running = row["execution_phase"] == "running"
             outcome_unknown = not (phase_running and host_alive and active_attempt)
+            # Windows PowerShell children are contained by a kill-on-close Job
+            # Object. A dead owning Host proves its child session was reaped.
+            safe_to_advance = safe_to_advance or bool(
+                os.name == "nt" and owner_pid is not None
+                and not host_alive and not active_attempt
+            )
         reported_status = "unknown" if outcome_unknown else row["status"]
 
         result = {
@@ -495,6 +503,7 @@ class NativeHostTaskIntakeRuntime:
             "script_sha256": row["script_sha256"],
             "status": reported_status,
             "outcome_unknown": outcome_unknown,
+            "queue_release_safe": bool(outcome_unknown and safe_to_advance),
             "exit_code": None if outcome_unknown else row["exit_code"],
             "stdout": (row["stdout"] or "")[-32 * 1024:],
             "stderr": (row["stderr"] or "")[-32 * 1024:],
