@@ -11,6 +11,8 @@
   const retryAttempts = new Map();
   const exhaustedHashes = new Map();
   const retryDelays = [500, 1500, 3000];
+  const STABILITY_DELAY_MS = 500;
+  const stabilityTimers = new Map();
   let scanQueued = false;
 
   // WP05 diagnostics are observation-only. They never influence response status,
@@ -281,12 +283,17 @@
     return undefined;
   });
 
-  function publish(element) {
-    if (!(element instanceof Element) || !element.matches(SELECTORS.message)) return;
+  function clearStabilityTimer(responseId) {
+    const pending = stabilityTimers.get(responseId);
+    if (!pending) return;
+    window.clearTimeout(pending.timerId);
+    stabilityTimers.delete(responseId);
+  }
 
-    const record = globalThis.CLEA_READ_MESSAGE(element);
-    const fingerprint = record ? record.content_hash + ":" + record.status : null;
-    if (!record || !record.content.length ||
+  function publishStable(record, fingerprint) {
+    if (!record || record.status !== "observed" ||
+        !record.response_id || !record.content?.length ||
+        record.content_hash + ":observed" !== fingerprint ||
         acknowledgedHashes.get(record.response_id) === fingerprint ||
         exhaustedHashes.get(record.response_id) === fingerprint ||
         inFlightResponses.has(record.response_id) ||
@@ -322,10 +329,54 @@
       }
     }).finally(() => {
       inFlightResponses.delete(record.response_id);
-      // If the message changed while the previous upsert was in flight,
-      // scan again so the newest version is sent after this acknowledgement.
       scheduleScan();
     });
+  }
+
+  function publish(element) {
+    if (!(element instanceof Element) || !element.matches(SELECTORS.message)) return;
+
+    const record = globalThis.CLEA_READ_MESSAGE(element);
+    if (!record?.response_id) return;
+
+    // The quiet window is only a capture/debounce mechanism. It is not
+    // completion evidence and never changes the response completion state.
+    if (record.status !== "observed" || !record.content?.length ||
+        typeof record.content_hash !== "string" || !record.content_hash) {
+      clearStabilityTimer(record.response_id);
+      return;
+    }
+
+    const fingerprint = record.content_hash + ":observed";
+    if (acknowledgedHashes.get(record.response_id) === fingerprint ||
+        exhaustedHashes.get(record.response_id) === fingerprint ||
+        inFlightResponses.has(record.response_id) ||
+        retryScheduled.has(record.response_id)) {
+      clearStabilityTimer(record.response_id);
+      return;
+    }
+
+    const pending = stabilityTimers.get(record.response_id);
+    if (pending?.fingerprint === fingerprint) return;
+    clearStabilityTimer(record.response_id);
+
+    const timerId = window.setTimeout(() => {
+      const current = stabilityTimers.get(record.response_id);
+      if (!current || current.fingerprint !== fingerprint) return;
+      stabilityTimers.delete(record.response_id);
+
+      // Re-read after the quiet window; never publish a stale snapshot.
+      const latest = globalThis.CLEA_READ_MESSAGE(element);
+      if (latest?.status !== "observed" ||
+          latest.response_id !== record.response_id ||
+          latest.content_hash !== record.content_hash ||
+          !latest.content?.length) {
+        scheduleScan();
+        return;
+      }
+      publishStable(latest, fingerprint);
+    }, STABILITY_DELAY_MS);
+    stabilityTimers.set(record.response_id, { fingerprint, timerId });
   }
 
   function scan(root = document) {
