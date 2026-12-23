@@ -502,7 +502,7 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(len(self.created), 1)
         self.assertEqual(len(self.created[0].calls), 2)
 
-    def test_process_error_is_recorded_and_group_sequence_advances_after_restart(self):
+    def test_post_dispatch_process_error_is_unknown_and_group_sequence_advances(self):
         class CrashingSession(FakePowerShellSession):
             def execute(inner_self, script, timeout_seconds):
                 inner_self.calls.append(script)
@@ -516,13 +516,13 @@ class PowerShellSessionManagerTests(unittest.TestCase):
 
         manager = PowerShellSessionManager(session_factory=factory)
         group = "clea-ps-group-process-error-12345678"
-        first = manager.execute_block(
-            task_group_id=group, block_sequence=0, script="Write-Output first",
-            working_directory=self.temp.name,
-        )
-        self.assertEqual(first["status"], "failed")
-        self.assertTrue(first["session_restarted"])
-        self.assertEqual(first["stderr"], "POWERSHELL_SESSION_NOT_RUNNING")
+        with self.assertRaises(PowerShellSessionError) as raised:
+            manager.execute_block(
+                task_group_id=group, block_sequence=0, script="Write-Output first",
+                working_directory=self.temp.name,
+            )
+        self.assertEqual(raised.exception.code, "POWERSHELL_EXECUTION_OUTCOME_UNKNOWN")
+        self.assertIsNone(manager.snapshot()[0]["active_execution_attempt_id"])
 
         second = manager.execute_block(
             task_group_id=group, block_sequence=1, script="Write-Output second",
