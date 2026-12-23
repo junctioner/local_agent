@@ -323,6 +323,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertTrue(queried["result"]["outcome_unknown"])
         self.assertIsNone(queried["result"]["exit_code"])
         self.assertFalse(queried["result"]["execution_verified"])
+        self.assertTrue(queried["result"]["queue_release_safe"])
 
     def test_running_attempt_owned_by_live_host_without_matching_session_attempt_is_unknown(self):
         self.service(lambda *args: self.fail("runner must not execute"))
@@ -440,6 +441,47 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertTrue(queried["result"]["outcome_unknown"])
         self.assertFalse(queried["result"]["execution_verified"])
 
+
+
+    def test_dispatched_session_failure_remains_unknown_and_can_release_queue(self):
+        class UnknownSessionManager:
+            def execute_block(self, **kwargs):
+                kwargs["on_execution_started"]()
+                return {
+                    "status": "unknown", "exit_code": None,
+                    "stdout": "", "stderr": "POWERSHELL_SESSION_EXECUTION_FAILED",
+                    "duration_ms": 12, "session_alive": True,
+                    "session_restarted": True, "session_context_lost": True,
+                    "queue_release_safe": True, "session_scope": "global",
+                }
+
+        service = DevelopmentPowerShellExecutionService(
+            uow_factory=self.runtime._write_uow_factory,
+            runner=lambda *args: self.fail("session manager path must be used"),
+            session_manager=UnknownSessionManager(),
+        )
+        result = service.execute(**self.request())
+        self.assertEqual(result["status"], "unknown")
+        self.assertTrue(result["outcome_unknown"])
+        self.assertTrue(result["queue_release_safe"])
+        self.assertFalse(result["execution_verified"])
+
+        with self.runtime._read_uow_factory() as uow:
+            row = uow.connection.execute(
+                "SELECT status, execution_phase, queue_release_safe "
+                "FROM development_execution_attempts"
+            ).fetchone()
+        self.assertEqual(
+            (row["status"], row["execution_phase"], row["queue_release_safe"]),
+            ("running", "running", 1),
+        )
+
+        queried = self.runtime.get_development_powershell_execution_result(
+            self.task["task_id"]
+        )
+        self.assertEqual(queried["result"]["status"], "unknown")
+        self.assertTrue(queried["result"]["queue_release_safe"])
+        self.assertFalse(queried["result"]["execution_verified"])
 
 if __name__ == "__main__":
     unittest.main()
