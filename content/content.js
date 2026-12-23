@@ -13,6 +13,102 @@
   const retryDelays = [500, 1500, 3000];
   let scanQueued = false;
 
+  // WP05 diagnostics are observation-only. They never influence response status,
+  // protocol parsing, task creation, policy decisions, or execution authorization.
+  const diagnosticStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
+  const generationState = globalThis.CLEA_CHATGPT_GENERATION_STATE;
+  const generationTracker = generationState?.createTracker?.();
+  const diagnosticFingerprints = new Map();
+
+  function diagnosticElement(element) {
+    if (!element) return null;
+    const attributes = {};
+    for (const name of ["data-testid", "data-dil-response", "data-dil-message-id", "role", "type", "aria-busy", "aria-live"]) {
+      const value = element.getAttribute?.(name);
+      if (value !== null && value !== undefined) attributes[name] = String(value).slice(0, 160);
+    }
+    return { tag: String(element.tagName || "UNKNOWN").slice(0, 24), attributes };
+  }
+
+  function recordDiagnostic(eventKind, source, response, scope, change = {}) {
+    try {
+      diagnosticStore?.record({
+        response_id: response?.response_id || null,
+        conversation_id: response?.conversation_id || null,
+        content_hash: response?.content_hash || null,
+        event_kind: eventKind,
+        source,
+        scope,
+        change
+      });
+    } catch (error) {
+      // Diagnostics must never interrupt normal response capture.
+      console.debug("CLEA diagnostic observation skipped", error?.message || String(error));
+    }
+  }
+
+  function observeGenerationState(source = "mutation_observer") {
+    if (!generationTracker) return;
+    try {
+      const observation = generationTracker.observe(document);
+      const inspection = generationState.inspect(document);
+      const change = {
+        previous_state: observation.previous_state,
+        current_state: observation.current_state,
+        stop_button_present: observation.evidence.stop_button_present,
+        voice_button_present: observation.evidence.voice_button_present,
+        control_count: inspection.composer_diagnostic.stop_button.match_count +
+          inspection.composer_diagnostic.voice_start_button.match_count
+      };
+      if (observation.first_observation) {
+        recordDiagnostic("chatgpt_generation_state_snapshot", source, null,
+          { relation: "page", depth: 0, element: null }, change);
+      } else if (observation.changed) {
+        recordDiagnostic("chatgpt_generation_state_changed", source, null,
+          { relation: "page", depth: 0, element: null }, change);
+      }
+    } catch (error) {
+      console.debug("CLEA generation-state observation skipped", error?.message || String(error));
+    }
+  }
+
+  function observeResponse(element, source = "mutation_observer", mutation = null) {
+    if (!(element instanceof Element) || !element.matches(SELECTORS.assistantMessage)) return;
+    try {
+      const response = globalThis.CLEA_READ_MESSAGE(element);
+      if (!response) return;
+      const scope = {
+        relation: "response",
+        depth: 0,
+        element: diagnosticElement(element)
+      };
+      const previousHash = diagnosticFingerprints.get(response.response_id);
+      if (previousHash === undefined) {
+        recordDiagnostic("initial_snapshot", "initial_snapshot", response, scope, {});
+      } else if (previousHash !== response.content_hash) {
+        recordDiagnostic("response_content_fingerprint_changed", source, response, scope, {});
+      }
+      diagnosticFingerprints.set(response.response_id, response.content_hash);
+      if (mutation?.type === "childList") {
+        recordDiagnostic("dom_child_list_changed", source, response, scope, {
+          added_element_count: mutation.addedNodes?.length || 0,
+          removed_element_count: mutation.removedNodes?.length || 0
+        });
+      } else if (mutation?.type === "attributes") {
+        const name = mutation.attributeName;
+        if (name) {
+          recordDiagnostic("dom_attribute_changed", source, response, scope, {
+            attribute_name: name,
+            old_value: mutation.oldValue ?? null,
+            new_value: element.getAttribute(name)
+          });
+        }
+      }
+    } catch (error) {
+      console.debug("CLEA response diagnostic skipped", error?.message || String(error));
+    }
+  }
+
   function composerText(element) {
     return "value" in element && typeof element.value === "string"
       ? element.value
@@ -144,6 +240,11 @@
   }
 
   scan();
+  recordDiagnostic("observer_attached", "lifecycle", null,
+    { relation: "page", depth: 0, element: null }, {});
+  observeGenerationState("initial_snapshot");
+  document.querySelectorAll(SELECTORS.assistantMessage).forEach(element =>
+    observeResponse(element, "initial_snapshot"));
 
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
@@ -152,9 +253,15 @@
         : mutation.target.parentElement;
       const message = target?.closest(SELECTORS.message);
       if (message) publish(message);
+      const assistantResponse = target?.closest(SELECTORS.assistantMessage);
+      if (assistantResponse) observeResponse(assistantResponse, "mutation_observer", mutation);
 
       for (const node of mutation.addedNodes) {
-        if (node instanceof Element) scan(node);
+        if (node instanceof Element) {
+          scan(node);
+          if (node.matches(SELECTORS.assistantMessage)) observeResponse(node);
+          node.querySelectorAll?.(SELECTORS.assistantMessage).forEach(element => observeResponse(element));
+        }
       }
     }
     scheduleScan();
@@ -163,6 +270,15 @@
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
-    characterData: true
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: [
+      "data-testid", "data-state", "data-status", "data-is-streaming",
+      "data-dil-response", "data-dil-message-id", "aria-busy", "aria-live",
+      "aria-label", "aria-disabled", "disabled", "role", "type"
+    ]
   });
+  // Page-level controls are not response-bound; retain them as separate observations.
+  observeGenerationState("mutation_observer");
 })();
