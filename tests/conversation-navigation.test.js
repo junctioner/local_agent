@@ -68,6 +68,19 @@ test("navigation uses the same append-only composer fill route as the existing F
   const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");
   const navigationHandler = sidebar.slice(sidebar.indexOf("async function runConversationNavigation"));
   assert.match(navigationHandler, /browser\.runtime\.sendMessage\(messageContract\.request\(/);
-  assert.match(navigationHandler, /messageContract\.TYPES\.COMPOSER_FILL, \{ draft \}/);
+  assert.match(navigationHandler, /messageContract\.TYPES\.COMPOSER_FILL, \{ draft, tab_id: tab\.id \}/);
   assert.doesNotMatch(navigationHandler, /messageContract\.TYPES\.CONTENT_DRAFT_INSERT/);
+});
+
+
+test("background composer fill honors the originating tab id for navigation drafts", () => {
+  const background = readFileSync(new URL("../extension/background.js", import.meta.url), "utf8");
+  const handler = background.slice(
+    background.indexOf('if (message.type === contract.TYPES.COMPOSER_FILL)'),
+    background.indexOf('if (message.type === contract.TYPES.DRAFT_PREPARE)')
+  );
+  assert.match(handler, /message\.payload\?\.tab_id/);
+  assert.match(handler, /browser\.tabs\.get\(requestedTabId\)/);
+  assert.match(handler, /browser\.tabs\.sendMessage\(tab\.id/);
+  assert.match(handler, /append: true/);
 });
