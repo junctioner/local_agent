@@ -106,7 +106,7 @@ test("timed-out submitted execution exposes a result-query action without replay
 });
 
 test("PowerShell execution output can fill selected text or the full result into ChatGPT without sending", () => {
-  assert.match(source, /className = "powershell-fill-result"/);
+  assert.match(source, /className = "action-button powershell-fill-result"/);
   assert.match(source, /selection\.toString\(\)/);
   assert.match(source, /outputNode\.contains\(anchor\)/);
   assert.match(source, /selectedText\.length \? selectedText : displayedOutput/);
