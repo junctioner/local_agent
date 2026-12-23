@@ -756,8 +756,8 @@ class PowerShellSessionManager:
                 with self._condition:
                     self._active_execution_attempt_id = None
                 # The command was dispatched but no trustworthy completion
-                # result exists. Replace the interpreter, record this attempt
-                # as failed, advance the group sequence, and never replay it.
+                # result exists. Replace the interpreter and preserve UNKNOWN;
+                # never convert uncertainty into a failed/completed assertion.
                 try:
                     self._restart_session(working_directory)
                 except PowerShellSessionError as restart_error:
@@ -769,12 +769,15 @@ class PowerShellSessionManager:
                     self._blocks_executed += 1
                     if task_group_id is not None:
                         self._group_sequences[group_id] = block_sequence + 1
+                    session_restarted = self._session is not None
                     result = {
-                        "status": "failed", "exit_code": 1,
+                        "status": "unknown", "exit_code": None,
                         "stdout": "", "stderr": error_code,
                         "duration_ms": int((time.monotonic() - execution_started) * 1000),
-                        "session_alive": self._session is not None,
-                        "session_restarted": self._session is not None,
+                        "session_alive": session_restarted,
+                        "session_restarted": session_restarted,
+                        "session_context_lost": session_restarted,
+                        "queue_release_safe": session_restarted,
                         ("task_group_id" if task_group_id is not None else "task_id"): group_id,
                         "session_reused": self._blocks_executed > 1,
                         "blocks_executed": self._blocks_executed,
