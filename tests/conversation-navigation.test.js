@@ -57,3 +57,9 @@ test("navigation draft follows the active ChatGPT tab rather than the most recen
   assert.match(draft, /当前活动标签页/);
   assert.doesNotMatch(draft, /最近采集的其他标签页/);
 });
+
+test("sidebar navigation buttons exist before sidebar.js registers their click handlers", () => {
+  const html = readFileSync(new URL("../sidebar/sidebar.html", import.meta.url), "utf8");
+  assert.ok(html.indexOf('id="navigation-next"') < html.indexOf('src="sidebar.js"'));
+  assert.ok(html.indexOf('id="navigation-continue"') < html.indexOf('src="sidebar.js"'));
+});
