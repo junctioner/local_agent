@@ -1,6 +1,8 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
+const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const GENERATION_DIAGNOSTICS_KEY = "clea.generationDiagnostics";
 const MAX_DIAGNOSTIC_TABS = 12;
 const MAX_DIAGNOSTIC_SNAPSHOT_BYTES = 96 * 1024;
@@ -157,23 +159,76 @@ browser.runtime.onMessage.addListener((message, sender) => {
     }
 
     const operation = writeQueue.then(async () => {
-      const stored = await browser.storage.local.get(STORAGE_KEY);
+      const stored = await browser.storage.local.get([
+        STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY,
+        PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY
+      ]);
+      const diagnostic = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE_DETAILED?.(record) || {
+        outcome: "unavailable",
+        code: "PARSER_UNAVAILABLE",
+        reason: "协议解析器未加载"
+      };
+      const checkedAt = new Date().toISOString();
+      const diagnosticRecord = {
+        response_id: record.response_id,
+        role: record.role,
+        completion_status: record.completion_status || "unknown",
+        outcome: diagnostic.outcome,
+        code: diagnostic.code,
+        reason: diagnostic.reason,
+        task_id: diagnostic.candidate?.task_id || diagnostic.observation?.task_id || null,
+        title: diagnostic.candidate?.title || diagnostic.observation?.title || null,
+        checked_at: checkedAt
+      };
+
       const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
+      const enrichedRecord = { ...record, protocol_diagnostic: diagnosticRecord };
       const index = records.findIndex(item => item.response_id === record.response_id);
-      if (index >= 0) records[index] = { ...records[index], ...record };
-      else records.push(record);
+      if (index >= 0) records[index] = { ...records[index], ...enrichedRecord };
+      else records.push(enrichedRecord);
       records.sort((a, b) =>
         String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
-      await browser.storage.local.set({ [STORAGE_KEY]: records.slice(-MAX_RECORDS) });
 
-      // Parsing and task bookkeeping remain capture-only: no Native Host or executor calls.
-      const candidates = globalThis.CLEA_PROTOCOL_PARSE_RESPONSE?.(record) || [];
-      const taskStore = await browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+      const diagnostics = Array.isArray(stored[PROTOCOL_DIAGNOSTIC_KEY])
+        ? stored[PROTOCOL_DIAGNOSTIC_KEY] : [];
+      const diagnosticIndex = diagnostics.findIndex(item => item.response_id === record.response_id);
+      if (diagnosticIndex >= 0) diagnostics[diagnosticIndex] = diagnosticRecord;
+      else diagnostics.push(diagnosticRecord);
+
+      const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY])
+        ? stored[PROTOCOL_OBSERVATION_KEY] : [];
+      const observationIndex = observations.findIndex(item => item.response_id === record.response_id);
+      if (diagnostic.outcome === "pending_confirmation" && diagnostic.observation) {
+        const observation = {
+          response_id: record.response_id,
+          role: record.role,
+          completion_status: record.completion_status || "unconfirmed",
+          outcome: diagnostic.outcome,
+          code: diagnostic.code,
+          reason: diagnostic.reason,
+          task_id: diagnostic.observation.task_id,
+          title: diagnostic.observation.title,
+          checked_at: checkedAt
+        };
+        if (observationIndex >= 0) observations[observationIndex] = observation;
+        else observations.push(observation);
+      } else if (observationIndex >= 0) {
+        observations.splice(observationIndex, 1);
+      }
+
+      await browser.storage.local.set({
+        [STORAGE_KEY]: records.slice(-MAX_RECORDS),
+        [PROTOCOL_DIAGNOSTIC_KEY]: diagnostics.slice(-MAX_RECORDS),
+        [PROTOCOL_OBSERVATION_KEY]: observations.slice(-MAX_RECORDS)
+      });
+
+      // Only an explicitly validated parser outcome may enter task management.
+      const candidates = diagnostic.outcome === "validated" ? [diagnostic.candidate] : [];
       const result = globalThis.CLEA_TASK_UPSERT_CANDIDATES?.(
-        taskStore[TASK_STORAGE_KEY] || [],
-        taskStore[TASK_CONFLICT_KEY] || [],
+        stored[TASK_STORAGE_KEY] || [],
+        stored[TASK_CONFLICT_KEY] || [],
         candidates,
-        record
+        enrichedRecord
       );
       if (result) {
         if (typeof globalThis.CLEA_POLICY_APPLY_TO_TASKS !== "function") {
@@ -185,7 +240,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
           [TASK_CONFLICT_KEY]: result.conflicts
         });
       }
-    });
+    });;
 
     // Keep the queue usable after an individual write fails, while returning that failure to its sender.
     writeQueue = operation.catch(error => {
