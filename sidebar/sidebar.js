@@ -727,6 +727,69 @@ document.getElementById("clear-protocol-results")?.addEventListener("click", () 
 document.getElementById("clear-protocol-logs")?.addEventListener("click", () =>
   clearLocalCollections([PROTOCOL_DIAGNOSTIC_KEY], "确定清空协议识别运行日志？", document.getElementById("clear-protocol-logs-status")));
 
+
+async function runConversationNavigation(mode) {
+  const nextButton = document.getElementById("navigation-next");
+  const continueButton = document.getElementById("navigation-continue");
+  const status = document.getElementById("navigation-status");
+  const buttons = [nextButton, continueButton].filter(Boolean);
+  if (!messageContract || typeof globalThis.CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT !== "function") {
+    if (status) status.textContent = "对话导航模块未加载";
+    return;
+  }
+
+  buttons.forEach(button => { button.disabled = true; });
+  if (status) status.textContent = "正在读取当前对话…";
+  try {
+    const tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+    const tab = tabs.find(item => {
+      try {
+        const url = new URL(item.url || "");
+        return Number.isInteger(item.id) && url.protocol === "https:" &&
+          ["chatgpt.com", "chat.openai.com"].includes(url.hostname);
+      } catch { return false; }
+    });
+    if (!tab) throw new Error("请先切换到 ChatGPT 对话页面");
+
+    const activeUrl = new URL(tab.url);
+    const match = activeUrl.pathname.match(/\/c\/([^/]+)/);
+    const conversationId = match?.[1] || null;
+    if (!conversationId) throw new Error("无法识别当前 ChatGPT 对话，请打开具体对话后重试");
+
+    const stored = await browser.storage.local.get(STORAGE_KEY);
+    const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
+    const draft = globalThis.CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT(
+      records, mode, conversationId
+    );
+    if (!draft) throw new Error("当前对话尚无足够的已捕获内容，请等待 CLEA 完成采集");
+
+    const response = await browser.tabs.sendMessage(tab.id, messageContract.request(
+      messageContract.TYPES.CONTENT_DRAFT_INSERT, { draft }
+    ));
+    if (!response?.ok) {
+      const code = response?.error?.code || "DRAFT_INSERT_FAILED";
+      if (code === "COMPOSER_NOT_EMPTY") {
+        throw new Error("ChatGPT 输入框已有内容，未覆盖原文");
+      }
+      if (code === "CONTENT_RECEIVER_UNAVAILABLE") {
+        throw new Error("ChatGPT 页面接收端不可用，请刷新页面后重试");
+      }
+      throw new Error(response?.error?.message || code);
+    }
+    if (status) status.textContent = (mode === "next" ? "下一步" : "继续") +
+      "草稿已填入输入框（未发送）";
+  } catch (error) {
+    if (status) status.textContent = error?.message || String(error);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+document.getElementById("navigation-next")?.addEventListener("click", () =>
+  runConversationNavigation("next"));
+document.getElementById("navigation-continue")?.addEventListener("click", () =>
+  runConversationNavigation("continue"));
+
 load();
 loadGenerationDiagnostics();
 checkInternalConnections();
