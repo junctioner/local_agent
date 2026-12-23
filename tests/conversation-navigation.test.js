@@ -73,7 +73,7 @@ test("navigation uses the same append-only composer fill route as the existing F
 });
 
 
-test("background composer fill honors the originating tab id for navigation drafts", () => {
+test("composer insertion failures expose their concrete diagnostic code", () => {\n  const content = readFileSync(new URL("../content/content.js", import.meta.url), "utf8");\n  const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");\n  assert.match(content, /草稿未能写入输入框（\\$\\{result\\.code\\}）；未发送消息/);\n  assert.match(sidebar, /草稿未能写入输入框（\\$\\{code\\}）；未发送消息/);\n});\n\ntest("background composer fill honors the originating tab id for navigation drafts", () => {
   const background = readFileSync(new URL("../extension/background.js", import.meta.url), "utf8");
   const handler = background.slice(
     background.indexOf('if (message.type === contract.TYPES.COMPOSER_FILL)'),
