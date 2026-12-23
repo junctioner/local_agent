@@ -685,6 +685,7 @@ class PowerShellSessionManager:
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
                       block_sequence: int | None = None, execution_attempt_id: str | None = None,
+                      on_execution_started: Callable[[], None] | None = None,
                       script: str, working_directory: str, timeout_seconds: int = 30) -> dict:
         group_id = task_group_id if task_group_id is not None else task_id
         if not isinstance(group_id, str) or not 8 <= len(group_id) <= 128:
@@ -733,6 +734,22 @@ class PowerShellSessionManager:
             execution_started = time.monotonic()
             with self._condition:
                 self._active_execution_attempt_id = execution_attempt_id
+            if on_execution_started is not None:
+                try:
+                    on_execution_started()
+                except Exception as exc:
+                    with self._condition:
+                        self._active_execution_attempt_id = None
+                        # The script was not dispatched, but this queue item
+                        # has been consumed. Advance/release scheduling state
+                        # without restarting or replacing the shared session.
+                        if task_group_id is not None:
+                            self._group_sequences[group_id] = block_sequence + 1
+                        elif self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
+                    error_code = getattr(exc, "code", None) or "EXECUTION_PHASE_START_PERSIST_FAILED"
+                    raise PowerShellSessionError(error_code) from exc
             try:
                 result = session.execute(command_script, timeout_seconds)
             except Exception as exc:

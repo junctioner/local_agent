@@ -58,12 +58,19 @@ class DevelopmentPowerShellExecutionService:
                     finished_at_utc TEXT,
                     duration_ms INTEGER,
                     host_pid INTEGER,
-                    host_creation_time INTEGER
+                    host_creation_time INTEGER,
+                    execution_phase TEXT NOT NULL DEFAULT 'running' CHECK (execution_phase IN ('starting','running','finished'))
                 ) STRICT
             """)
             columns = {row["name"] for row in uow.connection.execute(
                 "PRAGMA table_info(development_execution_attempts)"
             ).fetchall()}
+            if "execution_phase" not in columns:
+                # Historical rows predate phase tracking; preserve their legacy
+                # running interpretation and let Host/session correlation decide.
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN execution_phase TEXT NOT NULL DEFAULT 'running'"
+                )
             if "duration_ms" not in columns:
                 uow.connection.execute(
                     "ALTER TABLE development_execution_attempts ADD COLUMN duration_ms INTEGER"
@@ -244,15 +251,29 @@ class DevelopmentPowerShellExecutionService:
                 """INSERT INTO development_execution_attempts
                    (attempt_id,task_id,request_revision,execution_intent_id,
                     authorization_record_id,task_digest,script_sha256,permit_kind,
-                    status,started_at_utc,host_pid,host_creation_time)
-                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
+                    status,started_at_utc,host_pid,host_creation_time,execution_phase)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?,'starting')""",
                 (attempt_id, task_id, request_revision, execution_intent_id,
                  review_authorization_record_id, task_digest, script_sha256, now,
                  os.getpid(), self._host_process_creation_time())
             )
             uow.commit()
 
-        # Execution occurs only after the one-shot permit has been durably consumed.
+        # The permit is consumed before execution, but the attempt remains
+        # STARTING until the session manager confirms the execution boundary.
+        def mark_execution_started() -> None:
+            with self._uow_factory() as phase_uow:
+                cursor = phase_uow.connection.execute(
+                    """UPDATE development_execution_attempts
+                       SET execution_phase='running'
+                       WHERE attempt_id=? AND status='running'
+                         AND execution_phase='starting'""",
+                    (attempt_id,),
+                )
+                if cursor.rowcount != 1:
+                    raise PowerShellExecutionError("EXECUTION_PHASE_START_PERSIST_FAILED")
+                phase_uow.commit()
+
         try:
             if self._session_manager is not None:
                 try:
@@ -261,6 +282,7 @@ class DevelopmentPowerShellExecutionService:
                             task_group_id=session_context["task_group_id"],
                             block_sequence=session_context["block_sequence"],
                             execution_attempt_id=attempt_id,
+                            on_execution_started=mark_execution_started,
                             script=script, working_directory=working_directory,
                             timeout_seconds=timeout_seconds,
                         )
@@ -269,6 +291,7 @@ class DevelopmentPowerShellExecutionService:
                         # interpreter; task_id is only a one-command queue unit.
                         result = self._session_manager.execute_block(
                             task_id=task_id, execution_attempt_id=attempt_id,
+                            on_execution_started=mark_execution_started,
                             script=script, working_directory=working_directory,
                             timeout_seconds=timeout_seconds,
                         )
@@ -278,6 +301,7 @@ class DevelopmentPowerShellExecutionService:
             else:
                 # Injectable one-shot runner remains a test seam only. The
                 # Native Host production runtime always supplies the manager.
+                mark_execution_started()
                 result = self._runner(script, timeout_seconds, working_directory)
         except PowerShellExecutionError:
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
@@ -305,7 +329,7 @@ class DevelopmentPowerShellExecutionService:
         with self._uow_factory() as uow:
             uow.connection.execute(
                 """UPDATE development_execution_attempts
-                   SET status=?,exit_code=?,stdout=?,stderr=?,finished_at_utc=?,duration_ms=?
+                   SET status=?,execution_phase='finished',exit_code=?,stdout=?,stderr=?,finished_at_utc=?,duration_ms=?
                    WHERE attempt_id=? AND status='running'""",
                 (status, exit_code, stdout[-MAX_OUTPUT_CHARS:],
                  stderr[-MAX_OUTPUT_CHARS:], finished, duration_ms, attempt_id)

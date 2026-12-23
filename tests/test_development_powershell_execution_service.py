@@ -396,5 +396,50 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertEqual(queried["result"]["stdout"], "partial output")
 
 
+    def test_attempt_phase_is_running_only_inside_runner_and_finished_afterward(self):
+        observed = []
+
+        def runner(script, timeout, working_directory):
+            with self.runtime._read_uow_factory() as uow:
+                row = uow.connection.execute(
+                    "SELECT status, execution_phase FROM development_execution_attempts"
+                ).fetchone()
+            observed.append((row["status"], row["execution_phase"]))
+            return {"status": "completed", "exit_code": 0, "stdout": "ok",
+                    "stderr": "", "duration_ms": 1}
+
+        result = self.service(runner).execute(**self.request())
+        self.assertEqual(observed, [("running", "running")])
+        self.assertEqual(result["status"], "completed")
+        with self.runtime._read_uow_factory() as uow:
+            row = uow.connection.execute(
+                "SELECT status, execution_phase FROM development_execution_attempts"
+            ).fetchone()
+        self.assertEqual((row["status"], row["execution_phase"]), ("completed", "finished"))
+
+    def test_starting_attempt_is_reported_unknown_even_when_host_and_session_match(self):
+        self.service(lambda *args: self.fail("runner must not execute"))
+        attempt_id = "clea-attempt-starting-phase-0001"
+        with self.runtime._write_uow_factory() as uow:
+            uow.connection.execute(
+                "INSERT INTO development_execution_attempts "
+                "(attempt_id,task_id,request_revision,execution_intent_id,authorization_record_id,"
+                "task_digest,script_sha256,permit_kind,status,started_at_utc,host_pid,host_creation_time,execution_phase) "
+                "VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?,'starting')",
+                (attempt_id, self.task["task_id"], 1, self.intent["execution_intent_id"],
+                 self.review["authorization_record_id"], self.task_receipt["task_digest"],
+                 self.script_sha256, "2026-12-22T10:00:00.000Z", os.getpid(), None),
+            )
+            uow.commit()
+        with patch("host.clea_host.application.powershell_session_manager._process_is_alive", return_value=True), patch.object(
+            self.runtime._powershell_session_manager, "snapshot",
+            return_value=[{"active_execution_attempt_id": attempt_id}],
+        ):
+            queried = self.runtime.get_development_powershell_execution_result(self.task["task_id"])
+        self.assertEqual(queried["result"]["status"], "unknown")
+        self.assertTrue(queried["result"]["outcome_unknown"])
+        self.assertFalse(queried["result"]["execution_verified"])
+
+
 if __name__ == "__main__":
     unittest.main()

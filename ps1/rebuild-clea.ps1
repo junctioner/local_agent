@@ -203,6 +203,8 @@ if sqlite_version < (3, 37, 0):
         Write-Host "Required build files found."
         Write-Host "Required build markers found."
 
+        # Extension reload is intentionally disabled; retain this block for later re-enabling.
+        <#
         Write-Section "9. RELOAD FIREFOX EXTENSION WITH WEB-EXT"
         $WebExtCommand = Get-Command "web-ext" -ErrorAction SilentlyContinue
         if (-not $WebExtCommand) {
@@ -243,6 +245,7 @@ if sqlite_version < (3, 37, 0):
         Write-Host "web-ext started in background. PID: $($WebExtProcess.Id)"
         Write-Host "web-ext stdout: $WebExtStdout"
         Write-Host "web-ext stderr: $WebExtStderr"
+        #>
     }
     else {
         Write-Section "7. BUILD SKIPPED"
@@ -254,7 +257,7 @@ if sqlite_version < (3, 37, 0):
     Write-Host "HEAD:   $Head"
     Write-Host "Tests:  $($Tests.Count)"
     Write-Host "Build:  $(if ($SkipBuild) { 'Skipped' } else { 'Completed' })"
-    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Started in background' })"
+    Write-Host "Web-ext: $(if ($SkipBuild) { 'Skipped' } else { 'Disabled by configuration' })"
     exit 0
 }
 catch {
