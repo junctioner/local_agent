@@ -597,4 +597,5 @@ browser.storage.onChanged.addListener((changes, area) => {
   }
 });
 load();
+loadGenerationDiagnostics();
 checkInternalConnections();

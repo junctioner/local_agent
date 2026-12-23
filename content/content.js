@@ -63,6 +63,7 @@
         scope,
         change
       });
+      scheduleDiagnosticFlush();
     } catch (error) {
       // Diagnostics must never interrupt normal response capture.
       console.debug("CLEA diagnostic observation skipped", error?.message || String(error));
@@ -187,6 +188,7 @@
 
   browser.runtime.onMessage.addListener(message => {
     if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
+      flushDiagnosticSnapshot();
       return Promise.resolve(contract.success(message, {
         ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true
       }));
