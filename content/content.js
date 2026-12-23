@@ -103,7 +103,7 @@
     if (hadContent && !append) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
     const existing = hadContent ? composerText(composer) : "";
     const separator = existing
-      ? (/\\n$/.test(existing) ? "" : "\\n\\n")
+      ? (/\n$/.test(existing) ? "" : "\n\n")
       : "";
     const insertion = separator + draft;
     const expected = existing + insertion;
