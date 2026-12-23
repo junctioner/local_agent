@@ -131,7 +131,7 @@ test("background retains only the newest twelve tab snapshots", async () => {
       { snapshot: diagnosticSnapshot("s-" + tab) });
     assert.equal((await h.send(req, chatGPTSender(tab))).ok, true);
   }
-  assert.deepEqual(h.data["clea.generationDiagnostics"].map(x => x.tab_id),
+  assert.deepEqual(Array.from(h.data["clea.generationDiagnostics"], x => x.tab_id),
     Array.from({ length: 12 }, (_, i) => i + 2));
 });
 
@@ -155,5 +155,5 @@ test("diagnostic storage failure is returned and does not poison the write queue
   const succeeded = await h.send(make("second"), chatGPTSender(2));
   assert.equal(failed.error.code, "DIAGNOSTIC_STORE_FAILED");
   assert.equal(succeeded.ok, true);
-  assert.deepEqual(h.data["clea.generationDiagnostics"].map(x => x.session_id), ["second"]);
+  assert.deepEqual(Array.from(h.data["clea.generationDiagnostics"], x => x.session_id), ["second"]);
 });
