@@ -1768,8 +1768,10 @@ async function runConversationNavigation(mode) {
     );
     if (!draft) throw new Error("当前对话尚无足够的已捕获内容，请等待 CLEA 完成采集");
 
-    const response = await browser.tabs.sendMessage(tab.id, messageContract.request(
-      messageContract.TYPES.CONTENT_DRAFT_INSERT, { draft }
+    // Reuse the same background composer-fill route as the existing “填入” button.
+    // It targets the active ChatGPT tab and appends without replacing existing input.
+    const response = await browser.runtime.sendMessage(messageContract.request(
+      messageContract.TYPES.COMPOSER_FILL, { draft }
     ));
     if (!response?.ok) {
       const code = response?.error?.code || "DRAFT_INSERT_FAILED";
