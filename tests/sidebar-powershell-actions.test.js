@@ -40,7 +40,8 @@ test("pre-execution failures keep the current queue item pending for a safe retr
 
 test("unknown results can leave the queue only after Host proves safe release and user acknowledges", () => {
   assert.match(source, /host_execution_result\?\.queue_release_safe === true/);
-  assert.match(source, /确认结果未知并继续/);
+  const html = fs.readFileSync(path.join(__dirname, "../sidebar/sidebar.html"), "utf8");
+  assert.match(html, /确认结果未知并继续/);
   assert.match(source, /queue_disposition: groupId\s*\?\s*"abandoned_unknown_session"/);
   assert.match(source, /queue_disposition: groupId\s*\?\s*"abandoned_unknown_session"/);
   assert.match(source, /不会修改执行记录，也不会重放命令/);
@@ -102,4 +103,13 @@ test("timed-out submitted execution exposes a result-query action without replay
   assert.ok(handler.indexOf("NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY") <
     handler.indexOf("TASK_EXECUTION_AUTHORIZE"));
   assert.match(source, /skipPowerShellCommandButton\.disabled = !current \|\|\s*current\.status !== "pending_confirmation"/);
+});
+
+test("PowerShell execution output can fill selected text or the full result into ChatGPT without sending", () => {
+  assert.match(source, /className = "powershell-fill-result"/);
+  assert.match(source, /selection\.toString\(\)/);
+  assert.match(source, /outputNode\.contains\(anchor\)/);
+  assert.match(source, /selectedText\.length \? selectedText : displayedOutput/);
+  assert.match(source, /messageContract\.TYPES\.COMPOSER_FILL/);
+  assert.match(source, /未发送，请检查后手动发送/);
 });
