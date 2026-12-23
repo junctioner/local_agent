@@ -100,7 +100,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
                 "SELECT status, execution_phase, finished_at_utc FROM development_execution_attempts"
             ).fetchone()
         self.assertEqual(row["status"], "running")
-        self.assertEqual(row["execution_phase"], "running")
+        self.assertEqual(row["execution_phase"], "starting")
         self.assertIsNone(row["finished_at_utc"])
 
     def test_legacy_single_block_task_also_uses_global_session_manager(self):
