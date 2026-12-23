@@ -13,6 +13,204 @@
   const retryDelays = [500, 1500, 3000];
   let scanQueued = false;
 
+  // WP05 diagnostics are observation-only. They never influence response status,
+  // protocol parsing, task creation, policy decisions, or execution authorization.
+  const diagnosticStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
+  const generationState = globalThis.CLEA_CHATGPT_GENERATION_STATE;
+  const generationTracker = generationState?.createTracker?.();
+  const MAX_DIAGNOSTIC_RESPONSE_TRACKING = 50;
+  const diagnosticFingerprints = new Map();
+  const diagnosticControlFingerprints = new Map();
+  const diagnosticElementIdentities = new WeakMap();
+  const diagnosticResponseCache = new Map();
+  const detachedDiagnosticResponses = new Set();
+  let diagnosticFlushTimer = null;
+
+  function rememberDiagnosticValue(map, key, value) {
+    map.delete(key);
+    map.set(key, value);
+    while (map.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING) {
+      map.delete(map.keys().next().value);
+    }
+  }
+
+  function rememberDetachedResponse(responseId) {
+    detachedDiagnosticResponses.delete(responseId);
+    detachedDiagnosticResponses.add(responseId);
+    while (detachedDiagnosticResponses.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING) {
+      detachedDiagnosticResponses.delete(detachedDiagnosticResponses.values().next().value);
+    }
+  }
+
+  function flushDiagnosticSnapshot() {
+    if (diagnosticFlushTimer !== null) {
+      window.clearTimeout(diagnosticFlushTimer);
+      diagnosticFlushTimer = null;
+    }
+    if (!diagnosticStore || !contract?.TYPES.GENERATION_DIAGNOSTICS_UPSERT) return;
+    try {
+      const snapshot = diagnosticStore.snapshot();
+      browser.runtime.sendMessage(contract.request(
+        contract.TYPES.GENERATION_DIAGNOSTICS_UPSERT, { snapshot }
+      )).catch(error => console.debug?.("CLEA diagnostic persistence unavailable", error?.message || String(error)));
+    } catch (error) {
+      console.debug?.("CLEA diagnostic snapshot skipped", error?.message || String(error));
+    }
+  }
+
+  function scheduleDiagnosticFlush() {
+    if (diagnosticFlushTimer !== null) window.clearTimeout(diagnosticFlushTimer);
+    diagnosticFlushTimer = window.setTimeout(flushDiagnosticSnapshot, 400);
+  }
+
+  function diagnosticElement(element) {
+    if (!element) return null;
+    const attributes = {};
+    for (const name of ["data-testid", "data-dil-response", "data-dil-message-id", "role", "type", "aria-busy", "aria-live"]) {
+      const value = element.getAttribute?.(name);
+      if (value !== null && value !== undefined) attributes[name] = String(value).slice(0, 160);
+    }
+    return { tag: String(element.tagName || "UNKNOWN").slice(0, 24), attributes };
+  }
+
+  function recordDiagnostic(eventKind, source, response, scope, change = {}) {
+    if (!diagnosticStore || typeof diagnosticStore.record !== "function") return;
+    try {
+      diagnosticStore.record({
+        response_id: response?.response_id || null,
+        conversation_id: response?.conversation_id || null,
+        content_hash: response?.content_hash || null,
+        event_kind: eventKind,
+        source,
+        scope,
+        change
+      });
+      scheduleDiagnosticFlush();
+    } catch (error) {
+      // Diagnostics must never interrupt normal response capture.
+      console.debug?.("CLEA diagnostic observation skipped", error?.message || String(error));
+    }
+  }
+
+  function observeGenerationState(source = "mutation_observer") {
+    if (!generationTracker) return;
+    try {
+      const observation = generationTracker.observe(document);
+      const inspection = generationState.inspect(document);
+      const change = {
+        previous_state: observation.previous_state,
+        current_state: observation.current_state,
+        stop_button_present: observation.evidence.stop_button_present,
+        voice_button_present: observation.evidence.voice_button_present,
+        control_count: inspection.composer_diagnostic.stop_button.match_count +
+          inspection.composer_diagnostic.voice_start_button.match_count
+      };
+      if (observation.first_observation) {
+        recordDiagnostic("chatgpt_generation_state_snapshot", source, null,
+          { relation: "page", depth: 0, element: null }, change);
+      } else if (observation.changed) {
+        recordDiagnostic("chatgpt_generation_state_changed", source, null,
+          { relation: "page", depth: 0, element: null }, change);
+      }
+    } catch (error) {
+      console.debug?.("CLEA generation-state observation skipped", error?.message || String(error));
+    }
+  }
+
+  function observeResponse(element, source = "mutation_observer", mutation = null, mutationTarget = element) {
+    if (!(element instanceof Element) || !element.matches(SELECTORS.assistantMessage)) return;
+    try {
+      const response = globalThis.CLEA_READ_MESSAGE(element);
+      if (!response) return;
+      const previousIdentity = diagnosticElementIdentities.get(element);
+      if (previousIdentity && previousIdentity !== response.response_id) {
+        recordDiagnostic("response_identity_changed", source, response, {
+          relation: "response", depth: 0, element: diagnosticElement(element)
+        }, {});
+      }
+      diagnosticElementIdentities.set(element, response.response_id);
+      rememberDiagnosticValue(diagnosticResponseCache, response.response_id, response);
+      if (detachedDiagnosticResponses.delete(response.response_id)) {
+        recordDiagnostic("response_reattached", source, response, {
+          relation: "response", depth: 0, element: diagnosticElement(element)
+        }, {});
+      }
+      const scope = {
+        relation: "response",
+        depth: 0,
+        element: diagnosticElement(element)
+      };
+      const previousHash = diagnosticFingerprints.get(response.response_id);
+      if (previousHash === undefined) {
+        recordDiagnostic("initial_snapshot", "initial_snapshot", response, scope, {});
+      } else if (previousHash !== response.content_hash) {
+        recordDiagnostic("response_content_fingerprint_changed", source, response, scope, {});
+      }
+      rememberDiagnosticValue(diagnosticFingerprints, response.response_id, response.content_hash);
+
+      // Capture bounded button metadata only; never collect labels, visible text,
+      // URLs, or response body content in this diagnostic event.
+      const allControls = [...element.querySelectorAll("button")];
+      const controlSnapshot = {
+        control_count: allControls.length,
+        controls: allControls.slice(0, 20).map(diagnosticControl).filter(Boolean),
+        controls_truncated: allControls.length > 20
+      };
+      const controlFingerprint = JSON.stringify(controlSnapshot);
+      if (diagnosticControlFingerprints.get(response.response_id) !== controlFingerprint) {
+        rememberDiagnosticValue(diagnosticControlFingerprints, response.response_id, controlFingerprint);
+        recordDiagnostic("related_control_snapshot", source, response, {
+          relation: "response_action_region",
+          depth: 1,
+          element: { tag: "DIV", attributes: { "data-testid": "response-action-region" } }
+        }, controlSnapshot);
+      }
+      if (mutation?.type === "childList") {
+        recordDiagnostic("dom_child_list_changed", source, response, scope, {
+          added_element_count: mutation.addedNodes?.length || 0,
+          removed_element_count: mutation.removedNodes?.length || 0
+        });
+      } else if (mutation?.type === "attributes") {
+        const name = mutation.attributeName;
+        if (name) {
+          recordDiagnostic("dom_attribute_changed", source, response, scope, {
+            attribute_name: name,
+            old_value: mutation.oldValue ?? null,
+            new_value: mutationTarget?.getAttribute?.(name) ?? null
+          });
+        }
+      }
+    } catch (error) {
+      console.debug?.("CLEA response diagnostic skipped", error?.message || String(error));
+    }
+  }
+
+  function recordDetachedResponse(node) {
+    if (!(node instanceof Element)) return;
+    const candidates = [];
+    if (node.matches(SELECTORS.assistantMessage)) candidates.push(node);
+    node.querySelectorAll?.(SELECTORS.assistantMessage).forEach(element => candidates.push(element));
+    for (const element of candidates) {
+      const responseId = diagnosticElementIdentities.get(element);
+      const response = responseId ? diagnosticResponseCache.get(responseId) : null;
+      if (!response || detachedDiagnosticResponses.has(responseId)) continue;
+      rememberDetachedResponse(responseId);
+      recordDiagnostic("response_detached", "mutation_observer", response, {
+        relation: "response", depth: 0, element: diagnosticElement(element)
+      }, {});
+    }
+  }
+
+  function diagnosticControl(element) {
+    if (!element) return null;
+    const attributes = {};
+    for (const name of ["data-testid", "data-state", "data-status", "aria-disabled", "disabled", "role", "type"]) {
+      const value = element.getAttribute?.(name);
+      if (value !== null && value !== undefined) attributes[name] = String(value).slice(0, 160);
+    }
+    return { tag: String(element.tagName || "UNKNOWN").slice(0, 24), attributes };
+  }
+
   function composerText(element) {
     return "value" in element && typeof element.value === "string"
       ? element.value
@@ -69,6 +267,7 @@
 
   browser.runtime.onMessage.addListener(message => {
     if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
+      flushDiagnosticSnapshot();
       return Promise.resolve(contract.success(message, {
         ready: true, page_origin: location.origin, adapter: "chatgpt", capture_started: true
       }));
@@ -144,6 +343,11 @@
   }
 
   scan();
+  recordDiagnostic("observer_attached", "lifecycle", null,
+    { relation: "page", depth: 0, element: null }, {});
+  observeGenerationState("initial_snapshot");
+  document.querySelectorAll(SELECTORS.assistantMessage).forEach(element =>
+    observeResponse(element, "initial_snapshot"));
 
   const observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
@@ -152,17 +356,33 @@
         : mutation.target.parentElement;
       const message = target?.closest(SELECTORS.message);
       if (message) publish(message);
+      const assistantResponse = target?.closest(SELECTORS.assistantMessage);
+      if (assistantResponse) observeResponse(assistantResponse, "mutation_observer", mutation, target);
+
+      for (const node of mutation.removedNodes) recordDetachedResponse(node);
 
       for (const node of mutation.addedNodes) {
-        if (node instanceof Element) scan(node);
+        if (node instanceof Element) {
+          scan(node);
+          if (node.matches(SELECTORS.assistantMessage)) observeResponse(node);
+          node.querySelectorAll?.(SELECTORS.assistantMessage).forEach(element => observeResponse(element));
+        }
       }
     }
+    observeGenerationState("mutation_observer");
     scheduleScan();
   });
 
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
-    characterData: true
+    characterData: true,
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: [
+      "data-testid", "data-state", "data-status", "data-is-streaming",
+      "data-dil-response", "data-dil-message-id", "aria-busy", "aria-live",
+      "aria-label", "aria-disabled", "disabled", "role", "type"
+    ]
   });
 })();

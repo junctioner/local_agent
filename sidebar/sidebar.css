@@ -59,3 +59,12 @@ h2{font-size:14px;margin:0 0 6px}
 #export-backup:hover{background:color-mix(in srgb,CanvasText 8%,transparent)}
 #export-backup:disabled{opacity:.55;cursor:wait}
 #backup-status{font-size:11px;color:GrayText;margin:0;overflow-wrap:anywhere}
+
+
+.generation-diagnostics{padding:8px 0;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent);margin-bottom:10px}
+.generation-diagnostics summary{font-size:12px;color:GrayText;cursor:pointer}
+.diagnostic-note{font-size:11px;color:GrayText;margin:7px 0}
+.generation-diagnostic-events{display:grid;gap:6px;max-height:360px;overflow:auto}
+.generation-diagnostic-event{padding:6px 7px;border-left:2px solid color-mix(in srgb,CanvasText 25%,transparent);background:color-mix(in srgb,CanvasText 4%,transparent);display:grid;gap:3px;min-width:0}
+.generation-diagnostic-event strong{font-size:11px;overflow-wrap:anywhere}
+.generation-diagnostic-event span{font-size:10px;color:GrayText;overflow-wrap:anywhere}
