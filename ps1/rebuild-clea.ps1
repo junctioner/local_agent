@@ -28,15 +28,38 @@ function Invoke-Checked {
 
     Write-Host "> $FilePath $($Arguments -join ' ')"
 
-    # Native tools (notably Git) may write successful status messages to stderr.
-    # Merge stderr into stdout and print both as ordinary console text so PowerShell
-    # does not surface successful stderr output as NativeCommandError records.
-    # Stderr diagnostics remain visible; nonzero exit codes still fail the build.
-    # The native process exit code remains the sole success/failure signal.
-    & $FilePath @Arguments 2>&1 | ForEach-Object {
-        Write-Host ([string]$_)
+    # Windows PowerShell 5.1 can turn native stderr lines into NativeCommandError
+    # records even when streams are merged with 2>&1. Launch the process with
+    # redirected files instead, so stdout/stderr remain plain text and the process
+    # exit code is the only success/failure signal.
+    $Command = Get-Command $FilePath -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $ResolvedFilePath = $Command.Source
+    if ([string]::IsNullOrWhiteSpace($ResolvedFilePath)) {
+        $ResolvedFilePath = $Command.Definition
     }
-    $CommandExitCode = $LASTEXITCODE
+
+    $StdoutFile = [System.IO.Path]::GetTempFileName()
+    $StderrFile = [System.IO.Path]::GetTempFileName()
+    try {
+        $QuotedArguments = @($Arguments | ForEach-Object {
+            $Value = [string]$_
+            '"' + $Value.Replace('"', '\"') + '"'
+        })
+        $ArgumentLine = $QuotedArguments -join ' '
+        $Process = Start-Process -FilePath $ResolvedFilePath -ArgumentList $ArgumentLine -WorkingDirectory (Get-Location).Path -RedirectStandardOutput $StdoutFile -RedirectStandardError $StderrFile -Wait -PassThru -NoNewWindow
+
+        if (Test-Path $StdoutFile) {
+            Get-Content -Path $StdoutFile | ForEach-Object { Write-Host $_ }
+        }
+        if (Test-Path $StderrFile) {
+            Get-Content -Path $StderrFile | ForEach-Object { Write-Host $_ }
+        }
+
+        $CommandExitCode = $Process.ExitCode
+    }
+    finally {
+        Remove-Item -Path $StdoutFile, $StderrFile -Force -ErrorAction SilentlyContinue
+    }
 
     if ($CommandExitCode -ne 0) {
         throw "Command failed with exit code $CommandExitCode : $FilePath"
