@@ -54,11 +54,11 @@ test("response lifecycle records identity changes, detach, and reattach", () => 
 
 test("response diagnostic caches and detached markers have a fixed memory bound", () => {
   assert.match(source, /MAX_DIAGNOSTIC_RESPONSE_TRACKING = 50/);
-  assert.match(source, /function rememberDiagnosticValue\\(map, key, value\\)/);
-  assert.match(source, /while \\(map\\.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING\\)/);
-  assert.match(source, /function rememberDetachedResponse\\(responseId\\)/);
-  assert.match(source, /while \\(detachedDiagnosticResponses\\.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING\\)/);
-  assert.match(source, /rememberDiagnosticValue\\(diagnosticFingerprints/);
-  assert.match(source, /rememberDiagnosticValue\\(diagnosticControlFingerprints/);
-  assert.match(source, /rememberDiagnosticValue\\(diagnosticResponseCache/);
+  assert.ok(source.includes("function rememberDiagnosticValue(map, key, value)"));
+  assert.ok(source.includes("while (map.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING)"));
+  assert.ok(source.includes("function rememberDetachedResponse(responseId)"));
+  assert.ok(source.includes("while (detachedDiagnosticResponses.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING)"));
+  assert.ok(source.includes("rememberDiagnosticValue(diagnosticFingerprints"));
+  assert.ok(source.includes("rememberDiagnosticValue(diagnosticControlFingerprints"));
+  assert.ok(source.includes("rememberDiagnosticValue(diagnosticResponseCache"));
 });
