@@ -349,6 +349,20 @@ class PowerShellSessionManagerTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertIsNone(manager.snapshot()[0]["active_execution_attempt_id"])
 
+    def test_execution_start_callback_failure_fails_closed_before_script_dispatch(self):
+        attempt_id = "clea-dev-attempt-callback-failure-12345678"
+        def fail_callback():
+            raise RuntimeError("phase persistence failed")
+        with self.assertRaises(PowerShellSessionError) as raised:
+            self.manager.execute_block(
+                task_id="clea-task-callback-failure", execution_attempt_id=attempt_id,
+                on_execution_started=fail_callback, script="Write-Output MUST_NOT_RUN",
+                working_directory=self.temp.name, timeout_seconds=10,
+            )
+        self.assertEqual(raised.exception.code, "EXECUTION_PHASE_START_PERSIST_FAILED")
+        self.assertEqual(self.created[0].calls, [])
+        self.assertIsNone(self.manager.snapshot()[0]["active_execution_attempt_id"])
+
     def test_manager_prewarms_exactly_one_global_session(self):
         self.assertEqual(len(self.created), 1)
         self.assertEqual(self.created[0].working_directory, os.path.abspath(os.getcwd()))
