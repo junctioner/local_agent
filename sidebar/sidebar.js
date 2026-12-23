@@ -1771,7 +1771,7 @@ async function runConversationNavigation(mode) {
     // Reuse the same background composer-fill route as the existing “填入” button.
     // It targets the active ChatGPT tab and appends without replacing existing input.
     const response = await browser.runtime.sendMessage(messageContract.request(
-      messageContract.TYPES.COMPOSER_FILL, { draft }
+      messageContract.TYPES.COMPOSER_FILL, { draft, tab_id: tab.id }
     ));
     if (!response?.ok) {
       const code = response?.error?.code || "DRAFT_INSERT_FAILED";
