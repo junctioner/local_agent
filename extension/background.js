@@ -763,16 +763,34 @@ browser.runtime.onMessage.addListener((message, sender) => {
       return Promise.resolve(contract.failure(message, "DRAFT_INVALID", "填入内容为空或超出长度限制"));
     }
     return (async () => {
-      let tabs;
-      try { tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true }); }
-      catch (error) { return contract.failure(message, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页"); }
-      const tab = tabs.find(item => Number.isInteger(item.id) && (() => {
+      let tab = null;
+      const requestedTabId = message.payload?.tab_id;
+      if (Number.isInteger(requestedTabId)) {
+        try { tab = await browser.tabs.get(requestedTabId); }
+        catch (error) {
+          return contract.failure(message, "TARGET_TAB_UNAVAILABLE",
+            "生成草稿时对应的 ChatGPT 标签页已不可用，请重试。",
+            { cause: error?.message || "tabs.get failed" });
+        }
         try {
-          const url = new URL(item.url || "");
-          return url.protocol === "https:" &&
-            (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com");
-        } catch { return false; }
-      })());
+          const url = new URL(tab.url || "");
+          if (url.protocol !== "https:" ||
+              !["chatgpt.com", "chat.openai.com"].includes(url.hostname)) tab = null;
+        } catch { tab = null; }
+        if (!tab) return contract.failure(message, "TARGET_TAB_NOT_CHATGPT",
+          "目标标签页不是受支持的 ChatGPT 页面，请切换到 ChatGPT 对话后重试。");
+      } else {
+        let tabs;
+        try { tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true }); }
+        catch (error) { return contract.failure(message, "TAB_QUERY_FAILED", error?.message || "无法查询当前标签页"); }
+        tab = tabs.find(item => Number.isInteger(item.id) && (() => {
+          try {
+            const url = new URL(item.url || "");
+            return url.protocol === "https:" &&
+              (url.hostname === "chatgpt.com" || url.hostname === "chat.openai.com");
+          } catch { return false; }
+        })());
+      }
       if (!tab) return contract.failure(message, "ACTIVE_TAB_NOT_CHATGPT", "请先切换到目标 ChatGPT 对话页面");
       try {
         const response = await browser.tabs.sendMessage(tab.id,
