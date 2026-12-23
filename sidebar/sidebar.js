@@ -30,6 +30,8 @@ if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || 
 const diagnosticsNode = document.getElementById("diagnostics-content");
 const generationDiagnosticsSummary = document.getElementById("generation-diagnostics-summary");
 const generationDiagnosticsEvents = document.getElementById("generation-diagnostics-events");
+const copyGenerationDiagnosticButton = document.getElementById("copy-generation-diagnostic");
+const generationDiagnosticCopyStatus = document.getElementById("generation-diagnostic-copy-status");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
   loadStatus: "尚未读取",
@@ -40,10 +42,28 @@ const diagnosticState = {
   targetStatus: "未检查",
   targetHostStatus: "未检查",
   renderedCards: 0,
-  protocolLogs: []
+  protocolLogs: [],
+  generationDiagnosticEvents: null,
+  generationDiagnostic: null
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 
+
+function refreshGenerationDiagnosticExport() {
+  const builder = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT;
+  diagnosticState.generationDiagnostic = builder?.build({
+    eventSnapshot: diagnosticState.generationDiagnosticEvents,
+    protocolLogs: diagnosticState.protocolLogs
+  });
+  if (copyGenerationDiagnosticButton) {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
+  }
+  if (generationDiagnosticCopyStatus) {
+    generationDiagnosticCopyStatus.textContent = diagnosticState.generationDiagnostic
+      ? "诊断数据已就绪"
+      : "尚无可导出的诊断数据";
+  }
+}
 
 function renderGenerationDiagnostics(entries) {
   if (!generationDiagnosticsSummary || !generationDiagnosticsEvents) return;
@@ -53,6 +73,15 @@ function renderGenerationDiagnostics(entries) {
   }))).sort((a, b) => String(a.captured_at).localeCompare(String(b.captured_at)));
   const overflow = validEntries.reduce((sum, entry) =>
     sum + (Number(entry?.snapshot?.discarded_event_count) || 0), 0);
+  diagnosticState.generationDiagnosticEvents = {
+    diagnostic_version: validEntries[0]?.snapshot?.diagnostic_version ?? null,
+    session_id: validEntries.map(entry => entry?.session_id || entry?.snapshot?.session_id).filter(Boolean).join(",") || null,
+    event_count: events.length,
+    discarded_event_count: overflow,
+    overflow: overflow ? { event_kind: "diagnostic_overflow", discarded_event_count: overflow } : null,
+    events
+  };
+  refreshGenerationDiagnosticExport();
   generationDiagnosticsSummary.textContent =
     validEntries.length + " 个页面会话 · " + events.length + " 条事件 · 丢弃 " + overflow + " 条";
   generationDiagnosticsEvents.replaceChildren();
@@ -533,6 +562,7 @@ function renderTasks(tasks, observations = []) {
 function renderProtocolLogs(logs) {
   const entries = Array.isArray(logs) ? [...logs].reverse() : [];
   diagnosticState.protocolLogs = Array.isArray(logs) ? [...logs] : [];
+  refreshGenerationDiagnosticExport();
   if (protocolLogCountNode) protocolLogCountNode.textContent = String(entries.length);
   if (!protocolLogsNode) return;
   protocolLogsNode.replaceChildren();
@@ -659,6 +689,22 @@ browser.storage.onChanged.addListener((changes, area) => {
         ...(stored[TASK_STORAGE_KEY] || []),
         ...(stored[TASK_CONFLICT_KEY] || [])
       ], stored[PROTOCOL_OBSERVATION_KEY] || []));
+  }
+});
+
+
+copyGenerationDiagnosticButton?.addEventListener("click", async () => {
+  if (!diagnosticState.generationDiagnostic) return;
+  copyGenerationDiagnosticButton.disabled = true;
+  try {
+    await copyText(JSON.stringify(diagnosticState.generationDiagnostic, null, 2));
+    if (generationDiagnosticCopyStatus) generationDiagnosticCopyStatus.textContent = "诊断数据已复制";
+  } catch (error) {
+    if (generationDiagnosticCopyStatus) generationDiagnosticCopyStatus.textContent =
+      "复制失败 · " + (error?.message || String(error));
+    console.error("CLEA generation diagnostic export failed", error);
+  } finally {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
   }
 });
 
