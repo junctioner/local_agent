@@ -974,15 +974,67 @@ function renderTasks(tasks, observations = []) {
         resultDetails.open = false;
         const resultSummary = document.createElement("summary");
         const outputText = [executionResult.stdout, executionResult.stderr].filter(Boolean).join("\n");
-        const outputPreview = outputText.split(/\r?\n/).find(line => line.trim()) || "(无输出)";
+        const displayedOutput = outputText || ("执行状态：" + executionResult.status);
+        const outputPreview = displayedOutput.split(/\r?\n/).find(line => line.trim()) || "(无输出)";
         resultSummary.textContent = (executionResult.status === "completed" ? "结果： " : "错误： ") +
           outputPreview.trim() + " · 退出码：" +
           (executionResult.exit_code === null ? "超时" : executionResult.exit_code);
         const outputNode = document.createElement("pre");
         outputNode.className = "task-output" + (executionResult.stderr || executionResult.status !== "completed" ? " task-error" : "");
-        outputNode.textContent = outputText || ("执行状态：" + executionResult.status);
+        outputNode.textContent = displayedOutput;
         resultDetails.append(resultSummary, outputNode);
         card.append(resultDetails);
+
+        const fillResultButton = document.createElement("button");
+        fillResultButton.type = "button";
+        fillResultButton.className = "action-button powershell-fill-result";
+        fillResultButton.textContent = "填入";
+        fillResultButton.title = "填入选中的执行结果；未选中时填入完整结果";
+        fillResultButton.addEventListener("mousedown", event => event.preventDefault());
+        fillResultButton.addEventListener("click", async () => {
+          const selection = window.getSelection?.();
+          let selectedText = "";
+          if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+            const range = selection.getRangeAt(0);
+            const anchor = range.commonAncestorContainer;
+            if (anchor === outputNode || outputNode.contains(anchor)) {
+              selectedText = selection.toString();
+            }
+          }
+          const draft = selectedText.length ? selectedText : displayedOutput;
+          fillResultButton.disabled = true;
+          fillResultButton.textContent = "填入中…";
+          try {
+            const response = await browser.runtime.sendMessage(
+              messageContract.request(messageContract.TYPES.COMPOSER_FILL, { draft })
+            );
+            if (!response?.ok) {
+              fillResultButton.textContent = "填入失败";
+              const detail = document.createElement("div");
+              detail.className = "meta";
+              detail.textContent = response?.error?.message ||
+                response?.error?.code || "无法填入 ChatGPT 输入框";
+              card.append(detail);
+              return;
+            }
+            fillResultButton.textContent = "已填入";
+            const detail = document.createElement("div");
+            detail.className = "meta";
+            detail.textContent = "已追加到 ChatGPT 输入框 · " +
+              (selectedText.length ? "选中内容" : "完整执行结果") +
+              " · 未发送，请检查后手动发送。";
+            card.append(detail);
+          } catch (error) {
+            fillResultButton.textContent = "填入失败";
+            const detail = document.createElement("div");
+            detail.className = "meta";
+            detail.textContent = error?.message || String(error);
+            card.append(detail);
+          } finally {
+            fillResultButton.disabled = false;
+          }
+        });
+        card.append(fillResultButton);
       }
       tasksNode.append(card);
       return;
