@@ -20,6 +20,7 @@ test("message contract exposes only the documented message types", () => {
       "CLEA_BACKGROUND_PING",
       "CLEA_CONTENT_PING",
       "CLEA_CONTENT_DRAFT_INSERT",
+      "CLEA_COMPOSER_FILL",
       "CLEA_DRAFT_PREPARE",
       "CLEA_NATIVE_HOST_CHECK",
       "CLEA_NATIVE_POWERSHELL_EXECUTION_RESULT_QUERY",
@@ -79,4 +80,15 @@ test("failure responses return structured error codes", () => {
   assert.equal(response.request_id, request.request_id);
   assert.equal(response.error.code, "CONTENT_RECEIVER_UNAVAILABLE");
   assert.equal(response.error.message, "No receiver");
+});
+
+test("PowerShell composer fill is an allowlisted correlated message", () => {
+  const request = contract.request(contract.TYPES.COMPOSER_FILL, {
+    draft: "selected output",
+    append: true
+  });
+  assert.equal(request.type, "CLEA_COMPOSER_FILL");
+  assert.equal(contract.isRequest(request, contract.TYPES.COMPOSER_FILL), true);
+  assert.equal(request.payload.draft, "selected output");
+  assert.equal(request.payload.append, true);
 });
