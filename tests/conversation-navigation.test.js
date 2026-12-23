@@ -48,3 +48,12 @@ test("continue and next use distinct instructions", () => {
   assert.match(buildDraft(records, "continue"), /沿着以上当前对话正在进行的任务继续工作/);
   assert.match(buildDraft(records, "next"), /判断已经完成的事项和仍未完成的事项/);
 });
+
+test("navigation draft follows the active ChatGPT tab rather than the most recently captured tab", () => {
+  const draft = buildDraft([
+    record("user", "最近采集的其他标签页", "2026-12-24T01:02:00Z", "other"),
+    record("user", "当前活动标签页", "2026-12-24T01:01:00Z", "active")
+  ], "next", "active");
+  assert.match(draft, /当前活动标签页/);
+  assert.doesNotMatch(draft, /最近采集的其他标签页/);
+});
