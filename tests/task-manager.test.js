@@ -85,3 +85,31 @@ test("a completed streaming block replaces its temporary rejected placeholder", 
   assert.equal(second.tasks.length, 1);
   assert.equal(second.tasks[0].status, "validated");
 });
+
+test("PowerShell response candidates remain pending manual confirmation", () => {
+  const script = "Get-Host | Select-Object Name, Version";
+  const powershellCandidate = {
+    status: "pending_confirmation",
+    task_id: "clea-ps-assistant-test-b0",
+    title: "Get-Host | Select-Object Name, Version",
+    source_kind: "powershell_code_block",
+    language: "powershell",
+    block_index: 0,
+    raw: script,
+    task: {
+      task_type: "command",
+      title: "Get-Host | Select-Object Name, Version",
+      executor: "powershell",
+      action: "run_script",
+      parameters: { script },
+      confirmation: "required",
+      result_mode: "draft"
+    }
+  };
+  const result = manager.CLEA_TASK_UPSERT_CANDIDATES([], [], [powershellCandidate], record("assistant:test"));
+  assert.equal(result.tasks.length, 1);
+  assert.equal(result.tasks[0].status, "pending_confirmation");
+  assert.equal(result.tasks[0].source_kind, "powershell_code_block");
+  assert.equal(result.tasks[0].task.parameters.script, script);
+  assert.equal(result.tasks[0].policy_evaluation, undefined);
+});

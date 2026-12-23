@@ -78,7 +78,8 @@
     ));
 
     (Array.isArray(candidates) ? candidates : []).forEach((candidate, index) => {
-      const isValid = candidate.status === "validated" && candidate.task && candidate.task_id;
+      const isValid = ["validated", "pending_confirmation"].includes(candidate.status) &&
+        candidate.task && candidate.task_id;
       if (!isValid) {
         const key = "rejected:" + responseId + ":block:" + index;
         tasks.push({
@@ -141,15 +142,20 @@
         role: record.role,
         title: candidate.title || "未命名任务",
         task_id: taskId,
-        status: "validated",
+        status: candidate.status,
         error: null,
+        source_kind: candidate.source_kind || null,
+        language: candidate.language || null,
+        block_index: Number.isInteger(candidate.block_index) ? candidate.block_index : null,
         task: candidate.task,
         raw: candidate.raw || "",
         first_seen_at: now,
         last_seen_at: now,
         updated_at: now,
         seen_count: 1,
-        state_history: [{ from: null, to: "validated", at: now, details: { source: "protocol_parser" } }]
+        state_history: [{ from: null, to: candidate.status, at: now, details: {
+          source: candidate.source_kind || "protocol_parser"
+        } }]
       });
     });
 

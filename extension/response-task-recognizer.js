@@ -1,0 +1,74 @@
+// 从已观察的 ChatGPT 响应中识别 PowerShell 代码块；只生成待审核候选，不执行命令。
+(() => {
+  const MAX_SCRIPT_LENGTH = 64 * 1024;
+
+  function makeTaskId(responseId, blockIndex) {
+    const source = responseId.replace(/[^A-Za-z0-9._-]/g, "-").slice(0, 96);
+    return "clea-ps-" + source + "-b" + blockIndex;
+  }
+
+  function titleFromScript(script, blockIndex) {
+    const firstLine = script.split(/\r?\n/).map(line => line.trim()).find(Boolean) || "";
+    return (firstLine || "PowerShell 代码块 " + (blockIndex + 1)).slice(0, 100);
+  }
+
+  function extract(record) {
+    if (!record || record.role !== "assistant") {
+      return { candidates: [], code: "ROLE_NOT_ASSISTANT" };
+    }
+    if (record.status !== "observed") {
+      return { candidates: [], code: "MESSAGE_NOT_OBSERVED" };
+    }
+    if (typeof record.response_id !== "string" || !record.response_id.trim()) {
+      return { candidates: [], code: "RESPONSE_ID_MISSING" };
+    }
+    if (!Array.isArray(record.content)) {
+      return { candidates: [], code: "CONTENT_INVALID" };
+    }
+
+    const candidates = [];
+    let blockIndex = 0;
+    for (const item of record.content) {
+      if (!item || item.type !== "code" ||
+          !["powershell", "pwsh", "ps1"].includes(String(item.language || "").toLowerCase()) ||
+          typeof item.text !== "string") continue;
+
+      const script = item.text.trim();
+      const currentIndex = blockIndex++;
+      if (!script || script.length > MAX_SCRIPT_LENGTH) continue;
+
+      const taskId = makeTaskId(record.response_id, currentIndex);
+      const title = titleFromScript(script, currentIndex);
+      candidates.push({
+        status: "pending_confirmation",
+        task_id: taskId,
+        title,
+        source_kind: "powershell_code_block",
+        language: String(item.language).toLowerCase(),
+        block_index: currentIndex,
+        raw: script,
+        task: {
+          task_type: "command",
+          title,
+          executor: "powershell",
+          action: "run_script",
+          parameters: { script },
+          confirmation: "required",
+          result_mode: "draft",
+          metadata: {
+            source_kind: "powershell_code_block",
+            response_id: record.response_id,
+            block_index: currentIndex
+          }
+        }
+      });
+    }
+
+    return {
+      candidates,
+      code: candidates.length ? "POWERSHELL_CODE_BLOCK_FOUND" : "POWERSHELL_CODE_BLOCK_NOT_FOUND"
+    };
+  }
+
+  globalThis.CLEA_EXTRACT_POWERSHELL_CANDIDATES = extract;
+})();

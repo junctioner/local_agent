@@ -5,6 +5,10 @@ const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
 const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
 const GENERATION_DIAGNOSTIC_KEY = "clea.generationDiagnostics";
+const RESPONSE_FLOW_DIAGNOSTIC_KEY = "clea.responseFlowDiagnostics";
+const responseFlowNode = document.getElementById("response-flow-diagnostics");
+const clearResponseFlowDiagnosticsButton = document.getElementById("clear-response-flow-diagnostics");
+const responseFlowDiagnosticsStatusNode = document.getElementById("response-flow-diagnostics-status");
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
@@ -423,7 +427,7 @@ function renderTasks(tasks, observations = []) {
     const status = document.createElement("span");
     const policyDecision = task.policy_evaluation;
     const statusClass = task.status === "validated" ? "validated"
-      : task.status === "pending_policy" ? "pending-policy"
+      : ["pending_policy", "pending_confirmation"].includes(task.status) ? "pending-policy"
       : task.status === "conflict" ? "conflict" : "rejected";
     status.className = "protocol-status " + statusClass;
     status.textContent = task.host_receipt?.status === "received"
@@ -432,9 +436,11 @@ function renderTasks(tasks, observations = []) {
         : "Windows 已登记（未执行）")
       : task.status === "validated"
         ? (policyDecision ? "策略处理异常（未执行）" : "协议验证通过（待策略评估）")
-        : task.status === "pending_policy"
-          ? "策略候选匹配（未获执行授权）"
-          : task.status === "conflict"
+        : task.status === "pending_confirmation" && task.source_kind === "powershell_code_block"
+          ? "PowerShell 候选 · 待人工审核（未执行）"
+          : task.status === "pending_policy"
+            ? "策略候选匹配（未获执行授权）"
+            : task.status === "conflict"
             ? "task_id 冲突（禁止执行）"
             : policyDecision
               ? "本地策略拒绝 · " + (policyDecision.code || "DENIED")
@@ -443,7 +449,9 @@ function renderTasks(tasks, observations = []) {
     detail.className = "meta";
     detail.textContent = [
       task.task_id || "无 task_id",
-      policyDecision?.message || task.error || "等待后续本地策略检查"
+      task.source_kind === "powershell_code_block"
+        ? "来源：PowerShell 代码块；仅保存候选，不会执行"
+        : (policyDecision?.message || task.error || "等待后续本地策略检查")
     ].join(" · ");
     card.append(title, status, detail);
 
@@ -721,6 +729,83 @@ function renderRecords(records) {
 }
 
 // 首次打开或刷新时集中读取存储，再分别更新响应、协议日志、任务和诊断区域。
+// 按 response_id 展示后台链路节点的输入输出摘要。
+function renderResponseFlowDiagnostics(events) {
+  if (!responseFlowNode) return;
+  const rows = Array.isArray(events) ? events : [];
+  responseFlowNode.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚无响应处理链路数据";
+    responseFlowNode.append(empty);
+    return;
+  }
+  const grouped = new Map();
+  for (const event of rows) {
+    const list = grouped.get(event.response_id) || [];
+    list.push(event);
+    grouped.set(event.response_id, list);
+  }
+  for (const [responseId, items] of [...grouped.entries()].reverse()) {
+    const card = document.createElement("article");
+    card.className = "protocol-log";
+    const heading = document.createElement("strong");
+    heading.textContent = responseId;
+    const tools = document.createElement("div");
+    tools.className = "data-tools";
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.textContent = "复制本组数据（" + items.length + " 条）";
+    copyButton.addEventListener("click", async () => {
+      copyButton.disabled = true;
+      try {
+        await copyText(JSON.stringify(items, null, 2));
+        copyButton.textContent = "已复制本组数据";
+      } catch (error) {
+        copyButton.textContent = "复制失败";
+        console.error("CLEA response flow diagnostic copy failed", error);
+      } finally {
+        window.setTimeout(() => {
+          copyButton.textContent = "复制本组数据（" + items.length + " 条）";
+          copyButton.disabled = false;
+        }, 1800);
+      }
+    });
+    tools.append(copyButton);
+    card.append(heading, tools);
+    for (const event of items) {
+      const line = document.createElement("div");
+      line.className = "meta";
+      line.textContent = event.node + " · " + JSON.stringify(event.output || {});
+      card.append(line);
+    }
+    responseFlowNode.append(card);
+  }
+}
+
+clearResponseFlowDiagnosticsButton?.addEventListener("click", async () => {
+  if (!window.confirm("确定清空全部响应处理链路诊断数据吗？此操作不会清空原始响应数据或协议识别结果。")) return;
+  clearResponseFlowDiagnosticsButton.disabled = true;
+  if (responseFlowDiagnosticsStatusNode) {
+    responseFlowDiagnosticsStatusNode.textContent = "正在清空…";
+  }
+  try {
+    await browser.storage.local.set({ [RESPONSE_FLOW_DIAGNOSTIC_KEY]: [] });
+    renderResponseFlowDiagnostics([]);
+    if (responseFlowDiagnosticsStatusNode) {
+      responseFlowDiagnosticsStatusNode.textContent = "链路诊断数据已清空；其他数据未受影响";
+    }
+  } catch (error) {
+    if (responseFlowDiagnosticsStatusNode) {
+      responseFlowDiagnosticsStatusNode.textContent = "清空失败 · " + (error?.message || String(error));
+    }
+    console.error("CLEA response flow diagnostic clear failed", error);
+  } finally {
+    clearResponseFlowDiagnosticsButton.disabled = false;
+  }
+});
+
 async function load() {
   diagnosticState.loadStatus = "正在读取…";
   diagnosticState.error = "";
@@ -728,9 +813,10 @@ async function load() {
   try {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
-      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY
+      PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY
     ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
+    renderResponseFlowDiagnostics(stored[RESPONSE_FLOW_DIAGNOSTIC_KEY] || []);
     diagnosticState.generationDiagnosticEvents = stored[GENERATION_DIAGNOSTIC_KEY] || null;
     renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
@@ -759,6 +845,7 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
   if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
+  if (changes[RESPONSE_FLOW_DIAGNOSTIC_KEY]) renderResponseFlowDiagnostics(changes[RESPONSE_FLOW_DIAGNOSTIC_KEY].newValue || []);
   if (changes[GENERATION_DIAGNOSTIC_KEY]) {
     diagnosticState.generationDiagnosticEvents = changes[GENERATION_DIAGNOSTIC_KEY].newValue || null;
     refreshGenerationDiagnosticExport();
