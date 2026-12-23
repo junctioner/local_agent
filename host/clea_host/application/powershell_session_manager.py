@@ -630,6 +630,7 @@ class PowerShellSessionManager:
         self._group_sequences: dict[str, int] = {}
         self._shutting_down = False
         self._blocks_executed = 0
+        self._active_execution_attempt_id: str | None = None
         self._has_executed = False
         self._initial_working_directory: str | None = None
         self._session_working_directory = os.path.abspath(os.getcwd())
@@ -683,8 +684,8 @@ class PowerShellSessionManager:
             raise PowerShellSessionError("POWERSHELL_SESSION_RESTART_FAILED") from exc
 
     def execute_block(self, *, task_id: str | None = None, task_group_id: str | None = None,
-                      block_sequence: int | None = None, script: str,
-                      working_directory: str, timeout_seconds: int = 30) -> dict:
+                      block_sequence: int | None = None, execution_attempt_id: str | None = None,
+                      script: str, working_directory: str, timeout_seconds: int = 30) -> dict:
         group_id = task_group_id if task_group_id is not None else task_id
         if not isinstance(group_id, str) or not 8 <= len(group_id) <= 128:
             raise PowerShellSessionError("SESSION_ID_INVALID")
@@ -730,6 +731,8 @@ class PowerShellSessionManager:
                 self._initial_working_directory = os.path.abspath(working_directory)
 
             execution_started = time.monotonic()
+            with self._condition:
+                self._active_execution_attempt_id = execution_attempt_id
             try:
                 result = session.execute(command_script, timeout_seconds)
             except Exception as exc:
@@ -743,6 +746,7 @@ class PowerShellSessionManager:
                         raise
                 error_code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
                 with self._condition:
+                    self._active_execution_attempt_id = None
                     self._blocks_executed += 1
                     if task_group_id is not None:
                         self._group_sequences[group_id] = block_sequence + 1
@@ -764,6 +768,7 @@ class PowerShellSessionManager:
                 return result
 
             with self._condition:
+                self._active_execution_attempt_id = None
                 self._blocks_executed += 1
                 self._has_executed = True
                 if task_group_id is not None:
@@ -850,5 +855,6 @@ class PowerShellSessionManager:
                     getattr(session, "_closed", getattr(session, "closed", False))
                 ),
                 "active_task_group_id": self._active_group,
+                "active_execution_attempt_id": self._active_execution_attempt_id,
                 "waiting_task_group_ids": list(self._waiting_groups),
             }]
