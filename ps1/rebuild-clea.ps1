@@ -45,10 +45,40 @@ function Invoke-Checked {
 
     Write-Host "> $FilePath $($Arguments -join ' ')"
 
-    & $FilePath @Arguments
+    # Windows PowerShell 5.1 can convert native stderr output into NativeCommandError
+    # records. Redirect both streams to files and use the process exit code as the
+    # only success/failure signal.
+    $Command = Get-Command $FilePath -CommandType Application -ErrorAction Stop | Select-Object -First 1
+    $ResolvedFilePath = $Command.Source
+    if ([string]::IsNullOrWhiteSpace($ResolvedFilePath)) {
+        $ResolvedFilePath = $Command.Definition
+    }
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "Command failed with exit code $LASTEXITCODE : $FilePath"
+    $StdoutFile = [System.IO.Path]::GetTempFileName()
+    $StderrFile = [System.IO.Path]::GetTempFileName()
+    try {
+        $QuotedArguments = @($Arguments | ForEach-Object {
+            $Value = [string]$_
+            '"' + $Value.Replace('"', '\\"') + '"'
+        })
+        $ArgumentLine = $QuotedArguments -join ' '
+        $Process = Start-Process -FilePath $ResolvedFilePath -ArgumentList $ArgumentLine -WorkingDirectory (Get-Location).Path -RedirectStandardOutput $StdoutFile -RedirectStandardError $StderrFile -Wait -PassThru -NoNewWindow
+
+        if (Test-Path $StdoutFile) {
+            Get-Content -Path $StdoutFile | ForEach-Object { Write-Host $_ }
+        }
+        if (Test-Path $StderrFile) {
+            Get-Content -Path $StderrFile | ForEach-Object { Write-Host $_ }
+        }
+
+        $CommandExitCode = $Process.ExitCode
+    }
+    finally {
+        Remove-Item -Path $StdoutFile, $StderrFile -Force -ErrorAction SilentlyContinue
+    }
+
+    if ($CommandExitCode -ne 0) {
+        throw "Command failed with exit code $CommandExitCode : $FilePath"
     }
 }
 
