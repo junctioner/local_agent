@@ -323,7 +323,9 @@ const powerShellResultRecoveryInFlight = new Set();
 const POWERSHELL_RESULT_RECOVERY_RETRY_MS = 15000;
 // cls/clear hides terminal history persistently without deleting task or result records.
 const POWERSHELL_HIDDEN_HISTORY_KEY = "clea.powershellHiddenHistoryTaskIds";
+const POWERSHELL_UNKNOWN_QUARANTINE_KEY = "clea.powershellUnknownQuarantineTaskIds";
 const hiddenPowerShellHistoryTaskIds = new Set();
+const quarantinedUnknownPowerShellTaskIds = new Set();
 
 function compactMiddlePath(value, maxLength = 42) {
   if (value.length <= maxLength) return value;
@@ -335,6 +337,7 @@ function compactMiddlePath(value, maxLength = 42) {
 
 function renderPowerShellQueue(tasks) {
   powerShellQueueTasks = tasks.filter(task =>
+    !quarantinedUnknownPowerShellTaskIds.has(task.task_id) &&
     task.source_kind === "powershell_code_block" &&
     (task.status === "pending_confirmation" || task.status === "review_approved") &&
     !["completed", "failed", "timed_out"].includes(task.host_execution_result?.status)
@@ -376,6 +379,11 @@ function renderPowerShellQueue(tasks) {
   }
   if (skipPowerShellCommandButton) skipPowerShellCommandButton.disabled = !current ||
     current.status !== "pending_confirmation";
+  const quarantineButton = document.getElementById("quarantine-unknown-powershell-command");
+  if (quarantineButton) quarantineButton.disabled = !current ||
+    current.status !== "review_approved" ||
+    current.execution_result_recovery?.status !== "unknown" ||
+    !current.execution_intent?.execution_intent_id;
   if (powershellComposerStatus) {
     const recoveryStatus = current?.execution_result_recovery?.status;
     powershellComposerStatus.textContent = recoveryStatus === "unknown"
@@ -633,6 +641,35 @@ executePowerShellCommandButton?.addEventListener("click", async () => {
     if (powershellComposerStatus) powershellComposerStatus.textContent =
       "未能完成当前命令 · " + (error?.message || String(error)) + "。队列已暂停，不会自动跳过。";
     console.error("CLEA queued PowerShell execution failed", error);
+    await load();
+  }
+});
+
+document.getElementById("quarantine-unknown-powershell-command")?.addEventListener("click", async () => {
+  const task = activePowerShellQueueTask;
+  if (!task || task.status !== "review_approved" ||
+      task.execution_result_recovery?.status !== "unknown" ||
+      !task.execution_intent?.execution_intent_id) return;
+  const confirmed = window.confirm(
+    "该命令的真实执行结果仍然未知。隔离只会将它从待执行队列移出，不会判定成功或失败，不会删除任务、执行意图或审计记录，也绝不会重新执行。\n\n继续后，后续命令可能在该命令实际已产生副作用的情况下运行。是否明确接受这一风险并隔离？"
+  );
+  if (!confirmed) return;
+  const button = document.getElementById("quarantine-unknown-powershell-command");
+  if (button) button.disabled = true;
+  try {
+    const stored = await browser.storage.local.get(POWERSHELL_UNKNOWN_QUARANTINE_KEY);
+    const ids = Array.isArray(stored[POWERSHELL_UNKNOWN_QUARANTINE_KEY])
+      ? stored[POWERSHELL_UNKNOWN_QUARANTINE_KEY].filter(id => typeof id === "string") : [];
+    if (!ids.includes(task.task_id)) ids.push(task.task_id);
+    await browser.storage.local.set({ [POWERSHELL_UNKNOWN_QUARANTINE_KEY]: ids });
+    quarantinedUnknownPowerShellTaskIds.add(task.task_id);
+    activePowerShellQueueTask = null;
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "未知任务已隔离；原始记录保留且不会重放，正在加载下一条命令…";
+    await load();
+  } catch (error) {
+    if (powershellComposerStatus) powershellComposerStatus.textContent =
+      "隔离失败；当前任务仍保留在队首 · " + (error?.message || String(error));
     await load();
   }
 });
@@ -1554,9 +1591,14 @@ async function load() {
     const stored = await browser.storage.local.get([
       STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_DIAGNOSTIC_KEY,
       PROTOCOL_OBSERVATION_KEY, GENERATION_DIAGNOSTIC_KEY, RESPONSE_FLOW_DIAGNOSTIC_KEY,
-      POWERSHELL_HIDDEN_HISTORY_KEY, HOST_SESSION_STORAGE_KEY
+      POWERSHELL_HIDDEN_HISTORY_KEY, POWERSHELL_UNKNOWN_QUARANTINE_KEY, HOST_SESSION_STORAGE_KEY
     ]);
     renderHostSessionState(stored[HOST_SESSION_STORAGE_KEY]);
+    quarantinedUnknownPowerShellTaskIds.clear();
+    for (const taskId of Array.isArray(stored[POWERSHELL_UNKNOWN_QUARANTINE_KEY])
+      ? stored[POWERSHELL_UNKNOWN_QUARANTINE_KEY] : []) {
+      if (typeof taskId === "string" && taskId) quarantinedUnknownPowerShellTaskIds.add(taskId);
+    }
     hiddenPowerShellHistoryTaskIds.clear();
     for (const taskId of Array.isArray(stored[POWERSHELL_HIDDEN_HISTORY_KEY])
       ? stored[POWERSHELL_HIDDEN_HISTORY_KEY] : []) {
