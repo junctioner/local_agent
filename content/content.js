@@ -72,7 +72,7 @@
     }
   }
 
-  function observeResponse(element, source = "mutation_observer", mutation = null) {
+  function observeResponse(element, source = "mutation_observer", mutation = null, mutationTarget = element) {
     if (!(element instanceof Element) || !element.matches(SELECTORS.assistantMessage)) return;
     try {
       const response = globalThis.CLEA_READ_MESSAGE(element);
@@ -100,7 +100,7 @@
           recordDiagnostic("dom_attribute_changed", source, response, scope, {
             attribute_name: name,
             old_value: mutation.oldValue ?? null,
-            new_value: element.getAttribute(name)
+            new_value: mutationTarget?.getAttribute?.(name) ?? null
           });
         }
       }
@@ -254,7 +254,7 @@
       const message = target?.closest(SELECTORS.message);
       if (message) publish(message);
       const assistantResponse = target?.closest(SELECTORS.assistantMessage);
-      if (assistantResponse) observeResponse(assistantResponse, "mutation_observer", mutation);
+      if (assistantResponse) observeResponse(assistantResponse, "mutation_observer", mutation, target);
 
       for (const node of mutation.addedNodes) {
         if (node instanceof Element) {
@@ -264,6 +264,7 @@
         }
       }
     }
+    observeGenerationState("mutation_observer");
     scheduleScan();
   });
 
@@ -279,6 +280,4 @@
       "aria-label", "aria-disabled", "disabled", "role", "type"
     ]
   });
-  // Page-level controls are not response-bound; retain them as separate observations.
-  observeGenerationState("mutation_observer");
 })();
