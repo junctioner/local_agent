@@ -447,7 +447,7 @@ class NativeHostTaskIntakeRuntime:
                           a.authorization_record_id, a.task_digest, a.script_sha256,
                           a.permit_kind, a.status, a.exit_code, a.stdout, a.stderr,
                           a.started_at_utc, a.finished_at_utc, a.duration_ms,
-                          a.host_pid, a.host_creation_time
+                          a.host_pid, a.host_creation_time, a.execution_phase
                    FROM development_execution_attempts a
                    JOIN tasks t ON t.task_id=a.task_id
                    JOIN task_revisions r ON r.task_id=a.task_id
@@ -479,7 +479,10 @@ class NativeHostTaskIntakeRuntime:
                 item.get("active_execution_attempt_id") == row["attempt_id"]
                 for item in sessions
             )
-            outcome_unknown = not (host_alive and active_attempt)
+            # STARTING means the durable permit exists but the execution
+            # boundary has not been durably crossed. Never infer it is running.
+            phase_running = row["execution_phase"] == "running"
+            outcome_unknown = not (phase_running and host_alive and active_attempt)
         reported_status = "unknown" if outcome_unknown else row["status"]
 
         result = {
