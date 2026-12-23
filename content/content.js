@@ -53,8 +53,9 @@
   }
 
   function recordDiagnostic(eventKind, source, response, scope, change = {}) {
+    if (!diagnosticStore || typeof diagnosticStore.record !== "function") return;
     try {
-      diagnosticStore?.record({
+      diagnosticStore.record({
         response_id: response?.response_id || null,
         conversation_id: response?.conversation_id || null,
         content_hash: response?.content_hash || null,
