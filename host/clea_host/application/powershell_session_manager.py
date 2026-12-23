@@ -740,6 +740,14 @@ class PowerShellSessionManager:
                 except Exception as exc:
                     with self._condition:
                         self._active_execution_attempt_id = None
+                        # The script was not dispatched, but this queue item
+                        # has been consumed. Advance/release scheduling state
+                        # without restarting or replacing the shared session.
+                        if task_group_id is not None:
+                            self._group_sequences[group_id] = block_sequence + 1
+                        elif self._active_group == group_id:
+                            self._active_group = None
+                            self._condition.notify_all()
                     error_code = getattr(exc, "code", None) or "EXECUTION_PHASE_START_PERSIST_FAILED"
                     raise PowerShellSessionError(error_code) from exc
             try:
