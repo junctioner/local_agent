@@ -303,7 +303,12 @@ class DevelopmentPowerShellExecutionService:
                 # Native Host production runtime always supplies the manager.
                 mark_execution_started()
                 result = self._runner(script, timeout_seconds, working_directory)
-        except PowerShellExecutionError:
+        except PowerShellExecutionError as exc:
+            if exc.code == "POWERSHELL_EXECUTION_OUTCOME_UNKNOWN":
+                # Keep the durable attempt unresolved. The result-query path
+                # will expose UNKNOWN because no live session owns this attempt.
+                # Do not convert an uncertain post-dispatch outcome to FAILED.
+                raise
             self._finish(attempt_id, "failed", None, "", "PowerShell process could not be started")
             raise
         except Exception as exc:
