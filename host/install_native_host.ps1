@@ -28,14 +28,28 @@ if ($ExtensionId -and $ExtensionId -ne $manifestExtensionId) {
 }
 $ExtensionId = $manifestExtensionId
 
+# Validate the exact interpreter before writing the launcher, manifest, or registry.
 $pythonLauncher = Get-Command "py.exe" -ErrorAction SilentlyContinue
 if (-not $pythonLauncher) {
-  throw "Python Launcher (py.exe) was not found. Install Python with the Python Launcher, then rerun this script."
+  throw "Python Launcher (py.exe) was not found. Install Python 3.12 with the Python Launcher, then rerun this script."
+}
+
+try {
+  $pythonVersionOutput = & $pythonLauncher.Source -3.12 --version 2>&1
+  $pythonVersionExitCode = $LASTEXITCODE
+}
+catch {
+  throw "Python 3.12 could not be started through py.exe. Install Python 3.12 and rerun this script. Details: $_"
+}
+
+$pythonVersionText = ($pythonVersionOutput | Out-String).Trim()
+if ($pythonVersionExitCode -ne 0 -or $pythonVersionText -notmatch '^Python 3\.12(?:\.\d+)?(?:\s|$)') {
+  throw "Python 3.12 is required. 'py -3.12 --version' returned '$pythonVersionText' (exit code $pythonVersionExitCode). No files or registry entries were written."
 }
 
 @'
 @echo off
-py -3 "%~dp0clea_native_host.py"
+py -3.12 "%~dp0clea_native_host.py"
 '@ | Set-Content -LiteralPath $launcher -Encoding Ascii
 
 $manifest = [ordered]@{
@@ -55,6 +69,7 @@ Set-Item -Path $registryPath -Value $nativeManifest
 
 Write-Host "CLEA Native Host registered for the current Windows user."
 Write-Host "Extension ID: $ExtensionId (read from manifest.json)"
+Write-Host "Python: $pythonVersionText"
 Write-Host "Host manifest: $nativeManifest"
 Write-Host "Registry key: $registryPath"
 Write-Host "Capabilities: health_check, task_submit, task_query, task_result_query; execution remains disabled."
