@@ -760,9 +760,11 @@ class PowerShellSessionManager:
                 # never convert uncertainty into a failed/completed assertion.
                 try:
                     self._restart_session(working_directory)
-                except PowerShellSessionError as restart_error:
-                    if restart_error.code == "POWERSHELL_SESSION_MANAGER_SHUTTING_DOWN":
-                        raise
+                except PowerShellSessionError:
+                    # The dispatched command remains UNKNOWN. A failed restart
+                    # simply prevents safe queue release; it cannot make the
+                    # command's outcome a trustworthy failure.
+                    pass
                 error_code = getattr(exc, "code", None) or "POWERSHELL_SESSION_EXECUTION_FAILED"
                 with self._condition:
                     self._active_execution_attempt_id = None
