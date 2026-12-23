@@ -79,6 +79,10 @@
     const messageId = messageIdOf(element, role);
     const responseId = role + ":" + messageId;
     const content = collectContent(element);
+    const targetBlockResult = globalThis.CLEA_EXTRACT_TARGET_BLOCKS?.(element) || {
+      schema_version: 1,
+      blocks: []
+    };
     const serialized = JSON.stringify(content);
     let hash = 2166136261;
     for (let i = 0; i < serialized.length; i++) {
@@ -102,6 +106,8 @@
       status: isGenerating ? "streaming" : "observed",
       captured_at: new Date().toISOString(),
       content,
+      target_blocks_schema_version: targetBlockResult.schema_version,
+      target_blocks: targetBlockResult.blocks,
       content_hash: (hash >>> 0).toString(16),
       source_url: location.href
     };

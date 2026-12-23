@@ -1,10 +1,14 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const PROTOCOL_DIAGNOSTIC_KEY = "clea.protocolDiagnostics";
+const PROTOCOL_OBSERVATION_KEY = "clea.protocolObservations";
 const recordsNode = document.getElementById("records");
 const countNode = document.getElementById("count");
 const tasksNode = document.getElementById("protocol-tasks");
 const taskCountNode = document.getElementById("protocol-count");
+const protocolLogsNode = document.getElementById("protocol-logs");
+const protocolLogCountNode = document.getElementById("protocol-log-count");
 const statusNode = document.getElementById("status");
 const messageContract = globalThis.CLEA_MESSAGE_CONTRACT;
 const nativeCheckButton = document.getElementById("native-check");
@@ -26,6 +30,8 @@ if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || 
 const diagnosticsNode = document.getElementById("diagnostics-content");
 const generationDiagnosticsSummary = document.getElementById("generation-diagnostics-summary");
 const generationDiagnosticsEvents = document.getElementById("generation-diagnostics-events");
+const copyGenerationDiagnosticButton = document.getElementById("copy-generation-diagnostic");
+const generationDiagnosticCopyStatus = document.getElementById("generation-diagnostic-copy-status");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
   loadStatus: "尚未读取",
@@ -35,10 +41,29 @@ const diagnosticState = {
   targetFound: false,
   targetStatus: "未检查",
   targetHostStatus: "未检查",
-  renderedCards: 0
+  renderedCards: 0,
+  protocolLogs: [],
+  generationDiagnosticEvents: null,
+  generationDiagnostic: null
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
 
+
+function refreshGenerationDiagnosticExport() {
+  const builder = globalThis.CLEA_GENERATION_DIAGNOSTIC_EXPORT;
+  diagnosticState.generationDiagnostic = builder?.build({
+    eventSnapshot: diagnosticState.generationDiagnosticEvents,
+    protocolLogs: diagnosticState.protocolLogs
+  });
+  if (copyGenerationDiagnosticButton) {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
+  }
+  if (generationDiagnosticCopyStatus) {
+    generationDiagnosticCopyStatus.textContent = diagnosticState.generationDiagnostic
+      ? "诊断数据已就绪"
+      : "尚无可导出的诊断数据";
+  }
+}
 
 function renderGenerationDiagnostics(entries) {
   if (!generationDiagnosticsSummary || !generationDiagnosticsEvents) return;
@@ -48,6 +73,15 @@ function renderGenerationDiagnostics(entries) {
   }))).sort((a, b) => String(a.captured_at).localeCompare(String(b.captured_at)));
   const overflow = validEntries.reduce((sum, entry) =>
     sum + (Number(entry?.snapshot?.discarded_event_count) || 0), 0);
+  diagnosticState.generationDiagnosticEvents = {
+    diagnostic_version: validEntries[0]?.snapshot?.diagnostic_version ?? null,
+    session_id: validEntries.map(entry => entry?.session_id || entry?.snapshot?.session_id).filter(Boolean).join(",") || null,
+    event_count: events.length,
+    discarded_event_count: overflow,
+    overflow: overflow ? { event_kind: "diagnostic_overflow", discarded_event_count: overflow } : null,
+    events
+  };
+  refreshGenerationDiagnosticExport();
   generationDiagnosticsSummary.textContent =
     validEntries.length + " 个页面会话 · " + events.length + " 条事件 · 丢弃 " + overflow + " 条";
   generationDiagnosticsEvents.replaceChildren();
@@ -233,16 +267,23 @@ nativeCheckButton?.addEventListener("click", checkNativeHost);
 
 globalThis.CLEA_DIAGNOSTICS = Object.freeze({ checkInternalConnections, checkNativeHost });
 
+function contentItemsOf(record) {
+  return Array.isArray(record?.target_blocks) && record.target_blocks.length
+    ? record.target_blocks
+    : (Array.isArray(record?.content) ? record.content : []);
+}
+
 function textContentOf(record) {
-  return record.content.find(item => item.type === "text")?.text || "";
+  return contentItemsOf(record).filter(item => item.type === "text")
+    .map(item => item.text || "").join("\n");
 }
 
 function fullContentOf(record) {
   const sections = [];
-  const text = textContentOf(record);
-  if (text) sections.push(text);
-  for (const item of record.content) {
-    if (item.type === "code" && item.text) sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
+  for (const item of contentItemsOf(record)) {
+    if (item.type === "text" && item.text) sections.push(item.text);
+    else if (item.type === "code" && item.text) sections.push(`\n\n${item.language ? "[" + item.language + "]" : "[代码]"}\n${item.text}`);
+    else if (item.type === "writing_block" && item.text) sections.push(`\n\n[写作块]\n${item.text}`);
     else if (item.type === "link" && item.url) sections.push(`\n链接：${item.label || item.url}\n${item.url}`);
     else if (item.type === "image") sections.push(`\n[图片] ${item.alt || item.source || "未提供描述"}`);
     else if (item.type === "file") sections.push(`\n[附件] ${item.name || "未命名文件"}${item.url ? "\n" + item.url : ""}${item.mime_type ? "\nMIME： " + item.mime_type : ""}${item.size_bytes != null ? "\n大小： " + item.size_bytes + " bytes" : ""}\n采集状态： ${item.acquisition_status || "metadata_only"}`);
@@ -264,11 +305,12 @@ async function copyText(value) {
   if (!copied) throw new Error("浏览器未能访问剪贴板");
 }
 
-function renderTasks(tasks) {
-  taskCountNode.textContent = String(tasks.length);
-  diagnosticState.taskCount = tasks.length;
+function renderTasks(tasks, observations = []) {
+  const resultCount = tasks.length + observations.length;
+  taskCountNode.textContent = String(resultCount);
+  diagnosticState.taskCount = resultCount;
   tasksNode.replaceChildren();
-  if (!tasks.length) {
+  if (!tasks.length && !observations.length) {
     const empty = document.createElement("p");
     empty.className = "empty";
     empty.textContent = "尚未发现 CLEA 协议任务";
@@ -280,6 +322,24 @@ function renderTasks(tasks) {
     renderDiagnostics();
     return;
   }
+  [...observations].reverse().forEach(observation => {
+    const card = document.createElement("article");
+    card.className = "protocol-task protocol-observation";
+    const title = document.createElement("strong");
+    title.textContent = observation.title || "发现 CLEA 协议响应";
+    const status = document.createElement("span");
+    status.className = "protocol-status pending-policy";
+    status.textContent = "待完成确认 · 不可执行";
+    const detail = document.createElement("div");
+    detail.className = "meta";
+    detail.textContent = [
+      observation.task_id || "任务 ID 未读取",
+      observation.response_id || "无 response_id",
+      observation.reason || "生成完成状态尚未确认"
+    ].join(" · ");
+    card.append(title, status, detail);
+    tasksNode.append(card);
+  });
   [...tasks].reverse().forEach(task => {
     const card = document.createElement("article");
     card.className = "protocol-task";
@@ -499,6 +559,39 @@ function renderTasks(tasks) {
   renderDiagnostics();
 }
 
+function renderProtocolLogs(logs) {
+  const entries = Array.isArray(logs) ? [...logs].reverse() : [];
+  diagnosticState.protocolLogs = Array.isArray(logs) ? [...logs] : [];
+  refreshGenerationDiagnosticExport();
+  if (protocolLogCountNode) protocolLogCountNode.textContent = String(entries.length);
+  if (!protocolLogsNode) return;
+  protocolLogsNode.replaceChildren();
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚无协议识别运行日志";
+    protocolLogsNode.append(empty);
+    return;
+  }
+  for (const entry of entries) {
+    const row = document.createElement("article");
+    row.className = "protocol-log";
+    const heading = document.createElement("strong");
+    heading.textContent = [entry.outcome || "unknown", entry.code || "NO_CODE", entry.role || "unknown"].join(" · ");
+    const detail = document.createElement("div");
+    detail.textContent = [
+      entry.checked_at ? new Date(entry.checked_at).toLocaleString() : "时间未知",
+      entry.response_id || "无 response_id",
+      entry.completion_status || "完成状态未知",
+      entry.task_id || "无 task_id"
+    ].join(" · ");
+    const reason = document.createElement("div");
+    reason.textContent = entry.reason || "无详细原因";
+    row.append(heading, detail, reason);
+    protocolLogsNode.append(row);
+  }
+}
+
 function renderRecords(records) {
   diagnosticState.responseCount = records.length;
   countNode.textContent = String(records.length);
@@ -559,12 +652,17 @@ async function load() {
   diagnosticState.error = "";
   renderDiagnostics();
   try {
-    const stored = await browser.storage.local.get([STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY]);
+    const stored = await browser.storage.local.get([
+      STORAGE_KEY, TASK_STORAGE_KEY, TASK_CONFLICT_KEY,
+      PROTOCOL_DIAGNOSTIC_KEY, PROTOCOL_OBSERVATION_KEY
+    ]);
     renderRecords(Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : []);
     const tasks = Array.isArray(stored[TASK_STORAGE_KEY]) ? stored[TASK_STORAGE_KEY] : [];
     const conflicts = Array.isArray(stored[TASK_CONFLICT_KEY]) ? stored[TASK_CONFLICT_KEY] : [];
+    const observations = Array.isArray(stored[PROTOCOL_OBSERVATION_KEY]) ? stored[PROTOCOL_OBSERVATION_KEY] : [];
+    renderProtocolLogs(stored[PROTOCOL_DIAGNOSTIC_KEY] || []);
     diagnosticState.loadStatus = "成功";
-    renderTasks([...tasks, ...conflicts]);
+    renderTasks([...tasks, ...conflicts], observations);
     renderDiagnostics();
   } catch (error) {
     diagnosticState.loadStatus = "失败";
@@ -584,18 +682,51 @@ browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
   if (changes["clea.generationDiagnostics"]) loadGenerationDiagnostics();
-  if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
-    Promise.all([
-      browser.storage.local.get(TASK_STORAGE_KEY),
-      browser.storage.local.get(TASK_CONFLICT_KEY)
-    ]).then(([taskData, conflictData]) => {
-      renderTasks([
-        ...(taskData[TASK_STORAGE_KEY] || []),
-        ...(conflictData[TASK_CONFLICT_KEY] || [])
-      ]);
-    });
+  if (changes[PROTOCOL_DIAGNOSTIC_KEY]) renderProtocolLogs(changes[PROTOCOL_DIAGNOSTIC_KEY].newValue || []);
+  if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY] || changes[PROTOCOL_OBSERVATION_KEY]) {
+    browser.storage.local.get([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY])
+      .then(stored => renderTasks([
+        ...(stored[TASK_STORAGE_KEY] || []),
+        ...(stored[TASK_CONFLICT_KEY] || [])
+      ], stored[PROTOCOL_OBSERVATION_KEY] || []));
   }
 });
+
+
+copyGenerationDiagnosticButton?.addEventListener("click", async () => {
+  if (!diagnosticState.generationDiagnostic) return;
+  copyGenerationDiagnosticButton.disabled = true;
+  try {
+    await copyText(JSON.stringify(diagnosticState.generationDiagnostic, null, 2));
+    if (generationDiagnosticCopyStatus) generationDiagnosticCopyStatus.textContent = "诊断数据已复制";
+  } catch (error) {
+    if (generationDiagnosticCopyStatus) generationDiagnosticCopyStatus.textContent =
+      "复制失败 · " + (error?.message || String(error));
+    console.error("CLEA generation diagnostic export failed", error);
+  } finally {
+    copyGenerationDiagnosticButton.disabled = !diagnosticState.generationDiagnostic;
+  }
+});
+
+async function clearLocalCollections(keys, promptText, statusNode) {
+  if (!window.confirm(promptText)) return;
+  try {
+    await browser.storage.local.set(Object.fromEntries(keys.map(key => [key, []])));
+    if (statusNode) statusNode.textContent = "已清空";
+    await load();
+  } catch (error) {
+    if (statusNode) statusNode.textContent = "清空失败 · " + (error?.message || String(error));
+    console.error("CLEA local collection clearing failed", error);
+  }
+}
+document.getElementById("clear-responses")?.addEventListener("click", () =>
+  clearLocalCollections([STORAGE_KEY], "确定清空已采集响应数据？此操作不可撤销。", document.getElementById("clear-responses-status")));
+document.getElementById("clear-protocol-results")?.addEventListener("click", () =>
+  clearLocalCollections([TASK_STORAGE_KEY, TASK_CONFLICT_KEY, PROTOCOL_OBSERVATION_KEY],
+    "确定清空协议识别结果和待确认观察？原始响应数据会保留。", document.getElementById("clear-protocol-results-status")));
+document.getElementById("clear-protocol-logs")?.addEventListener("click", () =>
+  clearLocalCollections([PROTOCOL_DIAGNOSTIC_KEY], "确定清空协议识别运行日志？", document.getElementById("clear-protocol-logs-status")));
+
 load();
 loadGenerationDiagnostics();
 checkInternalConnections();
