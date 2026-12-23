@@ -736,6 +736,8 @@ class PowerShellSessionManager:
             try:
                 result = session.execute(command_script, timeout_seconds)
             except Exception as exc:
+                with self._condition:
+                    self._active_execution_attempt_id = None
                 # The command was dispatched but no trustworthy completion
                 # result exists. Replace the interpreter, record this attempt
                 # as failed, advance the group sequence, and never replay it.
