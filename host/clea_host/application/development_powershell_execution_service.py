@@ -59,7 +59,8 @@ class DevelopmentPowerShellExecutionService:
                     duration_ms INTEGER,
                     host_pid INTEGER,
                     host_creation_time INTEGER,
-                    execution_phase TEXT NOT NULL DEFAULT 'running' CHECK (execution_phase IN ('starting','running','finished'))
+                    execution_phase TEXT NOT NULL DEFAULT 'running' CHECK (execution_phase IN ('starting','running','finished')),
+                    queue_release_safe INTEGER NOT NULL DEFAULT 0 CHECK (queue_release_safe IN (0,1))
                 ) STRICT
             """)
             columns = {row["name"] for row in uow.connection.execute(
@@ -82,6 +83,10 @@ class DevelopmentPowerShellExecutionService:
             if "host_creation_time" not in columns:
                 uow.connection.execute(
                     "ALTER TABLE development_execution_attempts ADD COLUMN host_creation_time INTEGER"
+                )
+            if "queue_release_safe" not in columns:
+                uow.connection.execute(
+                    "ALTER TABLE development_execution_attempts ADD COLUMN queue_release_safe INTEGER NOT NULL DEFAULT 0"
                 )
             uow.commit()
 
@@ -309,6 +314,34 @@ class DevelopmentPowerShellExecutionService:
         except Exception as exc:
             self._finish(attempt_id, "failed", None, "", type(exc).__name__)
             raise PowerShellExecutionError("POWERSHELL_EXECUTION_FAILED") from exc
+        if result.get("status") == "unknown":
+            # The command crossed the dispatch boundary but no trustworthy
+            # completion result exists. Preserve the durable attempt as running;
+            # only a positively restarted/contained session may release the
+            # queue after explicit user acknowledgement.
+            queue_release_safe = bool(result.get("queue_release_safe"))
+            if queue_release_safe:
+                with self._uow_factory() as recovery_uow:
+                    recovery_uow.connection.execute(
+                        """UPDATE development_execution_attempts
+                           SET queue_release_safe=1
+                           WHERE attempt_id=? AND status='running'
+                             AND execution_phase='running'""",
+                        (attempt_id,),
+                    )
+                    recovery_uow.commit()
+            return {
+                "task_id": task_id, "attempt_id": attempt_id,
+                "status": "unknown", "exit_code": None,
+                "stdout": result.get("stdout", ""), "stderr": result.get("stderr", ""),
+                "duration_ms": result.get("duration_ms", 0),
+                "permit_kind": "development_temporary",
+                "execution_verified": False, "execution_enabled": False,
+                "outcome_unknown": True,
+                "queue_release_safe": queue_release_safe,
+                **({"session_context": session_context} if session_context is not None else {}),
+                **({key: result[key] for key in ("session_reused", "blocks_executed", "session_alive", "block_sequence", "session_restarted", "interrupt_attempted", "session_scope", "session_context_lost") if key in result}),
+            }
         self._finish(attempt_id, result["status"], result.get("exit_code"),
                      result.get("stdout", ""), result.get("stderr", ""),
                      result.get("duration_ms"))
