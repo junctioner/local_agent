@@ -634,6 +634,32 @@ test("Native Messaging preserves unknown PowerShell outcomes without treating th
   assert.equal(result.execution_verified, false);
 });
 
+test("Native Messaging rejects invalid queue-release evidence on a terminal PowerShell result", async () => {
+  const resultPayload = makePowerShellExecutionAttempt({ queue_release_safe: true });
+  const port = createPort((message, respond) => {
+    respond(message.message_type === "hello" ? {
+      protocol: "CLEA-NM", version: 1, message_type: "hello_ack", request_id: message.request_id,
+      payload: {
+        selected_version: 1, host_version: "0.4.0", host_instance_id: "test",
+        capabilities: ["powershell_execution_result_query"], execution_enabled: false
+      }
+    } : {
+      protocol: "CLEA-NM", version: 1,
+      message_type: "powershell_execution_result_query_ack", request_id: message.request_id,
+      payload: {
+        found: true, task_id: "clea-ps-recovery-task-001",
+        result: resultPayload, execution_verified: true, execution_enabled: false
+      }
+    });
+  });
+  const runtime = { connectNative: () => port };
+  const result = await loadClient({ runtime }).queryPowerShellExecutionResult(
+    runtime, "test-build", "clea-ps-recovery-task-001"
+  );
+  assert.equal(result.found, false);
+  assert.match(result.error, /NATIVE_POWERSHELL_RESULT_QUERY_INVALID/);
+});
+
 test("Native Messaging rejects a PowerShell result with a mismatched task identity", async () => {
   const resultPayload = makePowerShellExecutionAttempt({
     task_id: "clea-ps-other-task-001"
