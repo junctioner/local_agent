@@ -45,7 +45,7 @@ test("message reader attaches ordered target blocks from the dedicated extractor
       assistantMessage: "[data-dil-response][data-dil-message-id]",
       generatingIndicators: []
     },
-    document: { querySelectorAll: () => [root] },
+    document: { querySelectorAll: () => [root], querySelector: () => null },
     location: { pathname: "/c/conversation-1", href: "https://chatgpt.com/c/conversation-1" },
     Date, JSON, Math, WeakMap
   };
