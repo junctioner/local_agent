@@ -156,7 +156,7 @@
       const result = insertDraft(message.payload?.draft, message.payload?.append === true);
       return Promise.resolve(result.inserted
         ? contract.success(message, result)
-        : contract.failure(message, result.code, "草稿未能写入输入框；未发送消息"));
+        : contract.failure(message, result.code, `草稿未能写入输入框（${result.code}）；未发送消息`));
     }
     return undefined;
   });
