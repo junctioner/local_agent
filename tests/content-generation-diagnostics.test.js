@@ -42,3 +42,11 @@ test("mutation observation is bounded to an explicit attribute allowlist", () =>
   assert.match(source, /"data-testid", "data-state", "data-status"/);
   assert.match(source, /"aria-label", "aria-disabled", "disabled", "role", "type"/);
 });
+
+test("response lifecycle records identity changes, detach, and reattach", () => {
+  assert.match(source, /response_identity_changed/);
+  assert.match(source, /response_detached/);
+  assert.match(source, /response_reattached/);
+  assert.match(source, /recordDetachedResponse\(node\)/);
+  assert.match(source, /diagnosticElementIdentities = new WeakMap\(\)/);
+});

@@ -20,6 +20,9 @@
   const generationTracker = generationState?.createTracker?.();
   const diagnosticFingerprints = new Map();
   const diagnosticControlFingerprints = new Map();
+  const diagnosticElementIdentities = new WeakMap();
+  const diagnosticResponseCache = new Map();
+  const detachedDiagnosticResponses = new Set();
   let diagnosticFlushTimer = null;
 
   function flushDiagnosticSnapshot() {
@@ -102,6 +105,22 @@
     try {
       const response = globalThis.CLEA_READ_MESSAGE(element);
       if (!response) return;
+      const previousIdentity = diagnosticElementIdentities.get(element);
+      if (previousIdentity && previousIdentity !== response.response_id) {
+        recordDiagnostic("response_identity_changed", source, response, {
+          relation: "response", depth: 0, element: diagnosticElement(element)
+        }, {});
+      }
+      diagnosticElementIdentities.set(element, response.response_id);
+      diagnosticResponseCache.set(response.response_id, response);
+      while (diagnosticResponseCache.size > 50) {
+        diagnosticResponseCache.delete(diagnosticResponseCache.keys().next().value);
+      }
+      if (detachedDiagnosticResponses.delete(response.response_id)) {
+        recordDiagnostic("response_reattached", source, response, {
+          relation: "response", depth: 0, element: diagnosticElement(element)
+        }, {});
+      }
       const scope = {
         relation: "response",
         depth: 0,
@@ -149,6 +168,22 @@
       }
     } catch (error) {
       console.debug?.("CLEA response diagnostic skipped", error?.message || String(error));
+    }
+  }
+
+  function recordDetachedResponse(node) {
+    if (!(node instanceof Element)) return;
+    const candidates = [];
+    if (node.matches(SELECTORS.assistantMessage)) candidates.push(node);
+    node.querySelectorAll?.(SELECTORS.assistantMessage).forEach(element => candidates.push(element));
+    for (const element of candidates) {
+      const responseId = diagnosticElementIdentities.get(element);
+      const response = responseId ? diagnosticResponseCache.get(responseId) : null;
+      if (!response || detachedDiagnosticResponses.has(responseId)) continue;
+      detachedDiagnosticResponses.add(responseId);
+      recordDiagnostic("response_detached", "mutation_observer", response, {
+        relation: "response", depth: 0, element: diagnosticElement(element)
+      }, {});
     }
   }
 
@@ -309,6 +344,8 @@
       if (message) publish(message);
       const assistantResponse = target?.closest(SELECTORS.assistantMessage);
       if (assistantResponse) observeResponse(assistantResponse, "mutation_observer", mutation, target);
+
+      for (const node of mutation.removedNodes) recordDetachedResponse(node);
 
       for (const node of mutation.addedNodes) {
         if (node instanceof Element) {
