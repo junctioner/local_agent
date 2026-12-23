@@ -298,6 +298,57 @@ class PowerShellSessionManagerTests(unittest.TestCase):
             working_directory=self.temp.name, timeout_seconds=10,
         )
 
+    def test_snapshot_correlates_running_command_to_exact_execution_attempt(self):
+        entered = threading.Event()
+        release = threading.Event()
+
+        class BlockingSession(FakePowerShellSession):
+            def execute(inner_self, script, timeout_seconds):
+                inner_self.calls.append(script)
+                entered.set()
+                if not release.wait(3):
+                    raise PowerShellSessionError("TEST_EXECUTION_RELEASE_TIMEOUT")
+                return {
+                    "status": "completed", "exit_code": 0, "stdout": "done",
+                    "stderr": "", "duration_ms": 1,
+                    "block_sequence": 1, "session_alive": True,
+                }
+
+        created = []
+        def factory(working_directory):
+            session = BlockingSession(working_directory)
+            created.append(session)
+            return session
+
+        manager = PowerShellSessionManager(session_factory=factory)
+        self.addCleanup(manager.close_all)
+        attempt_id = "clea-dev-attempt-active-observation-12345678"
+        errors = []
+
+        def run():
+            try:
+                manager.execute_block(
+                    task_id="clea-task-active-observation",
+                    execution_attempt_id=attempt_id,
+                    script="Write-Output running",
+                    working_directory=self.temp.name,
+                    timeout_seconds=10,
+                )
+            except Exception as exc:
+                errors.append(exc)
+
+        worker = threading.Thread(target=run)
+        worker.start()
+        self.assertTrue(entered.wait(2), "PowerShell execution did not start")
+        snapshot = manager.snapshot()
+        self.assertEqual(snapshot[0]["active_execution_attempt_id"], attempt_id)
+
+        release.set()
+        worker.join(3)
+        self.assertFalse(worker.is_alive(), "PowerShell execution worker did not finish")
+        self.assertEqual(errors, [])
+        self.assertIsNone(manager.snapshot()[0]["active_execution_attempt_id"])
+
     def test_manager_prewarms_exactly_one_global_session(self):
         self.assertEqual(len(self.created), 1)
         self.assertEqual(self.created[0].working_directory, os.path.abspath(os.getcwd()))
