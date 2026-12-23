@@ -58,9 +58,15 @@
     <summary>响应记录</summary>
     <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
   </details>
+  <footer id="conversation-navigation" class="conversation-navigation" aria-label="对话导航">
+    <button id="navigation-next" type="button">下一步</button>
+    <button id="navigation-continue" type="button">继续</button>
+    <span id="navigation-status" role="status" aria-live="polite">根据当前对话生成草稿</span>
+  </footer>
   <script src="../extension/message-contract.js"></script>
   <script src="../extension/build-info.js"></script>
   <script src="generation-diagnostic-export.js"></script>
+  <script src="conversation-navigation.js"></script>
   <script src="sidebar.js"></script>
 </body>
 </html>
