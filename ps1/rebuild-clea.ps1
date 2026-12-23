@@ -225,8 +225,14 @@ if sqlite_version < (3, 37, 0):
         Write-Host "Starting web-ext in the background with the validated dist directory."
         $WebExtStdout = Join-Path ([System.IO.Path]::GetTempPath()) ("clea-web-ext-" + [guid]::NewGuid().ToString("N") + ".out.log")
         $WebExtStderr = Join-Path ([System.IO.Path]::GetTempPath()) ("clea-web-ext-" + [guid]::NewGuid().ToString("N") + ".err.log")
+        # On Windows, web-ext is commonly exposed as a .cmd shim. Start-Process
+        # cannot execute .cmd files directly (Win32 error 193); launch it through
+        # cmd.exe while keeping the validated arguments quoted.
         $QuotedWebExtArguments = @($WebExtArguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\\"') + '"' })
-        $WebExtProcess = Start-Process -FilePath $WebExtExecutable -ArgumentList $QuotedWebExtArguments -WorkingDirectory $RepoRoot -RedirectStandardOutput $WebExtStdout -RedirectStandardError $WebExtStderr -PassThru
+        $WebExtCommandLine = '"' + $WebExtExecutable + '" ' + ($QuotedWebExtArguments -join ' ')
+        $CommandProcessor = if ($env:ComSpec) { $env:ComSpec } else { Join-Path $env:SystemRoot 'System32\cmd.exe' }
+        if (-not (Test-Path $CommandProcessor -PathType Leaf)) { throw "Windows command processor not found: $CommandProcessor" }
+        $WebExtProcess = Start-Process -FilePath $CommandProcessor -ArgumentList @('/d', '/s', '/c', "`"$WebExtCommandLine`"") -WorkingDirectory $RepoRoot -RedirectStandardOutput $WebExtStdout -RedirectStandardError $WebExtStderr -PassThru
         Start-Sleep -Milliseconds 750
         $WebExtProcess.Refresh()
         if ($WebExtProcess.HasExited) {

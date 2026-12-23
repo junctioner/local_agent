@@ -260,6 +260,7 @@ class DevelopmentPowerShellExecutionService:
                         result = self._session_manager.execute_block(
                             task_group_id=session_context["task_group_id"],
                             block_sequence=session_context["block_sequence"],
+                            execution_attempt_id=attempt_id,
                             script=script, working_directory=working_directory,
                             timeout_seconds=timeout_seconds,
                         )
@@ -267,8 +268,8 @@ class DevelopmentPowerShellExecutionService:
                         # Legacy single-block tasks also use the one global
                         # interpreter; task_id is only a one-command queue unit.
                         result = self._session_manager.execute_block(
-                            task_id=task_id, script=script,
-                            working_directory=working_directory,
+                            task_id=task_id, execution_attempt_id=attempt_id,
+                            script=script, working_directory=working_directory,
                             timeout_seconds=timeout_seconds,
                         )
                 except Exception as exc:

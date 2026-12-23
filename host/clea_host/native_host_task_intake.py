@@ -466,10 +466,20 @@ class NativeHostTaskIntakeRuntime:
             from .application.powershell_session_manager import _process_is_alive
             owner_pid = row["host_pid"]
             owner_creation_time = row["host_creation_time"]
-            outcome_unknown = (
-                owner_pid is None
-                or not _process_is_alive(owner_pid, owner_creation_time)
+            host_alive = (
+                owner_pid is not None
+                and _process_is_alive(owner_pid, owner_creation_time)
             )
+            # A live Host PID alone does not prove this attempt is still being
+            # handled by the global PowerShell interpreter. Require an exact
+            # in-memory attempt correlation; otherwise retain UNKNOWN and never
+            # let the caller infer that the command can be replayed.
+            sessions = self._powershell_session_manager.snapshot()
+            active_attempt = any(
+                item.get("active_execution_attempt_id") == row["attempt_id"]
+                for item in sessions
+            )
+            outcome_unknown = not (host_alive and active_attempt)
         reported_status = "unknown" if outcome_unknown else row["status"]
 
         result = {
