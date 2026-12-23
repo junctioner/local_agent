@@ -31,6 +31,7 @@ function Invoke-Checked {
     # Native tools (notably Git) may write successful status messages to stderr.
     # Merge stderr into stdout and print both as ordinary console text so PowerShell
     # does not surface successful stderr output as NativeCommandError records.
+    # Stderr diagnostics remain visible; nonzero exit codes still fail the build.
     # The native process exit code remains the sole success/failure signal.
     & $FilePath @Arguments 2>&1 | ForEach-Object {
         Write-Host ([string]$_)
