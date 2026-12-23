@@ -31,9 +31,9 @@
       const snapshot = diagnosticStore.snapshot();
       browser.runtime.sendMessage(contract.request(
         contract.TYPES.GENERATION_DIAGNOSTICS_UPSERT, { snapshot }
-      )).catch(error => console.debug("CLEA diagnostic persistence unavailable", error?.message || String(error)));
+      )).catch(error => console.debug?.("CLEA diagnostic persistence unavailable", error?.message || String(error)));
     } catch (error) {
-      console.debug("CLEA diagnostic snapshot skipped", error?.message || String(error));
+      console.debug?.("CLEA diagnostic snapshot skipped", error?.message || String(error));
     }
   }
 
@@ -66,7 +66,7 @@
       scheduleDiagnosticFlush();
     } catch (error) {
       // Diagnostics must never interrupt normal response capture.
-      console.debug("CLEA diagnostic observation skipped", error?.message || String(error));
+      console.debug?.("CLEA diagnostic observation skipped", error?.message || String(error));
     }
   }
 
@@ -91,7 +91,7 @@
           { relation: "page", depth: 0, element: null }, change);
       }
     } catch (error) {
-      console.debug("CLEA generation-state observation skipped", error?.message || String(error));
+      console.debug?.("CLEA generation-state observation skipped", error?.message || String(error));
     }
   }
 
@@ -128,7 +128,7 @@
         }
       }
     } catch (error) {
-      console.debug("CLEA response diagnostic skipped", error?.message || String(error));
+      console.debug?.("CLEA response diagnostic skipped", error?.message || String(error));
     }
   }
 

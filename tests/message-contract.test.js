@@ -21,6 +21,8 @@ test("message contract exposes only the documented message types", () => {
       "CLEA_CONTENT_PING",
       "CLEA_CONTENT_DRAFT_INSERT",
       "CLEA_DRAFT_PREPARE",
+      "CLEA_GENERATION_DIAGNOSTICS_QUERY",
+      "CLEA_GENERATION_DIAGNOSTICS_UPSERT",
       "CLEA_NATIVE_HOST_CHECK",
       "CLEA_NATIVE_TASK_QUERY",
       "CLEA_NATIVE_TASK_SUBMIT",
