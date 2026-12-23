@@ -100,7 +100,7 @@ test("later independently confirmed response removes its pending observation and
   const confirmed = makeRecord("confirmed");
   const result = await h.send(h.contract.request(h.contract.TYPES.RESPONSE_UPSERT, { record: confirmed }), sender());
   assert.equal(result.ok, true);
-  assert.deepEqual(h.data["clea.protocolObservations"], []);
+  assert.equal(h.data["clea.protocolObservations"].length, 0);
   assert.equal(h.calls[1].length, 1);
   assert.equal(h.calls[1][0].task_id, "clea-observation-test-001");
   assert.equal(h.data["clea.protocolTasks"][0].task_id, "clea-observation-test-001");
