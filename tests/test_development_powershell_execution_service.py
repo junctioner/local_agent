@@ -324,6 +324,67 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertIsNone(queried["result"]["exit_code"])
         self.assertFalse(queried["result"]["execution_verified"])
 
+    def test_running_attempt_owned_by_live_host_without_matching_session_attempt_is_unknown(self):
+        self.service(lambda *args: self.fail("runner must not execute"))
+        with self.runtime._write_uow_factory() as uow:
+            uow.connection.execute(
+                """INSERT INTO development_execution_attempts
+                   (attempt_id,task_id,request_revision,execution_intent_id,
+                    authorization_record_id,task_digest,script_sha256,permit_kind,
+                    status,started_at_utc,host_pid,host_creation_time)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
+                ("clea-attempt-live-unobserved-0001", self.task["task_id"], 1,
+                 self.intent["execution_intent_id"], self.review["authorization_record_id"],
+                 self.task_receipt["task_digest"], self.script_sha256,
+                 "2026-12-22T10:00:00.000Z", os.getpid(), None),
+            )
+            uow.commit()
+
+        with patch(
+            "host.clea_host.application.powershell_session_manager._process_is_alive",
+            return_value=True,
+        ):
+            queried = self.runtime.get_development_powershell_execution_result(
+                self.task["task_id"]
+            )
+
+        self.assertEqual(queried["result"]["status"], "unknown")
+        self.assertTrue(queried["result"]["outcome_unknown"])
+        self.assertFalse(queried["result"]["execution_verified"])
+
+    def test_running_attempt_requires_exact_active_attempt_correlation(self):
+        self.service(lambda *args: self.fail("runner must not execute"))
+        attempt_id = "clea-attempt-live-correlated-0001"
+        with self.runtime._write_uow_factory() as uow:
+            uow.connection.execute(
+                """INSERT INTO development_execution_attempts
+                   (attempt_id,task_id,request_revision,execution_intent_id,
+                    authorization_record_id,task_digest,script_sha256,permit_kind,
+                    status,started_at_utc,host_pid,host_creation_time)
+                   VALUES (?,?,?,?,?,?,?,'development_temporary','running',?,?,?)""",
+                (attempt_id, self.task["task_id"], 1,
+                 self.intent["execution_intent_id"], self.review["authorization_record_id"],
+                 self.task_receipt["task_digest"], self.script_sha256,
+                 "2026-12-22T10:00:00.000Z", os.getpid(), None),
+            )
+            uow.commit()
+
+        with patch(
+            "host.clea_host.application.powershell_session_manager._process_is_alive",
+            return_value=True,
+        ), patch.object(
+            self.runtime._powershell_session_manager,
+            "snapshot",
+            return_value=[{"active_execution_attempt_id": attempt_id}],
+        ):
+            queried = self.runtime.get_development_powershell_execution_result(
+                self.task["task_id"]
+            )
+
+        self.assertEqual(queried["result"]["status"], "running")
+        self.assertFalse(queried["result"]["outcome_unknown"])
+        self.assertFalse(queried["result"]["execution_verified"])
+
     def test_execution_result_query_preserves_timeout_state(self):
         self.service(lambda script, timeout, working_directory: {
             "status": "timed_out", "exit_code": None,
