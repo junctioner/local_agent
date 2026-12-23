@@ -297,3 +297,12 @@ header{padding-bottom:6px}
 .powershell-host-status{padding:5px 10px;background:#172033;color:#a5b4c7;border:1px solid #263244;border-top:0;font:10px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
 .powershell-host-status[data-state="connected"]{color:#86efac}
 .powershell-host-status[data-state="disconnected"]{color:#fca5a5}
+
+
+.conversation-navigation{position:fixed;z-index:10;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid color-mix(in srgb,CanvasText 20%,transparent);background:Canvas;box-shadow:0 -4px 14px color-mix(in srgb,CanvasText 8%,transparent)}
+.conversation-navigation button{min-height:36px;border:1px solid color-mix(in srgb,CanvasText 25%,transparent);border-radius:7px;background:color-mix(in srgb,CanvasText 7%,Canvas);color:CanvasText;font:inherit;font-weight:600;cursor:pointer}
+.conversation-navigation button:hover{background:color-mix(in srgb,CanvasText 13%,Canvas)}
+.conversation-navigation button:focus-visible{outline:2px solid Highlight;outline-offset:2px}
+.conversation-navigation button:disabled{opacity:.55;cursor:wait}
+#navigation-status{grid-column:1/-1;font-size:11px;color:GrayText;text-align:center;min-height:16px}
+
