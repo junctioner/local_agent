@@ -78,3 +78,6 @@ h2{font-size:14px;margin:0 0 6px}
 .data-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0}
 .data-tools button,.summary button{font:inherit;font-size:11px;padding:4px 8px;border:1px solid color-mix(in srgb,CanvasText 30%,transparent);border-radius:6px;background:transparent;color:CanvasText;cursor:pointer}
 .data-tools [role="status"],.summary [role="status"]{font-size:10px;color:GrayText}
+
+.protocol-section,.response-section{margin:10px 0;padding:8px 0;border-bottom:1px solid color-mix(in srgb,CanvasText 18%,transparent)}
+.protocol-section>summary,.response-section>summary{font-size:14px;font-weight:600;cursor:pointer;margin-bottom:8px}

@@ -39,8 +39,8 @@
       <p class="empty">尚无诊断事件</p>
     </div>
   </details>
-  <section class="protocol-section">
-    <h2>协议识别结果 <span id="protocol-count">0</span></h2>
+  <details class="protocol-section" open>
+    <summary>协议识别结果 <span id="protocol-count">0</span></summary>
     <p class="protocol-note">仅识别明确的 CLEA-RESPONSE 封套；未确认完成的响应只显示为观察记录，不创建任务候选或执行授权。</p>
     <div class="data-tools"><button id="clear-protocol-results" type="button">清空识别结果</button><span id="clear-protocol-results-status" role="status"></span></div>
     <div id="protocol-tasks" aria-live="polite"><p class="empty">尚未发现 CLEA 协议响应</p></div>
@@ -49,9 +49,11 @@
       <div class="data-tools"><button id="clear-protocol-logs" type="button">清空识别日志</button><span id="clear-protocol-logs-status" role="status"></span></div>
       <div id="protocol-logs" aria-live="polite"><p class="empty">等待协议识别记录…</p></div>
     </details>
-  </section>
-  <h2>响应记录</h2>
-  <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
+  </details>
+  <details class="response-section" open>
+    <summary>响应记录</summary>
+    <main id="records" aria-live="polite"><p class="empty">等待 ChatGPT 页面响应……</p></main>
+  </details>
   <script src="../extension/message-contract.js"></script>
   <script src="../extension/build-info.js"></script>
   <script src="generation-diagnostic-export.js"></script>
