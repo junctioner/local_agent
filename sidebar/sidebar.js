@@ -1781,7 +1781,7 @@ async function runConversationNavigation(mode) {
       if (code === "CONTENT_RECEIVER_UNAVAILABLE") {
         throw new Error("ChatGPT 页面接收端不可用，请刷新页面后重试");
       }
-      throw new Error(response?.error?.message || code);
+      throw new Error(response?.error?.message || `草稿未能写入输入框（${code}）；未发送消息`);
     }
     if (status) status.textContent = (mode === "next" ? "下一步" : "继续") +
       "草稿已填入输入框（未发送）";
