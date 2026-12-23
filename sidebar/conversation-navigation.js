@@ -24,16 +24,19 @@
     return parts.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
-  function buildConversationNavigationDraft(records, mode) {
+  function buildConversationNavigationDraft(records, mode, activeConversationId = null) {
     if (!["next", "continue"].includes(mode) || !Array.isArray(records) || !records.length) return null;
     const ordered = records
       .filter(record => record && ["user", "assistant"].includes(record.role))
       .sort((a, b) => String(a.captured_at || "").localeCompare(String(b.captured_at || "")));
     const latest = ordered[ordered.length - 1];
-    if (!latest || typeof latest.conversation_id !== "string" || !latest.conversation_id) return null;
+    const conversationId = typeof activeConversationId === "string" && activeConversationId
+      ? activeConversationId
+      : latest?.conversation_id;
+    if (typeof conversationId !== "string" || !conversationId) return null;
 
     const conversation = ordered.filter(record =>
-      record.conversation_id === latest.conversation_id
+      record.conversation_id === conversationId
     ).slice(-MAX_MESSAGES);
     const messages = conversation.map(record => ({
       role: record.role,
