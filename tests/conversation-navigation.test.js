@@ -63,3 +63,11 @@ test("sidebar navigation buttons exist before sidebar.js registers their click h
   assert.ok(html.indexOf('id="navigation-next"') < html.indexOf('src="sidebar.js"'));
   assert.ok(html.indexOf('id="navigation-continue"') < html.indexOf('src="sidebar.js"'));
 });
+
+test("navigation uses the same append-only composer fill route as the existing Fill button", () => {
+  const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");
+  const navigationHandler = sidebar.slice(sidebar.indexOf("async function runConversationNavigation"));
+  assert.match(navigationHandler, /browser\.runtime\.sendMessage\(messageContract\.request\(/);
+  assert.match(navigationHandler, /messageContract\.TYPES\.COMPOSER_FILL, \{ draft \}/);
+  assert.doesNotMatch(navigationHandler, /messageContract\.TYPES\.CONTENT_DRAFT_INSERT/);
+});
