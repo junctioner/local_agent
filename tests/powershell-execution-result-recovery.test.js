@@ -55,6 +55,14 @@ test("missing or unknown execution outcomes are never automatically replayed", (
 });
 
 
+
+test("unknown attempts expose queue-release evidence without claiming execution completion", () => {
+  assert.match(hostStore, /queue_release_safe/);
+  assert.match(hostStore, /safe_to_advance/);
+  assert.match(hostStore, /"unknown" if outcome_unknown else row\["status"\]/);
+  assert.match(hostStore, /os\.name == "nt"/);
+});
+
 test("execution intent is durable before PowerShell is dispatched", () => {
   const intentPersist = executionHandler.indexOf('await browser.storage.local.set({ "clea.protocolTasks": tasks });');
   const dispatch = executionHandler.indexOf("nativeMessaging.executeDevelopmentPowerShell(");
