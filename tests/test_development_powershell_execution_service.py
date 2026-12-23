@@ -323,7 +323,7 @@ class DevelopmentPowerShellExecutionTests(unittest.TestCase):
         self.assertTrue(queried["result"]["outcome_unknown"])
         self.assertIsNone(queried["result"]["exit_code"])
         self.assertFalse(queried["result"]["execution_verified"])
-        self.assertTrue(queried["result"]["queue_release_safe"])
+        self.assertEqual(queried["result"]["queue_release_safe"], os.name == "nt")
 
     def test_running_attempt_owned_by_live_host_without_matching_session_attempt_is_unknown(self):
         self.service(lambda *args: self.fail("runner must not execute"))
