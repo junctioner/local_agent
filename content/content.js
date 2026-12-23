@@ -83,9 +83,11 @@
     }
     return composerText(element).length > 0;
   }
-  // 仅将结果写入空的 ChatGPT 输入框，不覆盖已有内容，也绝不自动发送。
-  function insertDraft(draft) {
-    if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) return { inserted: false, code: "DRAFT_INVALID" };
+  // 写入 ChatGPT 输入框；默认要求空输入框，append 模式在现有内容末尾追加，绝不自动发送。
+  function insertDraft(draft, append = false) {
+    if (typeof draft !== "string" || !draft.trim() || draft.length > 48000) {
+      return { inserted: false, code: "DRAFT_INVALID" };
+    }
     const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
       .filter(element => {
         const rects = element.getClientRects?.();
@@ -97,24 +99,48 @@
     candidates.sort((a,b) => (a.id === "prompt-textarea" ? 2 : a.isContentEditable ? 1 : 0) -
       (b.id === "prompt-textarea" ? 2 : b.isContentEditable ? 1 : 0));
     const composer = candidates[candidates.length - 1];
-    if (composerHasContent(composer)) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    const hadContent = composerHasContent(composer);
+    if (hadContent && !append) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+    const existing = hadContent ? composerText(composer) : "";
+    const separator = existing
+      ? (/\\n$/.test(existing) ? "" : "\\n\\n")
+      : "";
+    const insertion = separator + draft;
+    const expected = existing + insertion;
+    if (expected.length > 48000) return { inserted: false, code: "COMPOSER_LIMIT_EXCEEDED" };
+
     composer.focus();
-    if (composerHasContent(composer)) return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
     if (composer.isContentEditable) {
-      const ok = document.execCommand?.("insertText", false, draft);
-      if (ok !== true && normalizedText(composerText(composer)) !== normalizedText(draft)) {
+      if (append && existing) {
+        const range = document.createRange();
+        range.selectNodeContents(composer);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      } else if (!append && composerHasContent(composer)) {
+        return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+      }
+      const ok = document.execCommand?.("insertText", false, insertion);
+      if (ok !== true && normalizedText(composerText(composer)) !== normalizedText(expected)) {
         return { inserted: false, code: "INSERT_FAILED" };
       }
     } else {
+      if (!append && composerHasContent(composer)) {
+        return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
+      }
       const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(composer), "value")?.set;
-      if (setter) setter.call(composer, draft); else composer.value = draft;
+      if (setter) setter.call(composer, expected); else composer.value = expected;
     }
     composer.dispatchEvent(new Event("input", { bubbles: true }));
     if (!composer.isContentEditable) composer.dispatchEvent(new Event("change", { bubbles: true }));
-    if (normalizedText(composerText(composer)) !== normalizedText(draft)) {
+    if (normalizedText(composerText(composer)) !== normalizedText(expected)) {
       return { inserted: false, code: "INSERT_VERIFICATION_FAILED" };
     }
-    return { inserted: true, character_count: draft.length, sent: false };
+    return {
+      inserted: true, appended: Boolean(append && existing),
+      character_count: draft.length, total_character_count: expected.length, sent: false
+    };
   }
 
   browser.runtime.onMessage.addListener(message => {
@@ -127,10 +153,10 @@
       }));
     }
     if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {
-      const result = insertDraft(message.payload?.draft);
+      const result = insertDraft(message.payload?.draft, message.payload?.append === true);
       return Promise.resolve(result.inserted
         ? contract.success(message, result)
-        : contract.failure(message, result.code, "草稿未写入输入框；未覆盖现有内容，也未发送消息"));
+        : contract.failure(message, result.code, "草稿未能写入输入框；未发送消息"));
     }
     return undefined;
   });
