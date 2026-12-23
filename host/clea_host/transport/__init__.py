@@ -1,1 +1,0 @@
-"""Transport DTOs and strict wire-format parsing."""

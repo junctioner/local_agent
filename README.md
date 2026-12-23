@@ -51,7 +51,9 @@ A validated task is not an authorization to execute. M2.3.1 adds the read-only p
 
 ## Install for development
 
-1. Build the extension with `node .\\scripts\\build-extension.mjs`.
+Development runtime baseline: Node.js 22 and Python 3.12 (including `py.exe`). The Native Host launcher explicitly selects Python 3.12 so a different default Python 3.x installation cannot silently change the runtime.
+
+1. Confirm `node --version`, `py -3.12 --version`, and build the extension with `node .\\scripts\\build-extension.mjs`.
 2. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on…** or reload the existing CLEA add-on.
 4. Select `dist\\manifest.json`.
