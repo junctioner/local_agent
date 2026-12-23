@@ -1,6 +1,9 @@
 const STORAGE_KEY = "clea.responses";
 const TASK_STORAGE_KEY = "clea.protocolTasks";
 const TASK_CONFLICT_KEY = "clea.protocolTaskConflicts";
+const GENERATION_DIAGNOSTICS_KEY = "clea.generationDiagnostics";
+const MAX_DIAGNOSTIC_TABS = 12;
+const MAX_DIAGNOSTIC_SNAPSHOT_BYTES = 96 * 1024;
 const MAX_RECORDS = 500;
 let writeQueue = Promise.resolve();
 
@@ -80,6 +83,66 @@ async function pingActiveChatGPTTab(request) {
 
 browser.runtime.onMessage.addListener((message, sender) => {
   if (!contract?.isRequest(message)) return undefined;
+
+  if (message.type === contract.TYPES.GENERATION_DIAGNOSTICS_UPSERT) {
+    if (!isChatGPTContentSender(sender)) {
+      return Promise.resolve(contract.failure(message, "UNTRUSTED_DIAGNOSTIC_SOURCE",
+        "诊断快照必须来自受支持的 ChatGPT 页面 content script"));
+    }
+    const snapshot = message.payload?.snapshot;
+    if (!snapshot || snapshot.diagnostic_version !== 2 ||
+        typeof snapshot.session_id !== "string" || snapshot.session_id.length > 128 ||
+        !Array.isArray(snapshot.events) || snapshot.events.length > 200 ||
+        !Array.isArray(snapshot.response_activity_timeline) ||
+        snapshot.response_activity_timeline.length > 50 ||
+        !Array.isArray(snapshot.page_state_correlations) ||
+        snapshot.page_state_correlations.length > 200) {
+      return Promise.resolve(contract.failure(message, "DIAGNOSTIC_SNAPSHOT_INVALID",
+        "诊断快照结构无效或超出数量限制"));
+    }
+    let serialized;
+    try { serialized = JSON.stringify(snapshot); }
+    catch { return Promise.resolve(contract.failure(message, "DIAGNOSTIC_SNAPSHOT_INVALID",
+      "诊断快照无法序列化")); }
+    if (new TextEncoder().encode(serialized).byteLength > MAX_DIAGNOSTIC_SNAPSHOT_BYTES) {
+      return Promise.resolve(contract.failure(message, "DIAGNOSTIC_SNAPSHOT_TOO_LARGE",
+        "诊断快照超过 96 KiB 限制"));
+    }
+    const tabId = sender.tab.id;
+    const pageUrl = sender.url || sender.tab.url || "";
+    let origin;
+    try {
+      const url = new URL(pageUrl);
+      if (url.protocol !== "https:" ||
+          !["chatgpt.com", "chat.openai.com"].includes(url.hostname)) throw new Error("origin");
+      origin = url.origin;
+    } catch {
+      return Promise.resolve(contract.failure(message, "DIAGNOSTIC_ORIGIN_INVALID",
+        "诊断页面来源无效"));
+    }
+    const operation = writeQueue.then(async () => {
+      const stored = await browser.storage.local.get(GENERATION_DIAGNOSTICS_KEY);
+      const entries = Array.isArray(stored[GENERATION_DIAGNOSTICS_KEY])
+        ? stored[GENERATION_DIAGNOSTICS_KEY] : [];
+      const next = entries.filter(item => item?.tab_id !== tabId);
+      next.push({
+        tab_id: tabId,
+        origin,
+        session_id: snapshot.session_id,
+        updated_at: new Date().toISOString(),
+        snapshot
+      });
+      next.sort((a, b) => String(a.updated_at).localeCompare(String(b.updated_at)));
+      await browser.storage.local.set({
+        [GENERATION_DIAGNOSTICS_KEY]: next.slice(-MAX_DIAGNOSTIC_TABS)
+      });
+    });
+    writeQueue = operation.catch(error => console.error("CLEA diagnostic storage failed", error));
+    return operation.then(() => contract.success(message, {
+      stored: true, tab_id: tabId, session_id: snapshot.session_id
+    })).catch(error => contract.failure(message, "DIAGNOSTIC_STORE_FAILED",
+      error?.message || "诊断快照保存失败"));
+  }
 
   if (message.type === contract.TYPES.RESPONSE_UPSERT) {
     if (!isChatGPTContentSender(sender)) {
@@ -323,6 +386,15 @@ browser.runtime.onMessage.addListener((message, sender) => {
           { cause: error?.message || "tabs.sendMessage failed" });
       }
     }).catch(error => contract.failure(message, "DRAFT_PREPARE_FAILED", error?.message || "准备结果草稿失败"));
+  }
+
+  if (message.type === contract.TYPES.GENERATION_DIAGNOSTICS_QUERY) {
+    return browser.storage.local.get(GENERATION_DIAGNOSTICS_KEY).then(stored => {
+      const entries = Array.isArray(stored[GENERATION_DIAGNOSTICS_KEY])
+        ? stored[GENERATION_DIAGNOSTICS_KEY] : [];
+      return contract.success(message, { entries });
+    }).catch(error => contract.failure(message, "DIAGNOSTIC_QUERY_FAILED",
+      error?.message || "读取诊断快照失败"));
   }
 
   if (message.type === contract.TYPES.BACKGROUND_PING) {

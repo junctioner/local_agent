@@ -19,6 +19,28 @@
   const generationState = globalThis.CLEA_CHATGPT_GENERATION_STATE;
   const generationTracker = generationState?.createTracker?.();
   const diagnosticFingerprints = new Map();
+  let diagnosticFlushTimer = null;
+
+  function flushDiagnosticSnapshot() {
+    if (diagnosticFlushTimer !== null) {
+      window.clearTimeout(diagnosticFlushTimer);
+      diagnosticFlushTimer = null;
+    }
+    if (!diagnosticStore || !contract?.TYPES.GENERATION_DIAGNOSTICS_UPSERT) return;
+    try {
+      const snapshot = diagnosticStore.snapshot();
+      browser.runtime.sendMessage(contract.request(
+        contract.TYPES.GENERATION_DIAGNOSTICS_UPSERT, { snapshot }
+      )).catch(error => console.debug("CLEA diagnostic persistence unavailable", error?.message || String(error)));
+    } catch (error) {
+      console.debug("CLEA diagnostic snapshot skipped", error?.message || String(error));
+    }
+  }
+
+  function scheduleDiagnosticFlush() {
+    if (diagnosticFlushTimer !== null) window.clearTimeout(diagnosticFlushTimer);
+    diagnosticFlushTimer = window.setTimeout(flushDiagnosticSnapshot, 400);
+  }
 
   function diagnosticElement(element) {
     if (!element) return null;

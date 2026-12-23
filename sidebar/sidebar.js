@@ -24,6 +24,8 @@ if (buildFields.branch) buildFields.branch.textContent = buildInfo.branch || "�
 if (buildFields.commit) buildFields.commit.textContent = buildInfo.commit || "未知";
 if (buildFields.builtAt) buildFields.builtAt.textContent = buildInfo.builtAt || "未知";
 const diagnosticsNode = document.getElementById("diagnostics-content");
+const generationDiagnosticsSummary = document.getElementById("generation-diagnostics-summary");
+const generationDiagnosticsEvents = document.getElementById("generation-diagnostics-events");
 const TARGET_DIAGNOSTIC_TASK_ID = "clea-m244-smoke-20261209-01";
 const diagnosticState = {
   loadStatus: "尚未读取",
@@ -36,6 +38,57 @@ const diagnosticState = {
   renderedCards: 0
 };
 if (extensionIdNode) extensionIdNode.textContent = browser.runtime.id;
+
+
+function renderGenerationDiagnostics(entries) {
+  if (!generationDiagnosticsSummary || !generationDiagnosticsEvents) return;
+  const validEntries = Array.isArray(entries) ? entries : [];
+  const events = validEntries.flatMap(entry => (entry?.snapshot?.events || []).map(event => ({
+    ...event, diagnostic_tab_id: entry.tab_id, diagnostic_origin: entry.origin
+  }))).sort((a, b) => String(a.captured_at).localeCompare(String(b.captured_at)));
+  const overflow = validEntries.reduce((sum, entry) =>
+    sum + (Number(entry?.snapshot?.discarded_event_count) || 0), 0);
+  generationDiagnosticsSummary.textContent =
+    validEntries.length + " 个页面会话 · " + events.length + " 条事件 · 丢弃 " + overflow + " 条";
+  generationDiagnosticsEvents.replaceChildren();
+  if (!events.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty";
+    empty.textContent = "尚无诊断事件；打开 ChatGPT 页面后会自动采集。";
+    generationDiagnosticsEvents.append(empty);
+    return;
+  }
+  events.slice(-80).reverse().forEach(event => {
+    const item = document.createElement("article");
+    item.className = "generation-diagnostic-event";
+    const title = document.createElement("strong");
+    title.textContent = event.event_kind || "unknown_event";
+    const detail = document.createElement("span");
+    const change = event.change || {};
+    const state = change.current_state ? " · 状态 " + change.current_state : "";
+    const response = event.response_id ? " · 响应 " + event.response_id : " · 页面级";
+    detail.textContent = (event.captured_at || "时间未知") + response + state;
+    const scope = document.createElement("span");
+    scope.textContent = (event.scope?.relation || "scope_unknown") +
+      " · " + (event.source || "source_unknown") +
+      " · 标签页 " + String(event.diagnostic_tab_id);
+    item.append(title, detail, scope);
+    generationDiagnosticsEvents.append(item);
+  });
+}
+
+async function loadGenerationDiagnostics() {
+  if (!generationDiagnosticsSummary || !messageContract?.TYPES.GENERATION_DIAGNOSTICS_QUERY) return;
+  try {
+    const response = await browser.runtime.sendMessage(messageContract.request(
+      messageContract.TYPES.GENERATION_DIAGNOSTICS_QUERY
+    ));
+    if (!response?.ok) throw new Error(response?.error?.message || "读取诊断数据失败");
+    renderGenerationDiagnostics(response.data?.entries || []);
+  } catch (error) {
+    generationDiagnosticsSummary.textContent = "诊断数据读取失败 · " + (error?.message || String(error));
+  }
+}
 
 function renderDiagnostics() {
   if (!diagnosticsNode) return;
@@ -530,6 +583,7 @@ async function load() {
 browser.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[STORAGE_KEY]) renderRecords(changes[STORAGE_KEY].newValue || []);
+  if (changes["clea.generationDiagnostics"]) loadGenerationDiagnostics();
   if (changes[TASK_STORAGE_KEY] || changes[TASK_CONFLICT_KEY]) {
     Promise.all([
       browser.storage.local.get(TASK_STORAGE_KEY),
