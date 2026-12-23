@@ -19,6 +19,7 @@
   const generationState = globalThis.CLEA_CHATGPT_GENERATION_STATE;
   const generationTracker = generationState?.createTracker?.();
   const diagnosticFingerprints = new Map();
+  const diagnosticControlFingerprints = new Map();
   let diagnosticFlushTimer = null;
 
   function flushDiagnosticSnapshot() {
@@ -113,6 +114,24 @@
         recordDiagnostic("response_content_fingerprint_changed", source, response, scope, {});
       }
       diagnosticFingerprints.set(response.response_id, response.content_hash);
+
+      // Capture bounded button metadata only; never collect labels, visible text,
+      // URLs, or response body content in this diagnostic event.
+      const allControls = [...element.querySelectorAll("button")];
+      const controlSnapshot = {
+        control_count: allControls.length,
+        controls: allControls.slice(0, 20).map(diagnosticControl).filter(Boolean),
+        controls_truncated: allControls.length > 20
+      };
+      const controlFingerprint = JSON.stringify(controlSnapshot);
+      if (diagnosticControlFingerprints.get(response.response_id) !== controlFingerprint) {
+        diagnosticControlFingerprints.set(response.response_id, controlFingerprint);
+        recordDiagnostic("related_control_snapshot", source, response, {
+          relation: "response_action_region",
+          depth: 1,
+          element: { tag: "DIV", attributes: { "data-testid": "response-action-region" } }
+        }, controlSnapshot);
+      }
       if (mutation?.type === "childList") {
         recordDiagnostic("dom_child_list_changed", source, response, scope, {
           added_element_count: mutation.addedNodes?.length || 0,
@@ -131,6 +150,16 @@
     } catch (error) {
       console.debug?.("CLEA response diagnostic skipped", error?.message || String(error));
     }
+  }
+
+  function diagnosticControl(element) {
+    if (!element) return null;
+    const attributes = {};
+    for (const name of ["data-testid", "data-state", "data-status", "aria-disabled", "disabled", "role", "type"]) {
+      const value = element.getAttribute?.(name);
+      if (value !== null && value !== undefined) attributes[name] = String(value).slice(0, 160);
+    }
+    return { tag: String(element.tagName || "UNKNOWN").slice(0, 24), attributes };
   }
 
   function composerText(element) {

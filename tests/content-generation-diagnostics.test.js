@@ -16,6 +16,10 @@ test("content observer connects the bounded WP05 diagnostic store", () => {
   assert.match(source, /recordDiagnostic\("response_content_fingerprint_changed"/);
   assert.match(source, /recordDiagnostic\("dom_child_list_changed"/);
   assert.match(source, /recordDiagnostic\("dom_attribute_changed"/);
+  assert.match(source, /related_control_snapshot/);
+  assert.match(source, /diagnosticControlFingerprints/);
+  assert.match(source, /allControls\.slice\(0, 20\)/);
+  assert.match(source, /controls_truncated: allControls\.length > 20/);
 });
 
 test("page-level generation state remains separate from response identity", () => {
