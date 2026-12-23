@@ -547,6 +547,7 @@ function makePowerShellExecutionAttempt(overrides = {}) {
     script_sha256: "b".repeat(64),
     status: "completed",
     outcome_unknown: false,
+    queue_release_safe: false,
     exit_code: 0,
     stdout: "RECOVERED_OUTPUT",
     stderr: "",
@@ -592,6 +593,7 @@ test("Native Messaging recovers a durable PowerShell execution result from Host"
   assert.equal(result.found, true);
   assert.equal(result.result.stdout, "RECOVERED_OUTPUT");
   assert.equal(result.result.execution_intent_id, "clea-execution-intent-001");
+  assert.equal(result.result.queue_release_safe, false);
   assert.equal(result.execution_verified, true);
   assert.equal(result.execution_enabled, false);
   assert.deepEqual(sent.map(item => item.message_type), [
@@ -602,7 +604,7 @@ test("Native Messaging recovers a durable PowerShell execution result from Host"
 
 test("Native Messaging preserves unknown PowerShell outcomes without treating them as completed", async () => {
   const resultPayload = makePowerShellExecutionAttempt({
-    status: "unknown", outcome_unknown: true, exit_code: null,
+    status: "unknown", outcome_unknown: true, queue_release_safe: true, exit_code: null,
     finished_at_utc: null, execution_verified: false
   });
   const port = createPort((message, respond) => {
@@ -628,6 +630,7 @@ test("Native Messaging preserves unknown PowerShell outcomes without treating th
   assert.equal(result.found, true);
   assert.equal(result.result.status, "unknown");
   assert.equal(result.result.outcome_unknown, true);
+  assert.equal(result.result.queue_release_safe, true);
   assert.equal(result.execution_verified, false);
 });
 
