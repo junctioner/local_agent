@@ -756,8 +756,8 @@ class PowerShellSessionManager:
                 with self._condition:
                     self._active_execution_attempt_id = None
                 # The command was dispatched but no trustworthy completion
-                # result exists. Replace the interpreter, record this attempt
-                # as failed, advance the group sequence, and never replay it.
+                # result exists. Replace the interpreter, advance scheduling,
+                # and report UNKNOWN; never manufacture a failed result.
                 try:
                     self._restart_session(working_directory)
                 except PowerShellSessionError as restart_error:
@@ -784,7 +784,7 @@ class PowerShellSessionManager:
                         if self._active_group == group_id:
                             self._active_group = None
                             self._condition.notify_all()
-                return result
+                raise PowerShellSessionError("POWERSHELL_EXECUTION_OUTCOME_UNKNOWN") from exc
 
             with self._condition:
                 self._active_execution_attempt_id = None
