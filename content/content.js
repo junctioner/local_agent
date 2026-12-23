@@ -18,12 +18,29 @@
   const diagnosticStore = globalThis.CLEA_GENERATION_DIAGNOSTIC_EVENTS;
   const generationState = globalThis.CLEA_CHATGPT_GENERATION_STATE;
   const generationTracker = generationState?.createTracker?.();
+  const MAX_DIAGNOSTIC_RESPONSE_TRACKING = 50;
   const diagnosticFingerprints = new Map();
   const diagnosticControlFingerprints = new Map();
   const diagnosticElementIdentities = new WeakMap();
   const diagnosticResponseCache = new Map();
   const detachedDiagnosticResponses = new Set();
   let diagnosticFlushTimer = null;
+
+  function rememberDiagnosticValue(map, key, value) {
+    map.delete(key);
+    map.set(key, value);
+    while (map.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING) {
+      map.delete(map.keys().next().value);
+    }
+  }
+
+  function rememberDetachedResponse(responseId) {
+    detachedDiagnosticResponses.delete(responseId);
+    detachedDiagnosticResponses.add(responseId);
+    while (detachedDiagnosticResponses.size > MAX_DIAGNOSTIC_RESPONSE_TRACKING) {
+      detachedDiagnosticResponses.delete(detachedDiagnosticResponses.values().next().value);
+    }
+  }
 
   function flushDiagnosticSnapshot() {
     if (diagnosticFlushTimer !== null) {
@@ -112,10 +129,7 @@
         }, {});
       }
       diagnosticElementIdentities.set(element, response.response_id);
-      diagnosticResponseCache.set(response.response_id, response);
-      while (diagnosticResponseCache.size > 50) {
-        diagnosticResponseCache.delete(diagnosticResponseCache.keys().next().value);
-      }
+      rememberDiagnosticValue(diagnosticResponseCache, response.response_id, response);
       if (detachedDiagnosticResponses.delete(response.response_id)) {
         recordDiagnostic("response_reattached", source, response, {
           relation: "response", depth: 0, element: diagnosticElement(element)
@@ -132,7 +146,7 @@
       } else if (previousHash !== response.content_hash) {
         recordDiagnostic("response_content_fingerprint_changed", source, response, scope, {});
       }
-      diagnosticFingerprints.set(response.response_id, response.content_hash);
+      rememberDiagnosticValue(diagnosticFingerprints, response.response_id, response.content_hash);
 
       // Capture bounded button metadata only; never collect labels, visible text,
       // URLs, or response body content in this diagnostic event.
@@ -144,7 +158,7 @@
       };
       const controlFingerprint = JSON.stringify(controlSnapshot);
       if (diagnosticControlFingerprints.get(response.response_id) !== controlFingerprint) {
-        diagnosticControlFingerprints.set(response.response_id, controlFingerprint);
+        rememberDiagnosticValue(diagnosticControlFingerprints, response.response_id, controlFingerprint);
         recordDiagnostic("related_control_snapshot", source, response, {
           relation: "response_action_region",
           depth: 1,
@@ -180,7 +194,7 @@
       const responseId = diagnosticElementIdentities.get(element);
       const response = responseId ? diagnosticResponseCache.get(responseId) : null;
       if (!response || detachedDiagnosticResponses.has(responseId)) continue;
-      detachedDiagnosticResponses.add(responseId);
+      rememberDetachedResponse(responseId);
       recordDiagnostic("response_detached", "mutation_observer", response, {
         relation: "response", depth: 0, element: diagnosticElement(element)
       }, {});
