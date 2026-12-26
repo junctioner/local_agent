@@ -211,26 +211,48 @@
     return legacy.find(usable) || null;
   }
 
-  async function submitComposer(composer) {
+  // Snapshot accepted user prompts before clicking, so an older identical message
+  // can never be mistaken for acceptance of this submission.
+  function acceptedPromptSnapshot() {
+    return new Set([...document.querySelectorAll("[data-accepted-prompt-id]")]
+      .map(element => element.getAttribute("data-accepted-prompt-id"))
+      .filter(value => typeof value === "string" && value.length > 0));
+  }
+
+  function hasNewAcceptedPrompt(draft, previousPromptIds) {
+    const expected = normalizedText(draft);
+    return [...document.querySelectorAll("[data-accepted-prompt-id]")].some(element => {
+      const id = element.getAttribute("data-accepted-prompt-id");
+      if (!id || previousPromptIds.has(id)) return false;
+      return normalizedText(element.innerText || element.textContent || "") === expected;
+    });
+  }
+
+  async function submitComposer(composer, draft) {
     const button = findComposerSendButton(composer);
     if (!button) return { sent: false, code: "SEND_BUTTON_NOT_FOUND" };
 
-    // A click is only an attempt. Confirm against the same composer that received
-    // the draft; another editable field elsewhere must not produce false success.
+    // A click is only an attempt. Acceptance is confirmed by either the same
+    // composer clearing or a newly-created ChatGPT user prompt matching this draft.
+    // On timeout we leave the text untouched and never click again automatically.
+    const previousPromptIds = acceptedPromptSnapshot();
     button.click();
-    const confirmed = await waitForComposerClear(composer, 5000);
+    const confirmed = await waitForSubmissionAcceptance(composer, draft, previousPromptIds, 7000);
     return confirmed
       ? { sent: true }
       : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" };
   }
 
-  function waitForComposerClear(composer, timeoutMs) {
+  function waitForSubmissionAcceptance(composer, draft, previousPromptIds, timeoutMs) {
     const deadline = Date.now() + timeoutMs;
     return new Promise(resolve => {
       const check = () => {
-        // React may replace the editor node during submit. Prefer the original
-        // node while connected; if it was detached, re-resolve the primary
-        // ChatGPT composer instead of waiting forever on a stale DOM reference.
+        if (hasNewAcceptedPrompt(draft, previousPromptIds)) {
+          resolve(true);
+          return;
+        }
+        // React may replace the editor node during submit. Re-resolve only to
+        // inspect whether the active composer is empty; never write or submit again.
         let activeComposer = composer?.isConnected === false ? null : composer;
         if (!activeComposer) {
           const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
@@ -270,7 +292,7 @@
       const composer = result.composer;
       delete result.composer;
       if (message.payload?.submit === true) {
-        return submitComposer(composer).then(submitted => {
+        return submitComposer(composer, message.payload?.draft).then(submitted => {
           if (!submitted.sent) {
             const messageText = submitted.code === "SEND_BUTTON_NOT_FOUND"
               ? "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"
