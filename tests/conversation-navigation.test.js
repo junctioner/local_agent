@@ -64,16 +64,25 @@ test("sidebar navigation buttons exist before sidebar.js registers their click h
   assert.ok(html.indexOf('id="navigation-continue"') < html.indexOf('src="sidebar.js"'));
 });
 
-test("navigation uses the same append-only composer fill route as the existing Fill button", () => {
+test("navigation submits the exact button label through the shared composer route", () => {
   const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");
   const navigationHandler = sidebar.slice(sidebar.indexOf("async function runConversationNavigation"));
-  assert.match(navigationHandler, /browser\.runtime\.sendMessage\(messageContract\.request\(/);
-  assert.match(navigationHandler, /messageContract\.TYPES\.COMPOSER_FILL, \{ draft, tab_id: tab\.id \}/);
-  assert.doesNotMatch(navigationHandler, /messageContract\.TYPES\.CONTENT_DRAFT_INSERT/);
+  assert.ok(navigationHandler.includes("browser.runtime.sendMessage(messageContract.request("));
+  assert.match(navigationHandler, /mode === "next" \? "下一步" : "继续"/);
+  assert.match(navigationHandler, /append: false, submit: true/);
+  assert.match(navigationHandler, /response\.data\?\.sent !== true/);
+  assert.doesNotMatch(navigationHandler, /CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT/);
 });
 
 
-test("composer insertion failures expose their concrete diagnostic code", () => {\n  const content = readFileSync(new URL("../content/content.js", import.meta.url), "utf8");\n  const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");\n  assert.match(content, /草稿未能写入输入框（\\$\\{result\\.code\\}）；未发送消息/);\n  assert.match(sidebar, /草稿未能写入输入框（\\$\\{code\\}）；未发送消息/);\n});\n\ntest("background composer fill honors the originating tab id for navigation drafts", () => {
+test("composer insertion failures expose their concrete diagnostic code", () => {
+  const content = readFileSync(new URL("../content/content.js", import.meta.url), "utf8");
+  const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");
+  assert.ok(content.includes('草稿未能写入输入框（${result.code}）；未发送消息'));
+  assert.ok(sidebar.includes('草稿未能写入输入框（${code}）；未发送消息'));
+});
+
+test("background composer fill honors the originating tab id for navigation drafts", () => {
   const background = readFileSync(new URL("../extension/background.js", import.meta.url), "utf8");
   const handler = background.slice(
     background.indexOf('if (message.type === contract.TYPES.COMPOSER_FILL)'),
@@ -82,5 +91,6 @@ test("composer insertion failures expose their concrete diagnostic code", () => 
   assert.match(handler, /message\.payload\?\.tab_id/);
   assert.match(handler, /browser\.tabs\.get\(requestedTabId\)/);
   assert.match(handler, /browser\.tabs\.sendMessage\(tab\.id/);
-  assert.match(handler, /append: true/);
+  assert.match(handler, /const append = message\.payload\?\.append !== false/);
+  assert.match(handler, /const submit = message\.payload\?\.submit === true/);
 });

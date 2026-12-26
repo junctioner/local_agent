@@ -111,14 +111,19 @@
 
     composer.focus();
     if (composer.isContentEditable) {
-      if (append && existing) {
+      if (append || !hadContent) {
+        // focus() alone does not move the caret into a contenteditable. An empty
+        // composer can retain the selection from the sidebar, causing
+        // execCommand("insertText") to fail or target the wrong document selection.
+        // Establish an explicit insertion point for both append and empty-replace mode.
         const range = document.createRange();
         range.selectNodeContents(composer);
         range.collapse(false);
         const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      } else if (!append && composerHasContent(composer)) {
+        if (!selection) return { inserted: false, code: "SELECTION_UNAVAILABLE" };
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else if (composerHasContent(composer)) {
         return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
       }
       const ok = document.execCommand?.("insertText", false, insertion);
@@ -139,8 +144,132 @@
     }
     return {
       inserted: true, appended: Boolean(append && existing),
-      character_count: draft.length, total_character_count: expected.length, sent: false
+      character_count: draft.length, total_character_count: expected.length, sent: false,
+      composer
     };
+  }
+
+  // Submit only through ChatGPT's explicit send control after insertion was verified.
+  // Never synthesize Enter, which can insert a newline or trigger unrelated shortcuts.
+  // Resolve the send control from the exact composer first. ChatGPT has changed
+  // its test ids and labels over time; the composer form is the safest stable scope.
+  function findComposerSendButton(composer) {
+    const scopedSelectors = [
+      // Match by semantic identity rather than requiring a native BUTTON tag.
+      // Some ChatGPT builds expose the send control as a role=button element.
+      '[data-testid="send-button"]',
+      '[data-testid="composer-submit-button"]',
+      '[data-testid*="send"]',
+      '[data-testid*="submit"]',
+      'button[data-composer-primary-action]',
+      '[data-composer-primary-action]',
+      'button[aria-label="发送"]',
+      '[aria-label="发送"]',
+      'button[aria-label="Send prompt"]',
+      'button[aria-label*="send" i]',
+      'button[aria-label*="发送"]',
+      'button[aria-label*="提交"]',
+      'button[type="submit"]',
+      '[role="button"][aria-label*="send" i]',
+      '[role="button"][aria-label*="发送"]',
+      '[role="button"][aria-label*="提交"]',
+      '[role="button"][data-testid*="composer"]'
+    ];
+    const roots = [];
+    const form = composer?.closest?.("form");
+    if (form) roots.push(form);
+    for (let node = composer?.parentElement, depth = 0; node && depth < 6; node = node.parentElement, depth++) {
+      if (!roots.includes(node)) roots.push(node);
+      if (node.matches?.('[data-testid*="composer"]')) break;
+    }
+    const usable = candidate => candidate &&
+      candidate.getClientRects?.().length > 0 &&
+      !candidate.disabled &&
+      candidate.getAttribute?.("aria-disabled") !== "true" &&
+      candidate.getAttribute?.("disabled") === null;
+    for (const root of roots) {
+      const candidates = scopedSelectors.flatMap(selector => [...(root.querySelectorAll?.(selector) || [])]);
+      const button = candidates.find(usable);
+      if (button) return button;
+    }
+    // Last-resort compatibility for older ChatGPT layouts, restricted to known
+    // explicit send controls; never click an arbitrary page-level submit button.
+    const legacy = [
+      '[data-testid="send-button"]',
+      '[data-testid="composer-submit-button"]',
+      '[data-testid*="send"]',
+      '[data-testid*="submit"]',
+      'button[data-composer-primary-action]',
+      '[data-composer-primary-action]',
+      'button[aria-label="发送"]',
+      '[aria-label="发送"]',
+      'button[aria-label="Send prompt"]',
+      'button[aria-label="发送提示"]',
+      '[role="button"][aria-label*="send" i]',
+      '[role="button"][aria-label*="发送"]'
+    ].flatMap(selector => [...document.querySelectorAll(selector)]);
+    return legacy.find(usable) || null;
+  }
+
+  // Snapshot accepted user prompts before clicking, so an older identical message
+  // can never be mistaken for acceptance of this submission.
+  function acceptedPromptSnapshot() {
+    return new Set([...document.querySelectorAll("[data-accepted-prompt-id]")]
+      .map(element => element.getAttribute("data-accepted-prompt-id"))
+      .filter(value => typeof value === "string" && value.length > 0));
+  }
+
+  function hasNewAcceptedPrompt(draft, previousPromptIds) {
+    const expected = normalizedText(draft);
+    return [...document.querySelectorAll("[data-accepted-prompt-id]")].some(element => {
+      const id = element.getAttribute("data-accepted-prompt-id");
+      if (!id || previousPromptIds.has(id)) return false;
+      return normalizedText(element.innerText || element.textContent || "") === expected;
+    });
+  }
+
+  async function submitComposer(composer, draft) {
+    const button = findComposerSendButton(composer);
+    if (!button) return { sent: false, code: "SEND_BUTTON_NOT_FOUND" };
+
+    // A click is only an attempt. Acceptance is confirmed by either the same
+    // composer clearing or a newly-created ChatGPT user prompt matching this draft.
+    // On timeout we leave the text untouched and never click again automatically.
+    const previousPromptIds = acceptedPromptSnapshot();
+    button.click();
+    const confirmed = await waitForSubmissionAcceptance(composer, draft, previousPromptIds, 7000);
+    return confirmed
+      ? { sent: true }
+      : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" };
+  }
+
+  function waitForSubmissionAcceptance(composer, draft, previousPromptIds, timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    return new Promise(resolve => {
+      const check = () => {
+        if (hasNewAcceptedPrompt(draft, previousPromptIds)) {
+          resolve(true);
+          return;
+        }
+        // React may replace the editor node during submit. Re-resolve only to
+        // inspect whether the active composer is empty; never write or submit again.
+        let activeComposer = composer?.isConnected === false ? null : composer;
+        if (!activeComposer) {
+          const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
+            .filter(element => element.getClientRects?.().length > 0);
+          activeComposer = candidates.find(element => element.id === "prompt-textarea") ||
+            candidates.find(element => element.isContentEditable) || candidates[0] || null;
+        }
+        if (activeComposer && !composerHasContent(activeComposer)) {
+          resolve(true);
+        } else if (Date.now() >= deadline) {
+          resolve(false);
+        } else {
+          window.setTimeout(check, 100);
+        }
+      };
+      check();
+    });
   }
 
   browser.runtime.onMessage.addListener(message => {
@@ -154,9 +283,27 @@
     }
     if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {
       const result = insertDraft(message.payload?.draft, message.payload?.append === true);
-      return Promise.resolve(result.inserted
-        ? contract.success(message, result)
-        : contract.failure(message, result.code, `草稿未能写入输入框（${result.code}）；未发送消息`));
+      if (!result.inserted) {
+        return Promise.resolve(contract.failure(message, result.code,
+          `草稿未能写入输入框（${result.code}）；未发送消息`));
+      }
+      // Keep the DOM node private to this content-script operation. DOM elements
+      // cannot be structured-cloned into the runtime response payload.
+      const composer = result.composer;
+      delete result.composer;
+      if (message.payload?.submit === true) {
+        return submitComposer(composer, message.payload?.draft).then(submitted => {
+          if (!submitted.sent) {
+            const messageText = submitted.code === "SEND_BUTTON_NOT_FOUND"
+              ? "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"
+              : "已触发发送，但未观察到 ChatGPT 接受消息的确认信号；请检查输入框，避免重复提交";
+            return contract.failure(message, submitted.code, messageText);
+          }
+          result.sent = true;
+          return contract.success(message, result);
+        });
+      }
+      return Promise.resolve(contract.success(message, result));
     }
     return undefined;
   });

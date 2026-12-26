@@ -1738,8 +1738,8 @@ async function runConversationNavigation(mode) {
   const continueButton = document.getElementById("navigation-continue");
   const status = document.getElementById("navigation-status");
   const buttons = [nextButton, continueButton].filter(Boolean);
-  if (!messageContract || typeof globalThis.CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT !== "function") {
-    if (status) status.textContent = "对话导航模块未加载";
+  if (!messageContract || !["next", "continue"].includes(mode)) {
+    if (status) status.textContent = "导航操作无效或通信协议未加载";
     return;
   }
 
@@ -1761,17 +1761,13 @@ async function runConversationNavigation(mode) {
     const conversationId = match?.[1] || null;
     if (!conversationId) throw new Error("无法识别当前 ChatGPT 对话，请打开具体对话后重试");
 
-    const stored = await browser.storage.local.get(STORAGE_KEY);
-    const records = Array.isArray(stored[STORAGE_KEY]) ? stored[STORAGE_KEY] : [];
-    const draft = globalThis.CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT(
-      records, mode, conversationId
-    );
-    if (!draft) throw new Error("当前对话尚无足够的已捕获内容，请等待 CLEA 完成采集");
+    const draft = mode === "next" ? "下一步" : "继续";
 
-    // Reuse the same background composer-fill route as the existing “填入” button.
-    // It targets the active ChatGPT tab and appends without replacing existing input.
+    // These two controls send their literal labels, not a generated navigation prompt.
+    // Refuse to overwrite an existing unsent draft, then submit immediately after insertion.
     const response = await browser.runtime.sendMessage(messageContract.request(
-      messageContract.TYPES.COMPOSER_FILL, { draft, tab_id: tab.id }
+      messageContract.TYPES.COMPOSER_FILL,
+      { draft, tab_id: tab.id, append: false, submit: true }
     ));
     if (!response?.ok) {
       const code = response?.error?.code || "DRAFT_INSERT_FAILED";
@@ -1783,8 +1779,10 @@ async function runConversationNavigation(mode) {
       }
       throw new Error(response?.error?.message || `草稿未能写入输入框（${code}）；未发送消息`);
     }
-    if (status) status.textContent = (mode === "next" ? "下一步" : "继续") +
-      "草稿已填入输入框（未发送）";
+    if (response.data?.sent !== true) {
+      throw new Error("文本已填入，但 ChatGPT 未确认提交；请检查输入框后重试");
+    }
+    if (status) status.textContent = "已提交“" + draft + "”";
   } catch (error) {
     if (status) status.textContent = error?.message || String(error);
   } finally {
