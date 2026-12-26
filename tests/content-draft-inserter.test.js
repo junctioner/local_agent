@@ -12,6 +12,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   let virtualNow = 0;
   const form = {
     querySelectorAll(selector) {
+      if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
       return options.scopedSubmitButton && selector === 'button[type="submit"]'
         ? [sendButton].filter(Boolean) : [];
     }
@@ -47,8 +48,11 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     Event: class { constructor(type) { this.type = type; } },
     location: { origin: "https://chatgpt.com" },
     document: {
-      querySelectorAll: selector => selector.startsWith("button[")
-        ? (options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : [])) : [composer],
+      querySelectorAll: selector => {
+        if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
+        return selector.startsWith("button[")
+          ? (options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : [])) : [composer];
+      },
       documentElement: {},
       createRange: () => {
         rangeCreated = true;
@@ -116,6 +120,16 @@ test("finds a submit control scoped to the active composer form", async () => {
   assert.equal(response.ok, true);
   assert.equal(response.data.sent, true);
   assert.equal(h.composer.textContent, "");
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("finds a ChatGPT send control exposed by data-testid without a native button tag", async () => {
+  const h = createHarness("", "", { scopedSubmitButton: true, roleSendButton: true });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.data.sent, true);
   assert.deepEqual(h.events, ["input", "submit"]);
 });
 
