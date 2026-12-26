@@ -54,6 +54,10 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q host tests scripts
 
+      - name: Test Windows command-line argument quoting (PowerShell 5.1)
+        shell: powershell
+        run: .\tests\rebuild-argument-quoting.test.ps1
+
       - name: Run JavaScript unit tests
         run: node --test tests/*.test.js
 
