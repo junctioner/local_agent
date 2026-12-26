@@ -64,7 +64,7 @@ function createHarness(initialText = "", renderedText = initialText) {
 test("inserts plain text into an empty composer without sending", async () => {
   const h = createHarness("");
   const draft = "CLEA result\\nexecution_verified=false";
-  const response = await h.listener({ type: "DRAFT", payload: { draft } });
+  const response = await h.listener({ type: "DRAFT", payload: { draft, append: true } });
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, draft);
   assert.equal(h.rangeCreated, true);
@@ -91,7 +91,7 @@ test("rejects empty and oversized drafts", async () => {
 
 test("treats an empty editor layout newline as empty", async () => {
   const h = createHarness("", "\n");
-  const response = await h.listener({ type: "DRAFT", payload: { draft: "safe draft" } });
+  const response = await h.listener({ type: "DRAFT", payload: { draft: "safe draft", append: true } });
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, "safe draft");
   assert.equal(response.data.sent, false);
