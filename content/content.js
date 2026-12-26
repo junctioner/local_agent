@@ -111,14 +111,20 @@
 
     composer.focus();
     if (composer.isContentEditable) {
-      if (append && existing) {
+      if (append) {
+        // focus() alone does not move the caret into a contenteditable. In particular,
+        // an empty composer can retain the selection from the sidebar, causing
+        // execCommand("insertText") to fail or target the wrong document selection.
+        // Always establish an explicit insertion point at the end of the composer,
+        // including when it is empty.
         const range = document.createRange();
         range.selectNodeContents(composer);
         range.collapse(false);
         const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      } else if (!append && composerHasContent(composer)) {
+        if (!selection) return { inserted: false, code: "SELECTION_UNAVAILABLE" };
+        selection.removeAllRanges();
+        selection.addRange(range);
+      } else if (composerHasContent(composer)) {
         return { inserted: false, code: "COMPOSER_NOT_EMPTY" };
       }
       const ok = document.execCommand?.("insertText", false, insertion);
