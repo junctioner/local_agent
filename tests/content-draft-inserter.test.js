@@ -10,6 +10,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   let rangeCreated = false;
   let selectionApplied = false;
   let virtualNow = 0;
+  const acceptedPrompts = [];
   const form = {
     querySelectorAll(selector) {
       if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
@@ -29,6 +30,13 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     disabled: false, getClientRects: () => [{}], getAttribute: () => null,
     click() {
       events.push("submit");
+      if (options.acceptedPromptOnSubmit) {
+        acceptedPrompts.push({
+          getAttribute: name => name === "data-accepted-prompt-id" ? "accepted-1" : null,
+          innerText: options.acceptedPromptText || "下一步",
+          textContent: options.acceptedPromptText || "下一步"
+        });
+      }
       if (options.confirmSubmission !== false) {
         composer.textContent = "";
         composer.innerText = "";
@@ -50,6 +58,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     location: { origin: "https://chatgpt.com" },
     document: {
       querySelectorAll: selector => {
+        if (selector === "[data-accepted-prompt-id]") return acceptedPrompts;
         if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
         if (options.currentComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
         if (options.globalComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
@@ -166,6 +175,21 @@ test("does not claim submission when ChatGPT does not clear the composer after s
   });
   assert.equal(response.ok, false);
   assert.equal(response.error.code, "SUBMISSION_NOT_CONFIRMED");
+  assert.equal(h.composer.textContent, "下一步");
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("confirms submission when a new accepted ChatGPT user prompt appears even if composer text remains", async () => {
+  const h = createHarness("", "", {
+    confirmSubmission: false,
+    acceptedPromptOnSubmit: true,
+    acceptedPromptText: "下一步"
+  });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.data.sent, true);
   assert.equal(h.composer.textContent, "下一步");
   assert.deepEqual(h.events, ["input", "submit"]);
 });
