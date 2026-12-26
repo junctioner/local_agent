@@ -144,45 +144,73 @@
     }
     return {
       inserted: true, appended: Boolean(append && existing),
-      character_count: draft.length, total_character_count: expected.length, sent: false
+      character_count: draft.length, total_character_count: expected.length, sent: false,
+      composer
     };
   }
 
   // Submit only through ChatGPT's explicit send control after insertion was verified.
   // Never synthesize Enter, which can insert a newline or trigger unrelated shortcuts.
-  async function submitComposer() {
-    const selectors = [
+  // Resolve the send control from the exact composer first. ChatGPT has changed
+  // its test ids and labels over time; the composer form is the safest stable scope.
+  function findComposerSendButton(composer) {
+    const scopedSelectors = [
+      'button[data-testid="send-button"]',
+      'button[data-testid="composer-submit-button"]',
+      'button[data-testid*="send"]',
+      'button[aria-label="Send prompt"]',
+      'button[aria-label*="send" i]',
+      'button[aria-label*="发送"]',
+      'button[type="submit"]',
+      '[role="button"][aria-label*="send" i]',
+      '[role="button"][aria-label*="发送"]'
+    ];
+    const roots = [];
+    const form = composer?.closest?.("form");
+    if (form) roots.push(form);
+    for (let node = composer?.parentElement, depth = 0; node && depth < 6; node = node.parentElement, depth++) {
+      if (!roots.includes(node)) roots.push(node);
+      if (node.matches?.('[data-testid*="composer"]')) break;
+    }
+    const usable = candidate => candidate &&
+      candidate.getClientRects?.().length > 0 &&
+      !candidate.disabled &&
+      candidate.getAttribute?.("aria-disabled") !== "true" &&
+      candidate.getAttribute?.("disabled") === null;
+    for (const root of roots) {
+      const candidates = scopedSelectors.flatMap(selector => [...(root.querySelectorAll?.(selector) || [])]);
+      const button = candidates.find(usable);
+      if (button) return button;
+    }
+    // Last-resort compatibility for older ChatGPT layouts, restricted to known
+    // explicit send controls; never click an arbitrary page-level submit button.
+    const legacy = [
       'button[data-testid="send-button"]',
       'button[data-testid="composer-submit-button"]',
       'button[aria-label="Send prompt"]',
       'button[aria-label="发送提示"]'
-    ];
-    const buttons = selectors.flatMap(selector => [...document.querySelectorAll(selector)]);
-    const button = buttons.find(candidate =>
-      candidate.getClientRects?.().length > 0 &&
-      !candidate.disabled &&
-      candidate.getAttribute?.("aria-disabled") !== "true"
-    );
+    ].flatMap(selector => [...document.querySelectorAll(selector)]);
+    return legacy.find(usable) || null;
+  }
+
+  async function submitComposer(composer) {
+    const button = findComposerSendButton(composer);
     if (!button) return { sent: false, code: "SEND_BUTTON_NOT_FOUND" };
 
-    // A click is only an attempt. Confirm that ChatGPT accepted the message by
-    // observing the submitted composer become empty; otherwise fail closed.
+    // A click is only an attempt. Confirm against the same composer that received
+    // the draft; another editable field elsewhere must not produce false success.
     button.click();
-    const confirmed = await waitForComposerClear(5000);
+    const confirmed = await waitForComposerClear(composer, 5000);
     return confirmed
       ? { sent: true }
       : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" };
   }
 
-  function waitForComposerClear(timeoutMs) {
+  function waitForComposerClear(composer, timeoutMs) {
     const deadline = Date.now() + timeoutMs;
     return new Promise(resolve => {
       const check = () => {
-        const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
-          .filter(element => element.getClientRects?.().length > 0);
-        const composer = candidates.find(element => element.id === "prompt-textarea") ||
-          candidates.find(element => element.isContentEditable) || candidates[0];
-        if (composer && !composerHasContent(composer)) {
+        if (composer?.isConnected !== false && composer && !composerHasContent(composer)) {
           resolve(true);
         } else if (Date.now() >= deadline) {
           resolve(false);
@@ -210,7 +238,7 @@
           `草稿未能写入输入框（${result.code}）；未发送消息`));
       }
       if (message.payload?.submit === true) {
-        return submitComposer().then(submitted => {
+        return submitComposer(result.composer).then(submitted => {
           if (!submitted.sent) {
             const messageText = submitted.code === "SEND_BUTTON_NOT_FOUND"
               ? "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"
