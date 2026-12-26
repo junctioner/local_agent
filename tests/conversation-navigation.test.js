@@ -67,10 +67,10 @@ test("sidebar navigation buttons exist before sidebar.js registers their click h
 test("navigation submits the exact button label through the shared composer route", () => {
   const sidebar = readFileSync(new URL("../sidebar/sidebar.js", import.meta.url), "utf8");
   const navigationHandler = sidebar.slice(sidebar.indexOf("async function runConversationNavigation"));
-  assert.match(navigationHandler, /browser\\.runtime\\.sendMessage\\(messageContract\\.request\\(/);
-  assert.match(navigationHandler, /mode === "next" \\? "下一步" : "继续"/);
+  assert.match(navigationHandler, /browser\.runtime\\.sendMessage\(messageContract\\.request\(/);
+  assert.match(navigationHandler, /mode === "next" \? "下一步" : "继续"/);
   assert.match(navigationHandler, /append: false, submit: true/);
-  assert.match(navigationHandler, /response\\.data\\?\\.sent !== true/);
+  assert.match(navigationHandler, /response\.data\?\.sent !== true/);
   assert.doesNotMatch(navigationHandler, /CLEA_BUILD_CONVERSATION_NAVIGATION_DRAFT/);
 });
 
@@ -91,6 +91,6 @@ test("background composer fill honors the originating tab id for navigation draf
   assert.match(handler, /message\.payload\?\.tab_id/);
   assert.match(handler, /browser\.tabs\.get\(requestedTabId\)/);
   assert.match(handler, /browser\.tabs\.sendMessage\(tab\.id/);
-  assert.match(handler, /const append = message\\.payload\\?\\.append !== false/);
-  assert.match(handler, /const submit = message\\.payload\\?\\.submit === true/);
+  assert.match(handler, /const append = message\.payload\?\.append !== false/);
+  assert.match(handler, /const submit = message\.payload\?\.submit === true/);
 });
