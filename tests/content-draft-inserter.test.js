@@ -7,6 +7,8 @@ const source = fs.readFileSync(require("node:path").join(__dirname, "../content/
 function createHarness(initialText = "", renderedText = initialText) {
   const listeners = [];
   const events = [];
+  let rangeCreated = false;
+  let selectionApplied = false;
   const composer = {
     id: "prompt-textarea", isContentEditable: true, disabled: false,
     textContent: initialText, innerText: renderedText,
@@ -27,12 +29,26 @@ function createHarness(initialText = "", renderedText = initialText) {
     location: { origin: "https://chatgpt.com" },
     document: {
       querySelectorAll: () => [composer], documentElement: {},
+      createRange: () => {
+        rangeCreated = true;
+        return {
+          selectNodeContents: node => assert.equal(node, composer),
+          collapse: toStart => assert.equal(toStart, false)
+        };
+      },
       execCommand: (_command, _ui, value) => {
+        assert.equal(selectionApplied, true, "caret must be placed in the composer before insertion");
         composer.textContent = value; composer.innerText = value; return true;
       }
     },
     requestAnimationFrame: callback => callback(),
-    window: { setTimeout() {} },
+    window: {
+      setTimeout() {},
+      getSelection: () => ({
+        removeAllRanges() {},
+        addRange(range) { assert.ok(range); selectionApplied = true; }
+      })
+    },
     browser: { runtime: {
       onMessage: { addListener: listener => listeners.push(listener) },
       sendMessage: () => Promise.resolve({ ok: true })
@@ -42,7 +58,7 @@ function createHarness(initialText = "", renderedText = initialText) {
     CLEA_READ_MESSAGE: () => null
   };
   vm.runInNewContext(source, sandbox);
-  return { listener: listeners[0], composer, events };
+  return { listener: listeners[0], composer, events, get rangeCreated() { return rangeCreated; }, get selectionApplied() { return selectionApplied; } };
 }
 
 test("inserts plain text into an empty composer without sending", async () => {
@@ -51,6 +67,8 @@ test("inserts plain text into an empty composer without sending", async () => {
   const response = await h.listener({ type: "DRAFT", payload: { draft } });
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, draft);
+  assert.equal(h.rangeCreated, true);
+  assert.equal(h.selectionApplied, true);
   assert.equal(response.data.sent, false);
   assert.deepEqual(h.events, ["input"]);
 });
