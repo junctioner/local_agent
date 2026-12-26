@@ -53,10 +53,11 @@ function createHarness(initialText = "", renderedText = initialText, options = {
         if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
         if (options.currentComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
         if (options.globalComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
-        if (selector.startsWith("button[") || selector.startsWith('[data-testid') || selector.startsWith('[data-composer-primary-action]') || selector.startsWith('[aria-label')) {
+        if (selector === "#prompt-textarea, [contenteditable=true]" || selector === "#prompt-textarea" || selector === '[contenteditable="true"]') return [composer];
+        if (selector.startsWith("button[") || selector.startsWith('[data-testid') || selector.startsWith('[data-composer-primary-action]') || selector.startsWith('[aria-label') || selector.startsWith('[role="button"]')) {
           return options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : []);
         }
-        return [composer];
+        return [];
       },
       documentElement: {},
       createRange: () => {
