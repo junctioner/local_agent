@@ -547,6 +547,7 @@ function makePowerShellExecutionAttempt(overrides = {}) {
     script_sha256: "b".repeat(64),
     status: "completed",
     outcome_unknown: false,
+    queue_release_safe: false,
     exit_code: 0,
     stdout: "RECOVERED_OUTPUT",
     stderr: "",
