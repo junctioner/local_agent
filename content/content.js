@@ -210,7 +210,17 @@
     const deadline = Date.now() + timeoutMs;
     return new Promise(resolve => {
       const check = () => {
-        if (composer?.isConnected !== false && composer && !composerHasContent(composer)) {
+        // React may replace the editor node during submit. Prefer the original
+        // node while connected; if it was detached, re-resolve the primary
+        // ChatGPT composer instead of waiting forever on a stale DOM reference.
+        let activeComposer = composer?.isConnected === false ? null : composer;
+        if (!activeComposer) {
+          const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
+            .filter(element => element.getClientRects?.().length > 0);
+          activeComposer = candidates.find(element => element.id === "prompt-textarea") ||
+            candidates.find(element => element.isContentEditable) || candidates[0] || null;
+        }
+        if (activeComposer && !composerHasContent(activeComposer)) {
           resolve(true);
         } else if (Date.now() >= deadline) {
           resolve(false);
