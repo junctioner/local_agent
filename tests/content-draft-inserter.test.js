@@ -10,10 +10,17 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   let rangeCreated = false;
   let selectionApplied = false;
   let virtualNow = 0;
+  const form = {
+    querySelectorAll(selector) {
+      return options.scopedSubmitButton && selector === 'button[type="submit"]'
+        ? [sendButton].filter(Boolean) : [];
+    }
+  };
   const composer = {
     id: "prompt-textarea", isContentEditable: true, disabled: false,
     textContent: initialText, innerText: renderedText,
     getClientRects: () => [{}], getAttribute: () => null, focus() {},
+    closest(selector) { return selector === "form" && options.scopedSubmitButton ? form : null; },
     dispatchEvent(event) { events.push(event.type); }
   };
   const sendButton = options.sendButton === false ? null : {
@@ -41,7 +48,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     location: { origin: "https://chatgpt.com" },
     document: {
       querySelectorAll: selector => selector.startsWith("button[")
-        ? (sendButton ? [sendButton] : []) : [composer],
+        ? (options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : [])) : [composer],
       documentElement: {},
       createRange: () => {
         rangeCreated = true;
@@ -98,6 +105,17 @@ test("submits immediately after successfully inserting when requested", async ()
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, "");
   assert.equal(response.data.sent, true);
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("finds a submit control scoped to the active composer form", async () => {
+  const h = createHarness("", "", { scopedSubmitButton: true });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "继续", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.data.sent, true);
+  assert.equal(h.composer.textContent, "");
   assert.deepEqual(h.events, ["input", "submit"]);
 });
 
