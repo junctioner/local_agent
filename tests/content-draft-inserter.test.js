@@ -52,8 +52,11 @@ function createHarness(initialText = "", renderedText = initialText, options = {
       querySelectorAll: selector => {
         if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
         if (options.currentComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
-        return selector.startsWith("button[")
-          ? (options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : [])) : [composer];
+        if (options.globalComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
+        if (selector.startsWith("button[") || selector.startsWith('[data-testid') || selector.startsWith('[data-composer-primary-action]') || selector.startsWith('[aria-label')) {
+          return options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : []);
+        }
+        return [composer];
       },
       documentElement: {},
       createRange: () => {
@@ -139,6 +142,16 @@ test("finds the current ChatGPT data-composer-primary-action send button", async
   const h = createHarness("", "", { currentComposerButton: true });
   const response = await h.listener({
     type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.data.sent, true);
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("finds the current ChatGPT send button through the global fallback", async () => {
+  const h = createHarness("", "", { globalComposerButton: true });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "继续", append: false, submit: true }
   });
   assert.equal(response.ok, true);
   assert.equal(response.data.sent, true);
