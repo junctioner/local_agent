@@ -155,15 +155,21 @@
   // its test ids and labels over time; the composer form is the safest stable scope.
   function findComposerSendButton(composer) {
     const scopedSelectors = [
-      'button[data-testid="send-button"]',
-      'button[data-testid="composer-submit-button"]',
-      'button[data-testid*="send"]',
+      // Match by semantic identity rather than requiring a native BUTTON tag.
+      // Some ChatGPT builds expose the send control as a role=button element.
+      '[data-testid="send-button"]',
+      '[data-testid="composer-submit-button"]',
+      '[data-testid*="send"]',
+      '[data-testid*="submit"]',
       'button[aria-label="Send prompt"]',
       'button[aria-label*="send" i]',
       'button[aria-label*="发送"]',
+      'button[aria-label*="提交"]',
       'button[type="submit"]',
       '[role="button"][aria-label*="send" i]',
-      '[role="button"][aria-label*="发送"]'
+      '[role="button"][aria-label*="发送"]',
+      '[role="button"][aria-label*="提交"]',
+      '[role="button"][data-testid*="composer"]'
     ];
     const roots = [];
     const form = composer?.closest?.("form");
@@ -185,10 +191,14 @@
     // Last-resort compatibility for older ChatGPT layouts, restricted to known
     // explicit send controls; never click an arbitrary page-level submit button.
     const legacy = [
-      'button[data-testid="send-button"]',
-      'button[data-testid="composer-submit-button"]',
+      '[data-testid="send-button"]',
+      '[data-testid="composer-submit-button"]',
+      '[data-testid*="send"]',
+      '[data-testid*="submit"]',
       'button[aria-label="Send prompt"]',
-      'button[aria-label="发送提示"]'
+      'button[aria-label="发送提示"]',
+      '[role="button"][aria-label*="send" i]',
+      '[role="button"][aria-label*="发送"]'
     ].flatMap(selector => [...document.querySelectorAll(selector)]);
     return legacy.find(usable) || null;
   }
