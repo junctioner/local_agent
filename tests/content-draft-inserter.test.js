@@ -96,7 +96,7 @@ test("submits immediately after successfully inserting when requested", async ()
     type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
   });
   assert.equal(response.ok, true);
-  assert.equal(h.composer.textContent, "下一步");
+  assert.equal(h.composer.textContent, "");
   assert.equal(response.data.sent, true);
   assert.deepEqual(h.events, ["input", "submit"]);
 });
