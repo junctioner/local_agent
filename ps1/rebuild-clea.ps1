@@ -27,6 +27,8 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $OriginalLocation = Get-Location
 $TempPythonFile = $null
 
+. (Join-Path $PSScriptRoot "command-line-quoting.ps1")
+
 function Write-Section {
     param([string]$Message)
 
@@ -58,8 +60,7 @@ function Invoke-Checked {
     $StderrFile = [System.IO.Path]::GetTempFileName()
     try {
         $QuotedArguments = @($Arguments | ForEach-Object {
-            $Value = [string]$_
-            '"' + $Value.Replace('"', '\\"') + '"'
+            ConvertTo-WindowsCommandLineArgument -Argument $_
         })
         $ArgumentLine = $QuotedArguments -join ' '
         $Process = Start-Process -FilePath $ResolvedFilePath -ArgumentList $ArgumentLine -WorkingDirectory (Get-Location).Path -RedirectStandardOutput $StdoutFile -RedirectStandardError $StderrFile -Wait -PassThru -NoNewWindow
