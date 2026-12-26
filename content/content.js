@@ -237,8 +237,12 @@
         return Promise.resolve(contract.failure(message, result.code,
           `草稿未能写入输入框（${result.code}）；未发送消息`));
       }
+      // Keep the DOM node private to this content-script operation. DOM elements
+      // cannot be structured-cloned into the runtime response payload.
+      const composer = result.composer;
+      delete result.composer;
       if (message.payload?.submit === true) {
-        return submitComposer(result.composer).then(submitted => {
+        return submitComposer(composer).then(submitted => {
           if (!submitted.sent) {
             const messageText = submitted.code === "SEND_BUTTON_NOT_FOUND"
               ? "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"
