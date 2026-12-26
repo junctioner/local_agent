@@ -793,13 +793,19 @@ browser.runtime.onMessage.addListener((message, sender) => {
       }
       if (!tab) return contract.failure(message, "ACTIVE_TAB_NOT_CHATGPT", "请先切换到目标 ChatGPT 对话页面");
       try {
+        const append = message.payload?.append !== false;
+        const submit = message.payload?.submit === true;
         const response = await browser.tabs.sendMessage(tab.id,
-          contract.request(contract.TYPES.CONTENT_DRAFT_INSERT, { draft, append: true }));
+          contract.request(contract.TYPES.CONTENT_DRAFT_INSERT, { draft, append, submit }));
         if (!response?.ok) return contract.failure(message,
           response?.error?.code || "DRAFT_INSERT_FAILED",
           response?.error?.message || "未能将内容填入 ChatGPT 输入框");
+        if (submit && response.data?.sent !== true) {
+          return contract.failure(message, "COMPOSER_SUBMIT_NOT_CONFIRMED",
+            "文本已填入，但页面未确认提交");
+        }
         return contract.success(message, {
-          inserted: true, appended: true, sent: false,
+          inserted: true, appended: Boolean(response.data?.appended), sent: response.data?.sent === true,
           character_count: response.data?.character_count || draft.length
         });
       } catch (error) {
