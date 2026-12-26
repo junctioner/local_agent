@@ -150,7 +150,7 @@
 
   // Submit only through ChatGPT's explicit send control after insertion was verified.
   // Never synthesize Enter, which can insert a newline or trigger unrelated shortcuts.
-  function submitComposer() {
+  async function submitComposer() {
     const selectors = [
       'button[data-testid="send-button"]',
       'button[data-testid="composer-submit-button"]',
@@ -168,9 +168,10 @@
     // A click is only an attempt. Confirm that ChatGPT accepted the message by
     // observing the submitted composer become empty; otherwise fail closed.
     button.click();
-    return waitForComposerClear(5000).then(confirmed => confirmed
+    const confirmed = await waitForComposerClear(5000);
+    return confirmed
       ? { sent: true }
-      : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" });
+      : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" };
   }
 
   function waitForComposerClear(timeoutMs) {
