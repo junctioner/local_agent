@@ -9,6 +9,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   const events = [];
   let rangeCreated = false;
   let selectionApplied = false;
+  let virtualNow = 0;
   const composer = {
     id: "prompt-textarea", isContentEditable: true, disabled: false,
     textContent: initialText, innerText: renderedText,
@@ -17,7 +18,13 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   };
   const sendButton = options.sendButton === false ? null : {
     disabled: false, getClientRects: () => [{}], getAttribute: () => null,
-    click() { events.push("submit"); }
+    click() {
+      events.push("submit");
+      if (options.confirmSubmission !== false) {
+        composer.textContent = "";
+        composer.innerText = "";
+      }
+    }
   };
   const contract = {
     TYPES: { CONTENT_PING: "PING", CONTENT_DRAFT_INSERT: "DRAFT" },
@@ -27,6 +34,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   };
   const sandbox = {
     console: { error() {} },
+    Date: class FakeDate extends Date { static now() { return virtualNow; } },
     Element: class FakeElement {},
     MutationObserver: class { constructor() {} observe() {} },
     Event: class { constructor(type) { this.type = type; } },
@@ -49,7 +57,10 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     },
     requestAnimationFrame: callback => callback(),
     window: {
-      setTimeout() {},
+      setTimeout(callback, delay = 0) {
+        virtualNow += delay;
+        if (typeof callback === "function") callback();
+      },
       getSelection: () => ({
         removeAllRanges() {},
         addRange(range) { assert.ok(range); selectionApplied = true; }
@@ -87,6 +98,17 @@ test("submits immediately after successfully inserting when requested", async ()
   assert.equal(response.ok, true);
   assert.equal(h.composer.textContent, "下一步");
   assert.equal(response.data.sent, true);
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("does not claim submission when ChatGPT does not clear the composer after send", async () => {
+  const h = createHarness("", "", { confirmSubmission: false });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, false);
+  assert.equal(response.error.code, "SUBMISSION_NOT_CONFIRMED");
+  assert.equal(h.composer.textContent, "下一步");
   assert.deepEqual(h.events, ["input", "submit"]);
 });
 
