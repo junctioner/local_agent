@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const source = fs.readFileSync(require("node:path").join(__dirname, "../content/content.js"), "utf8");
 
-function createHarness(initialText = "", renderedText = initialText) {
+function createHarness(initialText = "", renderedText = initialText, options = {}) {
   const listeners = [];
   const events = [];
   let rangeCreated = false;
@@ -14,6 +14,10 @@ function createHarness(initialText = "", renderedText = initialText) {
     textContent: initialText, innerText: renderedText,
     getClientRects: () => [{}], getAttribute: () => null, focus() {},
     dispatchEvent(event) { events.push(event.type); }
+  };
+  const sendButton = options.sendButton === false ? null : {
+    disabled: false, getClientRects: () => [{}], getAttribute: () => null,
+    click() { events.push("submit"); }
   };
   const contract = {
     TYPES: { CONTENT_PING: "PING", CONTENT_DRAFT_INSERT: "DRAFT" },
@@ -28,7 +32,9 @@ function createHarness(initialText = "", renderedText = initialText) {
     Event: class { constructor(type) { this.type = type; } },
     location: { origin: "https://chatgpt.com" },
     document: {
-      querySelectorAll: () => [composer], documentElement: {},
+      querySelectorAll: selector => selector.startsWith("button[")
+        ? (sendButton ? [sendButton] : []) : [composer],
+      documentElement: {},
       createRange: () => {
         rangeCreated = true;
         return {
@@ -70,6 +76,28 @@ test("inserts plain text into an empty composer without sending", async () => {
   assert.equal(h.rangeCreated, true);
   assert.equal(h.selectionApplied, true);
   assert.equal(response.data.sent, false);
+  assert.deepEqual(h.events, ["input"]);
+});
+
+test("submits immediately after successfully inserting when requested", async () => {
+  const h = createHarness("");
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(h.composer.textContent, "下一步");
+  assert.equal(response.data.sent, true);
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("does not claim submission when the ChatGPT send button is unavailable", async () => {
+  const h = createHarness("", "", { sendButton: false });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "继续", append: false, submit: true }
+  });
+  assert.equal(response.ok, false);
+  assert.equal(response.error.code, "SEND_BUTTON_NOT_FOUND");
+  assert.equal(h.composer.textContent, "继续");
   assert.deepEqual(h.events, ["input"]);
 });
 
