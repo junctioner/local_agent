@@ -149,6 +149,26 @@
     };
   }
 
+  // Submit only through ChatGPT's explicit send control after insertion was verified.
+  // Never synthesize Enter, which can insert a newline or trigger unrelated shortcuts.
+  function submitComposer() {
+    const selectors = [
+      'button[data-testid="send-button"]',
+      'button[data-testid="composer-submit-button"]',
+      'button[aria-label="Send prompt"]',
+      'button[aria-label="发送提示"]'
+    ];
+    const buttons = selectors.flatMap(selector => [...document.querySelectorAll(selector)]);
+    const button = buttons.find(candidate =>
+      candidate.getClientRects?.().length > 0 &&
+      !candidate.disabled &&
+      candidate.getAttribute?.("aria-disabled") !== "true"
+    );
+    if (!button) return { sent: false, code: "SEND_BUTTON_NOT_FOUND" };
+    button.click();
+    return { sent: true };
+  }
+
   browser.runtime.onMessage.addListener(message => {
     if (contract?.isRequest(message, contract.TYPES.CONTENT_PING)) {
       return Promise.resolve(contract.success(message, {
@@ -160,9 +180,19 @@
     }
     if (contract?.isRequest(message, contract.TYPES.CONTENT_DRAFT_INSERT)) {
       const result = insertDraft(message.payload?.draft, message.payload?.append === true);
-      return Promise.resolve(result.inserted
-        ? contract.success(message, result)
-        : contract.failure(message, result.code, `草稿未能写入输入框（${result.code}）；未发送消息`));
+      if (!result.inserted) {
+        return Promise.resolve(contract.failure(message, result.code,
+          `草稿未能写入输入框（${result.code}）；未发送消息`));
+      }
+      if (message.payload?.submit === true) {
+        const submitted = submitComposer();
+        if (!submitted.sent) {
+          return Promise.resolve(contract.failure(message, submitted.code,
+            "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"));
+        }
+        result.sent = true;
+      }
+      return Promise.resolve(contract.success(message, result));
     }
     return undefined;
   });
