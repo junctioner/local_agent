@@ -13,6 +13,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
   const form = {
     querySelectorAll(selector) {
       if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
+      if (options.currentComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
       return options.scopedSubmitButton && selector === 'button[type="submit"]'
         ? [sendButton].filter(Boolean) : [];
     }
@@ -21,7 +22,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     id: "prompt-textarea", isContentEditable: true, disabled: false,
     textContent: initialText, innerText: renderedText,
     getClientRects: () => [{}], getAttribute: () => null, focus() {},
-    closest(selector) { return selector === "form" && options.scopedSubmitButton ? form : null; },
+    closest(selector) { return selector === "form" && (options.scopedSubmitButton || options.currentComposerButton) ? form : null; },
     dispatchEvent(event) { events.push(event.type); }
   };
   const sendButton = options.sendButton === false ? null : {
@@ -50,6 +51,7 @@ function createHarness(initialText = "", renderedText = initialText, options = {
     document: {
       querySelectorAll: selector => {
         if (options.roleSendButton && selector === '[data-testid="send-button"]') return [sendButton].filter(Boolean);
+        if (options.currentComposerButton && selector === 'button[data-composer-primary-action]') return [sendButton].filter(Boolean);
         return selector.startsWith("button[")
           ? (options.scopedSubmitButton ? [] : (sendButton ? [sendButton] : [])) : [composer];
       },
@@ -125,6 +127,16 @@ test("finds a submit control scoped to the active composer form", async () => {
 
 test("finds a ChatGPT send control exposed by data-testid without a native button tag", async () => {
   const h = createHarness("", "", { scopedSubmitButton: true, roleSendButton: true });
+  const response = await h.listener({
+    type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
+  });
+  assert.equal(response.ok, true);
+  assert.equal(response.data.sent, true);
+  assert.deepEqual(h.events, ["input", "submit"]);
+});
+
+test("finds the current ChatGPT data-composer-primary-action send button", async () => {
+  const h = createHarness("", "", { currentComposerButton: true });
   const response = await h.listener({
     type: "DRAFT", payload: { draft: "下一步", append: false, submit: true }
   });
