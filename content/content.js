@@ -164,8 +164,33 @@
       candidate.getAttribute?.("aria-disabled") !== "true"
     );
     if (!button) return { sent: false, code: "SEND_BUTTON_NOT_FOUND" };
+
+    // A click is only an attempt. Confirm that ChatGPT accepted the message by
+    // observing the submitted composer become empty; otherwise fail closed.
     button.click();
-    return { sent: true };
+    return waitForComposerClear(5000).then(confirmed => confirmed
+      ? { sent: true }
+      : { sent: false, code: "SUBMISSION_NOT_CONFIRMED" });
+  }
+
+  function waitForComposerClear(timeoutMs) {
+    const deadline = Date.now() + timeoutMs;
+    return new Promise(resolve => {
+      const check = () => {
+        const candidates = [...document.querySelectorAll(SELECTORS.composer || '#prompt-textarea, [contenteditable="true"]')]
+          .filter(element => element.getClientRects?.().length > 0);
+        const composer = candidates.find(element => element.id === "prompt-textarea") ||
+          candidates.find(element => element.isContentEditable) || candidates[0];
+        if (composer && !composerHasContent(composer)) {
+          resolve(true);
+        } else if (Date.now() >= deadline) {
+          resolve(false);
+        } else {
+          window.setTimeout(check, 100);
+        }
+      };
+      check();
+    });
   }
 
   browser.runtime.onMessage.addListener(message => {
@@ -184,12 +209,16 @@
           `草稿未能写入输入框（${result.code}）；未发送消息`));
       }
       if (message.payload?.submit === true) {
-        const submitted = submitComposer();
-        if (!submitted.sent) {
-          return Promise.resolve(contract.failure(message, submitted.code,
-            "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"));
-        }
-        result.sent = true;
+        return submitComposer().then(submitted => {
+          if (!submitted.sent) {
+            const messageText = submitted.code === "SEND_BUTTON_NOT_FOUND"
+              ? "文本已填入，但未能找到可用的 ChatGPT 发送按钮；未提交消息"
+              : "已触发发送，但未观察到 ChatGPT 接受消息的确认信号；请检查输入框，避免重复提交";
+            return contract.failure(message, submitted.code, messageText);
+          }
+          result.sent = true;
+          return contract.success(message, result);
+        });
       }
       return Promise.resolve(contract.success(message, result));
     }
